@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "godot": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@coding-solo/godot-mcp"],
+      "env": {
+        "GODOT_PATH": "${GODOT}",
+        "DEBUG": "false"
+      }
+    }
+  }
+}
