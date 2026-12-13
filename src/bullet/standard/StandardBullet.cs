@@ -69,6 +69,24 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     [Export]
     public Color EnemyGlowColor { get; set; } = new(1f, 0.3f, 0.25f, 0.55f);
+
+    /// <summary>
+    /// 1フレームの移動がこの距離（px）を超えたら弾道の尾を出す
+    /// </summary>
+    [Export]
+    public float TrailThreshold { get; set; } = 10f;
+
+    /// <summary>
+    /// 弾道の尾の長さ（1フレームの移動距離に対する倍率）
+    /// </summary>
+    [Export]
+    public float TrailLengthRatio { get; set; } = 1.6f;
+
+    /// <summary>
+    /// 弾道の尾の最大の長さ（px）
+    /// </summary>
+    [Export]
+    public float TrailMaxLength { get; set; } = 160f;
     #endregion Exports
 
     #region Nodes
@@ -116,7 +134,18 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     [Node]
     public Sprite2D Glow { get; set; } = default!;
 
+    /// <summary>
+    /// 高速な弾の弾道の尾
+    /// </summary>
+    [Node]
+    public Line2D Trail { get; set; } = default!;
+
     #endregion OptionalBlastNodes
+
+    /// <summary>
+    /// 高速時のすり抜け対策（移動距離ぶん当たり判定を伸ばす）
+    /// </summary>
+    private SweptCollision? _swept;
 
     public override void Setup()
     {
@@ -138,6 +167,12 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         // DI解決後に依存を設定
         BulletLogic.Set(BattleRepo);
 
+        // [Node] の ICollisionShape2D はアダプターなので、形を差し替えるために実体のノードを取る
+        if (GetNodeOrNull<CollisionShape2D>("%BulletCollisionShape2D") is CollisionShape2D collisionShape)
+        {
+            _swept = new SweptCollision(collisionShape);
+        }
+
         BulletBinding
             .OnState<BulletState.EmitWait>(state =>
             {
@@ -153,6 +188,9 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
                 Direction = new Vector2(1, 0).Rotated(state.ShotGlobalAngle);
                 // 弾丸の向きを設定（武器の向いている方向）
                 Rotation = state.ShotGlobalAngle;
+                // 撃った直後は伸ばさない（銃口から後ろへ判定が伸びないように）
+                _swept?.Update(0f);
+                Trail.Visible = false;
 
                 // 弾丸テクスチャ非表示と弾丸当たり判定有効化
                 CallDeferred(nameof(SetBulletBodyEnabled), true);
@@ -162,6 +200,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             .OnOutput((in BulletLogic.Output.Move output) =>
             {
                 GlobalPosition += output.NextPositionDelta;
+                UpdateSweep(output.NextPositionDelta.Length());
             })
             .OnOutput((in BulletLogic.Output.CurrentDurChange output) =>
             {
@@ -174,6 +213,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             .OnOutput((in BulletLogic.Output.Collapse _) =>
             {
                 SetPhysicsProcess(false);
+                Trail.Visible = false;
 
             })
             .OnState<BulletState.Blast>(state =>
@@ -255,6 +295,9 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         {
             Glow.Modulate = IsPlayerOwned ? PlayerGlowColor : EnemyGlowColor;
         }
+        Color trailColor = IsPlayerOwned ? PlayerGlowColor : EnemyGlowColor;
+        // 線の色はグラデーション（白→透明）に陣営の色を掛けて出す
+        Trail.Modulate = new Color(trailColor, 1f);
         BulletLogic.Input(new BulletLogic.Input.Emit(shotGlobalPosition, shotGlobalAngle));
     }
 
@@ -262,6 +305,22 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// コリジョンエリア進入イベント
     /// </summary>
     /// <param name="area"></param>
+    /// <summary>
+    /// 1フレームで進んだ距離に合わせて当たり判定を伸ばし、速いときは弾道の尾を出す
+    /// </summary>
+    private void UpdateSweep(float step)
+    {
+        float scale = Mathf.Max(0.01f, Scale.X);
+        _swept?.Update(step / scale);
+        bool fast = step > TrailThreshold;
+        Trail.Visible = fast;
+        if (fast)
+        {
+            float length = Mathf.Min(step * TrailLengthRatio, TrailMaxLength) / scale;
+            Trail.Points = new[] { Vector2.Zero, new Vector2(-length, 0f) };
+        }
+    }
+
     private void OnAreaEntered(Area2D area)
     {
         if (area is IBaseEnemy baseEnemy)

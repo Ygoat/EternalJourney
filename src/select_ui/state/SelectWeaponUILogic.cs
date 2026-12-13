@@ -15,7 +15,9 @@ using EternalJourney.Game.Domain;
 public interface ISelectWeaponUILogic : ILogicBlock;
 
 /// <summary>
-/// 武器選択UIロジック（4つの銃座それぞれに武器を選ぶ。重複可）
+/// 武器選択UIロジック。
+/// 武器を選ぶと空いている銃座に左上→右上→左下→右下の順でセットする。
+/// 銃座を選んでから武器を選ぶと、その銃座にセットする（選択中の銃座をもう一度押すと外す）
 /// </summary>
 [Meta]
 public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
@@ -27,14 +29,53 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     }
 
     /// <summary>
+    /// 武器が入っていない銃座
+    /// </summary>
+    public const int EMPTY = -1;
+
+    /// <summary>
+    /// 銃座を選んでいない
+    /// </summary>
+    public const int NO_SLOT = -1;
+
+    /// <summary>
+    /// 空の銃座の表示
+    /// </summary>
+    public const string EMPTY_LABEL = "EMPTY";
+
+    /// <summary>
+    /// 武器を順にセットする銃座の順番（左上 → 右上 → 左下 → 右下）
+    /// </summary>
+    public static readonly IReadOnlyList<int> FillOrder = new[] { 0, 2, 1, 3 };
+
+    /// <summary>
+    /// 何も選んでいないときの案内
+    /// </summary>
+    public static readonly InfoEntry Guide = InfoEntry.Guide(
+        "武器を装備せよ",
+        "武器を選ぶと左上→右上→左下→右下の順にセットされる。銃座を選んでから武器を選ぶと、その銃座に付け替えられる。");
+
+    /// <summary>
+    /// 銃座1つ分の表示
+    /// </summary>
+    /// <param name="Label">ボタンの文字（銃座名と武器名）</param>
+    /// <param name="IconPath">武器のアイコン（空なら出さない）</param>
+    public readonly record struct SlotView(string Label, string IconPath);
+
+    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
     {
         /// <summary>
-        /// 銃座の武器を選んだ
+        /// 武器ボタン押下
         /// </summary>
-        public readonly record struct WeaponChosen(int Slot, int Index);
+        public readonly record struct WeaponPressed(int Index);
+
+        /// <summary>
+        /// 銃座ボタン押下
+        /// </summary>
+        public readonly record struct SlotPressed(int Slot);
 
         /// <summary>
         /// ランダムボタン押下
@@ -58,33 +99,38 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     public static class Output
     {
         /// <summary>
-        /// 銃座名と武器名
+        /// 武器ボタンの表示
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> SlotNames, IReadOnlyList<string> WeaponNames, IReadOnlyList<string> WeaponIcons);
+        public readonly record struct Initialized(IReadOnlyList<string> WeaponNames, IReadOnlyList<string> WeaponIcons);
 
         /// <summary>
         /// 選択状態の変化
         /// </summary>
-        /// <param name="Selected">銃座ごとに選ばれている武器の番号</param>
-        /// <param name="Info">説明パネルの表示内容（銃座ごと）</param>
-        public readonly record struct SelectionChanged(IReadOnlyList<int> Selected, IReadOnlyList<InfoEntry> Info);
+        /// <param name="Equipped">武器ごとに、どこかの銃座にセットされているか</param>
+        /// <param name="Slots">銃座ごとの表示（銃座 0〜3 の順）</param>
+        /// <param name="ActiveSlot">選択中の銃座（なければ NO_SLOT）</param>
+        /// <param name="Info">説明パネルの表示内容</param>
+        /// <param name="CanConfirm">すべての銃座が埋まっているか</param>
+        public readonly record struct SelectionChanged(
+            IReadOnlyList<bool> Equipped,
+            IReadOnlyList<SlotView> Slots,
+            int ActiveSlot,
+            IReadOnlyList<InfoEntry> Info,
+            bool CanConfirm);
     }
 
     /// <summary>
-    /// 選択中の武器構成の説明（銃座ごとに1項目）
+    /// 武器1つ分の説明
     /// </summary>
-    public static IReadOnlyList<InfoEntry> Describe(IReadOnlyList<int> selected) =>
-        selected.Select((index, slot) =>
-        {
-            WeaponDefinition def = WeaponCatalog.All[index];
-            return new InfoEntry(
-                $"SLOT {slot + 1} / {WeaponCatalog.SlotName(slot)}",
-                def.Name,
-                def.Trait,
-                def.Description,
-                Array.Empty<InfoStat>(),
-                def.IconPath);
-        }).ToArray();
+    public static InfoEntry Describe(WeaponDefinition def, string caption) =>
+        new(caption, def.Name, def.Trait, def.Description, Array.Empty<InfoStat>(), def.IconPath);
+
+    /// <summary>
+    /// 銃座のボタン表示（銃座名と武器名）
+    /// </summary>
+    public static SlotView ToSlotView(int weapon, int slot) => weapon == EMPTY
+        ? new SlotView($"{WeaponCatalog.SlotName(slot)}\n{EMPTY_LABEL}", "")
+        : new SlotView($"{WeaponCatalog.SlotName(slot)}\n{WeaponCatalog.All[weapon].Name}", WeaponCatalog.All[weapon].IconPath);
 }
 
 /// <summary>
@@ -97,40 +143,80 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
     /// 選択待ち
     /// </summary>
     public record Idle : SelectWeaponUIState,
-        IGet<SelectWeaponUILogic.Input.WeaponChosen>,
+        IGet<SelectWeaponUILogic.Input.WeaponPressed>,
+        IGet<SelectWeaponUILogic.Input.SlotPressed>,
         IGet<SelectWeaponUILogic.Input.RandomPressed>,
         IGet<SelectWeaponUILogic.Input.ConfirmPressed>,
         IGet<SelectWeaponUILogic.Input.BackPressed>
     {
-        /// <summary>
-        /// 銃座ごとの武器の番号（OnEnterで初期化する）
-        /// </summary>
-        private readonly int[] _selected = new int[WeaponCatalog.SLOT_COUNT];
+        // 選択状態（OnEnterで初期化する）
+        private readonly int[] _slots = new int[WeaponCatalog.SLOT_COUNT];
+        private int _active = SelectWeaponUILogic.NO_SLOT;
+        private IReadOnlyList<InfoEntry> _info = new[] { SelectWeaponUILogic.Guide };
 
         public Idle()
         {
             this.OnEnter(() =>
             {
-                IReadOnlyList<WeaponType> current = Get<IGameRepo>().SelectedWeapons;
-                for (int slot = 0; slot < _selected.Length; slot++)
-                {
-                    WeaponType type = slot < current.Count ? current[slot] : WeaponCatalog.DefaultLoadout[slot];
-                    _selected[slot] = Math.Max(0, WeaponCatalog.IndexOf(type));
-                }
+                Array.Fill(_slots, SelectWeaponUILogic.EMPTY);
+                _active = SelectWeaponUILogic.NO_SLOT;
+                _info = new[] { SelectWeaponUILogic.Guide };
                 Output(new SelectWeaponUILogic.Output.Initialized(
-                    Enumerable.Range(0, WeaponCatalog.SLOT_COUNT).Select(WeaponCatalog.SlotName).ToArray(),
                     WeaponCatalog.All.Select(d => d.Name).ToArray(),
                     WeaponCatalog.All.Select(d => d.IconPath).ToArray()));
                 NotifySelection();
             });
         }
 
-        public Type On(in SelectWeaponUILogic.Input.WeaponChosen input)
+        public Type On(in SelectWeaponUILogic.Input.WeaponPressed input)
         {
-            if (input.Slot >= 0 && input.Slot < _selected.Length
-                && input.Index >= 0 && input.Index < WeaponCatalog.All.Count)
+            if (input.Index < 0 || input.Index >= WeaponCatalog.All.Count)
             {
-                _selected[input.Slot] = input.Index;
+                return ToSelf();
+            }
+            WeaponDefinition def = WeaponCatalog.All[input.Index];
+            int slot = _active != SelectWeaponUILogic.NO_SLOT
+                ? _active
+                : SelectWeaponUILogic.FillOrder.FirstOrDefault(s => _slots[s] == SelectWeaponUILogic.EMPTY, SelectWeaponUILogic.NO_SLOT);
+            if (slot == SelectWeaponUILogic.NO_SLOT)
+            {
+                // 空きがなければセットせず、付け替え方を案内する
+                _info = new[] { SelectWeaponUILogic.Describe(def, "FULL / 付け替える銃座を選択") };
+            }
+            else
+            {
+                _slots[slot] = input.Index;
+                _active = SelectWeaponUILogic.NO_SLOT;
+                _info = new[] { SelectWeaponUILogic.Describe(def, $"SET / {WeaponCatalog.SlotName(slot)}") };
+            }
+            NotifySelection();
+            return ToSelf();
+        }
+
+        public Type On(in SelectWeaponUILogic.Input.SlotPressed input)
+        {
+            if (input.Slot < 0 || input.Slot >= _slots.Length)
+            {
+                return ToSelf();
+            }
+            string slotName = WeaponCatalog.SlotName(input.Slot);
+            if (_active == input.Slot)
+            {
+                // 選択中の銃座をもう一度押すと外す
+                _slots[input.Slot] = SelectWeaponUILogic.EMPTY;
+                _active = SelectWeaponUILogic.NO_SLOT;
+                _info = new[] { InfoEntry.Guide($"{slotName}を外した", "武器を選ぶと空いている銃座にセットされる。") };
+            }
+            else
+            {
+                _active = input.Slot;
+                int weapon = _slots[input.Slot];
+                _info = new[]
+                {
+                    weapon == SelectWeaponUILogic.EMPTY
+                        ? InfoEntry.Guide($"{slotName}を選択中", "武器を選ぶとこの銃座にセットされる。もう一度押すと外す。")
+                        : SelectWeaponUILogic.Describe(WeaponCatalog.All[weapon], $"SELECTED / {slotName}（もう一度押すと外す）"),
+                };
             }
             NotifySelection();
             return ToSelf();
@@ -139,18 +225,27 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         public Type On(in SelectWeaponUILogic.Input.RandomPressed input)
         {
             Random rng = Get<Random>();
-            for (int slot = 0; slot < _selected.Length; slot++)
+            for (int slot = 0; slot < _slots.Length; slot++)
             {
-                _selected[slot] = rng.Next(WeaponCatalog.All.Count);
+                _slots[slot] = rng.Next(WeaponCatalog.All.Count);
             }
+            _active = SelectWeaponUILogic.NO_SLOT;
+            _info = SelectWeaponUILogic.FillOrder
+                .Select(slot => SelectWeaponUILogic.Describe(
+                    WeaponCatalog.All[_slots[slot]], $"SLOT / {WeaponCatalog.SlotName(slot)}"))
+                .ToArray();
             NotifySelection();
             return ToSelf();
         }
 
         public Type On(in SelectWeaponUILogic.Input.ConfirmPressed input)
         {
+            if (!CanConfirm)
+            {
+                return ToSelf();
+            }
             IGameRepo gameRepo = Get<IGameRepo>();
-            gameRepo.SetSelectedWeapons(_selected.Select(i => WeaponCatalog.All[i].Type).ToArray());
+            gameRepo.SetSelectedWeapons(_slots.Select(i => WeaponCatalog.All[i].Type).ToArray());
             gameRepo.NotifyWeaponSelected();
             return ToSelf();
         }
@@ -161,10 +256,13 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             return ToSelf();
         }
 
+        private bool CanConfirm => _slots.All(i => i != SelectWeaponUILogic.EMPTY);
+
         private void NotifySelection()
         {
-            int[] snapshot = _selected.ToArray();
-            Output(new SelectWeaponUILogic.Output.SelectionChanged(snapshot, SelectWeaponUILogic.Describe(snapshot)));
+            bool[] equipped = Enumerable.Range(0, WeaponCatalog.All.Count).Select(i => _slots.Contains(i)).ToArray();
+            SelectWeaponUILogic.SlotView[] slots = _slots.Select(SelectWeaponUILogic.ToSlotView).ToArray();
+            Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, slots, _active, _info, CanConfirm));
         }
     }
 }

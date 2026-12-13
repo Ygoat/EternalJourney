@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://xb0mx0074pvs"]
+[gd_scene load_steps=7 format=3 uid="uid://xb0mx0074pvs"]
 
 [ext_resource type="Script" path="res://src/battle_ui/BattleUI.cs" id="1_fnhvu"]
 [ext_resource type="PackedScene" uid="uid://bs5x55xlyif41" path="res://src/skill_button/SkillButton.tscn" id="1_xs630"]
 [ext_resource type="Texture2D" path="res://assets/ui/grey/bar_round_large.svg" id="10_bar_bg"]
 [ext_resource type="Texture2D" path="res://assets/ui/green/bar_round_large.svg" id="11_bar_hp"]
 [ext_resource type="Texture2D" path="res://assets/ui/yellow/bar_round_large.svg" id="12_bar_sp"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="13_menu"]
 
 [node name="BattleUI" type="Control"]
 layout_mode = 3
@@ -230,3 +231,19 @@ text = "SP"
 icon_alignment = 1
 vertical_icon_alignment = 0
 autowrap_mode = 3
+
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -32.0
+offset_top = 14.0
+offset_right = 32.0
+offset_bottom = 78.0
+grow_horizontal = 2
+icon = ExtResource("13_menu")
+icon_alignment = 1
+expand_icon = true

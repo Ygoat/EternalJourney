@@ -55,6 +55,11 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// Auto トグルの切り替え
         /// </summary>
         public readonly record struct AutoToggled(bool Enabled);
+
+        /// <summary>
+        /// メニューボタン押下
+        /// </summary>
+        public readonly record struct MenuPressed;
     }
 
     /// <summary>
@@ -188,7 +193,8 @@ public abstract partial record BattleUIState : LogicBlockState
     public record Active : BattleUIState,
         IGet<BattleUILogic.Input.PhysicsProcess>,
         IGet<BattleUILogic.Input.SPButtonPressed>,
-        IGet<BattleUILogic.Input.AutoToggled>
+        IGet<BattleUILogic.Input.AutoToggled>,
+        IGet<BattleUILogic.Input.MenuPressed>
     {
         /// <summary>
         /// スキルを割り当てたスロット数（遷移前に設定される）
@@ -312,6 +318,12 @@ public abstract partial record BattleUIState : LogicBlockState
         public Type On(in BattleUILogic.Input.AutoToggled input)
         {
             Get<IBattleRepo>().SetAutoMode(input.Enabled);
+            return ToSelf();
+        }
+
+        public Type On(in BattleUILogic.Input.MenuPressed input)
+        {
+            Get<IBattleRepo>().RequestMenu();
             return ToSelf();
         }
 

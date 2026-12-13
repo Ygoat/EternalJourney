@@ -18,7 +18,7 @@ public interface IBattleMenu : ICanvasLayer
 }
 
 /// <summary>
-/// バトルメニュー（表示とボタンの中継のみ。判断は BattleMenuLogic が行う）
+/// バトルメニュー（表示とボタンの中継のみ。判断は BattleMenuLogic が行う。開くボタンはバトルUIにある）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class BattleMenu : CanvasLayer, IBattleMenu
@@ -40,9 +40,6 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
     #endregion Exports
 
     #region Nodes
-    [Node]
-    public IButton MenuButton { get; set; } = default!;
-
     [Node]
     public Control Overlay { get; set; } = default!;
 
@@ -84,16 +81,8 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         Logic.Set(AppRepo);
 
         Binding
-            .OnOutput((in BattleMenuLogic.Output.Hidden _) =>
-            {
-                MenuButton.Visible = false;
-                SetOverlayVisible(false);
-            })
-            .OnOutput((in BattleMenuLogic.Output.Closed _) =>
-            {
-                MenuButton.Visible = true;
-                SetOverlayVisible(false);
-            })
+            .OnOutput((in BattleMenuLogic.Output.Hidden _) => SetOverlayVisible(false))
+            .OnOutput((in BattleMenuLogic.Output.Closed _) => SetOverlayVisible(false))
             .OnOutput((in BattleMenuLogic.Output.Opened output) =>
             {
                 VolumeSlider.SetValueNoSignal(output.Volume);
@@ -106,7 +95,6 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
                 VolumeValue.Text = output.VolumeText;
             });
 
-        MenuButton.Pressed += OnMenuPressed;
         ResumeButton.Pressed += OnResumePressed;
         TitleButton.Pressed += OnTitlePressed;
         ResultButton.Pressed += OnResultPressed;
@@ -132,8 +120,6 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         _fade.TweenProperty(Overlay, "modulate:a", 1f, FadeDuration);
     }
 
-    private void OnMenuPressed() => Logic.Input(new BattleMenuLogic.Input.MenuPressed());
-
     private void OnResumePressed() => Logic.Input(new BattleMenuLogic.Input.ResumePressed());
 
     private void OnTitlePressed() => Logic.Input(new BattleMenuLogic.Input.TitlePressed());
@@ -144,7 +130,6 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
 
     public void OnExitTree()
     {
-        MenuButton.Pressed -= OnMenuPressed;
         ResumeButton.Pressed -= OnResumePressed;
         TitleButton.Pressed -= OnTitlePressed;
         ResultButton.Pressed -= OnResultPressed;

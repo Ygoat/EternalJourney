@@ -25,26 +25,78 @@ public class SelectWeaponUILogicTest : TestClass
         return logic;
     }
 
+    private static int Index(WeaponType type) => WeaponCatalog.IndexOf(type);
+
     [Test]
-    public void StartsWithDefaultLoadoutAndSavesChoice()
+    public void WeaponsFillSlotsTopLeftTopRightBottomLeftBottomRight()
     {
         using var repo = new GameRepo();
         int notified = 0;
         repo.WeaponSelected += () => notified++;
         var logic = Create(repo, out var last);
+        last().CanConfirm.ShouldBeFalse();
 
-        last().Selected.ShouldBe(WeaponCatalog.DefaultLoadout.Select(WeaponCatalog.IndexOf).ToArray());
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Normal)));
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Laser)));
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Flame)));
+        last().CanConfirm.ShouldBeFalse();
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
 
-        int cold = WeaponCatalog.IndexOf(WeaponType.Cold);
-        logic.Input(new SelectWeaponUILogic.Input.WeaponChosen(1, cold));
-        logic.Input(new SelectWeaponUILogic.Input.WeaponChosen(2, cold));
-        last().Selected[1].ShouldBe(cold);
-        last().Info[1].Caption.ShouldContain("左下");
-        last().Info[1].Title.ShouldBe("冷気");
+        // 銃座は 0: 左上 / 1: 左下 / 2: 右上 / 3: 右下
+        last().Slots[0].Label.ShouldContain("通常弾");
+        last().Slots[2].Label.ShouldContain("レーザー");
+        last().Slots[1].Label.ShouldContain("火炎");
+        last().Slots[3].Label.ShouldContain("冷気");
+        last().Equipped[Index(WeaponType.Explosion)].ShouldBeFalse();
+        last().Equipped[Index(WeaponType.Laser)].ShouldBeTrue();
+        last().CanConfirm.ShouldBeTrue();
 
         logic.Input(new SelectWeaponUILogic.Input.ConfirmPressed());
         notified.ShouldBe(1);
-        repo.SelectedWeapons.ShouldBe(new[] { WeaponType.Normal, WeaponType.Cold, WeaponType.Cold, WeaponType.Flame });
+        repo.SelectedWeapons.ShouldBe(new[] { WeaponType.Normal, WeaponType.Flame, WeaponType.Laser, WeaponType.Cold });
+        logic.Dispose();
+    }
+
+    [Test]
+    public void SelectedSlotReceivesNextWeapon()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out var last);
+        for (int i = 0; i < WeaponCatalog.SLOT_COUNT; i++)
+        {
+            logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Normal)));
+        }
+
+        // 満杯で銃座を選んでいなければ何も変わらない
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
+        last().Equipped[Index(WeaponType.Cold)].ShouldBeFalse();
+
+        // 右下を選んでから冷気を選ぶと右下だけ入れ替わる
+        logic.Input(new SelectWeaponUILogic.Input.SlotPressed(3));
+        last().ActiveSlot.ShouldBe(3);
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
+        last().ActiveSlot.ShouldBe(SelectWeaponUILogic.NO_SLOT);
+        last().Slots[3].Label.ShouldContain("冷気");
+        last().Slots[0].Label.ShouldContain("通常弾");
+        logic.Dispose();
+    }
+
+    [Test]
+    public void PressingActiveSlotAgainEmptiesIt()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out var last);
+        logic.Input(new SelectWeaponUILogic.Input.RandomPressed());
+        last().CanConfirm.ShouldBeTrue();
+
+        logic.Input(new SelectWeaponUILogic.Input.SlotPressed(2));
+        logic.Input(new SelectWeaponUILogic.Input.SlotPressed(2));
+
+        last().Slots[2].Label.ShouldContain(SelectWeaponUILogic.EMPTY_LABEL);
+        last().CanConfirm.ShouldBeFalse();
+        // 空いた右上に次の武器が入る
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Explosion)));
+        last().Slots[2].Label.ShouldContain("爆発弾");
         logic.Dispose();
     }
 
@@ -56,8 +108,9 @@ public class SelectWeaponUILogicTest : TestClass
 
         logic.Input(new SelectWeaponUILogic.Input.RandomPressed());
 
-        last().Selected.Count.ShouldBe(WeaponCatalog.SLOT_COUNT);
-        last().Selected.All(i => i >= 0 && i < WeaponCatalog.All.Count).ShouldBeTrue();
+        last().Slots.Count.ShouldBe(WeaponCatalog.SLOT_COUNT);
+        last().Slots.ShouldAllBe(s => !s.Label.Contains(SelectWeaponUILogic.EMPTY_LABEL));
+        last().Info.Count.ShouldBe(WeaponCatalog.SLOT_COUNT);
         logic.Dispose();
     }
 }

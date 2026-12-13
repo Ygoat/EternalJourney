@@ -104,6 +104,12 @@ public partial class BattleUI : Control, IBattleUI
     [Node]
     public ICheckButton AutoToggle { get; set; } = default!;
 
+    /// <summary>
+    /// メニューボタン（押すとバトルメニューを開く）
+    /// </summary>
+    [Node]
+    public IButton MenuButton { get; set; } = default!;
+
     /// <summary>バトルUIロジック</summary>
     public IBattleUILogic BattleUILogic { get; set; } = default!;
 
@@ -211,6 +217,7 @@ public partial class BattleUI : Control, IBattleUI
             });
         SPButton.Pressed += OnSPButtonPressed;
         AutoToggle.Toggled += OnAutoToggled;
+        MenuButton.Pressed += OnMenuPressed;
         SPButton.Disabled = true;
         BattleUILogic.Start<BattleUIState.InActive>();
     }
@@ -296,6 +303,8 @@ public partial class BattleUI : Control, IBattleUI
     private void OnAutoToggled(bool enabled) =>
         BattleUILogic.Input(new BattleUILogic.Input.AutoToggled(enabled));
 
+    private void OnMenuPressed() => BattleUILogic.Input(new BattleUILogic.Input.MenuPressed());
+
     private void OnGameOver()
     {
         SetPhysicsProcess(false);
@@ -304,6 +313,7 @@ public partial class BattleUI : Control, IBattleUI
     public void OnExitTree()
     {
         AutoToggle.Toggled -= OnAutoToggled;
+        MenuButton.Pressed -= OnMenuPressed;
         BattleUIBinding.Dispose();
         ((System.IDisposable)BattleUILogic).Dispose();
     }

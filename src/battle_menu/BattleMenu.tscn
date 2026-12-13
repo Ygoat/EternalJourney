@@ -1,7 +1,6 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://src/battle_menu/BattleMenu.cs" id="1_menu"]
-[ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="2_menu"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="3_resume"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/home.tres" id="4_home"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/result.tres" id="5_result"]
@@ -54,22 +53,6 @@ outline_color = Color(0.1, 0.05, 0, 1)
 process_mode = 3
 layer = 20
 script = ExtResource("1_menu")
-
-[node name="MenuButton" type="Button" parent="."]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(64, 64)
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -32.0
-offset_top = 14.0
-offset_right = 32.0
-offset_bottom = 78.0
-grow_horizontal = 2
-icon = ExtResource("2_menu")
-icon_alignment = 1
-expand_icon = true
 
 [node name="Overlay" type="Control" parent="."]
 unique_name_in_owner = true

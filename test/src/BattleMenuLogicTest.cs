@@ -125,4 +125,18 @@ public class BattleMenuLogicTest : TestClass
         battleRepo.Paused.Value.ShouldBeFalse();
         logic.Dispose();
     }
+
+    [Test]
+    public void MenuRequestFromBattleUIOpensMenu()
+    {
+        using var battleRepo = new BattleRepo();
+        using var appRepo = new AppRepo();
+        var logic = Create(battleRepo, appRepo);
+
+        battleRepo.RequestMenu();
+
+        logic.State.ShouldBeOfType<BattleMenuState.Open>();
+        battleRepo.Paused.Value.ShouldBeTrue();
+        logic.Dispose();
+    }
 }

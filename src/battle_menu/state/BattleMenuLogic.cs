@@ -95,7 +95,7 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         public readonly record struct VolumeChanged(float Volume, string VolumeText);
 
         /// <summary>
-        /// メニューボタンごと隠す（バトル開始前・ゲームオーバー後・画面遷移中）
+        /// メニューを隠す（バトル開始前・ゲームオーバー後・画面遷移中）
         /// </summary>
         public readonly record struct Hidden;
     }
@@ -108,7 +108,7 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
 public abstract partial record BattleMenuState : LogicBlockState
 {
     /// <summary>
-    /// バトル開始待ち（メニューボタンも出さない）
+    /// バトル開始待ち
     /// </summary>
     public record Waiting : BattleMenuState, IGet<BattleMenuLogic.Input.BattleStarted>
     {
@@ -128,7 +128,7 @@ public abstract partial record BattleMenuState : LogicBlockState
     }
 
     /// <summary>
-    /// 閉じている（メニューボタンだけ出す）
+    /// 閉じている（バトルUIのメニューボタンからの要求を待つ）
     /// </summary>
     public record Closed : BattleMenuState,
         IGet<BattleMenuLogic.Input.MenuPressed>,
@@ -139,12 +139,19 @@ public abstract partial record BattleMenuState : LogicBlockState
             this.OnEnter(() =>
             {
                 Get<IBattleRepo>().GameOverOccurred += OnGameOver;
+                Get<IBattleRepo>().MenuRequested += OnMenuRequested;
                 Output(new BattleMenuLogic.Output.Closed());
             });
-            this.OnExit(() => Get<IBattleRepo>().GameOverOccurred -= OnGameOver);
+            this.OnExit(() =>
+            {
+                Get<IBattleRepo>().MenuRequested -= OnMenuRequested;
+                Get<IBattleRepo>().GameOverOccurred -= OnGameOver;
+            });
         }
 
         private void OnGameOver() => Input(new BattleMenuLogic.Input.GameOver());
+
+        private void OnMenuRequested() => Input(new BattleMenuLogic.Input.MenuPressed());
 
         public Type On(in BattleMenuLogic.Input.MenuPressed input)
         {

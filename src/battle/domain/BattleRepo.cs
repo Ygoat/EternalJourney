@@ -43,6 +43,16 @@ public interface IBattleRepo : IDisposable
     public void SetPaused(PauseReason reason, bool paused);
 
     /// <summary>
+    /// メニューを開く要求イベント
+    /// </summary>
+    public event Action? MenuRequested;
+
+    /// <summary>
+    /// メニューを開くよう要求する（バトルUIのメニューボタンから）
+    /// </summary>
+    public void RequestMenu();
+
+    /// <summary>
     /// 毒ダメージ
     /// </summary>
     public float PoisonDamage { get; set; }
@@ -404,6 +414,16 @@ public class BattleRepo : IBattleRepo
     public IAutoValue<bool> Paused => _paused;
 
     private readonly AutoValue<bool> _paused = new(false);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? MenuRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestMenu() => MenuRequested?.Invoke();
 
     /// <summary>
     /// 立っている一時停止の理由

@@ -19,7 +19,7 @@ public interface ISelectWeaponUI : IControl
 }
 
 /// <summary>
-/// 武器選択UIクラス（銃座ごとの選択欄の生成と表示、シグナルの中継のみ）
+/// 武器選択UI（表示とボタンの中継のみ。どの銃座に何を入れるかは SelectWeaponUILogic が決める）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class SelectWeaponUI : Control, ISelectWeaponUI
@@ -33,15 +33,39 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
 
     #region Exports
     /// <summary>
-    /// 銃座名・武器名の文字サイズ
+    /// 武器ボタンの大きさ
     /// </summary>
     [Export]
-    public int FontSize { get; set; } = 30;
+    public Vector2 WeaponButtonSize { get; set; } = new(136f, 136f);
+
+    /// <summary>
+    /// 武器ボタンの文字サイズ
+    /// </summary>
+    [Export]
+    public int WeaponFontSize { get; set; } = 22;
+
+    /// <summary>
+    /// 武器アイコンの最大幅（px）
+    /// </summary>
+    [Export]
+    public int WeaponIconWidth { get; set; } = 48;
     #endregion Exports
 
     #region Nodes
     [Node]
-    public IGridContainer SlotList { get; set; } = default!;
+    public IGridContainer WeaponList { get; set; } = default!;
+
+    [Node]
+    public IButton Slot0 { get; set; } = default!;
+
+    [Node]
+    public IButton Slot1 { get; set; } = default!;
+
+    [Node]
+    public IButton Slot2 { get; set; } = default!;
+
+    [Node]
+    public IButton Slot3 { get; set; } = default!;
 
     [Node]
     public IButton RandomButton { get; set; } = default!;
@@ -61,13 +85,17 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
     #endregion Dependencies
 
-    private readonly List<OptionButton> _options = new();
+    private readonly List<Button> _weaponButtons = new();
 
     /// <summary>
-    /// 武器アイコンの最大幅（px）
+    /// 銃座ボタンごとの押下ハンドラ（解除用に保持する）
     /// </summary>
-    [Export]
-    public int WeaponIconWidth { get; set; } = 40;
+    private Action[] _slotHandlers = Array.Empty<Action>();
+
+    /// <summary>
+    /// 銃座ボタン（銃座 0〜3 の順。0: 左上 / 1: 左下 / 2: 右上 / 3: 右下）
+    /// </summary>
+    private IButton[] SlotButtons => new[] { Slot0, Slot1, Slot2, Slot3 };
 
     public void Setup()
     {
@@ -81,44 +109,70 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectWeaponUILogic.Output.Initialized output) => CreateSlots(output.SlotNames, output.WeaponNames, output.WeaponIcons))
+            .OnOutput((in SelectWeaponUILogic.Output.Initialized output) => CreateWeaponButtons(output.WeaponNames, output.WeaponIcons))
             .OnOutput((in SelectWeaponUILogic.Output.SelectionChanged output) =>
             {
-                for (int i = 0; i < _options.Count && i < output.Selected.Count; i++)
+                for (int i = 0; i < _weaponButtons.Count && i < output.Equipped.Count; i++)
                 {
-                    _options[i].Select(output.Selected[i]);
+                    _weaponButtons[i].SetPressedNoSignal(output.Equipped[i]);
                 }
+                IButton[] slots = SlotButtons;
+                for (int i = 0; i < slots.Length && i < output.Slots.Count; i++)
+                {
+                    slots[i].Text = output.Slots[i].Label;
+                    slots[i].Icon = output.Slots[i].IconPath.Length > 0 ? GD.Load<Texture2D>(output.Slots[i].IconPath) : null!;
+                    slots[i].SetPressedNoSignal(i == output.ActiveSlot);
+                }
+                ConfirmButton.Disabled = !output.CanConfirm;
                 InfoPanel.SetEntries(output.Info);
             });
 
+        IButton[] targets = SlotButtons;
+        _slotHandlers = new Action[targets.Length];
+        for (int i = 0; i < targets.Length; i++)
+        {
+            int slot = i;
+            targets[i].ToggleMode = true;
+            _slotHandlers[i] = () => Logic.Input(new SelectWeaponUILogic.Input.SlotPressed(slot));
+            targets[i].Pressed += _slotHandlers[i];
+        }
         RandomButton.Pressed += OnRandomPressed;
-
         BackButton.Pressed += OnBackPressed;
         ConfirmButton.Pressed += OnConfirmPressed;
         Logic.Start<SelectWeaponUIState.Idle>();
     }
 
-    private void CreateSlots(IReadOnlyList<string> slotNames, IReadOnlyList<string> weaponNames, IReadOnlyList<string> weaponIcons)
+    /// <summary>
+    /// 武器ごとのトグルボタンを並べる（押下状態はロジックの出力で決める）
+    /// </summary>
+    private void CreateWeaponButtons(IReadOnlyList<string> names, IReadOnlyList<string> icons)
     {
-        _options.Clear();
-        for (int slot = 0; slot < slotNames.Count; slot++)
+        _weaponButtons.Clear();
+        foreach (Node child in WeaponList.GetChildren())
         {
-            int index = slot;
-            var label = new Label { Text = slotNames[slot] };
-            label.AddThemeFontSizeOverride("font_size", FontSize);
-            // 砲台の画像が見えるよう、ボタンを高くしてアイコンを広げる
-            var option = new OptionButton { CustomMinimumSize = new Vector2(340f, 84f), ExpandIcon = true };
-            option.AddThemeFontSizeOverride("font_size", FontSize);
-            option.AddThemeConstantOverride("icon_max_width", WeaponIconWidth);
-            for (int w = 0; w < weaponNames.Count; w++)
+            WeaponList.RemoveChild(child);
+            child.QueueFree();
+        }
+        for (int i = 0; i < names.Count; i++)
+        {
+            int index = i;
+            var button = new Button
             {
-                option.AddIconItem(GD.Load<Texture2D>(weaponIcons[w]), weaponNames[w]);
-            }
-            // 選択欄はこのノードと一緒に破棄されるため、購読解除は不要
-            option.ItemSelected += selected => Logic.Input(new SelectWeaponUILogic.Input.WeaponChosen(index, (int)selected));
-            SlotList.AddChild(label);
-            SlotList.AddChild(option);
-            _options.Add(option);
+                Text = names[i],
+                Icon = GD.Load<Texture2D>(icons[i]),
+                ToggleMode = true,
+                CustomMinimumSize = WeaponButtonSize,
+                IconAlignment = HorizontalAlignment.Center,
+                VerticalIconAlignment = VerticalAlignment.Top,
+                ExpandIcon = true,
+                AutowrapMode = TextServer.AutowrapMode.Arbitrary,
+            };
+            button.AddThemeFontSizeOverride("font_size", WeaponFontSize);
+            button.AddThemeConstantOverride("icon_max_width", WeaponIconWidth);
+            // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
+            button.Pressed += () => Logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(index));
+            WeaponList.AddChild(button);
+            _weaponButtons.Add(button);
         }
     }
 
@@ -130,6 +184,11 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
 
     public void OnExitTree()
     {
+        IButton[] targets = SlotButtons;
+        for (int i = 0; i < targets.Length && i < _slotHandlers.Length; i++)
+        {
+            targets[i].Pressed -= _slotHandlers[i];
+        }
         RandomButton.Pressed -= OnRandomPressed;
         BackButton.Pressed -= OnBackPressed;
         ConfirmButton.Pressed -= OnConfirmPressed;
