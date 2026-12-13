@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/battle_effects/BattleEffects.cs" id="1_effects"]
 [ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="2_spark"]
@@ -11,8 +11,12 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/sfx_twoTone.ogg" id="9_research"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sfx_shieldUp.ogg" id="10_card"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sfx_lose.ogg" id="11_lose"]
+[ext_resource type="Texture2D" path="res://assets/particles/fire_01.png" id="12_fire"]
+[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="13_smoke"]
 
 [node name="BattleEffects" type="Node2D"]
+SmokeTexture = ExtResource("13_smoke")
+FireTexture = ExtResource("12_fire")
 z_index = 30
 script = ExtResource("1_effects")
 SparkTexture = ExtResource("2_spark")

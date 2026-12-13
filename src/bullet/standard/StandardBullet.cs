@@ -57,6 +57,18 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     [Export]
     public Texture2D? EnemyTexture { get; set; }
+
+    /// <summary>
+    /// 味方の弾の光（周りのぼかし）の色
+    /// </summary>
+    [Export]
+    public Color PlayerGlowColor { get; set; } = new(0.3f, 0.7f, 1f, 0.5f);
+
+    /// <summary>
+    /// 敵の弾の光（周りのぼかし）の色
+    /// </summary>
+    [Export]
+    public Color EnemyGlowColor { get; set; } = new(1f, 0.3f, 0.25f, 0.55f);
     #endregion Exports
 
     #region Nodes
@@ -97,6 +109,12 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     [Node]
     public ISprite2D BlastSprite2D { get; set; } = default!;
+
+    /// <summary>
+    /// 弾の周りの光（演出）
+    /// </summary>
+    [Node]
+    public Sprite2D Glow { get; set; } = default!;
 
     #endregion OptionalBlastNodes
 
@@ -232,6 +250,10 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         if (texture != null && BulletSprite2D != null)
         {
             BulletSprite2D.Texture = texture;
+        }
+        if (Glow != null)
+        {
+            Glow.Modulate = IsPlayerOwned ? PlayerGlowColor : EnemyGlowColor;
         }
         BulletLogic.Input(new BulletLogic.Input.Emit(shotGlobalPosition, shotGlobalAngle));
     }

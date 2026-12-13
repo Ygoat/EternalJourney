@@ -1,9 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" uid="uid://dtymbdwgg4tmh" path="res://src/enemy/base/BaseEnemy.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/enemy/orbit/OrbitEnemy.cs" id="2_orbit"]
 [ext_resource type="Texture2D" uid="uid://drcrsiah206r5" path="res://assets/enemies/enemyBlack1.png" id="3_tex"]
 [ext_resource type="PackedScene" path="res://src/enemy/base/EnemyDamageVisual.tscn" id="30_damage"]
+[ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="31_thruster"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_orbit"]
 size = Vector2(66, 40)
@@ -27,3 +28,9 @@ shape = SubResource("RectangleShape2D_orbit")
 
 [node name="EnemyDamageVisual" parent="Sprite2D" instance=ExtResource("30_damage")]
 unique_name_in_owner = true
+
+[node name="Thruster" parent="Sprite2D" instance=ExtResource("31_thruster")]
+z_index = -1
+position = Vector2(0, -40)
+rotation = 3.14159
+scale = Vector2(1.3, 1.1)

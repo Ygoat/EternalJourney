@@ -1,10 +1,12 @@
-[gd_scene load_steps=9 format=3 uid="uid://2s531ojpmkia"]
+[gd_scene load_steps=11 format=3 uid="uid://2s531ojpmkia"]
 
 [ext_resource type="PackedScene" uid="uid://cj5278x1kfrxx" path="res://src/bullet/base/BaseBullet.tscn" id="1_04t2q"]
 [ext_resource type="Script" path="res://src/bullet/standard/StandardBullet.cs" id="2_c4dpx"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_rye7h"]
 [ext_resource type="Texture2D" uid="uid://d321ysi7b5y88" path="res://assets/bullets/laserRed02.png" id="4_1sktn"]
 [ext_resource type="Texture2D" uid="uid://c68bi6ancwr53" path="res://assets/bullets/laserRed08.png" id="5_ott3v"]
+[ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="6_flicker"]
+[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="7_glow"]
 
 [sub_resource type="Resource" id="Resource_suwpi"]
 script = ExtResource("3_rye7h")
@@ -60,3 +62,32 @@ unique_name_in_owner = true
 
 [node name="DebugLabel" parent="." index="6"]
 visible = true
+
+[node name="Flicker" type="Node" parent="BulletSprite2D"]
+script = ExtResource("6_flicker")
+Speed = 22.0
+BrightnessMin = 0.8
+BrightnessMax = 1.35
+ScaleJitter = 0.06
+
+[node name="Glow" type="Sprite2D" parent="BulletSprite2D"]
+unique_name_in_owner = true
+z_index = -1
+modulate = Color(1, 1, 1, 0.45)
+scale = Vector2(0.09, 0.09)
+texture = ExtResource("7_glow")
+
+[node name="GlowFlicker" type="Node" parent="BulletSprite2D/Glow"]
+script = ExtResource("6_flicker")
+Speed = 14.0
+BrightnessMin = 0.6
+BrightnessMax = 1.2
+ScaleJitter = 0.18
+
+[node name="Flicker" type="Node" parent="BlastSprite2D"]
+script = ExtResource("6_flicker")
+Speed = 16.0
+BrightnessMin = 0.8
+BrightnessMax = 1.4
+ScaleJitter = 0.12
+RotationSpeed = 4.0

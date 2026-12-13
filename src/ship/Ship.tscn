@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://brbkk7msm1p13"]
+[gd_scene load_steps=12 format=3 uid="uid://brbkk7msm1p13"]
 
 [ext_resource type="Script" path="res://src/ship/Ship.cs" id="1_78rl6"]
 [ext_resource type="PackedScene" uid="uid://hce48dum5bam" path="res://src/common/base_entity/BaseEntity.tscn" id="1_y0q76"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://src/research_lab/ResearchLab.tscn" id="7_lab"]
 [ext_resource type="PackedScene" path="res://src/crew/CrewDeck.tscn" id="9_crewdeck"]
 [ext_resource type="PackedScene" path="res://src/weapon_mount/WeaponMount.tscn" id="10_mount"]
+[ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="11_thruster"]
 
 [sub_resource type="Resource" id="Resource_qo710"]
 script = ExtResource("3_lsy2c")
@@ -28,6 +29,19 @@ Status = SubResource("Resource_qo710")
 [node name="DebugLabel" parent="." index="0"]
 text = "
 "
+
+[node name="ThrusterLeft" parent="." instance=ExtResource("11_thruster")]
+z_index = -1
+position = Vector2(-128, 150)
+
+[node name="ThrusterRight" parent="." instance=ExtResource("11_thruster")]
+z_index = -1
+position = Vector2(124, 150)
+
+[node name="ThrusterMain" parent="." instance=ExtResource("11_thruster")]
+z_index = -1
+position = Vector2(0, 178)
+scale = Vector2(1.6, 1.4)
 
 [node name="Sprite2D" type="Sprite2D" parent="." index="1"]
 position = Vector2(0, -4.99997)
