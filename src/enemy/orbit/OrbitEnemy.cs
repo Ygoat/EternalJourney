@@ -213,7 +213,8 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
             })
             .OnOutput((in OrbitEnemyLogic.Output.WeaponEnabled output) =>
             {
-                foreach (IStandardWeapon weapon in _weapons)
+                // 強化で決めた数の武器だけを切り替える
+                foreach (IStandardWeapon weapon in ActiveGuns())
                 {
                     weapon.SetActive(output.Enabled);
                 }

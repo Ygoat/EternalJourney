@@ -153,7 +153,9 @@ public abstract partial record ShipState : LogicBlockState
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 IShip ship = Get<IShip>();
                 float shipDef = ship.Status.Def + battleRepo.ShipDefBonus + _researchDef;
-                float reducedDamage = bullet.Status.Atk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.EnemyAtkMultiplier * (100f / (100f + shipDef));
+                // 時間経過の脅威レベルで敵の弾は強くなる
+                float reducedDamage = bullet.Status.Atk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.EnemyAtkMultiplier
+                    * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + shipDef));
                 ApplyDamage(reducedDamage);
             }
         }

@@ -38,4 +38,14 @@ BulletScale = 0.5
 scale = Vector2(0.42, 0.42)
 offset = Vector2(0, 5)
 
+[node name="TwinWeapon" parent="." instance=ExtResource("5_1o1gm")]
+visible = false
+position = Vector2(4, 0)
+BulletScale = 0.5
+
+[node name="Sprite2D" parent="TwinWeapon"]
+scale = Vector2(0.42, 0.42)
+offset = Vector2(0, 5)
+
 [editable path="02_PenetrateWeapon"]
+[editable path="TwinWeapon"]

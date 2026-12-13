@@ -1,0 +1,80 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/HoverMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="4_normal"]
+[ext_resource type="PackedScene" uid="uid://ckea0f5qnrrrv" path="res://src/weapon/03_ExplosionWeapon.tscn" id="5_explosion"]
+[ext_resource type="PackedScene" uid="uid://cfpsts638espo" path="res://src/weapon/02_PenetrateWeapon.tscn" id="6_penetrate"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyRed5.png" id="7_tex"]
+
+[sub_resource type="Resource" id="Resource_boss_move"]
+script = ExtResource("3_move")
+HoverDistance = 270.0
+SwaySpeed = 1.4
+SwayFrequency = 0.7
+
+[sub_resource type="Resource" id="Resource_boss_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 450.0
+CurrentDur = 450.0
+Atk = 3.0
+Spd = 1.3
+Def = 3.0
+Size = 3.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_boss"]
+size = Vector2(112, 128)
+
+[node name="06_BossEnemy" instance=ExtResource("1_boss")]
+ScoreValue = 500
+MovementStrategyResource = SubResource("Resource_boss_move")
+IsBoss = true
+ArrangeGuns = false
+Status = SubResource("Resource_boss_status")
+
+[node name="Sprite2D" parent="." index="0"]
+scale = Vector2(1.35, 1.35)
+texture = ExtResource("7_tex")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_boss")
+
+[node name="Gun0" parent="." instance=ExtResource("4_normal")]
+position = Vector2(26, -48)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun0"]
+scale = Vector2(0.85, 0.85)
+offset = Vector2(0, 5)
+
+[node name="Gun1" parent="." instance=ExtResource("4_normal")]
+position = Vector2(26, 48)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun1"]
+scale = Vector2(0.85, 0.85)
+offset = Vector2(0, 5)
+
+[node name="Gun2" parent="." instance=ExtResource("5_explosion")]
+position = Vector2(38, 0)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun2"]
+scale = Vector2(0.85, 0.85)
+offset = Vector2(0, 5)
+
+[node name="Gun3" parent="." instance=ExtResource("6_penetrate")]
+position = Vector2(-24, 0)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun3"]
+scale = Vector2(0.85, 0.85)
+offset = Vector2(0, 5)
+
+[editable path="Gun0"]
+[editable path="Gun1"]
+[editable path="Gun2"]
+[editable path="Gun3"]

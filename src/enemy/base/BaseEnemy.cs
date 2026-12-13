@@ -1,14 +1,18 @@
 namespace EternalJourney.Enemy.Base;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Introspection;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.StatusEffect;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Pooling;
 using EternalJourney.Enemy.Base.State;
+using EternalJourney.Weapon.Standard;
 using Godot;
 
 /// <summary>
@@ -37,6 +41,16 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     /// ダメージを受ける
     /// </summary>
     public void TakeDamage(float damage);
+
+    /// <summary>
+    /// ボスか（撃破で次のボスまでの周期が始まる）
+    /// </summary>
+    public bool IsBoss { get; }
+
+    /// <summary>
+    /// 出現時の強化（耐久・速度・使う武器の数）を掛ける
+    /// </summary>
+    public void ApplyBuff(EnemyBuff buff);
 }
 
 /// <summary>
@@ -73,6 +87,41 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
 
     [Dependency]
     public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
+
+    /// <summary>
+    /// ボスか
+    /// </summary>
+    [Export]
+    public bool IsBoss { get; set; }
+
+    /// <summary>
+    /// 使う武器が複数のとき、横に並べ直すか（ボスのように配置を決めている場合は false）
+    /// </summary>
+    [Export]
+    public bool ArrangeGuns { get; set; } = true;
+
+    /// <summary>
+    /// 武器を並べる間隔（px）
+    /// </summary>
+    [Export]
+    public float GunSpacing { get; set; } = 20f;
+
+    /// <summary>
+    /// 使っている武器の数
+    /// </summary>
+    protected int ActiveGunCount { get; private set; } = 1;
+
+    /// <summary>
+    /// 強化前の耐久・速度（初回の強化時に覚える）
+    /// </summary>
+    private float _baseMaxDur = -1f;
+
+    private float _baseSpd;
+
+    /// <summary>
+    /// シーンで決めた1番目の武器の位置（並べる基準）
+    /// </summary>
+    private Vector2? _gunAnchor;
 
     public override void OnReady()
     {
@@ -134,6 +183,43 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     {
         throw new NotImplementedException();
     }
+
+    public void ApplyBuff(EnemyBuff buff)
+    {
+        if (_baseMaxDur < 0f)
+        {
+            _baseMaxDur = Status.MaxDur;
+            _baseSpd = Status.Spd;
+        }
+        Status.MaxDur = _baseMaxDur * buff.HpMultiplier;
+        Status.CurrentDur = Status.MaxDur;
+        Status.Spd = _baseSpd * buff.SpdMultiplier;
+
+        List<Node2D> guns = GetChildren().OfType<IStandardWeapon>().OfType<Node2D>().ToList();
+        int count = buff.GunCount == EnemyBuff.ALL_GUNS ? guns.Count : Math.Min(buff.GunCount, guns.Count);
+        ActiveGunCount = count;
+        if (guns.Count > 0)
+        {
+            _gunAnchor ??= guns[0].Position;
+        }
+        for (int i = 0; i < guns.Count; i++)
+        {
+            bool active = i < count;
+            ((IStandardWeapon)guns[i]).SetActive(active);
+            guns[i].Visible = active;
+            if (active && ArrangeGuns && _gunAnchor is Vector2 anchor)
+            {
+                // 2門以上は横（機体のローカル Y 方向）に並べる
+                guns[i].Position = anchor + new Vector2(0f, (i - (count - 1) / 2f) * GunSpacing);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 使っている武器（強化で決めた数だけ）
+    /// </summary>
+    protected IEnumerable<IStandardWeapon> ActiveGuns() =>
+        GetChildren().OfType<IStandardWeapon>().Take(ActiveGunCount);
 
     public void TakeDamage(float damage) =>
         BaseEnemyLogic.Input(new BaseEnemyLogic.Input.SPDamage(damage));

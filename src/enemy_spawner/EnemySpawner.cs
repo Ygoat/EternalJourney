@@ -4,7 +4,11 @@ using System;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using Chickensoft.LogicBlocks;
+using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.EnemyFactory;
+using EternalJourney.EnemySpawner.State;
 using Godot;
 
 /// <summary>
@@ -13,13 +17,13 @@ using Godot;
 public interface IEnemySpawner : INode2D, IProvide<IEnemySpawner>
 {
     /// <summary>
-    /// スポーン箇所移動用
+    /// 出現位置を画面の周りに沿って動かす経路
     /// </summary>
     public IPathFollow2D PathFollow2D { get; set; }
 }
 
 /// <summary>
-/// エネミースポナークラス
+/// エネミースポナー。何を・いつ出すかは EnemySpawnerLogic が決め、ここでは対応するファクトリに出現を頼むだけ
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class EnemySpawner : Node2D, IEnemySpawner
@@ -27,114 +31,96 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
     public override void _Notification(int what) => this.Notify(what);
 
     #region  Nodes
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
     [Node]
     public IPathFollow2D PathFollow2D { get; set; } = default!;
 
-    /// <summary>
-    /// 通常エネミーファクトリ
-    /// </summary>
     [Node]
     public IEnemyFactory NormalEnemyFactory { get; set; } = default!;
 
-    /// <summary>
-    /// サインウェーブエネミーファクトリ
-    /// </summary>
     [Node]
     public IEnemyFactory SineWaveEnemyFactory { get; set; } = default!;
 
-    /// <summary>
-    /// ホーミングエネミーファクトリ
-    /// </summary>
     [Node]
     public IEnemyFactory HomingEnemyFactory { get; set; } = default!;
 
-    /// <summary>
-    /// ストップアンドゴーエネミーファクトリ
-    /// </summary>
     [Node]
     public IEnemyFactory StopAndGoEnemyFactory { get; set; } = default!;
 
-    /// <summary>
-    /// 周回エネミーファクトリ
-    /// </summary>
     [Node]
     public IEnemyFactory OrbitEnemyFactory { get; set; } = default!;
+
+    /// <summary>
+    /// ボスのファクトリ（画面上の外に置く）
+    /// </summary>
+    [Node]
+    public IEnemyFactory BossEnemyFactory { get; set; } = default!;
     #endregion  Nodes
 
     #region State
-    /// <summary>
-    /// エネミーファクトリ一覧（ランダム選択用）
-    /// </summary>
-    private IEnemyFactory[] _enemyFactories = default!;
+    public IEnemySpawnerLogic Logic { get; set; } = default!;
 
-    /// <summary>
-    /// 乱数生成器
-    /// </summary>
-    private readonly Random _random = new();
+    public LogicBlock.Binding Binding { get; set; } = default!;
     #endregion State
 
-    #region  Exports
+    #region Exports
     /// <summary>
-    /// スポーン移動速度(Path2D上を移動する速度)
+    /// 脅威の時間の進み方の倍率（確認用。1 で通常）
     /// </summary>
-    public int Speed { get; set; } = default!;
+    [Export]
+    public float ThreatTimeScale { get; set; } = 1f;
     #endregion Exports
 
+    #region Dependencies
+    [Dependency]
+    public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
+    #endregion Dependencies
+
     #region Provisions
-    /// <summary>
-    /// エネミースポナープロバイダ
-    /// </summary>
-    /// <returns></returns>
     IEnemySpawner IProvide<IEnemySpawner>.Value() => this;
     #endregion Provisions
 
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
     public void Initialize()
     {
         this.Provide();
+    }
+
+    public void Setup()
+    {
+        Logic = new EnemySpawnerLogic();
+        Binding = Logic.Bind();
+        SetPhysicsProcess(false);
+    }
+
+    public void OnResolved()
+    {
+        Logic.Set(BattleRepo);
+        Logic.Set(new Random());
+        Binding
+            .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy output) => FactoryOf(output.Kind).SpawnEnemy(output.Buff))
+            .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss output) => BossEnemyFactory.SpawnEnemy(output.Buff));
+        Logic.Start<EnemySpawnerState.Running>();
         SetPhysicsProcess(true);
     }
 
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public void OnReady()
-    {
-        _enemyFactories = new[]
-        {
-            NormalEnemyFactory,
-            SineWaveEnemyFactory,
-            HomingEnemyFactory,
-            StopAndGoEnemyFactory,
-            OrbitEnemyFactory,
-        };
-    }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    /// <param name="delta"></param>
     public void OnPhysicsProcess(double delta)
     {
-        // Path2D経路上の進行度を更新
+        // Path2D経路上の進行度を更新（出現位置を画面の周りで動かす）
         PathFollow2D.ProgressRatio += (float)delta;
-
-        // エネミーファクトリをランダムに選んでスポーン
-        GetRandomEnemyFactory().SpawnEnemy();
+        Logic.Input(new EnemySpawnerLogic.Input.PhysicsProcess((float)delta * ThreatTimeScale));
     }
 
-    /// <summary>
-    /// ランダムなエネミーファクトリを取得
-    /// </summary>
-    /// <returns>エネミーファクトリ</returns>
-    private IEnemyFactory GetRandomEnemyFactory()
+    private IEnemyFactory FactoryOf(EnemyKind kind) => kind switch
     {
-        int index = _random.Next(_enemyFactories.Length);
-        return _enemyFactories[index];
+        EnemyKind.SineWave => SineWaveEnemyFactory,
+        EnemyKind.StopAndGo => StopAndGoEnemyFactory,
+        EnemyKind.Homing => HomingEnemyFactory,
+        EnemyKind.Orbit => OrbitEnemyFactory,
+        _ => NormalEnemyFactory,
+    };
+
+    public void OnExitTree()
+    {
+        Binding.Dispose();
+        ((IDisposable)Logic).Dispose();
     }
 }

@@ -1,0 +1,165 @@
+namespace EternalJourney.Cores.Models.Enemy;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+/// <summary>
+/// 出現する敵の種類（解放される順）
+/// </summary>
+public enum EnemyKind
+{
+    /// <summary>
+    /// 直進
+    /// </summary>
+    Normal,
+
+    /// <summary>
+    /// 蛇行
+    /// </summary>
+    SineWave,
+
+    /// <summary>
+    /// 停止と前進を繰り返す
+    /// </summary>
+    StopAndGo,
+
+    /// <summary>
+    /// 追尾
+    /// </summary>
+    Homing,
+
+    /// <summary>
+    /// 周回
+    /// </summary>
+    Orbit,
+}
+
+/// <summary>
+/// 出現時に敵へ掛ける強化
+/// </summary>
+/// <param name="HpMultiplier">耐久の倍率</param>
+/// <param name="SpdMultiplier">移動速度の倍率</param>
+/// <param name="GunCount">使う武器の数（0 ならすべて）</param>
+public readonly record struct EnemyBuff(float HpMultiplier, float SpdMultiplier, int GunCount)
+{
+    /// <summary>
+    /// 強化なし（武器1つ）
+    /// </summary>
+    public static readonly EnemyBuff None = new(1f, 1f, 1);
+
+    /// <summary>
+    /// すべての武器を使う
+    /// </summary>
+    public const int ALL_GUNS = 0;
+}
+
+/// <summary>
+/// 経過時間に応じた敵の出現ルール（脅威レベル・解放される敵・出現間隔・強化・ボスの周期）
+/// </summary>
+public static class EnemyWave
+{
+    /// <summary>
+    /// 脅威レベルが1上がるまでの秒数
+    /// </summary>
+    public const float LEVEL_DURATION = 40f;
+
+    /// <summary>
+    /// 脅威レベルの上限
+    /// </summary>
+    public const int MAX_LEVEL = 15;
+
+    /// <summary>
+    /// レベル0の出現間隔（秒）
+    /// </summary>
+    public const float BASE_SPAWN_INTERVAL = 1.1f;
+
+    /// <summary>
+    /// 最初のボスが来るまでの秒数
+    /// </summary>
+    public const float FIRST_BOSS_TIME = 100f;
+
+    /// <summary>
+    /// ボスを倒してから次のボスが来るまでの秒数
+    /// </summary>
+    public const float BOSS_INTERVAL = 120f;
+
+    /// <summary>
+    /// WARNING を出してからボスが現れるまでの秒数
+    /// </summary>
+    public const float WARNING_DURATION = 3f;
+
+    /// <summary>
+    /// ボス戦中の雑魚の出現頻度（通常時に対する割合）
+    /// </summary>
+    public const float BOSS_FIGHT_SPAWN_RATE = 0.35f;
+
+    /// <summary>
+    /// 敵の種類ごとの解放レベル
+    /// </summary>
+    public static int UnlockLevel(EnemyKind kind) => kind switch
+    {
+        EnemyKind.Normal => 0,
+        EnemyKind.SineWave => 1,
+        EnemyKind.StopAndGo => 2,
+        EnemyKind.Homing => 3,
+        EnemyKind.Orbit => 4,
+        _ => int.MaxValue,
+    };
+
+    /// <summary>
+    /// 経過時間（秒）の脅威レベル
+    /// </summary>
+    public static int LevelAt(float elapsed) =>
+        Math.Clamp((int)(Math.Max(0f, elapsed) / LEVEL_DURATION), 0, MAX_LEVEL);
+
+    /// <summary>
+    /// そのレベルで出現する敵の種類
+    /// </summary>
+    public static IReadOnlyList<EnemyKind> Unlocked(int level) =>
+        Enum.GetValues<EnemyKind>().Where(kind => UnlockLevel(kind) <= level).ToArray();
+
+    /// <summary>
+    /// 雑魚の出現間隔（秒）。レベルが上がるほど短い
+    /// </summary>
+    public static float SpawnInterval(int level) => BASE_SPAWN_INTERVAL / (1f + 0.15f * level);
+
+    /// <summary>
+    /// 敵の耐久の倍率
+    /// </summary>
+    public static float HpMultiplier(int level) => 1f + 0.25f * level;
+
+    /// <summary>
+    /// 敵の移動速度の倍率
+    /// </summary>
+    public static float SpdMultiplier(int level) => 1f + 0.04f * level;
+
+    /// <summary>
+    /// 敵の攻撃力の倍率（敵の弾すべてに掛かる）
+    /// </summary>
+    public static float AtkMultiplier(int level) => 1f + 0.12f * level;
+
+    /// <summary>
+    /// 機銃が2門になる確率（レベル3から少しずつ増える）
+    /// </summary>
+    public static float TwinGunChance(int level) => Math.Clamp((level - 2) * 0.2f, 0f, 0.8f);
+
+    /// <summary>
+    /// 雑魚1体ぶんの強化を決める
+    /// </summary>
+    public static EnemyBuff RollBuff(int level, Random random) =>
+        new(HpMultiplier(level), SpdMultiplier(level), random.NextDouble() < TwinGunChance(level) ? 2 : 1);
+
+    /// <summary>
+    /// ボスの強化（倒すたびに耐久が上がる。武器はすべて使う）
+    /// </summary>
+    /// <param name="bossCount">これまでに出たボスの数</param>
+    /// <param name="level">現在の脅威レベル</param>
+    public static EnemyBuff BossBuff(int bossCount, int level) =>
+        new((1f + 0.6f * bossCount) * (1f + 0.1f * level), 1f, EnemyBuff.ALL_GUNS);
+
+    /// <summary>
+    /// 脅威レベルの表示
+    /// </summary>
+    public static string LevelText(int level) => $"THREAT LV {level + 1}";
+}

@@ -29,4 +29,14 @@ texture = ExtResource("20_enemy_tex")
 scale = Vector2(0.42, 0.42)
 offset = Vector2(0, 5)
 
+[node name="TwinWeapon" parent="." instance=ExtResource("3_weapon")]
+visible = false
+position = Vector2(4, 0)
+BulletScale = 1.0
+
+[node name="Sprite2D" parent="TwinWeapon"]
+scale = Vector2(0.42, 0.42)
+offset = Vector2(0, 5)
+
 [editable path="01_NormalWeapon"]
+[editable path="TwinWeapon"]

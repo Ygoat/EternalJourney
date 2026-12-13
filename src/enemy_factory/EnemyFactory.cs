@@ -3,6 +3,7 @@ namespace EternalJourney.EnemyFactory;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
 using EternalJourney.Common.BaseFactory;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -11,7 +12,10 @@ using Godot;
 /// </summary>
 public interface IEnemyFactory
 {
-    void SpawnEnemy();
+    /// <summary>
+    /// 強化を掛けた敵を1体出す
+    /// </summary>
+    void SpawnEnemy(EnemyBuff buff);
 }
 
 /// <summary>
@@ -28,6 +32,12 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// </summary>
     [Export]
     public Resource EnemyScene { get; set; } = default!;
+
+    /// <summary>
+    /// プールに用意する数（ボスのように少ししか出ないものは小さくする）
+    /// </summary>
+    [Export]
+    public int PoolCount { get; set; } = 200;
 
     /// <summary>
     /// シーンパスの取得（BaseFactory抽象メソッドの実装）
@@ -54,7 +64,15 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// <summary>
     /// エネミーの出現間隔（秒、ファクトリごと）
     /// </summary>
-    public const float SPAWN_INTERVAL = 3.2f;
+    /// <summary>
+    /// 連続で出すときの最短間隔（秒）。出現の頻度は EnemySpawnerLogic が決める
+    /// </summary>
+    public const float SPAWN_INTERVAL = 0.05f;
+
+    /// <summary>
+    /// 次に出す敵に掛ける強化
+    /// </summary>
+    private EnemyBuff _pendingBuff = EnemyBuff.None;
 
     /// <summary>
     /// セットアップ処理のオーバーライド
@@ -62,7 +80,7 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     public override void Setup()
     {
         // プールサイズの設定（エネミーは200個）
-        PoolSize = 200;
+        PoolSize = PoolCount;
         WaitTime = SPAWN_INTERVAL;
         // 基底クラスの初期化を呼び出す
         base.Initialize();
@@ -74,8 +92,9 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// <summary>
     /// エネミーをスポーン（公開API）
     /// </summary>
-    public void SpawnEnemy()
+    public void SpawnEnemy(EnemyBuff buff)
     {
+        _pendingBuff = buff;
         RequestGenerate();
     }
 
@@ -104,9 +123,10 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
         // シーンツリーに追加（Setup()が呼ばれる）
         AddChild(enemy);
 
-        // エネミースポーン
+        // 強化を掛けてからスポーン
         if (enemy is IBaseEnemy iEnemy)
         {
+            iEnemy.ApplyBuff(_pendingBuff);
             iEnemy.Spawn(GlobalPosition, GlobalRotation);
         }
 

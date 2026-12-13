@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.Bullet.Base;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Enemy.Base;
 
@@ -41,6 +42,51 @@ public interface IBattleRepo : IDisposable
     /// 一時停止の理由を立てる／外す
     /// </summary>
     public void SetPaused(PauseReason reason, bool paused);
+
+    /// <summary>
+    /// 脅威レベル（経過時間で上がる。0 始まり）
+    /// </summary>
+    public IAutoValue<int> ThreatLevel { get; }
+
+    /// <summary>
+    /// 脅威レベルによる敵の攻撃力の倍率
+    /// </summary>
+    public float EnemyThreatAtkMultiplier { get; }
+
+    /// <summary>
+    /// 脅威レベルを更新する（攻撃力の倍率も合わせて変わる）
+    /// </summary>
+    public void SetThreatLevel(int level);
+
+    /// <summary>
+    /// ボス接近の警告イベント
+    /// </summary>
+    public event Action? BossWarning;
+
+    /// <summary>
+    /// ボス接近を警告する
+    /// </summary>
+    public void NotifyBossWarning();
+
+    /// <summary>
+    /// ボスの耐久の変化イベント（現在値・最大値）
+    /// </summary>
+    public event Action<float, float>? BossHpChanged;
+
+    /// <summary>
+    /// ボスの耐久の変化を通知する
+    /// </summary>
+    public void NotifyBossHpChanged(float current, float max);
+
+    /// <summary>
+    /// ボス撃破イベント
+    /// </summary>
+    public event Action? BossDefeated;
+
+    /// <summary>
+    /// ボス撃破を通知する
+    /// </summary>
+    public void NotifyBossDefeated();
 
     /// <summary>
     /// メニューを開く要求イベント
@@ -418,6 +464,57 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<int> ThreatLevel => _threatLevel;
+
+    private readonly AutoValue<int> _threatLevel = new(0);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float EnemyThreatAtkMultiplier { get; private set; } = 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetThreatLevel(int level)
+    {
+        EnemyThreatAtkMultiplier = EnemyWave.AtkMultiplier(level);
+        _threatLevel.Value = level;
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? BossWarning;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyBossWarning() => BossWarning?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<float, float>? BossHpChanged;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyBossHpChanged(float current, float max) => BossHpChanged?.Invoke(current, max);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? BossDefeated;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyBossDefeated() => BossDefeated?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public event Action? MenuRequested;
 
     /// <summary>
@@ -767,6 +864,7 @@ public class BattleRepo : IBattleRepo
                 _researchCost.Dispose();
                 _autoMode.Dispose();
                 _paused.Dispose();
+                _threatLevel.Dispose();
                 _research.Dispose();
                 _acquiredCards.Dispose();
             }

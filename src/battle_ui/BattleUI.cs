@@ -110,6 +110,48 @@ public partial class BattleUI : Control, IBattleUI
     [Node]
     public IButton MenuButton { get; set; } = default!;
 
+    /// <summary>
+    /// 脅威レベルの表示
+    /// </summary>
+    [Node]
+    public Label ThreatLabel { get; set; } = default!;
+
+    /// <summary>
+    /// ボスの耐久ゲージ（見出しごと）
+    /// </summary>
+    [Node]
+    public Control BossBar { get; set; } = default!;
+
+    [Node]
+    public TextureProgressBar BossHPBar { get; set; } = default!;
+
+    /// <summary>
+    /// ボス接近の警告
+    /// </summary>
+    [Node]
+    public Control WarningOverlay { get; set; } = default!;
+
+    [Node]
+    public ColorRect WarningTint { get; set; } = default!;
+
+    [Node]
+    public Control WarningBand { get; set; } = default!;
+
+    [Node]
+    public Label WarningTitle { get; set; } = default!;
+
+    [Node]
+    public Label WarningSubtitle { get; set; } = default!;
+
+    [Node]
+    public AudioStreamPlayer AlarmSound { get; set; } = default!;
+
+    /// <summary>
+    /// 警告を出している時間（秒）
+    /// </summary>
+    [Export]
+    public float WarningDuration { get; set; } = 3f;
+
     /// <summary>バトルUIロジック</summary>
     public IBattleUILogic BattleUILogic { get; set; } = default!;
 
@@ -214,7 +256,11 @@ public partial class BattleUI : Control, IBattleUI
             .OnOutput((in BattleUILogic.Output.AcquiredCardsChanged output) =>
             {
                 SetAcquiredCards(output.Rows);
-            });
+            })
+            .OnOutput((in BattleUILogic.Output.ThreatChanged output) => ShowThreat(output.Text, output.Raised))
+            .OnOutput((in BattleUILogic.Output.BossWarning output) => PlayWarning(output.Title, output.Subtitle))
+            .OnOutput((in BattleUILogic.Output.BossHpChanged output) => ShowBossHp(output.Ratio))
+            .OnOutput((in BattleUILogic.Output.BossCleared _) => HideBossBar());
         SPButton.Pressed += OnSPButtonPressed;
         AutoToggle.Toggled += OnAutoToggled;
         MenuButton.Pressed += OnMenuPressed;
@@ -302,6 +348,74 @@ public partial class BattleUI : Control, IBattleUI
 
     private void OnAutoToggled(bool enabled) =>
         BattleUILogic.Input(new BattleUILogic.Input.AutoToggled(enabled));
+
+    /// <summary>
+    /// 脅威レベルを表示し、上がったときは赤く光らせて大きくする
+    /// </summary>
+    private void ShowThreat(string text, bool raised)
+    {
+        ThreatLabel.Text = text;
+        if (!raised)
+        {
+            return;
+        }
+        ThreatLabel.PivotOffset = new Vector2(0f, ThreatLabel.Size.Y / 2f);
+        ThreatLabel.Scale = Vector2.One * 1.5f;
+        ThreatLabel.Modulate = new Color(1.6f, 0.5f, 0.4f);
+        Tween tween = CreateTween().SetParallel();
+        tween.TweenProperty(ThreatLabel, "scale", Vector2.One, 0.4f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(ThreatLabel, "modulate", Colors.White, 0.8f);
+    }
+
+    /// <summary>
+    /// 画面を赤く脈打たせ、帯と「WARNING」を点滅させ、警報を鳴らす
+    /// </summary>
+    private void PlayWarning(string title, string subtitle)
+    {
+        WarningTitle.Text = title;
+        WarningSubtitle.Text = subtitle;
+        WarningOverlay.Visible = true;
+        WarningOverlay.Modulate = Colors.White;
+        WarningBand.PivotOffset = WarningBand.Size / 2f;
+        WarningBand.Scale = new Vector2(1f, 0f);
+
+        Tween band = CreateTween();
+        band.TweenProperty(WarningBand, "scale", Vector2.One, 0.25f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+
+        int pulses = Mathf.Max(1, Mathf.RoundToInt(WarningDuration));
+        float pulse = WarningDuration / pulses;
+        Tween tint = CreateTween();
+        for (int i = 0; i < pulses; i++)
+        {
+            tint.TweenCallback(Callable.From(() => AlarmSound.Play()));
+            tint.TweenProperty(WarningTint, "color:a", 0.3f, pulse * 0.35f);
+            tint.TweenProperty(WarningTint, "color:a", 0f, pulse * 0.65f);
+        }
+        tint.TweenProperty(WarningOverlay, "modulate:a", 0f, 0.3f);
+        tint.TweenCallback(Callable.From(() => WarningOverlay.Visible = false));
+
+        Tween blink = CreateTween().SetLoops(pulses * 3);
+        blink.TweenProperty(WarningTitle, "modulate:a", 0.25f, pulse / 6f);
+        blink.TweenProperty(WarningTitle, "modulate:a", 1f, pulse / 6f);
+    }
+
+    private void ShowBossHp(float ratio)
+    {
+        if (!BossBar.Visible)
+        {
+            BossBar.Visible = true;
+            BossBar.Modulate = new Color(1f, 1f, 1f, 0f);
+            CreateTween().TweenProperty(BossBar, "modulate:a", 1f, 0.3f);
+        }
+        CreateTween().TweenProperty(BossHPBar, "value", ratio, 0.15f);
+    }
+
+    private void HideBossBar()
+    {
+        Tween tween = CreateTween();
+        tween.TweenProperty(BossBar, "modulate:a", 0f, 0.5f);
+        tween.TweenCallback(Callable.From(() => BossBar.Visible = false));
+    }
 
     private void OnMenuPressed() => BattleUILogic.Input(new BattleUILogic.Input.MenuPressed());
 

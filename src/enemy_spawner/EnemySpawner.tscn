@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://gn6847olc4gf"]
+[gd_scene load_steps=9 format=3 uid="uid://gn6847olc4gf"]
 
 [ext_resource type="Script" path="res://src/enemy_spawner/EnemySpawner.cs" id="1_pjyhy"]
 [ext_resource type="PackedScene" uid="uid://jdok4gype0dg" path="res://src/enemy_factory/EnemyFactory.tscn" id="2_1ihsb"]
@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://src/enemy/03_HomingEnemy.tscn" id="5_hmenm"]
 [ext_resource type="PackedScene" uid="uid://c4mxkmhjyhc1y" path="res://src/enemy/04_StopAndGoEnemy.tscn" id="6_sgenm"]
 [ext_resource type="PackedScene" path="res://src/enemy/05_OrbitEnemy.tscn" id="7_orbit"]
+[ext_resource type="PackedScene" path="res://src/enemy/06_BossEnemy.tscn" id="8_boss"]
 
 [sub_resource type="Curve2D" id="Curve2D_na73r"]
 _data = {
@@ -45,3 +46,10 @@ EnemyScene = ExtResource("6_sgenm")
 [node name="OrbitEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
 unique_name_in_owner = true
 EnemyScene = ExtResource("7_orbit")
+
+[node name="BossEnemyFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -110)
+rotation = 1.5708
+EnemyScene = ExtResource("8_boss")
+PoolCount = 2

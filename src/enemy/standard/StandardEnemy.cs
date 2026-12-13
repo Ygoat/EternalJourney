@@ -167,6 +167,8 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
                 GlobalPosition = output.SpawnGlobalPosition;
                 // スポーン時の方向を設定
                 Direction = TargetPosition - GlobalPosition;
+                // 目標が決まってから移動戦略を初期化する（初回はプールから出た時点で目標が未設定のため）
+                _movementStrategy.Initialize(TargetPosition);
                 // エネミーの向きを設定
                 Rotation = output.SpawnGlobalAngle;
                 SetPhysicsProcess(true);

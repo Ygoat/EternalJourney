@@ -140,8 +140,14 @@ public abstract partial record StandardEnemyState : LogicBlockState
     /// </summary>
     public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>, IGet<StandardEnemyLogic.Input.OutOfArea>
     {
+        /// <summary>
+        /// 最後にボスの耐久として通知した値（変わったときだけ通知する。OnEnterで初期化する）
+        /// </summary>
+        private float _reportedBossHp = -1f;
+
         public Invading()
         {
+            this.OnEnter(() => _reportedBossHp = -1f);
         }
 
         public Type On(in StandardEnemyLogic.Input.PhysicsProcess input)
@@ -201,8 +207,17 @@ public abstract partial record StandardEnemyState : LogicBlockState
             return ToSelf();
         }
 
-        private void UpdateDamage(float currentDur, float maxDur) =>
+        private void UpdateDamage(float currentDur, float maxDur)
+        {
             // 耐久に応じた損傷段階（ヒビ・黒煙）を表示に伝える
             Output(new StandardEnemyLogic.Output.DamageStageChanged(EnemyDamage.StageOf(currentDur, maxDur)));
+            // ボスなら耐久ゲージ用に通知する（SP によるダメージもここで拾う）
+            float hp = Math.Max(0f, currentDur);
+            if (Get<IStandardEnemy>().IsBoss && !Mathf.IsEqualApprox(hp, _reportedBossHp))
+            {
+                _reportedBossHp = hp;
+                Get<IBattleRepo>().NotifyBossHpChanged(hp, maxDur);
+            }
+        }
     }
 }

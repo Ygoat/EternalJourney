@@ -1,0 +1,59 @@
+namespace EternalJourney.Cores.Models.Enemy;
+
+using System;
+using System.Linq;
+using Chickensoft.GoDotTest;
+using Godot;
+using Shouldly;
+
+public class EnemyWaveTest : TestClass
+{
+    public EnemyWaveTest(Node testScene) : base(testScene) { }
+
+    [Test]
+    public void LevelRisesWithTimeAndIsCapped()
+    {
+        EnemyWave.LevelAt(0f).ShouldBe(0);
+        EnemyWave.LevelAt(EnemyWave.LEVEL_DURATION - 0.1f).ShouldBe(0);
+        EnemyWave.LevelAt(EnemyWave.LEVEL_DURATION).ShouldBe(1);
+        EnemyWave.LevelAt(99999f).ShouldBe(EnemyWave.MAX_LEVEL);
+    }
+
+    [Test]
+    public void EnemyKindsUnlockInOrder()
+    {
+        EnemyWave.Unlocked(0).ShouldBe(new[] { EnemyKind.Normal });
+        EnemyWave.Unlocked(2).ShouldBe(new[] { EnemyKind.Normal, EnemyKind.SineWave, EnemyKind.StopAndGo });
+        EnemyWave.Unlocked(EnemyWave.MAX_LEVEL).Count.ShouldBe(Enum.GetValues<EnemyKind>().Length);
+    }
+
+    [Test]
+    public void EnemiesGetMoreFrequentAndStronger()
+    {
+        for (int level = 1; level <= EnemyWave.MAX_LEVEL; level++)
+        {
+            EnemyWave.SpawnInterval(level).ShouldBeLessThan(EnemyWave.SpawnInterval(level - 1));
+            EnemyWave.HpMultiplier(level).ShouldBeGreaterThan(EnemyWave.HpMultiplier(level - 1));
+            EnemyWave.AtkMultiplier(level).ShouldBeGreaterThan(EnemyWave.AtkMultiplier(level - 1));
+        }
+    }
+
+    [Test]
+    public void TwinGunsAppearOnlyAfterLevelThree()
+    {
+        var random = new Random(3);
+        Enumerable.Range(0, 200).Select(_ => EnemyWave.RollBuff(2, random).GunCount).ShouldAllBe(c => c == 1);
+        int twins = Enumerable.Range(0, 400).Count(_ => EnemyWave.RollBuff(6, random).GunCount == 2);
+        twins.ShouldBeGreaterThan(200);
+        twins.ShouldBeLessThan(400);
+    }
+
+    [Test]
+    public void LaterBossesAreTougherAndUseAllGuns()
+    {
+        EnemyBuff first = EnemyWave.BossBuff(0, 2);
+        EnemyBuff second = EnemyWave.BossBuff(1, 2);
+        second.HpMultiplier.ShouldBeGreaterThan(first.HpMultiplier);
+        first.GunCount.ShouldBe(EnemyBuff.ALL_GUNS);
+    }
+}

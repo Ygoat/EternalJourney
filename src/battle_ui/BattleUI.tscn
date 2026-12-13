@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://xb0mx0074pvs"]
+[gd_scene load_steps=11 format=3 uid="uid://xb0mx0074pvs"]
 
 [ext_resource type="Script" path="res://src/battle_ui/BattleUI.cs" id="1_fnhvu"]
 [ext_resource type="PackedScene" uid="uid://bs5x55xlyif41" path="res://src/skill_button/SkillButton.tscn" id="1_xs630"]
@@ -6,6 +6,22 @@
 [ext_resource type="Texture2D" path="res://assets/ui/green/bar_round_large.svg" id="11_bar_hp"]
 [ext_resource type="Texture2D" path="res://assets/ui/yellow/bar_round_large.svg" id="12_bar_sp"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="13_menu"]
+[ext_resource type="Texture2D" path="res://assets/ui/red/bar_round_large.svg" id="14_bar_boss"]
+[ext_resource type="AudioStream" path="res://assets/sounds/digital/lowThreeTone.ogg" id="15_alarm"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_warning"]
+font_size = 110
+font_color = Color(1, 0.18, 0.15, 1)
+outline_size = 12
+outline_color = Color(0.15, 0, 0, 1)
+shadow_size = 24
+shadow_color = Color(1, 0, 0, 0.45)
+
+[sub_resource type="LabelSettings" id="LabelSettings_warning_sub"]
+font_size = 28
+font_color = Color(1, 0.8, 0.75, 1)
+outline_size = 6
+outline_color = Color(0.15, 0, 0, 1)
 
 [node name="BattleUI" type="Control"]
 layout_mode = 3
@@ -71,6 +87,13 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "Scrap: 0"
+
+[node name="ThreatLabel" type="Label" parent="MarginContainer2/HBoxContainer2/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.35, 1)
+theme_override_font_sizes/font_size = 24
+text = "THREAT LV 1"
 
 [node name="AcquiredCardList" type="VBoxContainer" parent="MarginContainer2/HBoxContainer2/VBoxContainer"]
 unique_name_in_owner = true
@@ -247,3 +270,143 @@ grow_horizontal = 2
 icon = ExtResource("13_menu")
 icon_alignment = 1
 expand_icon = true
+
+[node name="BossBar" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -165.0
+offset_top = 90.0
+offset_right = 165.0
+offset_bottom = 150.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="BossLabel" type="Label" parent="BossBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.35, 0.3, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "BOSS"
+horizontal_alignment = 1
+
+[node name="BossHPBar" type="TextureProgressBar" parent="BossBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(330, 22)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+value = 1.0
+nine_patch_stretch = true
+tint_under = Color(0.3, 0.32, 0.4, 1)
+stretch_margin_left = 10
+stretch_margin_top = 10
+stretch_margin_right = 10
+stretch_margin_bottom = 10
+texture_under = ExtResource("10_bar_bg")
+texture_progress = ExtResource("14_bar_boss")
+
+[node name="WarningOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WarningTint" type="ColorRect" parent="WarningOverlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0, 0, 0)
+
+[node name="WarningBand" type="Control" parent="WarningOverlay"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -110.0
+offset_bottom = 110.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Back" type="ColorRect" parent="WarningOverlay/WarningBand"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.12, 0, 0, 0.75)
+
+[node name="TopLine" type="ColorRect" parent="WarningOverlay/WarningBand"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 8.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(1, 0.15, 0.1, 1)
+
+[node name="BottomLine" type="ColorRect" parent="WarningOverlay/WarningBand"]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(1, 0.15, 0.1, 1)
+
+[node name="WarningTitle" type="Label" parent="WarningOverlay/WarningBand"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "WARNING"
+label_settings = SubResource("LabelSettings_warning")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WarningSubtitle" type="Label" parent="WarningOverlay/WarningBand"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -56.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "HUGE ENEMY APPROACHING"
+label_settings = SubResource("LabelSettings_warning_sub")
+horizontal_alignment = 1
+
+[node name="AlarmSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("15_alarm")
+volume_db = -2.0

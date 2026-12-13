@@ -6,6 +6,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Game.Domain;
@@ -121,12 +122,44 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// 取得済み研究カードの変化
         /// </summary>
         public readonly record struct AcquiredCardsChanged(IReadOnlyList<AcquiredCardRow> Rows);
+
+        /// <summary>
+        /// 脅威レベルの変化
+        /// </summary>
+        /// <param name="Text">表示（例: THREAT LV 3）</param>
+        /// <param name="Raised">レベルが上がった（目立たせる）</param>
+        public readonly record struct ThreatChanged(string Text, bool Raised);
+
+        /// <summary>
+        /// ボス接近の警告を出す
+        /// </summary>
+        public readonly record struct BossWarning(string Title, string Subtitle);
+
+        /// <summary>
+        /// ボスの耐久ゲージ
+        /// </summary>
+        public readonly record struct BossHpChanged(float Ratio);
+
+        /// <summary>
+        /// ボスを倒した（ゲージを消す）
+        /// </summary>
+        public readonly record struct BossCleared;
     }
 
     /// <summary>
     /// 取得済みカード一覧の1行分の表示内容
     /// </summary>
     public readonly record struct AcquiredCardRow(string Text, ResearchRarity Rarity);
+
+    /// <summary>
+    /// ボス接近の警告の見出し
+    /// </summary>
+    public const string WARNING_TITLE = "WARNING";
+
+    /// <summary>
+    /// ボス接近の警告の補足
+    /// </summary>
+    public const string WARNING_SUBTITLE = "HUGE ENEMY APPROACHING";
 
     /// <summary>
     /// 取得済みカードを一覧の表示行に変換する
@@ -226,6 +259,13 @@ public abstract partial record BattleUIState : LogicBlockState
         /// </summary>
         private AutoValue<IReadOnlyList<AcquiredCard>>.Binding? _acquiredBinding;
 
+        private AutoValue<int>.Binding? _threatBinding;
+
+        /// <summary>
+        /// 直前の脅威レベル（上がったときだけ目立たせる。OnEnterで初期化する）
+        /// </summary>
+        private int _lastThreat = -1;
+
         public Active()
         {
             this.OnEnter(() =>
@@ -242,6 +282,12 @@ public abstract partial record BattleUIState : LogicBlockState
                 _acquiredBinding.OnValue(OnAcquiredCardsChanged);
                 _autoBinding = battleRepo.AutoMode.Bind();
                 _autoBinding.OnValue(OnAutoModeChanged);
+                _lastThreat = -1;
+                _threatBinding = battleRepo.ThreatLevel.Bind();
+                _threatBinding.OnValue(OnThreatChanged);
+                battleRepo.BossWarning += OnBossWarning;
+                battleRepo.BossHpChanged += OnBossHpChanged;
+                battleRepo.BossDefeated += OnBossDefeated;
                 battleRepo.ShipHpChanged += OnShipHpChanged;
                 battleRepo.GameOverOccurred += OnGameOver;
                 battleRepo.SpPercentChanged += OnSpPercentChanged;
@@ -259,11 +305,30 @@ public abstract partial record BattleUIState : LogicBlockState
                 _acquiredBinding = null;
                 _autoBinding?.Dispose();
                 _autoBinding = null;
+                _threatBinding?.Dispose();
+                _threatBinding = null;
+                battleRepo.BossWarning -= OnBossWarning;
+                battleRepo.BossHpChanged -= OnBossHpChanged;
+                battleRepo.BossDefeated -= OnBossDefeated;
                 battleRepo.ShipHpChanged -= OnShipHpChanged;
                 battleRepo.GameOverOccurred -= OnGameOver;
                 battleRepo.SpPercentChanged -= OnSpPercentChanged;
             });
         }
+
+        private void OnThreatChanged(int level)
+        {
+            Output(new BattleUILogic.Output.ThreatChanged(EnemyWave.LevelText(level), _lastThreat >= 0 && level > _lastThreat));
+            _lastThreat = level;
+        }
+
+        private void OnBossWarning() =>
+            Output(new BattleUILogic.Output.BossWarning(BattleUILogic.WARNING_TITLE, BattleUILogic.WARNING_SUBTITLE));
+
+        private void OnBossHpChanged(float current, float max) =>
+            Output(new BattleUILogic.Output.BossHpChanged(max > 0f ? Math.Clamp(current / max, 0f, 1f) : 0f));
+
+        private void OnBossDefeated() => Output(new BattleUILogic.Output.BossCleared());
 
         public void OnScoreCountUp(int currentScore) =>
             Output(new BattleUILogic.Output.ScoreChanged(currentScore));
