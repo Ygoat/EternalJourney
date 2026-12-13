@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/weapons/gun08.png" id="21_gun_tex"]
 
 [node name="02_PenetrateWeapon" instance=ExtResource("1_0dcbs")]
+SpreadDeg = 2.0
 RotationSpeed = 0.08
 BulletScale = 1.0
 

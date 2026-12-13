@@ -141,13 +141,83 @@ public partial class BattleEffects : Node2D, IBattleEffects
                         break;
                 }
             })
-            .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind)));
+            .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind)))
+            .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
+            .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
+            {
+                // 揺れている最中に被弾したら、強い方に合わせる
+                _shakeStrength = Mathf.Max(_shakeStrength * (_shakeLeft / Mathf.Max(_shakeDuration, 0.001f)), output.Strength);
+                _shakeDuration = output.Duration;
+                _shakeLeft = output.Duration;
+            });
 
         SetProcess(true);
         Logic.Start<BattleEffectsState.Active>();
     }
 
-    public void OnProcess(double delta) => Logic.Input(new BattleEffectsLogic.Input.Tick(delta));
+    public void OnProcess(double delta)
+    {
+        Logic.Input(new BattleEffectsLogic.Input.Tick(delta));
+        UpdateShake();
+    }
+
+    // ヒットストップ（実時間で終わりを管理する。最後に始めたものだけが元に戻す）
+    private ulong _hitStopEndMs;
+    private int _hitStopId;
+
+    // 画面の揺れ（残り時間で弱めていく）
+    private float _shakeStrength;
+    private float _shakeDuration;
+    private float _shakeLeft;
+    private ulong _lastShakeMs;
+
+    /// <summary>
+    /// 一瞬だけ時間を遅くする（重なったら長い方に合わせる）
+    /// </summary>
+    private void StartHitStop(float duration, float timeScale)
+    {
+        ulong end = Time.GetTicksMsec() + (ulong)(duration * 1000f);
+        if (end <= _hitStopEndMs && Engine.TimeScale < 1.0)
+        {
+            return;
+        }
+        _hitStopEndMs = end;
+        int id = ++_hitStopId;
+        Engine.TimeScale = timeScale;
+        SceneTreeTimer timer = GetTree().CreateTimer(duration, processAlways: true, processInPhysics: false, ignoreTimeScale: true);
+        timer.Timeout += () =>
+        {
+            // 後から別のヒットストップが始まっていたら、そちらに任せる
+            if (id == _hitStopId)
+            {
+                Engine.TimeScale = 1.0;
+            }
+        };
+    }
+
+    /// <summary>
+    /// 画面（このビューポートの描画位置）を揺らす。時間の速さに左右されないよう実時間で減らす
+    /// </summary>
+    private void UpdateShake()
+    {
+        ulong now = Time.GetTicksMsec();
+        float realDelta = _lastShakeMs == 0 ? 0f : (now - _lastShakeMs) / 1000f;
+        _lastShakeMs = now;
+        if (_shakeLeft <= 0f)
+        {
+            return;
+        }
+        _shakeLeft = Mathf.Max(0f, _shakeLeft - realDelta);
+        float power = _shakeStrength * (_shakeLeft / _shakeDuration);
+        Vector2 offset = _shakeLeft > 0f
+            ? new Vector2((float)GD.RandRange(-power, power), (float)GD.RandRange(-power, power))
+            : Vector2.Zero;
+        GetViewport().CanvasTransform = new Transform2D(0f, offset);
+        if (_shakeLeft <= 0f)
+        {
+            _shakeStrength = 0f;
+        }
+    }
 
     private AudioStream? SoundOf(SoundKind kind) => kind switch
     {
@@ -279,6 +349,9 @@ public partial class BattleEffects : Node2D, IBattleEffects
 
     public void OnExitTree()
     {
+        // ヒットストップや揺れの途中で抜けても元に戻す
+        Engine.TimeScale = 1.0;
+        GetViewport().CanvasTransform = Transform2D.Identity;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }

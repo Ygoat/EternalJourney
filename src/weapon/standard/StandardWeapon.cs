@@ -82,6 +82,12 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     public float BulletScale { get; set; } = 1.0f;
 
     /// <summary>
+    /// 集弾のばらつき（度）。大きいほど弾がばらける
+    /// </summary>
+    [Export]
+    public float SpreadDeg { get; set; } = 5f;
+
+    /// <summary>
     /// 武器特性（リロード・オーバーヒート・チャージ・バッテリー。未設定は特性なし）
     /// </summary>
     [Export]
@@ -201,6 +207,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         base.OnResolved();
         // 弾丸サイズを弾丸ファクトリへ橋渡し
         StandardBulletFactory.BulletScale = BulletScale;
+        StandardBulletFactory.SpreadDeg = SpreadDeg;
         WeaponBind
             // Idling出力時
             .OnOutput((in StandardWeaponLogic.Output.Idling _) =>

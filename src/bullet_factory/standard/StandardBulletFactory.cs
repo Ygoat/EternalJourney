@@ -43,6 +43,11 @@ public interface IStandardBulletFactory
     public float DamageMultiplier { get; set; }
 
     /// <summary>
+    /// 集弾のばらつき（度）
+    /// </summary>
+    public float SpreadDeg { get; set; }
+
+    /// <summary>
     /// 弾丸を射出し終えたときのイベント（多連射でも1回）
     /// </summary>
     public event Action? Fired;
@@ -73,6 +78,11 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// <inheritdoc/>
     /// </summary>
     public float DamageMultiplier { get; set; } = 1f;
+
+    /// <summary>
+    /// 集弾のばらつき（度）。1発ごとに ±この値の半分だけ角度がずれる
+    /// </summary>
+    public float SpreadDeg { get; set; }
 
     /// <summary>
     /// <inheritdoc/>
@@ -215,7 +225,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         bool emitted = false;
         for (int i = 0; i < shots; i++)
         {
-            float offset = (i - (shots - 1) / 2f) * spread;
+            float offset = (i - (shots - 1) / 2f) * spread
+                + Mathf.DegToRad((float)GD.RandRange(-SpreadDeg / 2f, SpreadDeg / 2f));
             if (!EmitOne(GlobalRotation + offset))
             {
                 break;

@@ -5,7 +5,9 @@ state "BattleEffectsState" as EternalJourney_BattleEffects_State_BattleEffectsSt
 
 EternalJourney_BattleEffects_State_BattleEffectsState_Active --> EternalJourney_BattleEffects_State_BattleEffectsState_Active : Tick
 
-EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDestroyed() → PlayEffect
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDamaged() → HitStop
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDestroyed() → HitStop, PlayEffect
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnShipHpChanged() → ScreenShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnSpActivated() → PlayEffect
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : Play() → PlaySound
 @enduml

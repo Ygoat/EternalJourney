@@ -173,6 +173,11 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
             })
             .OnOutput((in StandardEnemyLogic.Output.CurrentDurChange output) =>
             {
+                // 耐久が減ったら一瞬白く光らせて、命中の手ごたえを出す
+                if (output.CurrentDur < Status.CurrentDur)
+                {
+                    HitFlash();
+                }
                 Status.CurrentDur = output.CurrentDur;
             })
             .OnOutput((in StandardEnemyLogic.Output.Move output) =>
@@ -254,6 +259,21 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// <summary>
     /// 敵スポーン
     /// </summary>
+    /// <summary>
+    /// 命中時に機体を一瞬白く光らせる
+    /// </summary>
+    private void HitFlash()
+    {
+        _hitFlash?.Kill();
+        _hitFlash = CreateTween();
+        _hitFlash.TweenMethod(Callable.From<float>(v => Sprite2D.SelfModulate = new Color(1f + 2f * v, 1f + 2f * v, 1f + 2f * v)), 1f, 0f, 0.1f);
+    }
+
+    /// <summary>
+    /// 命中時の発光（重なったら止めてやり直す）
+    /// </summary>
+    private Tween? _hitFlash;
+
     public override void Spawn(Vector2 spawnGlobalPosition, float spawnGlobalAngle)
     {
         // TargetDiscover入力

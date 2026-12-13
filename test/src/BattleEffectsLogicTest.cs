@@ -69,4 +69,47 @@ public class BattleEffectsLogicTest : TestClass
         sounds.FindAll(s => s == SoundKind.Damaged).Count.ShouldBe(1);
         logic.Dispose();
     }
+
+    [Test]
+    public void HitStopIsThrottled()
+    {
+        using var repo = new BattleRepo();
+        var logic = new BattleEffectsLogic();
+        logic.Set<IBattleRepo>(repo);
+        int stops = 0;
+        using var binding = logic.Bind();
+        binding.OnOutput((in BattleEffectsLogic.Output.HitStop _) => stops++);
+        logic.Start<BattleEffectsState.Active>();
+
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f);
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f);
+        stops.ShouldBe(1);
+
+        logic.Input(new BattleEffectsLogic.Input.Tick(BattleEffectsLogic.HIT_STOP_INTERVAL + 0.01));
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f);
+        stops.ShouldBe(2);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void ScreenShakeGrowsWithDamage()
+    {
+        using var repo = new BattleRepo();
+        var logic = new BattleEffectsLogic();
+        logic.Set<IBattleRepo>(repo);
+        var shakes = new List<float>();
+        using var binding = logic.Bind();
+        binding.OnOutput((in BattleEffectsLogic.Output.ScreenShake o) => shakes.Add(o.Strength));
+        logic.Start<BattleEffectsState.Active>();
+
+        repo.NotifyShipHpChanged(495f, 500f);
+        repo.NotifyShipHpChanged(480f, 500f);
+        repo.NotifyShipHpChanged(490f, 500f);
+
+        shakes.Count.ShouldBe(2);
+        shakes[1].ShouldBeGreaterThan(shakes[0]);
+        BattleEffectsLogic.ShakeFor(1000f).Strength.ShouldBe(BattleEffectsLogic.SHAKE_MAX);
+        BattleEffectsLogic.ShakeFor(0.1f).Strength.ShouldBe(BattleEffectsLogic.SHAKE_MIN);
+        logic.Dispose();
+    }
 }

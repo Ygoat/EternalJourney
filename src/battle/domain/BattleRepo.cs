@@ -268,6 +268,11 @@ public interface IBattleRepo : IDisposable
     public float ReduceEnemyDurability(float curDurability, float bulletAtk, float bulletDef, float enemyDef);
 
     /// <summary>
+    /// 敵にダメージを与えたイベント（引数はダメージ量。手ごたえの演出用）
+    /// </summary>
+    public event Action<float>? EnemyDamaged;
+
+    /// <summary>
     /// 弾丸耐久値減少処理
     /// </summary>
     /// <param name="curDurability">現在耐久値</param>
@@ -664,8 +669,14 @@ public class BattleRepo : IBattleRepo
         float shipCorrected = baseDamage * (1f + ShipAtkBonus) * (1f + _research.Value.AtkRate);
         float effectiveDef = Math.Max(0f, enemyDef - (bulletDef + BulletDefBonus));
         float finalDamage = shipCorrected * (100f / (100f + effectiveDef));
+        EnemyDamaged?.Invoke(finalDamage);
         return curDurability - finalDamage;
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<float>? EnemyDamaged;
 
     public float ReduceBulletDurability(float curDurability, float damage)
     {

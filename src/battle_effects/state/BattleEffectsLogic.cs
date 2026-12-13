@@ -59,6 +59,36 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     /// <summary>
     /// 効果音ごとの最小の再生間隔（秒）。ない種類は制限しない
     /// </summary>
+    /// <summary>
+    /// 命中時のヒットストップ（秒・時間の速さ・最小間隔）
+    /// </summary>
+    public const float HIT_STOP_DURATION = 0.03f;
+    public const float HIT_STOP_TIME_SCALE = 0.2f;
+    public const float HIT_STOP_INTERVAL = 0.2f;
+
+    /// <summary>
+    /// 撃破時のヒットストップ（秒・時間の速さ・最小間隔）
+    /// </summary>
+    public const float KILL_STOP_DURATION = 0.06f;
+    public const float KILL_STOP_TIME_SCALE = 0.05f;
+    public const float KILL_STOP_INTERVAL = 0.3f;
+
+    /// <summary>
+    /// 被弾ダメージ 1 あたりの画面の揺れ幅（px）と、揺れ幅の下限・上限
+    /// </summary>
+    public const float SHAKE_PER_DAMAGE = 0.8f;
+    public const float SHAKE_MIN = 3f;
+    public const float SHAKE_MAX = 18f;
+
+    /// <summary>
+    /// 被弾ダメージから画面の揺れ幅（px）と時間（秒）を求める
+    /// </summary>
+    public static (float Strength, float Duration) ShakeFor(float damage)
+    {
+        float strength = Math.Clamp(damage * SHAKE_PER_DAMAGE, SHAKE_MIN, SHAKE_MAX);
+        return (strength, 0.12f + strength * 0.012f);
+    }
+
     public static readonly IReadOnlyDictionary<SoundKind, float> MinInterval = new Dictionary<SoundKind, float>
     {
         [SoundKind.Shot] = 0.1f,
@@ -91,6 +121,16 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         /// 効果音を鳴らす
         /// </summary>
         public readonly record struct PlaySound(SoundKind Kind);
+
+        /// <summary>
+        /// ヒットストップ（一瞬だけ時間を遅くする）
+        /// </summary>
+        public readonly record struct HitStop(float Duration, float TimeScale);
+
+        /// <summary>
+        /// 画面を揺らす
+        /// </summary>
+        public readonly record struct ScreenShake(float Strength, float Duration);
     }
 }
 
@@ -109,6 +149,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private double _time;
         private readonly Dictionary<SoundKind, double> _lastPlayed = new();
         private float _lastHp = float.MaxValue;
+        private double _lastHitStop = double.MinValue;
+        private double _lastKillStop = double.MinValue;
 
         public Active()
         {
@@ -117,7 +159,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 _time = 0;
                 _lastPlayed.Clear();
                 _lastHp = float.MaxValue;
+                _lastHitStop = double.MinValue;
+                _lastKillStop = double.MinValue;
                 IBattleRepo repo = Get<IBattleRepo>();
+                repo.EnemyDamaged += OnEnemyDamaged;
                 repo.EnemyDestroyed += OnEnemyDestroyed;
                 repo.SPActivated += OnSpActivated;
                 repo.ResearchStarted += OnResearchStarted;
@@ -129,6 +174,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
             this.OnExit(() =>
             {
                 IBattleRepo repo = Get<IBattleRepo>();
+                repo.EnemyDamaged -= OnEnemyDamaged;
                 repo.EnemyDestroyed -= OnEnemyDestroyed;
                 repo.SPActivated -= OnSpActivated;
                 repo.ResearchStarted -= OnResearchStarted;
@@ -149,6 +195,23 @@ public abstract partial record BattleEffectsState : LogicBlockState
         {
             Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, enemy.GlobalPosition));
             Play(SoundKind.EnemyDestroyed);
+            // 撃破は命中より強めに止める（連続撃破で止まりすぎないよう間隔を空ける）
+            if (_time - _lastKillStop >= BattleEffectsLogic.KILL_STOP_INTERVAL)
+            {
+                _lastKillStop = _time;
+                _lastHitStop = _time;
+                Output(new BattleEffectsLogic.Output.HitStop(BattleEffectsLogic.KILL_STOP_DURATION, BattleEffectsLogic.KILL_STOP_TIME_SCALE));
+            }
+        }
+
+        private void OnEnemyDamaged(float damage)
+        {
+            // 命中のたびにごく短く止めて手ごたえを出す（頻発しないよう間隔を空ける）
+            if (_time - _lastHitStop >= BattleEffectsLogic.HIT_STOP_INTERVAL)
+            {
+                _lastHitStop = _time;
+                Output(new BattleEffectsLogic.Output.HitStop(BattleEffectsLogic.HIT_STOP_DURATION, BattleEffectsLogic.HIT_STOP_TIME_SCALE));
+            }
         }
 
         private void OnSpActivated()
@@ -165,9 +228,14 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private void OnShipHpChanged(float current, float max)
         {
             // HP が減ったときだけ鳴らす（修理・回復では鳴らさない）
-            if (current < _lastHp)
+            // 初回は満タンから減ったものとして扱う
+            float previous = _lastHp == float.MaxValue ? max : _lastHp;
+            if (current < previous)
             {
                 Play(SoundKind.Damaged);
+                // 被弾したダメージが大きいほど強く揺らす
+                (float strength, float duration) = BattleEffectsLogic.ShakeFor(previous - current);
+                Output(new BattleEffectsLogic.Output.ScreenShake(strength, duration));
             }
             _lastHp = current;
         }
