@@ -7,6 +7,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Game.Domain;
+using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
 using Godot;
 
@@ -49,7 +50,10 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     public IButton ConfirmButton { get; set; } = default!;
 
     [Node]
-    public IRichTextLabel WeaponDescription { get; set; } = default!;
+    public IInfoPanel InfoPanel { get; set; } = default!;
+
+    [Node]
+    public IButton BackButton { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -58,6 +62,12 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     #endregion Dependencies
 
     private readonly List<OptionButton> _options = new();
+
+    /// <summary>
+    /// 武器アイコンの最大幅（px）
+    /// </summary>
+    [Export]
+    public int WeaponIconWidth { get; set; } = 40;
 
     public void Setup()
     {
@@ -78,10 +88,12 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
                 {
                     _options[i].Select(output.Selected[i]);
                 }
-                WeaponDescription.Text = output.Description;
+                InfoPanel.SetEntries(output.Info);
             });
 
         RandomButton.Pressed += OnRandomPressed;
+
+        BackButton.Pressed += OnBackPressed;
         ConfirmButton.Pressed += OnConfirmPressed;
         Logic.Start<SelectWeaponUIState.Idle>();
     }
@@ -94,8 +106,10 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             int index = slot;
             var label = new Label { Text = slotNames[slot] };
             label.AddThemeFontSizeOverride("font_size", FontSize);
-            var option = new OptionButton { CustomMinimumSize = new Vector2(320f, 60f) };
+            // 砲台の画像が見えるよう、ボタンを高くしてアイコンを広げる
+            var option = new OptionButton { CustomMinimumSize = new Vector2(340f, 84f), ExpandIcon = true };
             option.AddThemeFontSizeOverride("font_size", FontSize);
+            option.AddThemeConstantOverride("icon_max_width", WeaponIconWidth);
             for (int w = 0; w < weaponNames.Count; w++)
             {
                 option.AddIconItem(GD.Load<Texture2D>(weaponIcons[w]), weaponNames[w]);
@@ -110,11 +124,14 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
 
     private void OnRandomPressed() => Logic.Input(new SelectWeaponUILogic.Input.RandomPressed());
 
+    private void OnBackPressed() => Logic.Input(new SelectWeaponUILogic.Input.BackPressed());
+
     private void OnConfirmPressed() => Logic.Input(new SelectWeaponUILogic.Input.ConfirmPressed());
 
     public void OnExitTree()
     {
         RandomButton.Pressed -= OnRandomPressed;
+        BackButton.Pressed -= OnBackPressed;
         ConfirmButton.Pressed -= OnConfirmPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

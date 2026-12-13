@@ -104,9 +104,24 @@ public partial class Battle : Node2D, IBattle
         SetPhysicsProcess(false);
     }
 
+    /// <summary>
+    /// 一時停止状態の購読
+    /// </summary>
+    private Chickensoft.Sync.Primitives.AutoValue<bool>.Binding? _pausedBinding;
+
     public void OnResolved()
     {
         this.Provide();
+
+        // 研究・メニューなど、どれか1つでも一時停止を求めていればツリーを止める
+        _pausedBinding = BattleRepo.Paused.Bind();
+        _pausedBinding.OnValue(paused =>
+        {
+            if (IsInsideTree())
+            {
+                GetTree().Paused = paused;
+            }
+        });
     }
 
     public void Initialize() { }
@@ -119,6 +134,12 @@ public partial class Battle : Node2D, IBattle
 
     public void OnExitTree()
     {
+        // バトルを抜けたら一時停止を残さない（タイトルへ戻る・リザルトへ進む場合）
+        _pausedBinding?.Dispose();
+        if (GetTree() is SceneTree tree)
+        {
+            tree.Paused = false;
+        }
         BattleRepo.Dispose();
         CrewRepo.Dispose();
     }

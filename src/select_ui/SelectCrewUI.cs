@@ -7,6 +7,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Game.Domain;
+using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
 using Godot;
 
@@ -58,7 +59,10 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
     public IButton RandomButton { get; set; } = default!;
 
     [Node]
-    public IRichTextLabel CrewDescription { get; set; } = default!;
+    public IInfoPanel InfoPanel { get; set; } = default!;
+
+    [Node]
+    public IButton BackButton { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -98,12 +102,13 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
                 {
                     _workerButtons[i].SetPressedNoSignal(output.WorkerSelected[i]);
                 }
-                CrewDescription.Text = output.Description;
+                InfoPanel.SetEntries(output.Info);
                 ConfirmButton.Disabled = !output.CanConfirm;
             });
 
         ConfirmButton.Pressed += OnConfirmPressed;
         RandomButton.Pressed += OnRandomPressed;
+        BackButton.Pressed += OnBackPressed;
         Logic.Start<SelectCrewUIState.Idle>();
     }
 
@@ -131,10 +136,13 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
 
     private void OnRandomPressed() => Logic.Input(new SelectCrewUILogic.Input.RandomPressed());
 
+    private void OnBackPressed() => Logic.Input(new SelectCrewUILogic.Input.BackPressed());
+
     public void OnExitTree()
     {
         ConfirmButton.Pressed -= OnConfirmPressed;
         RandomButton.Pressed -= OnRandomPressed;
+        BackButton.Pressed -= OnBackPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }

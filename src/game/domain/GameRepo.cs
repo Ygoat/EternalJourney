@@ -141,6 +141,16 @@ public interface IGameRepo : IDisposable
     /// バトル終了を通知する
     /// </summary>
     void NotifyBattleEnded();
+
+    /// <summary>
+    /// 前の画面へ戻るリクエストイベント
+    /// </summary>
+    event Action? BackRequested;
+
+    /// <summary>
+    /// 前の画面へ戻るよう要求する
+    /// </summary>
+    void RequestBack();
 }
 
 /// <summary>
@@ -285,6 +295,16 @@ public class GameRepo : IGameRepo
     /// <inheritdoc/>
     /// </summary>
     public void NotifyBattleEnded() => BattleEnded?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? BackRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestBack() => BackRequested?.Invoke();
 
     /// <summary>
     /// <inheritdoc/>

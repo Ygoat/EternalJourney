@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/select_ui/SelectWeaponUI.cs" id="1_weaponui"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="90_info"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="91_back"]
 
 [node name="SelectWeaponUI" type="Control"]
 layout_mode = 3
@@ -39,26 +41,10 @@ theme_override_constants/h_separation = 24
 theme_override_constants/v_separation = 24
 columns = 2
 
-[node name="Panel" type="Panel" parent="MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(620, 300)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="WeaponDescription" type="RichTextLabel" parent="MarginContainer/VBoxContainer/Panel"]
+[node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = -16.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/normal_font_size = 22
-text = ""
-
+custom_minimum_size = Vector2(0, 360)
+layout_mode = 2
 [node name="Spacer" type="Control" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -79,3 +65,16 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
 text = "Select"
+
+[node name="BackButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 132.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 20
+text = "Back"
+icon = ExtResource("91_back")
+expand_icon = true

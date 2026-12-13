@@ -6,6 +6,7 @@ using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 using EternalJourney.Skills;
@@ -33,9 +34,22 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
     public const int MAX_SKILLS = 4;
 
     /// <summary>
-    /// 何も選んでいないときの説明文
+    /// 何も選んでいないときの案内
     /// </summary>
-    public const string GUIDE_TEXT = "スキルを4つまで選択してください";
+    public static readonly InfoEntry Guide = InfoEntry.Guide(
+        "スキルを装備せよ",
+        $"最大{MAX_SKILLS}つまで選択可能。バトル中はクールタイムが明けるたびに発動できる。");
+
+    /// <summary>
+    /// スキル1つ分の説明（compact のときは本文を省く）
+    /// </summary>
+    public static InfoEntry Describe(SkillType skill, string caption, bool compact) =>
+        new(caption,
+            SkillInfo.GetName(skill),
+            SkillInfo.GetTag(skill),
+            compact ? "" : SkillInfo.GetDescription(skill),
+            new[] { new InfoStat("CT", $"{SkillInfo.GetCooldown(skill):0}s") },
+            SkillInfo.GetIcon(skill));
 
     /// <summary>
     /// 入力定義
@@ -56,6 +70,11 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         /// 選択ボタン押下
         /// </summary>
         public readonly record struct SelectButtonPressed;
+
+        /// <summary>
+        /// 戻るボタン押下
+        /// </summary>
+        public readonly record struct BackPressed;
     }
 
     /// <summary>
@@ -72,8 +91,8 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         /// 選択状態の変化
         /// </summary>
         /// <param name="Selected">スキルごとの選択状態</param>
-        /// <param name="Description">説明欄の文字列</param>
-        public readonly record struct SelectionChanged(IReadOnlyList<bool> Selected, string Description);
+        /// <param name="Info">説明パネルの表示内容</param>
+        public readonly record struct SelectionChanged(IReadOnlyList<bool> Selected, IReadOnlyList<InfoEntry> Info);
     }
 }
 
@@ -89,18 +108,19 @@ public abstract partial record SelectSkillUIState : LogicBlockState
     public record Idle : SelectSkillUIState,
         IGet<SelectSkillUILogic.Input.SkillToggled>,
         IGet<SelectSkillUILogic.Input.RandomPressed>,
-        IGet<SelectSkillUILogic.Input.SelectButtonPressed>
+        IGet<SelectSkillUILogic.Input.SelectButtonPressed>,
+        IGet<SelectSkillUILogic.Input.BackPressed>
     {
         // 選択状態（選んだ順。OnEnterで初期化する）
         private readonly List<int> _selected = new();
-        private string _description = SelectSkillUILogic.GUIDE_TEXT;
+        private IReadOnlyList<InfoEntry> _info = new[] { SelectSkillUILogic.Guide };
 
         public Idle()
         {
             this.OnEnter(() =>
             {
                 _selected.Clear();
-                _description = SelectSkillUILogic.GUIDE_TEXT;
+                _info = new[] { SelectSkillUILogic.Guide };
                 Output(new SelectSkillUILogic.Output.Initialized(
                     SkillRegistry.SelectableSkills.Select(SkillInfo.GetName).ToArray(),
                     SkillRegistry.SelectableSkills.Select(SkillInfo.GetIcon).ToArray()));
@@ -118,11 +138,15 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             {
                 _selected.Add(input.Index);
                 SkillType skill = SkillRegistry.SelectableSkills[input.Index];
-                _description = $"{SkillInfo.GetDescription(skill)}\nクールタイム {SkillInfo.GetCooldown(skill):0}秒";
+                _info = new[] { SelectSkillUILogic.Describe(skill, $"SKILL {_selected.Count}/{SelectSkillUILogic.MAX_SKILLS}", compact: false) };
             }
             else if (!input.Pressed)
             {
                 _selected.Remove(input.Index);
+                if (_selected.Count == 0)
+                {
+                    _info = new[] { SelectSkillUILogic.Guide };
+                }
             }
             // 5つ目は選択状態に戻さない（NotifySelection で押下が解除される）
             NotifySelection();
@@ -133,11 +157,10 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         {
             _selected.Clear();
             _selected.AddRange(RandomPick.Distinct(Get<Random>(), SkillRegistry.SelectableSkills.Length, SelectSkillUILogic.MAX_SKILLS));
-            _description = string.Join("\n", _selected.Select(i =>
-            {
-                SkillType skill = SkillRegistry.SelectableSkills[i];
-                return $"{SkillInfo.GetName(skill)}（クールタイム {SkillInfo.GetCooldown(skill):0}秒）";
-            }));
+            _info = _selected
+                .Select((index, order) => SelectSkillUILogic.Describe(
+                    SkillRegistry.SelectableSkills[index], $"SKILL {order + 1}/{SelectSkillUILogic.MAX_SKILLS}", compact: true))
+                .ToArray();
             NotifySelection();
             return ToSelf();
         }
@@ -150,10 +173,16 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             return ToSelf();
         }
 
+        public Type On(in SelectSkillUILogic.Input.BackPressed input)
+        {
+            Get<IGameRepo>().RequestBack();
+            return ToSelf();
+        }
+
         private void NotifySelection()
         {
             bool[] selected = Enumerable.Range(0, SkillRegistry.SelectableSkills.Length).Select(_selected.Contains).ToArray();
-            Output(new SelectSkillUILogic.Output.SelectionChanged(selected, _description));
+            Output(new SelectSkillUILogic.Output.SelectionChanged(selected, _info));
         }
     }
 }

@@ -3,6 +3,7 @@ state "SelectWeaponUIState" as EternalJourney_SelectUI_State_SelectWeaponUIState
   state "Idle" as EternalJourney_SelectUI_State_SelectWeaponUIState_Idle
 }
 
+EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : BackPressed
 EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : ConfirmPressed
 EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : RandomPressed
 EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : WeaponChosen

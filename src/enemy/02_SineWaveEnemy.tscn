@@ -31,5 +31,11 @@ scale = Vector2(0.399356, 0.399356)
 texture = ExtResource("20_enemy_tex")
 
 [node name="02_PenetrateWeapon" parent="." index="4" instance=ExtResource("5_1o1gm")]
-position = Vector2(26, 0)
+position = Vector2(4, 0)
 BulletScale = 0.5
+
+[node name="Sprite2D" parent="02_PenetrateWeapon"]
+scale = Vector2(0.42, 0.42)
+offset = Vector2(0, 5)
+
+[editable path="02_PenetrateWeapon"]

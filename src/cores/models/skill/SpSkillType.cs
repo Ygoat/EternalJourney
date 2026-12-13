@@ -55,16 +55,16 @@ public static class SpSkillCatalog
     /// </summary>
     public static readonly IReadOnlyList<SpSkillDefinition> All = new[]
     {
-        new SpSkillDefinition(SpSkillType.Stun, "スタン",
+        new SpSkillDefinition(SpSkillType.Stun, "Stun Wave",
             "衝撃波で100ダメージを与え、命中した敵をスタンさせる", 100f, Stun: true,
             IconPath: "res://assets/icons/ui/sp_stun.tres"),
-        new SpSkillDefinition(SpSkillType.BigDamage, "大ダメージ",
+        new SpSkillDefinition(SpSkillType.BigDamage, "Mega Blast",
             "衝撃波で300ダメージを与える", 300f,
             IconPath: "res://assets/icons/ui/sp_big_damage.tres"),
-        new SpSkillDefinition(SpSkillType.AttackDown, "攻撃力減少",
+        new SpSkillDefinition(SpSkillType.AttackDown, "ATK Down",
             "衝撃波で50ダメージを与え、10秒間敵の攻撃力を半減させる", 50f,
             EnemyAtkMultiplier: 0.5f, DebuffDuration: 10f, IconPath: "res://assets/icons/ui/sp_attack_down.tres"),
-        new SpSkillDefinition(SpSkillType.FireRateDown, "発射間隔増大",
+        new SpSkillDefinition(SpSkillType.FireRateDown, "Fire Rate Down",
             "衝撃波で50ダメージを与え、10秒間敵の発射間隔を2倍にする", 50f,
             EnemyFireIntervalMultiplier: 2f, DebuffDuration: 10f, IconPath: "res://assets/icons/ui/sp_fire_rate_down.tres"),
     };

@@ -9,10 +9,39 @@ using EternalJourney.Cores.Models.Research;
 using EternalJourney.Enemy.Base;
 
 /// <summary>
+/// バトルを一時停止させている理由（複数が重なっても、すべて解除されるまで止めておく）
+/// </summary>
+[Flags]
+public enum PauseReason
+{
+    None = 0,
+
+    /// <summary>
+    /// 研究中
+    /// </summary>
+    Research = 1 << 0,
+
+    /// <summary>
+    /// メニューを開いている
+    /// </summary>
+    Menu = 1 << 1,
+}
+
+/// <summary>
 /// バトルレポジトリクラス
 /// </summary>
 public interface IBattleRepo : IDisposable
 {
+    /// <summary>
+    /// バトルが一時停止中か（理由が1つでも残っていれば true）
+    /// </summary>
+    public IAutoValue<bool> Paused { get; }
+
+    /// <summary>
+    /// 一時停止の理由を立てる／外す
+    /// </summary>
+    public void SetPaused(PauseReason reason, bool paused);
+
     /// <summary>
     /// 毒ダメージ
     /// </summary>
@@ -372,6 +401,27 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<bool> Paused => _paused;
+
+    private readonly AutoValue<bool> _paused = new(false);
+
+    /// <summary>
+    /// 立っている一時停止の理由
+    /// </summary>
+    private PauseReason _pauseReasons;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetPaused(PauseReason reason, bool paused)
+    {
+        _pauseReasons = paused ? _pauseReasons | reason : _pauseReasons & ~reason;
+        _paused.Value = _pauseReasons != PauseReason.None;
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public void SetAutoMode(bool enabled) => _autoMode.Value = enabled;
 
     /// <summary>
@@ -696,6 +746,7 @@ public class BattleRepo : IBattleRepo
                 _scrap.Dispose();
                 _researchCost.Dispose();
                 _autoMode.Dispose();
+                _paused.Dispose();
                 _research.Dispose();
                 _acquiredCards.Dispose();
             }

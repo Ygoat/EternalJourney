@@ -1,6 +1,7 @@
 namespace EternalJourney.App.Domain;
 
 using System;
+using Chickensoft.Sync.Primitives;
 
 /// <summary>
 /// アプリケーションレポジトリインターフェース
@@ -57,6 +58,16 @@ public interface IAppRepo : IDisposable
     /// デバッグモードを開始する
     /// </summary>
     void StartDebugMode();
+
+    /// <summary>
+    /// 全体の音量（0〜1）
+    /// </summary>
+    IAutoValue<float> MasterVolume { get; }
+
+    /// <summary>
+    /// 全体の音量を変える（0〜1 に収める）
+    /// </summary>
+    void SetMasterVolume(float volume);
 }
 
 
@@ -127,5 +138,26 @@ public class AppRepo : IAppRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void Dispose() { }
+    public IAutoValue<float> MasterVolume => _masterVolume;
+
+    private readonly AutoValue<float> _masterVolume = new(DEFAULT_VOLUME);
+
+    /// <summary>
+    /// 起動時の音量
+    /// </summary>
+    public const float DEFAULT_VOLUME = 0.8f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetMasterVolume(float volume) => _masterVolume.Value = Math.Clamp(volume, 0f, 1f);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void Dispose()
+    {
+        _masterVolume.Dispose();
+        GC.SuppressFinalize(this);
+    }
 }

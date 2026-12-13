@@ -6,6 +6,7 @@ using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -26,9 +27,25 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
     }
 
     /// <summary>
-    /// 未選択時の説明文
+    /// 未選択時の案内
     /// </summary>
-    public const string NOT_SELECTED_DESCRIPTION = "SPスキルを1つ選択してください";
+    public static readonly InfoEntry Guide = InfoEntry.Guide(
+        "切り札を1つ選べ",
+        "SPゲージが満タンになると発動できる。衝撃波で周囲の敵をまとめて叩く。");
+
+    /// <summary>
+    /// SPスキル1つ分の説明
+    /// </summary>
+    public static InfoEntry Describe(SpSkillDefinition def)
+    {
+        var stats = new List<InfoStat> { new("DMG", $"{def.Damage:0}") };
+        if (def.HasDebuff)
+        {
+            stats.Add(new InfoStat("TIME", $"{def.DebuffDuration:0}s"));
+        }
+        string tag = def.Stun ? "STUN" : def.HasDebuff ? "DEBUFF" : "BURST";
+        return new InfoEntry("SP SKILL", def.Name, tag, def.Description, stats, def.IconPath);
+    }
 
     /// <summary>
     /// 未選択を表すインデックス
@@ -54,6 +71,11 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         /// ランダムボタン押下
         /// </summary>
         public readonly record struct RandomPressed;
+
+        /// <summary>
+        /// 戻るボタン押下
+        /// </summary>
+        public readonly record struct BackPressed;
     }
 
     /// <summary>
@@ -70,9 +92,9 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         /// 選択状態の変化
         /// </summary>
         /// <param name="SelectedIndex">選択中のインデックス（未選択は NO_SELECTION）</param>
-        /// <param name="Description">説明欄に表示する文字列</param>
+        /// <param name="Info">説明パネルの表示内容</param>
         /// <param name="CanConfirm">決定できるか</param>
-        public readonly record struct SelectionChanged(int SelectedIndex, string Description, bool CanConfirm);
+        public readonly record struct SelectionChanged(int SelectedIndex, IReadOnlyList<InfoEntry> Info, bool CanConfirm);
     }
 }
 
@@ -88,7 +110,8 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
     public record Idle : SelectSpSkillUIState,
         IGet<SelectSpSkillUILogic.Input.SpSkillToggled>,
         IGet<SelectSpSkillUILogic.Input.ConfirmPressed>,
-        IGet<SelectSpSkillUILogic.Input.RandomPressed>
+        IGet<SelectSpSkillUILogic.Input.RandomPressed>,
+        IGet<SelectSpSkillUILogic.Input.BackPressed>
     {
         /// <summary>
         /// 選択中のインデックス（OnEnterで初期化する）
@@ -145,13 +168,19 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
             return ToSelf();
         }
 
+        public Type On(in SelectSpSkillUILogic.Input.BackPressed input)
+        {
+            Get<IGameRepo>().RequestBack();
+            return ToSelf();
+        }
+
         private void NotifySelection()
         {
             bool selected = _selected != SelectSpSkillUILogic.NO_SELECTION;
-            string description = selected
-                ? SpSkillCatalog.All[_selected].Description
-                : SelectSpSkillUILogic.NOT_SELECTED_DESCRIPTION;
-            Output(new SelectSpSkillUILogic.Output.SelectionChanged(_selected, description, selected));
+            InfoEntry info = selected
+                ? SelectSpSkillUILogic.Describe(SpSkillCatalog.All[_selected])
+                : SelectSpSkillUILogic.Guide;
+            Output(new SelectSpSkillUILogic.Output.SelectionChanged(_selected, new[] { info }, selected));
         }
     }
 }

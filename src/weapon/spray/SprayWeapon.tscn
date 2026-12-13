@@ -1,12 +1,40 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" path="res://src/weapon/continuous/ContinuousWeapon.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/weapon/spray/SprayWeapon.cs" id="2_spray"]
 [ext_resource type="Texture2D" path="res://assets/particles/flame_02.png" id="3_flame"]
+[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="4_smoke"]
+[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="5_light"]
+[ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="6_spark"]
+[ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="7_flicker"]
 
-[sub_resource type="Gradient" id="Gradient_fade"]
-offsets = PackedFloat32Array(0, 0.25, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0)
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 1.2, 0, 0, Vector2(1, 1), 0.3, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_smoke"]
+_data = [Vector2(0, 0.3), 0.0, 0.8, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Gradient" id="Gradient_cone"]
+offsets = PackedFloat32Array(0, 0.06, 0.3, 0.65, 1)
+colors = PackedColorArray(1, 1, 0.7, 0, 1, 0.88, 0.3, 1, 1, 0.45, 0.04, 1, 0.9, 0.12, 0.02, 0.8, 0.35, 0.03, 0.02, 0)
+
+[sub_resource type="Gradient" id="Gradient_core"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 0.9, 0, 1, 1, 0.75, 1, 1, 0.75, 0.2, 0.9, 1, 0.4, 0.05, 0)
+
+[sub_resource type="Gradient" id="Gradient_smoke"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.25, 0.2, 0.18, 0, 0.25, 0.2, 0.18, 0.22, 0.12, 0.1, 0.1, 0)
+
+[sub_resource type="Gradient" id="Gradient_ember"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 0.7, 1, 1, 0.7, 0.2, 1, 1, 0.3, 0.05, 0)
 
 [node name="SprayWeapon" instance=ExtResource("1_base")]
 script = ExtResource("2_spray")
@@ -14,24 +42,84 @@ script = ExtResource("2_spray")
 [node name="ConeShape" type="CollisionPolygon2D" parent="DamageArea" index="0"]
 unique_name_in_owner = true
 
-[node name="Cone" type="Polygon2D" parent="." index="5"]
-unique_name_in_owner = true
-position = Vector2(11, 0)
-
-[node name="ConeParticles" type="CPUParticles2D" parent="." index="6"]
+[node name="SmokeParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
 position = Vector2(11, 0)
 emitting = false
-amount = 28
+amount = 26
+lifetime = 0.8
+texture = ExtResource("4_smoke")
+direction = Vector2(1, 0)
+gravity = Vector2(0, 0)
+damping_min = 40.0
+damping_max = 80.0
+angle_min = -180.0
+angle_max = 180.0
+angular_velocity_min = -90.0
+angular_velocity_max = 90.0
+scale_amount_min = 0.08
+scale_amount_max = 0.16
+scale_amount_curve = SubResource("Curve_smoke")
+color_ramp = SubResource("Gradient_smoke")
+
+[node name="ConeParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(11, 0)
+emitting = false
+amount = 80
 lifetime = 0.45
 texture = ExtResource("3_flame")
 direction = Vector2(1, 0)
-spread = 25.0
 gravity = Vector2(0, 0)
-initial_velocity_min = 200.0
-initial_velocity_max = 260.0
 angle_min = -180.0
 angle_max = 180.0
-scale_amount_min = 0.03
-scale_amount_max = 0.08
-color_ramp = SubResource("Gradient_fade")
+angular_velocity_min = -240.0
+angular_velocity_max = 240.0
+scale_amount_min = 0.14
+scale_amount_max = 0.28
+scale_amount_curve = SubResource("Curve_grow")
+color_ramp = SubResource("Gradient_cone")
+
+[node name="CoreParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(11, 0)
+emitting = false
+amount = 40
+lifetime = 0.28
+texture = ExtResource("5_light")
+direction = Vector2(1, 0)
+gravity = Vector2(0, 0)
+scale_amount_min = 0.08
+scale_amount_max = 0.13
+scale_amount_curve = SubResource("Curve_shrink")
+color_ramp = SubResource("Gradient_core")
+
+[node name="EmberParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(11, 0)
+emitting = false
+amount = 20
+lifetime = 0.55
+texture = ExtResource("6_spark")
+direction = Vector2(1, 0)
+gravity = Vector2(0, 0)
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 0.025
+scale_amount_max = 0.05
+color_ramp = SubResource("Gradient_ember")
+
+[node name="MuzzleGlow" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 0.7, 0.3, 0.8)
+position = Vector2(14, 0)
+scale = Vector2(0.14, 0.14)
+texture = ExtResource("5_light")
+
+[node name="Flicker" type="Node" parent="MuzzleGlow"]
+script = ExtResource("7_flicker")
+Speed = 22.0
+BrightnessMin = 0.7
+BrightnessMax = 1.4
+ScaleJitter = 0.2

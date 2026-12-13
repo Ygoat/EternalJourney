@@ -39,7 +39,8 @@ public class SelectWeaponUILogicTest : TestClass
         logic.Input(new SelectWeaponUILogic.Input.WeaponChosen(1, cold));
         logic.Input(new SelectWeaponUILogic.Input.WeaponChosen(2, cold));
         last().Selected[1].ShouldBe(cold);
-        last().Description.ShouldContain("左下：冷気");
+        last().Info[1].Caption.ShouldContain("左下");
+        last().Info[1].Title.ShouldBe("冷気");
 
         logic.Input(new SelectWeaponUILogic.Input.ConfirmPressed());
         notified.ShouldBe(1);

@@ -10,6 +10,7 @@ using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Repositories;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game;
+using EternalJourney.Menu;
 using Godot;
 
 public interface IApp : ICanvasLayer, IProvide<IAppRepo>, IProvide<ICrewCsvReader>, IProvide<IInstantiator>;
@@ -90,6 +91,16 @@ public partial class App : CanvasLayer, IApp
     public LogicBlock.Binding AppBinding { get; set; } = default!;
 
     /// <summary>
+    /// 音量の購読
+    /// </summary>
+    private Chickensoft.Sync.Primitives.AutoValue<float>.Binding? _volumeBinding;
+
+    /// <summary>
+    /// 音量を反映するバス
+    /// </summary>
+    private const int MASTER_BUS = 0;
+
+    /// <summary>
     /// NodeがReady状態になる前の初期処理
     /// <inheritdoc/>
     /// </summary>
@@ -165,6 +176,14 @@ public partial class App : CanvasLayer, IApp
                 Game = default!;
             });
 
+        // 全体の音量をオーディオバスへ反映する（0 のときはミュート）
+        _volumeBinding = AppRepo.MasterVolume.Bind();
+        _volumeBinding.OnValue(volume =>
+        {
+            AudioServer.SetBusMute(MASTER_BUS, volume <= 0f);
+            AudioServer.SetBusVolumeDb(MASTER_BUS, Mathf.LinearToDb(Mathf.Max(volume, 0.0001f)));
+        });
+
         // 初期状態（SplashScreen）開始
         AppLogic.Start<AppState.SplashScreen>();
     }
@@ -202,6 +221,7 @@ public partial class App : CanvasLayer, IApp
     {
         Menu.StartGame -= OnStartGame;
         Menu.StartDebugGame -= OnStartDebugGame;
+        _volumeBinding?.Dispose();
         AppBinding.Dispose();
         ((System.IDisposable)AppLogic).Dispose();
         AppRepo.Dispose();

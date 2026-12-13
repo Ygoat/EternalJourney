@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://src/weapon/spray/SprayWeapon.tscn" id="1_spray"]
 [ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_traitcfg"]
@@ -13,6 +13,22 @@ RecoverRate = 30.0
 RecoverDelay = 0.3
 LockTime = 2.0
 
+[sub_resource type="Gradient" id="Gradient_cold_cone"]
+offsets = PackedFloat32Array(0, 0.08, 0.4, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 0.9, 1, 1, 1, 0.55, 0.88, 1, 0.9, 0.3, 0.6, 1, 0.5, 0.2, 0.4, 0.9, 0)
+
+[sub_resource type="Gradient" id="Gradient_cold_core"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 0.7, 0.95, 1, 0.8, 0.4, 0.75, 1, 0)
+
+[sub_resource type="Gradient" id="Gradient_cold_mist"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.8, 0.95, 1, 0, 0.75, 0.92, 1, 0.35, 0.6, 0.8, 1, 0)
+
+[sub_resource type="Gradient" id="Gradient_cold_ember"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.75, 0.95, 1, 1, 0.45, 0.75, 1, 0)
+
 [node name="07_ColdWeapon" instance=ExtResource("1_spray")]
 Kind = 3
 TraitConfig = SubResource("Resource_trait")
@@ -22,9 +38,22 @@ MaxReach = 120.0
 DamageInterval = 0.25
 Atk = 0.3
 StunEnabled = true
-ConeColor = Color(0.4, 0.8, 1, 0.25)
-ParticleColor = Color(0.65, 0.92, 1, 0.9)
 
 [node name="Sprite2D" parent="."]
 texture = ExtResource("21_gun_tex")
 modulate = Color(0.7, 0.95, 1, 1)
+
+[node name="SmokeParticles" parent="."]
+color_ramp = SubResource("Gradient_cold_mist")
+
+[node name="ConeParticles" parent="."]
+color_ramp = SubResource("Gradient_cold_cone")
+
+[node name="CoreParticles" parent="."]
+color_ramp = SubResource("Gradient_cold_core")
+
+[node name="EmberParticles" parent="."]
+color_ramp = SubResource("Gradient_cold_ember")
+
+[node name="MuzzleGlow" parent="."]
+modulate = Color(0.6, 0.9, 1, 0.8)

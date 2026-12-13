@@ -1,0 +1,60 @@
+namespace EternalJourney.Game.State;
+
+using Chickensoft.GoDotTest;
+using EternalJourney.App.Domain;
+using EternalJourney.Game.Domain;
+using Godot;
+using Shouldly;
+
+public class GameLogicBackTest : TestClass
+{
+    public GameLogicBackTest(Node testScene) : base(testScene) { }
+
+    [Test]
+    public void BackReturnsToPreviousSelectScreen()
+    {
+        using var repo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var logic = new GameLogic();
+        logic.Set<IGameRepo>(repo);
+        logic.Set<IAppRepo>(appRepo);
+        int skillScreenShown = 0;
+        using var binding = logic.Bind();
+        binding.OnOutput((in GameLogic.Output.ShowSelectSkill _) => skillScreenShown++);
+        logic.Start<GameState.SelectSkillPhase>();
+
+        repo.NotifySkillSelected();
+        repo.NotifySpSkillSelected();
+        repo.NotifyWeaponSelected();
+        logic.State.ShouldBeOfType<GameState.SelectCrewPhase>();
+
+        repo.RequestBack();
+        logic.State.ShouldBeOfType<GameState.SelectWeaponPhase>();
+        repo.RequestBack();
+        logic.State.ShouldBeOfType<GameState.SelectSpSkillPhase>();
+        repo.RequestBack();
+        logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+        // 戻ってきたときもスキル選択画面を出し直す
+        skillScreenShown.ShouldBe(2);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void BackFromFirstScreenRequestsTitle()
+    {
+        using var repo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var logic = new GameLogic();
+        logic.Set<IGameRepo>(repo);
+        logic.Set<IAppRepo>(appRepo);
+        int titleRequested = 0;
+        appRepo.GoToMenuRequested += () => titleRequested++;
+        logic.Start<GameState.SelectSkillPhase>();
+
+        repo.RequestBack();
+
+        titleRequested.ShouldBe(1);
+        logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+        logic.Dispose();
+    }
+}

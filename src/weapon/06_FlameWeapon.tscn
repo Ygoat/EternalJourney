@@ -22,8 +22,6 @@ MaxReach = 140.0
 DamageInterval = 0.2
 Atk = 0.5
 PoisonEnabled = true
-ConeColor = Color(1, 0.45, 0.1, 0.25)
-ParticleColor = Color(1, 0.6, 0.25, 0.9)
 
 [node name="Sprite2D" parent="."]
 texture = ExtResource("21_gun_tex")

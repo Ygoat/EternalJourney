@@ -6,6 +6,7 @@ using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 
@@ -32,9 +33,21 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
     public const int NO_SELECTION = -1;
 
     /// <summary>
-    /// 何も選んでいないときの説明文
+    /// 何も選んでいないときの案内
     /// </summary>
-    public const string GUIDE_TEXT = "指揮官を1名、作業クルーを4名選択してください";
+    public static readonly InfoEntry Guide = InfoEntry.Guide(
+        "クルーを編成せよ",
+        $"指揮官1名と作業クルー{CrewCatalog.WORKER_COUNT}名を選ぶ。作業クルーは銃座につき、武器の操作と修復を担う。");
+
+    /// <summary>
+    /// クルー1人分の説明
+    /// </summary>
+    public static InfoEntry Describe(CrewDefinition crew) =>
+        new(crew.Role == CrewRole.Commander ? "COMMANDER" : "WORKER",
+            crew.Name,
+            CrewCatalog.PersonalityName(crew.Personality),
+            CrewCatalog.PassiveText(crew.Passive),
+            Array.Empty<InfoStat>());
 
     /// <summary>
     /// 入力定義
@@ -60,6 +73,11 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
         /// ランダムボタン押下
         /// </summary>
         public readonly record struct RandomPressed;
+
+        /// <summary>
+        /// 戻るボタン押下
+        /// </summary>
+        public readonly record struct BackPressed;
     }
 
     /// <summary>
@@ -77,12 +95,12 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
         /// </summary>
         /// <param name="CommanderIndex">選択中の指揮官（未選択は NO_SELECTION）</param>
         /// <param name="WorkerSelected">作業クルーごとの選択状態</param>
-        /// <param name="Description">説明欄の文字列</param>
+        /// <param name="Info">説明パネルの表示内容</param>
         /// <param name="CanConfirm">決定できるか</param>
         public readonly record struct SelectionChanged(
             int CommanderIndex,
             IReadOnlyList<bool> WorkerSelected,
-            string Description,
+            IReadOnlyList<InfoEntry> Info,
             bool CanConfirm);
     }
 
@@ -106,12 +124,12 @@ public abstract partial record SelectCrewUIState : LogicBlockState
         IGet<SelectCrewUILogic.Input.CommanderToggled>,
         IGet<SelectCrewUILogic.Input.WorkerToggled>,
         IGet<SelectCrewUILogic.Input.ConfirmPressed>,
-        IGet<SelectCrewUILogic.Input.RandomPressed>
+        IGet<SelectCrewUILogic.Input.RandomPressed>,
+        IGet<SelectCrewUILogic.Input.BackPressed>
     {
         // 選択状態（OnEnterで初期化する）
         private int _commander = SelectCrewUILogic.NO_SELECTION;
         private readonly List<int> _workers = new();
-        private string _description = SelectCrewUILogic.GUIDE_TEXT;
 
         public Idle()
         {
@@ -119,7 +137,6 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             {
                 _commander = SelectCrewUILogic.NO_SELECTION;
                 _workers.Clear();
-                _description = SelectCrewUILogic.GUIDE_TEXT;
                 Output(new SelectCrewUILogic.Output.Initialized(
                     CrewCatalog.Commanders.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
                     CrewCatalog.Workers.Select(SelectCrewUILogic.ButtonLabel).ToArray()));
@@ -137,7 +154,6 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             {
                 // 指揮官は1名だけ（前の選択は外れる）
                 _commander = input.Index;
-                _description = CrewCatalog.Commanders[input.Index].Description;
             }
             else if (input.Index == _commander)
             {
@@ -156,7 +172,6 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             if (input.Pressed && !_workers.Contains(input.Index) && _workers.Count < CrewCatalog.WORKER_COUNT)
             {
                 _workers.Add(input.Index);
-                _description = CrewCatalog.Workers[input.Index].Description;
             }
             else if (!input.Pressed)
             {
@@ -173,9 +188,6 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             _commander = rng.Next(CrewCatalog.Commanders.Count);
             _workers.Clear();
             _workers.AddRange(RandomPick.Distinct(rng, CrewCatalog.Workers.Count, CrewCatalog.WORKER_COUNT));
-            _description = string.Join("\n",
-                new[] { CrewCatalog.Commanders[_commander] }.Concat(_workers.Select(i => CrewCatalog.Workers[i]))
-                    .Select(c => $"{c.Name}（{CrewCatalog.PersonalityName(c.Personality)}）{CrewCatalog.PassiveText(c.Passive)}"));
             NotifySelection();
             return ToSelf();
         }
@@ -194,13 +206,35 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             return ToSelf();
         }
 
+        public Type On(in SelectCrewUILogic.Input.BackPressed input)
+        {
+            Get<IGameRepo>().RequestBack();
+            return ToSelf();
+        }
+
+        /// <summary>
+        /// 選んだクルー（指揮官 → 作業クルーの順）の説明。誰も選んでいなければ案内
+        /// </summary>
+        private InfoEntry[] BuildInfo()
+        {
+            var crews = new List<CrewDefinition>();
+            if (_commander != SelectCrewUILogic.NO_SELECTION)
+            {
+                crews.Add(CrewCatalog.Commanders[_commander]);
+            }
+            crews.AddRange(_workers.Select(i => CrewCatalog.Workers[i]));
+            return crews.Count == 0
+                ? new[] { SelectCrewUILogic.Guide }
+                : crews.Select(SelectCrewUILogic.Describe).ToArray();
+        }
+
         private bool CanConfirm =>
             _commander != SelectCrewUILogic.NO_SELECTION && _workers.Count == CrewCatalog.WORKER_COUNT;
 
         private void NotifySelection()
         {
             bool[] selected = Enumerable.Range(0, CrewCatalog.Workers.Count).Select(_workers.Contains).ToArray();
-            Output(new SelectCrewUILogic.Output.SelectionChanged(_commander, selected, _description, CanConfirm));
+            Output(new SelectCrewUILogic.Output.SelectionChanged(_commander, selected, BuildInfo(), CanConfirm));
         }
     }
 }

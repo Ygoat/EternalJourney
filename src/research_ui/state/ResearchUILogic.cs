@@ -2,6 +2,7 @@ namespace EternalJourney.ResearchUI.State;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
@@ -38,12 +39,12 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// <summary>
     /// 演出中のタイトル
     /// </summary>
-    public const string RESEARCHING_TITLE = "研究中...";
+    public const string RESEARCHING_TITLE = "RESEARCHING";
 
     /// <summary>
     /// カード選択中のタイトル
     /// </summary>
-    public const string CHOOSING_TITLE = "研究成果を1つ選択";
+    public const string CHOOSING_TITLE = "RESEARCH COMPLETE";
 
     /// <summary>
     /// カード1枚分の表示内容
@@ -67,6 +68,12 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     }
 
     /// <summary>
+    /// 引いたカードのうち一番高いレアリティ
+    /// </summary>
+    public static ResearchRarity BestRarity(IReadOnlyList<ResearchCard> cards) =>
+        cards.Count == 0 ? ResearchRarity.Common : cards.Max(c => c.Rarity);
+
+    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -85,6 +92,11 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// カード選択
         /// </summary>
         public readonly record struct CardSelected(int Index);
+
+        /// <summary>
+        /// 演出を飛ばす（画面タップ）
+        /// </summary>
+        public readonly record struct Skip;
     }
 
     /// <summary>
@@ -95,7 +107,7 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// <summary>
         /// 研究UIを開いた（バトル停止）
         /// </summary>
-        public readonly record struct Opened(string Title);
+        public readonly record struct Opened(string Title, ResearchRarity BestRarity);
 
         /// <summary>
         /// 演出の進み具合（0〜1）
@@ -105,12 +117,17 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// <summary>
         /// カード提示
         /// </summary>
-        public readonly record struct CardsShown(string Title, IReadOnlyList<CardView> Cards);
+        public readonly record struct CardsShown(string Title, IReadOnlyList<CardView> Cards, ResearchRarity BestRarity, bool Instant);
 
         /// <summary>
         /// 研究UIを閉じた（バトル再開）
         /// </summary>
         public readonly record struct Closed;
+
+        /// <summary>
+        /// カードの登場演出を終わらせ、すべて出しきる
+        /// </summary>
+        public readonly record struct RevealSkipped;
     }
 }
 
@@ -130,6 +147,7 @@ public abstract partial record ResearchUIState : LogicBlockState
             this.OnEnter(() =>
             {
                 Get<IBattleRepo>().ResearchStarted += OnResearchStarted;
+                Get<IBattleRepo>().SetPaused(PauseReason.Research, false);
                 Output(new ResearchUILogic.Output.Closed());
                 // 次の研究を受け付けられるようになったことを伝える（Auto モードの研究室が再判定する）
                 Get<IBattleRepo>().NotifyResearchFinished();
@@ -145,7 +163,7 @@ public abstract partial record ResearchUIState : LogicBlockState
     /// <summary>
     /// 研究中（演出）
     /// </summary>
-    public record Researching : ResearchUIState, IGet<ResearchUILogic.Input.Process>
+    public record Researching : ResearchUIState, IGet<ResearchUILogic.Input.Process>, IGet<ResearchUILogic.Input.Skip>
     {
         /// <summary>
         /// 経過時間（OnEnterで初期化する）
@@ -157,7 +175,12 @@ public abstract partial record ResearchUIState : LogicBlockState
             this.OnEnter(() =>
             {
                 _elapsed = 0f;
-                Output(new ResearchUILogic.Output.Opened(ResearchUILogic.RESEARCHING_TITLE));
+                Get<IBattleRepo>().SetPaused(PauseReason.Research, true);
+                // 先に抽選しておき、溜めの演出で一番良いレアリティの色をほのめかす
+                Choosing choosing = Get<Choosing>();
+                choosing.Cards = ResearchCardPicker.Draw(Get<Random>(), Get<ResearchUILogic.Settings>().CardCount);
+                choosing.Instant = false;
+                Output(new ResearchUILogic.Output.Opened(ResearchUILogic.RESEARCHING_TITLE, ResearchUILogic.BestRarity(choosing.Cards)));
             });
         }
 
@@ -171,8 +194,13 @@ public abstract partial record ResearchUIState : LogicBlockState
                 return ToSelf();
             }
 
-            // 事前確保済みの Choosing に抽選結果を設定してから遷移
-            Get<Choosing>().Cards = ResearchCardPicker.Draw(Get<Random>(), settings.CardCount);
+            return To<Choosing>();
+        }
+
+        public Type On(in ResearchUILogic.Input.Skip input)
+        {
+            // 溜めを飛ばして、カードを一度に出す
+            Get<Choosing>().Instant = true;
             return To<Choosing>();
         }
     }
@@ -182,8 +210,14 @@ public abstract partial record ResearchUIState : LogicBlockState
     /// </summary>
     public record Choosing : ResearchUIState,
         IGet<ResearchUILogic.Input.CardSelected>,
-        IGet<ResearchUILogic.Input.Process>
+        IGet<ResearchUILogic.Input.Process>,
+        IGet<ResearchUILogic.Input.Skip>
     {
+        /// <summary>
+        /// 登場演出なしで出すか（溜めを飛ばしたとき）
+        /// </summary>
+        public bool Instant { get; set; }
+
         /// <summary>
         /// カードを見せてからの経過時間（OnEnterで初期化する）
         /// </summary>
@@ -200,7 +234,8 @@ public abstract partial record ResearchUIState : LogicBlockState
             {
                 _elapsed = 0f;
                 Output(new ResearchUILogic.Output.CardsShown(
-                    ResearchUILogic.CHOOSING_TITLE, ResearchUILogic.ToViews(Cards)));
+                    ResearchUILogic.CHOOSING_TITLE, ResearchUILogic.ToViews(Cards), ResearchUILogic.BestRarity(Cards), Instant));
+                Instant = false;
             });
         }
 
@@ -217,6 +252,12 @@ public abstract partial record ResearchUIState : LogicBlockState
                 return ToSelf();
             }
             return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards)));
+        }
+
+        public Type On(in ResearchUILogic.Input.Skip input)
+        {
+            Output(new ResearchUILogic.Output.RevealSkipped());
+            return ToSelf();
         }
 
         public Type On(in ResearchUILogic.Input.CardSelected input)

@@ -1,0 +1,134 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/info_panel/InfoEntryView.cs" id="1_view"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tag"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+bg_color = Color(0.25, 0.75, 1, 0.14)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.8, 1, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stat"]
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
+bg_color = Color(1, 1, 1, 0.07)
+border_width_left = 3
+border_color = Color(1, 0.82, 0.3, 0.9)
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="LabelSettings" id="LabelSettings_title"]
+font_size = 34
+font_color = Color(1, 0.84, 0.3, 1)
+outline_size = 4
+outline_color = Color(0.1, 0.05, 0, 1)
+shadow_size = 6
+shadow_color = Color(1, 0.6, 0.1, 0.25)
+
+[node name="InfoEntryView" type="VBoxContainer"]
+theme_override_constants/separation = 6
+script = ExtResource("1_view")
+
+[node name="Caption" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "CAPTION"
+
+[node name="Header" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Icon" type="TextureRect" parent="Header"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(60, 60)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+text = "TITLE"
+label_settings = SubResource("LabelSettings_title")
+
+[node name="InlineCaption" type="Label" parent="Header"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 16
+text = "CAPTION"
+
+[node name="Spacer" type="Control" parent="Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Tag" type="PanelContainer" parent="Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_tag")
+
+[node name="TagLabel" type="Label" parent="Header/Tag"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "TAG"
+
+[node name="Body" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.89, 0.97, 1)
+theme_override_constants/line_spacing = 4
+theme_override_font_sizes/font_size = 22
+text = "BODY"
+autowrap_mode = 3
+
+[node name="Stats" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="StatTemplate" type="PanelContainer" parent="Stats"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_stat")
+
+[node name="HBox" type="HBoxContainer" parent="Stats/StatTemplate"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StatLabel" type="Label" parent="Stats/StatTemplate/HBox"]
+layout_mode = 2
+size_flags_vertical = 8
+theme_override_colors/font_color = Color(0.6, 0.68, 0.82, 1)
+theme_override_font_sizes/font_size = 16
+text = "CT"
+
+[node name="StatValue" type="Label" parent="Stats/StatTemplate/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "15s"

@@ -258,55 +258,8 @@ public partial class BattleEffects : Node2D, IBattleEffects
     /// <summary>
     /// 爆発（煙・火球・火花・閃光）を出す
     /// </summary>
-    private void SpawnExplosion(Vector2 globalPosition)
-    {
-        // 煙: ゆっくり広がりながら薄れる
-        Sprite2D smoke = SpawnSprite(SmokeTexture, globalPosition, 0.06f, new Color(0.35f, 0.33f, 0.32f, 0.7f));
-        Tween smokeTween = smoke.CreateTween().SetParallel();
-        smokeTween.TweenProperty(smoke, "scale", Vector2.One * 0.16f, 0.9).SetEase(Tween.EaseType.Out);
-        smokeTween.TweenProperty(smoke, "modulate:a", 0f, 0.9);
-        smokeTween.Chain().TweenCallback(Callable.From(smoke.QueueFree));
-
-        // 火球: 揺らぎながら回転し、橙から暗い赤に変わって消える
-        Sprite2D fire = SpawnSprite(FireTexture, globalPosition, 0.04f, new Color(1f, 0.75f, 0.3f, 1f));
-        fire.Rotation = (float)GD.RandRange(0, Mathf.Tau);
-        fire.AddChild(new SpriteFlicker { Speed = 24f, BrightnessMin = 0.8f, BrightnessMax = 1.4f, ScaleJitter = 0f, RotationSpeed = 3f });
-        Tween fireTween = fire.CreateTween().SetParallel();
-        fireTween.TweenProperty(fire, "scale", Vector2.One * 0.11f, 0.35).SetEase(Tween.EaseType.Out);
-        fireTween.TweenProperty(fire, "modulate", new Color(0.8f, 0.2f, 0.05f, 0f), 0.45);
-        fireTween.Chain().TweenCallback(Callable.From(fire.QueueFree));
-
-        var sparks = new CpuParticles2D
-        {
-            Texture = SparkTexture,
-            OneShot = true,
-            Explosiveness = 1f,
-            Amount = 12,
-            Lifetime = 0.5f,
-            Spread = 180f,
-            Gravity = Vector2.Zero,
-            InitialVelocityMin = 60f,
-            InitialVelocityMax = 170f,
-            ScaleAmountMin = 0.04f,
-            ScaleAmountMax = 0.09f,
-            Color = new Color(1f, 0.75f, 0.3f),
-            ColorRamp = FadeOut(),
-            GlobalPosition = globalPosition,
-            Emitting = true,
-        };
-        AddChild(sparks);
-
-        // 閃光: 激しく明滅しながら広がって消える
-        Sprite2D flash = SpawnSprite(FlashTexture, globalPosition, 0.05f, new Color(1f, 0.85f, 0.5f, 0.9f));
-        flash.AddChild(new SpriteFlicker { Speed = 40f, BrightnessMin = 0.5f, BrightnessMax = 1.5f, ScaleJitter = 0f });
-        Tween tween = flash.CreateTween().SetParallel();
-        tween.TweenProperty(flash, "scale", Vector2.One * 0.18f, 0.25);
-        tween.TweenProperty(flash, "modulate:a", 0f, 0.25);
-        tween.Chain().TweenCallback(Callable.From(flash.QueueFree));
-
-        // 一時停止中は止まり、再開後に消える
-        GetTree().CreateTimer(1.0, processAlways: false).Timeout += sparks.QueueFree;
-    }
+    private void SpawnExplosion(Vector2 globalPosition) =>
+        ExplosionFx.Spawn(this, globalPosition, new ExplosionTextures(SmokeTexture, FireTexture, SparkTexture, FlashTexture));
 
     /// <summary>
     /// SP の衝撃波の輪を広げる
@@ -325,30 +278,6 @@ public partial class BattleEffects : Node2D, IBattleEffects
         tween.TweenProperty(ring, "scale", Vector2.One * 4f, 0.8).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(ring, "modulate:a", 0f, 0.8);
         tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
-    }
-
-    /// <summary>
-    /// 演出用のスプライトを置く
-    /// </summary>
-    private Sprite2D SpawnSprite(Texture2D? texture, Vector2 globalPosition, float scale, Color color)
-    {
-        var sprite = new Sprite2D
-        {
-            Texture = texture,
-            Scale = Vector2.One * scale,
-            Modulate = color,
-        };
-        AddChild(sprite);
-        sprite.GlobalPosition = globalPosition;
-        return sprite;
-    }
-
-    private static Gradient FadeOut()
-    {
-        var gradient = new Gradient();
-        gradient.SetColor(0, Colors.White);
-        gradient.SetColor(1, new Color(1f, 1f, 1f, 0f));
-        return gradient;
     }
 
     public void OnExitTree()

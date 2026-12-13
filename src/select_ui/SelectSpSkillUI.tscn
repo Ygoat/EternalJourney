@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/select_ui/SelectSpSkillUI.cs" id="1_spui"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="90_info"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="91_back"]
 
 [node name="SelectSpSkillUI" type="Control"]
 layout_mode = 3
@@ -48,63 +50,56 @@ alignment = 1
 
 [node name="SpSkill1" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 110)
+custom_minimum_size = Vector2(136, 136)
+theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
+expand_icon = true
 
 [node name="SpSkill2" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 110)
+custom_minimum_size = Vector2(136, 136)
+theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
+expand_icon = true
 
 [node name="SpSkill3" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 110)
+custom_minimum_size = Vector2(136, 136)
+theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
+expand_icon = true
 
 [node name="SpSkill4" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 110)
+custom_minimum_size = Vector2(136, 136)
+theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
+expand_icon = true
 
 [node name="MarginContainer4" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/margin_bottom = 100
 
-[node name="Panel" type="Panel" parent="MarginContainer/GridContainer/VBoxContainer"]
-custom_minimum_size = Vector2(500, 300)
-layout_mode = 2
-
-[node name="SpSkillDescription" type="RichTextLabel" parent="MarginContainer/GridContainer/VBoxContainer/Panel"]
+[node name="InfoPanel" parent="MarginContainer/GridContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = -20.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/normal_font_size = 30
-text = ""
-
+custom_minimum_size = Vector2(0, 320)
+layout_mode = 2
 [node name="VBoxContainer2" type="VBoxContainer" parent="MarginContainer/GridContainer"]
 layout_mode = 2
 size_flags_vertical = 3
@@ -129,3 +124,16 @@ layout_mode = 2
 size_flags_horizontal = 4
 disabled = true
 text = "Select"
+
+[node name="BackButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 132.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 20
+text = "Back"
+icon = ExtResource("91_back")
+expand_icon = true

@@ -1,0 +1,182 @@
+[gd_scene load_steps=22 format=3]
+
+[ext_resource type="Script" path="res://src/title_demo/TitleDemo.cs" id="1_demo"]
+[ext_resource type="Texture2D" path="res://assets/Ship.png" id="2_ship"]
+[ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="3_thruster"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlack1.png" id="4_e1"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlue2.png" id="5_e2"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyGreen3.png" id="6_e3"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyRed4.png" id="7_e4"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlack5.png" id="8_e5"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun00.png" id="9_gun"]
+[ext_resource type="Texture2D" path="res://assets/bullets/laserBlue01.png" id="10_pbullet"]
+[ext_resource type="Texture2D" path="res://assets/bullets/laserRed02.png" id="11_ebullet"]
+[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="12_glow"]
+[ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="13_flicker"]
+[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="14_smoke"]
+[ext_resource type="Texture2D" path="res://assets/particles/fire_01.png" id="15_fire"]
+[ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="16_spark"]
+[ext_resource type="Texture2D" path="res://assets/particles/circle_05.png" id="17_flash"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun09.png" id="18_gun_laser"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun01.png" id="19_gun_explosion"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun03.png" id="20_gun_flame"]
+[ext_resource type="Texture2D" path="res://assets/particles/muzzle_01.png" id="21_muzzle"]
+
+[node name="TitleDemo" type="Node2D"]
+script = ExtResource("1_demo")
+EnemyTextures = [ExtResource("4_e1"), ExtResource("5_e2"), ExtResource("6_e3"), ExtResource("7_e4"), ExtResource("8_e5")]
+SmokeTexture = ExtResource("14_smoke")
+FireTexture = ExtResource("15_fire")
+SparkTexture = ExtResource("16_spark")
+FlashTexture = ExtResource("17_flash")
+HitTexture = ExtResource("16_spark")
+
+[node name="Ship" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+position = Vector2(360, 660)
+scale = Vector2(0.55, 0.55)
+
+[node name="ThrusterLeft" parent="Ship" instance=ExtResource("3_thruster")]
+position = Vector2(-128, 150)
+
+[node name="ThrusterRight" parent="Ship" instance=ExtResource("3_thruster")]
+position = Vector2(124, 150)
+
+[node name="ThrusterMain" parent="Ship" instance=ExtResource("3_thruster")]
+position = Vector2(0, 178)
+scale = Vector2(1.6, 1.4)
+
+[node name="Sprite2D" type="Sprite2D" parent="Ship"]
+position = Vector2(0, -5)
+scale = Vector2(0.311726, 0.333333)
+texture = ExtResource("2_ship")
+
+[node name="Turret0" type="Node2D" parent="Ship"]
+position = Vector2(-90, -154)
+rotation = -1.5708
+
+[node name="Gun" type="Sprite2D" parent="Ship/Turret0"]
+rotation = -1.5708
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("9_gun")
+
+[node name="Flash" type="Sprite2D" parent="Ship/Turret0"]
+visible = false
+modulate = Color(0.75, 0.92, 1, 1)
+position = Vector2(62, 0)
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("21_muzzle")
+
+[node name="Turret1" type="Node2D" parent="Ship"]
+position = Vector2(-90, 154)
+rotation = -1.5708
+
+[node name="Gun" type="Sprite2D" parent="Ship/Turret1"]
+rotation = -1.5708
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("18_gun_laser")
+
+[node name="Flash" type="Sprite2D" parent="Ship/Turret1"]
+visible = false
+modulate = Color(0.75, 0.92, 1, 1)
+position = Vector2(62, 0)
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("21_muzzle")
+
+[node name="Turret2" type="Node2D" parent="Ship"]
+position = Vector2(91, -154)
+rotation = -1.5708
+
+[node name="Gun" type="Sprite2D" parent="Ship/Turret2"]
+rotation = -1.5708
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("19_gun_explosion")
+
+[node name="Flash" type="Sprite2D" parent="Ship/Turret2"]
+visible = false
+modulate = Color(0.75, 0.92, 1, 1)
+position = Vector2(62, 0)
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("21_muzzle")
+
+[node name="Turret3" type="Node2D" parent="Ship"]
+position = Vector2(90, 154)
+rotation = -1.5708
+
+[node name="Gun" type="Sprite2D" parent="Ship/Turret3"]
+rotation = -1.5708
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("20_gun_flame")
+
+[node name="Flash" type="Sprite2D" parent="Ship/Turret3"]
+visible = false
+modulate = Color(0.75, 0.92, 1, 1)
+position = Vector2(62, 0)
+scale = Vector2(0.12, 0.12)
+texture = ExtResource("21_muzzle")
+
+[node name="EnemyTemplate" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Hull" type="Sprite2D" parent="EnemyTemplate"]
+rotation = -1.5708
+scale = Vector2(0.445, 0.445)
+texture = ExtResource("4_e1")
+
+[node name="Thruster" parent="EnemyTemplate/Hull" instance=ExtResource("3_thruster")]
+show_behind_parent = true
+position = Vector2(0, -40)
+rotation = 3.14159
+scale = Vector2(1.3, 1.1)
+
+[node name="Turret" type="Sprite2D" parent="EnemyTemplate"]
+position = Vector2(4, 0)
+rotation = -1.5708
+scale = Vector2(0.42, 0.42)
+texture = ExtResource("9_gun")
+offset = Vector2(0, 5)
+
+[node name="PlayerBulletTemplate" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Glow" type="Sprite2D" parent="PlayerBulletTemplate"]
+modulate = Color(0.3, 0.7, 1, 0.5)
+scale = Vector2(0.06, 0.06)
+texture = ExtResource("12_glow")
+
+[node name="GlowFlicker" type="Node" parent="PlayerBulletTemplate/Glow"]
+script = ExtResource("13_flicker")
+Speed = 14.0
+BrightnessMin = 0.6
+BrightnessMax = 1.2
+ScaleJitter = 0.18
+
+[node name="Sprite2D" type="Sprite2D" parent="PlayerBulletTemplate"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("10_pbullet")
+
+[node name="EnemyBulletTemplate" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Glow" type="Sprite2D" parent="EnemyBulletTemplate"]
+modulate = Color(1, 0.3, 0.25, 0.55)
+scale = Vector2(0.06, 0.06)
+texture = ExtResource("12_glow")
+
+[node name="GlowFlicker" type="Node" parent="EnemyBulletTemplate/Glow"]
+script = ExtResource("13_flicker")
+Speed = 14.0
+BrightnessMin = 0.6
+BrightnessMax = 1.2
+ScaleJitter = 0.18
+
+[node name="Sprite2D" type="Sprite2D" parent="EnemyBulletTemplate"]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("11_ebullet")
+
+[node name="Actors" type="Node2D" parent="."]
+unique_name_in_owner = true

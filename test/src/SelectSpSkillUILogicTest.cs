@@ -1,5 +1,6 @@
 namespace EternalJourney.SelectUI.State;
 
+using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Game.Domain;
@@ -33,7 +34,7 @@ public class SelectSpSkillUILogicTest : TestClass
 
         last().SelectedIndex.ShouldBe(SelectSpSkillUILogic.NO_SELECTION);
         last().CanConfirm.ShouldBeFalse();
-        last().Description.ShouldBe(SelectSpSkillUILogic.NOT_SELECTED_DESCRIPTION);
+        last().Info.ShouldBe(new[] { SelectSpSkillUILogic.Guide });
 
         logic.Input(new SelectSpSkillUILogic.Input.ConfirmPressed());
         notified.ShouldBe(0);
@@ -50,7 +51,8 @@ public class SelectSpSkillUILogicTest : TestClass
 
         last().SelectedIndex.ShouldBe(2);
         last().CanConfirm.ShouldBeTrue();
-        last().Description.ShouldBe(SpSkillCatalog.All[2].Description);
+        last().Info.Single().Title.ShouldBe(SpSkillCatalog.All[2].Name);
+        last().Info.Single().Body.ShouldBe(SpSkillCatalog.All[2].Description);
 
         // 選択中のものを押し直すと未選択に戻る
         logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(2, false));

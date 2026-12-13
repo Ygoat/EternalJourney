@@ -5,6 +5,7 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.Collections;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Repositories;
@@ -99,6 +100,12 @@ public partial class Game : Node2D, IGame
     [Dependency]
     private ICrewCsvReader crewCsvReader => this.DependOn<ICrewCsvReader>(() => new CrewCsvReader());
 
+    /// <summary>
+    /// アプリケーションリポジトリ（タイトルへ戻る要求に使う）
+    /// </summary>
+    [Dependency]
+    public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
+
     public void Setup()
     {
         GameRepo = new GameRepo();
@@ -112,31 +119,18 @@ public partial class Game : Node2D, IGame
         // Provide()を呼び出して依存関係を提供
         this.Provide();
 
+        GameLogic.Set(AppRepo);
+
         GameBinding
             .OnOutput((in GameLogic.Output.ShowSelectSkill _) =>
             {
                 Battle.ProcessMode = ProcessModeEnum.Disabled;
-                SelectSkill.Show();
-                SelectSpSkill.Hide();
-                SelectWeapon.Hide();
-                SelectCrew.Hide();
                 Battle.Hide();
+                ShowOnlySelect(SelectSkill);
             })
-            .OnOutput((in GameLogic.Output.ShowSelectSpSkill _) =>
-            {
-                SelectSkill.Hide();
-                SelectSpSkill.Show();
-            })
-            .OnOutput((in GameLogic.Output.ShowSelectWeapon _) =>
-            {
-                SelectSpSkill.Hide();
-                SelectWeapon.Show();
-            })
-            .OnOutput((in GameLogic.Output.ShowSelectCrew _) =>
-            {
-                SelectWeapon.Hide();
-                SelectCrew.Show();
-            })
+            .OnOutput((in GameLogic.Output.ShowSelectSpSkill _) => ShowOnlySelect(SelectSpSkill))
+            .OnOutput((in GameLogic.Output.ShowSelectWeapon _) => ShowOnlySelect(SelectWeapon))
+            .OnOutput((in GameLogic.Output.ShowSelectCrew _) => ShowOnlySelect(SelectCrew))
             .OnOutput((in GameLogic.Output.InitializeBattle _) =>
             {
                 Battle.Initialize();
@@ -163,6 +157,17 @@ public partial class Game : Node2D, IGame
             });
 
         GameLogic.Start<GameState.SelectSkillPhase>();
+    }
+
+    /// <summary>
+    /// 選択画面のうち指定したものだけを表示する（戻る操作でも前の画面が残らないようにする）
+    /// </summary>
+    private void ShowOnlySelect(ICanvasItem target)
+    {
+        foreach (ICanvasItem screen in new ICanvasItem[] { SelectSkill, SelectSpSkill, SelectWeapon, SelectCrew })
+        {
+            screen.Visible = screen == target;
+        }
     }
 
     public void OnExitTree()

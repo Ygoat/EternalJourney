@@ -1,0 +1,182 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://src/battle_menu/BattleMenu.cs" id="1_menu"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="2_menu"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="3_resume"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/home.tres" id="4_home"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/result.tres" id="5_result"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/volume.tres" id="6_volume"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 36.0
+content_margin_top = 28.0
+content_margin_right = 36.0
+content_margin_bottom = 32.0
+bg_color = Color(0.03, 0.06, 0.12, 0.95)
+border_width_left = 5
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.78, 1, 0.8)
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+shadow_color = Color(0.2, 0.6, 1, 0.25)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.12)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.3, 0.78, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxLine" id="StyleBoxLine_sep"]
+color = Color(0.3, 0.75, 1, 0.3)
+
+[sub_resource type="LabelSettings" id="LabelSettings_title"]
+font_size = 56
+font_color = Color(1, 0.84, 0.3, 1)
+outline_size = 6
+outline_color = Color(0.1, 0.05, 0, 1)
+
+[node name="BattleMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_menu")
+
+[node name="MenuButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(64, 64)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -32.0
+offset_top = 14.0
+offset_right = 32.0
+offset_bottom = 78.0
+grow_horizontal = 2
+icon = ExtResource("2_menu")
+icon_alignment = 1
+expand_icon = true
+
+[node name="Overlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0.01, 0.04, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Overlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Overlay/Center"]
+custom_minimum_size = Vector2(540, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="Overlay/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Caption" type="Label" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "SYSTEM // BATTLE SUSPENDED"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+text = "Pause"
+label_settings = SubResource("LabelSettings_title")
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="Overlay/Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Resume"
+icon = ExtResource("3_resume")
+expand_icon = true
+
+[node name="ResultButton" type="Button" parent="Overlay/Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "End & Result"
+icon = ExtResource("5_result")
+expand_icon = true
+
+[node name="TitleButton" type="Button" parent="Overlay/Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Back to Title"
+icon = ExtResource("4_home")
+expand_icon = true
+
+[node name="Separator" type="HSeparator" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_styles/separator = SubResource("StyleBoxLine_sep")
+
+[node name="VolumeHeader" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="VolumeIcon" type="TextureRect" parent="Overlay/Center/Panel/VBox/VolumeHeader"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("6_volume")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="VolumeLabel" type="Label" parent="Overlay/Center/Panel/VBox/VolumeHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Volume"
+
+[node name="VolumeValue" type="Label" parent="Overlay/Center/Panel/VBox/VolumeHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "80%"
+
+[node name="VolumeSlider" type="HSlider" parent="Overlay/Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 0.8

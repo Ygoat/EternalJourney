@@ -1,8 +1,12 @@
-namespace EternalJourney;
+namespace EternalJourney.Menu;
 
+using System;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using Chickensoft.LogicBlocks;
+using EternalJourney.Menu.State;
+using EternalJourney.TitleDemo;
 using Godot;
 
 /// <summary>
@@ -22,7 +26,7 @@ public interface IMenu : IControl
 }
 
 /// <summary>
-/// メニュークラス
+/// タイトル画面。演出の順番は MenuLogic が決め、ここではフェードなどの動きだけを付ける
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class Menu : Control, IMenu
@@ -43,7 +47,51 @@ public partial class Menu : Control, IMenu
     public delegate void StartDebugGameEventHandler();
     #endregion Signals
 
+    #region State
+    public IMenuLogic Logic { get; set; } = default!;
+
+    public LogicBlock.Binding Binding { get; set; } = default!;
+    #endregion State
+
+    #region Exports
+    /// <summary>
+    /// ロゴのフェードイン時間（秒）
+    /// </summary>
+    [Export]
+    public float LogoFadeDuration { get; set; } = 1.0f;
+
+    /// <summary>
+    /// ボタンのフェードイン時間（秒）
+    /// </summary>
+    [Export]
+    public float ButtonsFadeDuration { get; set; } = 0.6f;
+
+    /// <summary>
+    /// フェードインしながら動かす距離（px）
+    /// </summary>
+    [Export]
+    public float SlideDistance { get; set; } = 24f;
+    #endregion Exports
+
     #region Nodes
+    /// <summary>
+    /// ロゴ
+    /// </summary>
+    [Node]
+    public Control Logo { get; set; } = default!;
+
+    /// <summary>
+    /// ボタン群
+    /// </summary>
+    [Node]
+    public Control Buttons { get; set; } = default!;
+
+    /// <summary>
+    /// 背景のデモ戦闘
+    /// </summary>
+    [Node]
+    public ITitleDemo TitleDemo { get; set; } = default!;
+
     /// <summary>
     /// スタートゲームボタン
     /// </summary>
@@ -58,12 +106,106 @@ public partial class Menu : Control, IMenu
     #endregion Nodes
 
     /// <summary>
-    /// <inheritdoc/>
+    /// シーン上のロゴ・ボタンの位置（スライドの基準）
     /// </summary>
+    private Vector2 _logoHome;
+
+    private Vector2 _buttonsHome;
+
+    private Tween? _tween;
+
+    public void Setup()
+    {
+        Logic = new MenuLogic();
+        Binding = Logic.Bind();
+    }
+
     public void OnReady()
     {
+        _logoHome = Logo.Position;
+        _buttonsHome = Buttons.Position;
         StartGameButton.Pressed += OnStartGamePressed;
         DebugButton.Pressed += OnDebugButtonPressed;
+    }
+
+    public void OnResolved()
+    {
+        Binding
+            .OnOutput((in MenuLogic.Output.Reset _) =>
+            {
+                _tween?.Kill();
+                Logo.Modulate = Transparent;
+                Buttons.Modulate = Transparent;
+                Buttons.Visible = false;
+                TitleDemo.Stop();
+            })
+            .OnOutput((in MenuLogic.Output.FadeInLogo _) =>
+                FadeIn(Logo, _logoHome, -SlideDistance, LogoFadeDuration,
+                    () => Logic.Input(new MenuLogic.Input.LogoShown())))
+            .OnOutput((in MenuLogic.Output.FadeInButtons _) =>
+            {
+                Buttons.Visible = true;
+                FadeIn(Buttons, _buttonsHome, SlideDistance, ButtonsFadeDuration,
+                    () => Logic.Input(new MenuLogic.Input.ButtonsShown()));
+            })
+            .OnOutput((in MenuLogic.Output.ShowAllNow _) =>
+            {
+                _tween?.Kill();
+                Logo.Position = _logoHome;
+                Logo.Modulate = Colors.White;
+                Buttons.Visible = true;
+                Buttons.Position = _buttonsHome;
+                Buttons.Modulate = Colors.White;
+            })
+            .OnOutput((in MenuLogic.Output.StartDemo _) => TitleDemo.Begin());
+
+        Logic.Start<MenuState.Inactive>();
+        // 表示・非表示の切り替えで演出を始める／止める（Start より前に Input しないよう、ここで購読する）
+        VisibilityChanged += OnVisibilityChanged;
+        if (IsVisibleInTree())
+        {
+            Logic.Input(new MenuLogic.Input.Shown());
+        }
+    }
+
+    private static readonly Color Transparent = new(1f, 1f, 1f, 0f);
+
+    /// <summary>
+    /// ずらした位置から元の位置へ動かしながらフェードインする
+    /// </summary>
+    private void FadeIn(Control target, Vector2 home, float offsetY, float duration, Action finished)
+    {
+        _tween?.Kill();
+        target.Position = home + new Vector2(0f, offsetY);
+        target.Modulate = Transparent;
+        _tween = CreateTween().SetParallel();
+        _tween.TweenProperty(target, "modulate:a", 1f, duration);
+        _tween.TweenProperty(target, "position", home, duration)
+            .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+        _tween.Chain().TweenCallback(Callable.From(finished));
+    }
+
+    private void OnVisibilityChanged()
+    {
+        if (Visible)
+        {
+            Logic.Input(new MenuLogic.Input.Shown());
+        }
+        else
+        {
+            Logic.Input(new MenuLogic.Input.Hidden());
+        }
+    }
+
+    /// <summary>
+    /// 演出中に画面をタップしたら飛ばす（ボタンが受けたクリックはここに来ない）
+    /// </summary>
+    public override void _GuiInput(InputEvent @event)
+    {
+        if (@event is InputEventMouseButton { Pressed: true } or InputEventScreenTouch { Pressed: true })
+        {
+            Logic.Input(new MenuLogic.Input.Skip());
+        }
     }
 
     /// <summary>
@@ -80,5 +222,14 @@ public partial class Menu : Control, IMenu
     public void OnDebugButtonPressed()
     {
         EmitSignal(SignalName.StartDebugGame);
+    }
+
+    public void OnExitTree()
+    {
+        VisibilityChanged -= OnVisibilityChanged;
+        StartGameButton.Pressed -= OnStartGamePressed;
+        DebugButton.Pressed -= OnDebugButtonPressed;
+        Binding.Dispose();
+        ((IDisposable)Logic).Dispose();
     }
 }

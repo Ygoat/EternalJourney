@@ -27,7 +27,13 @@ MovementStrategyResource = SubResource("Resource_hmenm_move")
 Status = SubResource("Resource_hmenm_status")
 
 [node name="03_ExplosionWeapon" parent="." index="4" instance=ExtResource("4_qw8uc")]
-position = Vector2(26, 0)
+position = Vector2(4, 0)
 
 [node name="Sprite2D" parent="." index="0"]
 texture = ExtResource("20_enemy_tex")
+
+[node name="Sprite2D" parent="03_ExplosionWeapon"]
+scale = Vector2(0.42, 0.42)
+offset = Vector2(0, 5)
+
+[editable path="03_ExplosionWeapon"]

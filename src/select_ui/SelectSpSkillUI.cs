@@ -6,6 +6,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Game.Domain;
+using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
 using Godot;
 
@@ -49,7 +50,10 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     public IButton RandomButton { get; set; } = default!;
 
     [Node]
-    public IRichTextLabel SpSkillDescription { get; set; } = default!;
+    public IInfoPanel InfoPanel { get; set; } = default!;
+
+    [Node]
+    public IButton BackButton { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -94,7 +98,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
                 {
                     buttons[i].SetPressedNoSignal(i == output.SelectedIndex);
                 }
-                SpSkillDescription.Text = output.Description;
+                InfoPanel.SetEntries(output.Info);
                 ConfirmButton.Disabled = !output.CanConfirm;
             });
 
@@ -108,6 +112,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
         }
         ConfirmButton.Pressed += OnConfirmPressed;
         RandomButton.Pressed += OnRandomPressed;
+        BackButton.Pressed += OnBackPressed;
 
         Logic.Start<SelectSpSkillUIState.Idle>();
     }
@@ -115,6 +120,8 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     private void OnConfirmPressed() => Logic.Input(new SelectSpSkillUILogic.Input.ConfirmPressed());
 
     private void OnRandomPressed() => Logic.Input(new SelectSpSkillUILogic.Input.RandomPressed());
+
+    private void OnBackPressed() => Logic.Input(new SelectSpSkillUILogic.Input.BackPressed());
 
     public void OnExitTree()
     {
@@ -125,6 +132,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
         }
         ConfirmButton.Pressed -= OnConfirmPressed;
         RandomButton.Pressed -= OnRandomPressed;
+        BackButton.Pressed -= OnBackPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }

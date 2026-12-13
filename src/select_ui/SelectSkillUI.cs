@@ -6,6 +6,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Game.Domain;
+using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
 using Godot;
 
@@ -61,7 +62,10 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
     public IButton RandomButton { get; set; } = default!;
 
     [Node]
-    public IRichTextLabel SkillDescription { get; set; } = default!;
+    public IInfoPanel InfoPanel { get; set; } = default!;
+
+    [Node]
+    public IButton BackButton { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -105,7 +109,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
                 {
                     buttons[i].SetPressedNoSignal(output.Selected[i]);
                 }
-                SkillDescription.Text = output.Description;
+                InfoPanel.SetEntries(output.Info);
             });
 
         IButton[] targets = Buttons;
@@ -118,6 +122,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
         }
         SelectButton.Pressed += OnSelectPressed;
         RandomButton.Pressed += OnRandomPressed;
+        BackButton.Pressed += OnBackPressed;
 
         Logic.Start<SelectSkillUIState.Idle>();
     }
@@ -125,6 +130,8 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
     private void OnSelectPressed() => Logic.Input(new SelectSkillUILogic.Input.SelectButtonPressed());
 
     private void OnRandomPressed() => Logic.Input(new SelectSkillUILogic.Input.RandomPressed());
+
+    private void OnBackPressed() => Logic.Input(new SelectSkillUILogic.Input.BackPressed());
 
     public void OnExitTree()
     {
@@ -135,6 +142,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
         }
         SelectButton.Pressed -= OnSelectPressed;
         RandomButton.Pressed -= OnRandomPressed;
+        BackButton.Pressed -= OnBackPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }

@@ -3,6 +3,7 @@ state "SelectCrewUIState" as EternalJourney_SelectUI_State_SelectCrewUIState {
   state "Idle" as EternalJourney_SelectUI_State_SelectCrewUIState_Idle
 }
 
+EternalJourney_SelectUI_State_SelectCrewUIState_Idle --> EternalJourney_SelectUI_State_SelectCrewUIState_Idle : BackPressed
 EternalJourney_SelectUI_State_SelectCrewUIState_Idle --> EternalJourney_SelectUI_State_SelectCrewUIState_Idle : CommanderToggled
 EternalJourney_SelectUI_State_SelectCrewUIState_Idle --> EternalJourney_SelectUI_State_SelectCrewUIState_Idle : ConfirmPressed
 EternalJourney_SelectUI_State_SelectCrewUIState_Idle --> EternalJourney_SelectUI_State_SelectCrewUIState_Idle : RandomPressed

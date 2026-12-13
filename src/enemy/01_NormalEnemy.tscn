@@ -24,7 +24,14 @@ MovementStrategyResource = SubResource("Resource_nmenm_move")
 Status = SubResource("Resource_nmenm_status")
 
 [node name="01_NormalWeapon" parent="." index="4" instance=ExtResource("4_g7uu2")]
+position = Vector2(4, 0)
 BulletScale = 1.0
 
 [node name="Sprite2D" parent="." index="0"]
 texture = ExtResource("20_enemy_tex")
+
+[node name="Sprite2D" parent="01_NormalWeapon"]
+scale = Vector2(0.42, 0.42)
+offset = Vector2(0, 5)
+
+[editable path="01_NormalWeapon"]

@@ -1,0 +1,22 @@
+@startuml BattleMenuState
+state "BattleMenuState" as EternalJourney_BattleMenu_State_BattleMenuState {
+  state "Closed" as EternalJourney_BattleMenu_State_BattleMenuState_Closed
+  state "Open" as EternalJourney_BattleMenu_State_BattleMenuState_Open
+  state "Unavailable" as EternalJourney_BattleMenu_State_BattleMenuState_Unavailable
+  state "Waiting" as EternalJourney_BattleMenu_State_BattleMenuState_Waiting
+}
+
+EternalJourney_BattleMenu_State_BattleMenuState_Closed --> EternalJourney_BattleMenu_State_BattleMenuState_Open : MenuPressed
+EternalJourney_BattleMenu_State_BattleMenuState_Closed --> EternalJourney_BattleMenu_State_BattleMenuState_Unavailable : GameOver
+EternalJourney_BattleMenu_State_BattleMenuState_Open --> EternalJourney_BattleMenu_State_BattleMenuState_Closed : ResumePressed
+EternalJourney_BattleMenu_State_BattleMenuState_Open --> EternalJourney_BattleMenu_State_BattleMenuState_Open : VolumeChanged
+EternalJourney_BattleMenu_State_BattleMenuState_Open --> EternalJourney_BattleMenu_State_BattleMenuState_Unavailable : ResultPressed
+EternalJourney_BattleMenu_State_BattleMenuState_Open --> EternalJourney_BattleMenu_State_BattleMenuState_Unavailable : TitlePressed
+EternalJourney_BattleMenu_State_BattleMenuState_Waiting --> EternalJourney_BattleMenu_State_BattleMenuState_Closed : BattleStarted
+
+EternalJourney_BattleMenu_State_BattleMenuState_Closed : OnEnter → Closed
+EternalJourney_BattleMenu_State_BattleMenuState_Open : OnEnter → Opened
+EternalJourney_BattleMenu_State_BattleMenuState_Open : OnVolumeChanged → VolumeChanged
+EternalJourney_BattleMenu_State_BattleMenuState_Unavailable : OnEnter → Hidden
+EternalJourney_BattleMenu_State_BattleMenuState_Waiting : OnEnter → Hidden
+@enduml

@@ -18,6 +18,18 @@ public static class SkillInfo
     };
 
     /// <summary>
+    /// スキルの効果対象を表すタグ（説明パネルに出す）
+    /// </summary>
+    public static string GetTag(SkillType type) => type switch
+    {
+        SkillType.ShipAtkUp or SkillType.ShipSpdUp or SkillType.ShipDefUp => "SHIP",
+        SkillType.WeaponAtkUp or SkillType.WeaponSpdUp => "WEAPON",
+        SkillType.BulletAtkUp or SkillType.BulletSpdUp or SkillType.BulletDefUp => "BULLET",
+        SkillType.Heal or SkillType.Regen => "REPAIR",
+        _ => "",
+    };
+
+    /// <summary>
     /// スキルのクールタイム（秒）。強力なものほど長い
     /// </summary>
     public static float GetCooldown(SkillType type) => type switch

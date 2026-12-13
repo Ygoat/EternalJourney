@@ -3,6 +3,7 @@ namespace EternalJourney.Game.State;
 using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -66,6 +67,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// バトル終了完了
         /// </summary>
         public readonly record struct BattleEnded;
+
+        /// <summary>
+        /// 前の画面へ戻る
+        /// </summary>
+        public readonly record struct Back;
     }
 
     public static class Output
@@ -119,69 +125,109 @@ public abstract partial record GameState : LogicBlockState
     /// <summary>
     /// スキル選択フェーズ
     /// </summary>
-    public record SelectSkillPhase : GameState, IGet<GameLogic.Input.SkillSelected>
+    public record SelectSkillPhase : GameState, IGet<GameLogic.Input.SkillSelected>, IGet<GameLogic.Input.Back>
     {
         public SelectSkillPhase()
         {
             this.OnEnter(() => Get<IGameRepo>().SkillSelected += OnSkillSelected);
+            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
             this.OnEnter(() => Output(new GameLogic.Output.ShowSelectSkill()));
+            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
             this.OnExit(() => Get<IGameRepo>().SkillSelected -= OnSkillSelected);
         }
 
         private void OnSkillSelected() => Input(new GameLogic.Input.SkillSelected());
 
         public Type On(in GameLogic.Input.SkillSelected input) => To<SelectSpSkillPhase>();
+
+        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+
+        /// <summary>
+        /// 最初の選択画面から戻るとタイトルへ戻る
+        /// </summary>
+        public Type On(in GameLogic.Input.Back input)
+        {
+            Get<IAppRepo>().RequestGoToMenu();
+            return ToSelf();
+        }
     }
 
     /// <summary>
     /// SPスキル選択フェーズ
     /// </summary>
-    public record SelectSpSkillPhase : GameState, IGet<GameLogic.Input.SpSkillSelected>
+    public record SelectSpSkillPhase : GameState, IGet<GameLogic.Input.SpSkillSelected>, IGet<GameLogic.Input.Back>
     {
         public SelectSpSkillPhase()
         {
             this.OnEnter(() => Get<IGameRepo>().SpSkillSelected += OnSpSkillSelected);
+            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
             this.OnEnter(() => Output(new GameLogic.Output.ShowSelectSpSkill()));
+            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
             this.OnExit(() => Get<IGameRepo>().SpSkillSelected -= OnSpSkillSelected);
         }
 
         private void OnSpSkillSelected() => Input(new GameLogic.Input.SpSkillSelected());
 
         public Type On(in GameLogic.Input.SpSkillSelected input) => To<SelectWeaponPhase>();
+
+        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+
+        /// <summary>
+        /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
+        /// </summary>
+        public Type On(in GameLogic.Input.Back input) => To<SelectSkillPhase>();
     }
 
     /// <summary>
     /// 武器選択フェーズ
     /// </summary>
-    public record SelectWeaponPhase : GameState, IGet<GameLogic.Input.WeaponSelected>
+    public record SelectWeaponPhase : GameState, IGet<GameLogic.Input.WeaponSelected>, IGet<GameLogic.Input.Back>
     {
         public SelectWeaponPhase()
         {
             this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
+            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
             this.OnEnter(() => Output(new GameLogic.Output.ShowSelectWeapon()));
+            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
             this.OnExit(() => Get<IGameRepo>().WeaponSelected -= OnWeaponSelected);
         }
 
         private void OnWeaponSelected() => Input(new GameLogic.Input.WeaponSelected());
 
         public Type On(in GameLogic.Input.WeaponSelected input) => To<SelectCrewPhase>();
+
+        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+
+        /// <summary>
+        /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
+        /// </summary>
+        public Type On(in GameLogic.Input.Back input) => To<SelectSpSkillPhase>();
     }
 
     /// <summary>
     /// クルー選択フェーズ
     /// </summary>
-    public record SelectCrewPhase : GameState, IGet<GameLogic.Input.CrewSelected>
+    public record SelectCrewPhase : GameState, IGet<GameLogic.Input.CrewSelected>, IGet<GameLogic.Input.Back>
     {
         public SelectCrewPhase()
         {
             this.OnEnter(() => Get<IGameRepo>().CrewSelected += OnCrewSelected);
+            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
             this.OnEnter(() => Output(new GameLogic.Output.ShowSelectCrew()));
+            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
             this.OnExit(() => Get<IGameRepo>().CrewSelected -= OnCrewSelected);
         }
 
         private void OnCrewSelected() => Input(new GameLogic.Input.CrewSelected());
 
         public Type On(in GameLogic.Input.CrewSelected input) => To<BattleInitPhase>();
+
+        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+
+        /// <summary>
+        /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
+        /// </summary>
+        public Type On(in GameLogic.Input.Back input) => To<SelectWeaponPhase>();
     }
 
     /// <summary>

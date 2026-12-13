@@ -38,18 +38,6 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     public int ArcSegments { get; set; } = 12;
 
     /// <summary>
-    /// 放射の色
-    /// </summary>
-    [Export]
-    public Color ConeColor { get; set; } = new Color(1f, 0.45f, 0.1f, 0.55f);
-
-    /// <summary>
-    /// 放射の粒の色（火炎は橙、冷気は水色など）
-    /// </summary>
-    [Export]
-    public Color ParticleColor { get; set; } = new Color(1f, 0.6f, 0.25f, 0.9f);
-
-    /// <summary>
     /// 放射の粒が飛ぶ時間（秒）。到達距離をこの時間で割って初速にする
     /// </summary>
     [Export]
@@ -58,34 +46,64 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
 
     #region Nodes
     /// <summary>
-    /// 扇形の表示
-    /// </summary>
-    [Node]
-    public Polygon2D Cone { get; set; } = default!;
-
-    /// <summary>
-    /// 扇形の当たり判定
+    /// 扇形の当たり判定（見た目には出さない）
     /// </summary>
     [Node]
     public CollisionPolygon2D ConeShape { get; set; } = default!;
 
     /// <summary>
-    /// 放射の粒（演出）
+    /// 放射の本体（大きな炎・冷気の塊）
     /// </summary>
     [Node]
     public CpuParticles2D ConeParticles { get; set; } = default!;
+
+    /// <summary>
+    /// 放射の芯（明るく細い流れ）
+    /// </summary>
+    [Node]
+    public CpuParticles2D CoreParticles { get; set; } = default!;
+
+    /// <summary>
+    /// 放射の後に残る煙・もや
+    /// </summary>
+    [Node]
+    public CpuParticles2D SmokeParticles { get; set; } = default!;
+
+    /// <summary>
+    /// 飛び散る火の粉・氷の粒
+    /// </summary>
+    [Node]
+    public CpuParticles2D EmberParticles { get; set; } = default!;
+
+    /// <summary>
+    /// 銃口の光
+    /// </summary>
+    [Node]
+    public Sprite2D MuzzleGlow { get; set; } = default!;
     #endregion Nodes
+
+    /// <summary>
+    /// 粒の層ごとの設定（届く距離の割合・扇に対する広がりの割合）
+    /// </summary>
+    private (CpuParticles2D Layer, float ReachRatio, float SpreadRatio)[] Layers => new[]
+    {
+        (SmokeParticles, 1.15f, 0.6f),
+        (ConeParticles, 1f, 0.5f),
+        (CoreParticles, 0.75f, 0.22f),
+        (EmberParticles, 1.3f, 0.65f),
+    };
 
     public override void OnResolved()
     {
         base.OnResolved();
 
-        Cone.Color = ConeColor;
-        Cone.Visible = false;
-        ConeParticles.Color = ParticleColor;
+        foreach ((CpuParticles2D layer, _, float spreadRatio) in Layers)
+        {
+            layer.Spread = SpreadAngle * spreadRatio;
+            layer.Emitting = false;
+        }
         ConeParticles.Lifetime = ParticleLifetime;
-        ConeParticles.Spread = SpreadAngle / 2f;
-        ConeParticles.Emitting = false;
+        MuzzleGlow.Visible = false;
     }
 
     protected override void OnReachChanged(float reach)
@@ -96,19 +114,24 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
         }
 
         Vector2[] points = ConeGeometry.Build(reach, SpreadAngle, ArcSegments);
-        Cone.Polygon = points;
         ConeShape.Polygon = points;
-        Cone.Visible = true;
-        // 粒が到達距離の先端まで届く初速にする
-        float speed = reach / ParticleLifetime;
-        ConeParticles.InitialVelocityMin = speed * 0.8f;
-        ConeParticles.InitialVelocityMax = speed;
-        ConeParticles.Emitting = true;
+        // 粒が層ごとの到達距離まで届く初速にする
+        foreach ((CpuParticles2D layer, float reachRatio, _) in Layers)
+        {
+            float speed = reach * reachRatio / (float)layer.Lifetime;
+            layer.InitialVelocityMin = speed * 0.75f;
+            layer.InitialVelocityMax = speed;
+            layer.Emitting = true;
+        }
+        MuzzleGlow.Visible = true;
     }
 
     protected override void OnChannelEnded()
     {
-        Cone.Visible = false;
-        ConeParticles.Emitting = false;
+        foreach ((CpuParticles2D layer, _, _) in Layers)
+        {
+            layer.Emitting = false;
+        }
+        MuzzleGlow.Visible = false;
     }
 }
