@@ -143,6 +143,12 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
     /// </summary>
     [Node]
     public ISprite2D Sprite2D { get; set; } = default!;
+
+    /// <summary>
+    /// 損傷表現（ヒビ・黒煙）
+    /// </summary>
+    [Node("%EnemyDamageVisual")]
+    public EnemyDamageVisual DamageVisual { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -196,9 +202,9 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
             {
                 GlobalPosition += output.PositionDelta;
             })
-            .OnOutput((in OrbitEnemyLogic.Output.UpdateColor output) =>
+            .OnOutput((in OrbitEnemyLogic.Output.DamageStageChanged output) =>
             {
-                Sprite2D.Modulate = output.Color;
+                DamageVisual.SetStage(output.Stage);
             })
             .OnOutput((in OrbitEnemyLogic.Output.WeaponEnabled output) =>
             {

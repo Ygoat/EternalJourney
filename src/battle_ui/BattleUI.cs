@@ -52,7 +52,7 @@ public partial class BattleUI : Control, IBattleUI
     public IVBoxContainer AcquiredCardList { get; set; } = default!;
 
     /// <summary>取得済みカード一覧の文字サイズ</summary>
-    private const int ACQUIRED_FONT_SIZE = 16;
+    private const int ACQUIRED_FONT_SIZE = 22;
 
     /// <summary>スキルボタン1</summary>
     [Node]
@@ -72,13 +72,25 @@ public partial class BattleUI : Control, IBattleUI
 
     /// <summary>残存HPゲージ</summary>
     [Node]
-    public IColorRect LeftHPGauge { get; set; } = default!;
+    public ITextureProgressBar HPBar { get; set; } = default!;
 
     /// <summary>
     /// 残存SPゲージ
     /// </summary>
     [Node]
-    public IColorRect LeftSPGauge { get; set; } = default!;
+    public ITextureProgressBar SPBar { get; set; } = default!;
+
+    /// <summary>
+    /// HP ゲージの文字（HP 現在値 / 最大値）
+    /// </summary>
+    [Node]
+    public ILabel HPLabel { get; set; } = default!;
+
+    /// <summary>
+    /// SP ゲージの文字（SP ○% / SP READY!）
+    /// </summary>
+    [Node]
+    public ILabel SPLabel { get; set; } = default!;
 
     /// <summary>
     /// SPボタン（SPが一定以上で押せるようになる）
@@ -152,7 +164,8 @@ public partial class BattleUI : Control, IBattleUI
             })
             .OnOutput((in BattleUILogic.Output.ShipHpChanged output) =>
             {
-                LeftHPGauge.AnchorRight = output.Ratio;
+                HPBar.Value = output.Ratio;
+                HPLabel.Text = output.Text;
             })
             .OnOutput((in BattleUILogic.Output.GameOver _) =>
             {
@@ -171,6 +184,7 @@ public partial class BattleUI : Control, IBattleUI
             .OnOutput((in BattleUILogic.Output.SpSkillNameChanged output) =>
             {
                 SPButton.Text = output.Name;
+                SPButton.Icon = GD.Load<Texture2D>(output.IconPath);
             })
             .OnOutput((in BattleUILogic.Output.TikCount _) =>
             {
@@ -179,8 +193,10 @@ public partial class BattleUI : Control, IBattleUI
             })
             .OnOutput((in BattleUILogic.Output.SpPercentChanged output) =>
             {
-                LeftSPGauge.AnchorRight = output.Ratio;
-                SPButton.Disabled = output.Ratio < 1.0f;
+                SPBar.Value = output.Ratio;
+                SPLabel.Text = output.Text;
+                SPButton.Disabled = !output.Ready;
+                SetSpReadyPulse(output.Ready);
             })
             .OnOutput((in BattleUILogic.Output.SkillCooldownChanged output) =>
             {
@@ -236,6 +252,43 @@ public partial class BattleUI : Control, IBattleUI
     {
         ScoreLabel.Text = $"Score: {score}";
     }
+
+    /// <summary>
+    /// SP が満タンの間、SP ゲージとボタンを点滅させて知らせる
+    /// </summary>
+    private void SetSpReadyPulse(bool ready)
+    {
+        if (ready == (_spPulse != null))
+        {
+            return;
+        }
+        if (!ready)
+        {
+            _spPulse?.Kill();
+            _spPulse = null;
+            SPBar.Modulate = Colors.White;
+            SPButton.Modulate = Colors.White;
+            return;
+        }
+        _spPulse = CreateTween().SetLoops();
+        _spPulse.TweenMethod(Callable.From<float>(v =>
+        {
+            var c = new Color(1f + 0.6f * v, 1f + 0.6f * v, 1f + 0.3f * v);
+            SPBar.Modulate = c;
+            SPButton.Modulate = c;
+        }), 0f, 1f, 0.4f);
+        _spPulse.TweenMethod(Callable.From<float>(v =>
+        {
+            var c = new Color(1f + 0.6f * v, 1f + 0.6f * v, 1f + 0.3f * v);
+            SPBar.Modulate = c;
+            SPButton.Modulate = c;
+        }), 1f, 0f, 0.4f);
+    }
+
+    /// <summary>
+    /// SP 満タンの点滅（満タンでない間は null）
+    /// </summary>
+    private Tween? _spPulse;
 
     private void OnSPButtonPressed() =>
         BattleUILogic.Input(new BattleUILogic.Input.SPButtonPressed());

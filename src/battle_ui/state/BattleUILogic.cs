@@ -10,6 +10,7 @@ using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Game.Domain;
 using EternalJourney.SkillButton;
+using Godot;
 
 /// <summary>
 /// バトルUIロジック
@@ -79,7 +80,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// 船HP変化
         /// </summary>
-        public readonly record struct ShipHpChanged(float Ratio);
+        public readonly record struct ShipHpChanged(float Ratio, string Text);
 
         /// <summary>
         /// バトルUI起動
@@ -94,7 +95,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// SPパーセント変化
         /// </summary>
-        public readonly record struct SpPercentChanged(float Ratio);
+        public readonly record struct SpPercentChanged(float Ratio, string Text, bool Ready);
 
         /// <summary>
         /// スキルのクールダウン倍率変化（研究効果）
@@ -104,7 +105,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// 選択中のSPスキル名（SPボタンに表示する）
         /// </summary>
-        public readonly record struct SpSkillNameChanged(string Name);
+        public readonly record struct SpSkillNameChanged(string Name, string IconPath);
 
         /// <summary>
         /// スキルを自動で発動する（Auto モード）
@@ -169,9 +170,11 @@ public abstract partial record BattleUIState : LogicBlockState
             {
                 slots[i].SetLabel(SkillInfo.GetName(skills[i]));
                 slots[i].SetBaseCooldown(SkillInfo.GetCooldown(skills[i]));
+                slots[i].SetIcon(SkillInfo.GetIcon(skills[i]));
                 slots[i].Activated += battleUI.GetSkill(skills[i]).Activate;
             }
-            Output(new BattleUILogic.Output.SpSkillNameChanged(SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill).Name));
+            SpSkillDefinition sp = SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill);
+            Output(new BattleUILogic.Output.SpSkillNameChanged(sp.Name, sp.IconPath));
             Output(new BattleUILogic.Output.ActivateBattleUI());
             // Auto モードで自動発動の対象にするのは、スキルを割り当てたスロットだけ
             Get<Active>().AssignedSkillCount = Math.Min(slots.Length, skills.Count);
@@ -269,7 +272,9 @@ public abstract partial record BattleUIState : LogicBlockState
             Output(new BattleUILogic.Output.AcquiredCardsChanged(BattleUILogic.ToRows(cards)));
 
         public void OnShipHpChanged(float currentHp, float maxHp) =>
-            Output(new BattleUILogic.Output.ShipHpChanged(CalcHpGaugeRatio(currentHp, maxHp)));
+            Output(new BattleUILogic.Output.ShipHpChanged(
+                CalcHpGaugeRatio(currentHp, maxHp),
+                $"HP {Mathf.CeilToInt(currentHp)} / {Mathf.CeilToInt(maxHp)}"));
 
         public void OnGameOver()
         {
@@ -312,7 +317,11 @@ public abstract partial record BattleUIState : LogicBlockState
 
         public void OnSpPercentChanged(float spPercent)
         {
-            Output(new BattleUILogic.Output.SpPercentChanged(spPercent / 100f));
+            bool ready = spPercent >= 100f;
+            Output(new BattleUILogic.Output.SpPercentChanged(
+                spPercent / 100f,
+                ready ? "SP READY!" : $"SP {Mathf.FloorToInt(spPercent)}%",
+                ready));
             TryAutoSp();
         }
 

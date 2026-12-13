@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Enemy.Standard;
 using EternalJourney.Enemy.Strategies.Movement;
@@ -104,7 +105,7 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         /// <summary>
         /// カラー更新
         /// </summary>
-        public readonly record struct UpdateColor(Color Color);
+        public readonly record struct DamageStageChanged(EnemyDamageStage Stage);
 
     }
 
@@ -153,7 +154,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
                 input.ElapsedTime);
             IStandardEnemy standardEnemy = Get<IStandardEnemy>();
             Output(new StandardEnemyLogic.Output.Move(nextPositionDelta));
-            UpdateColor(standardEnemy.Status.CurrentDur, standardEnemy.Status.MaxDur);
+            UpdateDamage(standardEnemy.Status.CurrentDur, standardEnemy.Status.MaxDur);
             return CheckUnderZeroDurability(standardEnemy.Status.CurrentDur);
         }
 
@@ -168,7 +169,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
                 standardEnemy.Status.Def
             );
             Output(new StandardEnemyLogic.Output.CurrentDurChange(currentDur));
-            UpdateColor(currentDur, standardEnemy.Status.MaxDur);
+            UpdateDamage(currentDur, standardEnemy.Status.MaxDur);
             return CheckUnderZeroDurability(currentDur);
         }
 
@@ -200,16 +201,8 @@ public abstract partial record StandardEnemyState : LogicBlockState
             return ToSelf();
         }
 
-        private void UpdateColor(float currentDur, float maxDur)
-        {
-            // 耐久割合（0〜1）
-            float ratio = Mathf.Clamp(currentDur / maxDur, 0f, 1f);
-            // 赤（Full）から青（Zero）へ補間
-            Color fullColor = new Color(1f, 0f, 0f);  // 赤
-            Color emptyColor = new Color(0f, 0f, 1f); // 青
-            Color result = fullColor.Lerp(emptyColor, 1f - ratio);
-
-            Output(new StandardEnemyLogic.Output.UpdateColor(result));
-        }
+        private void UpdateDamage(float currentDur, float maxDur) =>
+            // 耐久に応じた損傷段階（ヒビ・黒煙）を表示に伝える
+            Output(new StandardEnemyLogic.Output.DamageStageChanged(EnemyDamage.StageOf(currentDur, maxDur)));
     }
 }

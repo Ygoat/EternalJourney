@@ -35,7 +35,7 @@ theme_override_constants/margin_bottom = 20
 
 [node name="Label" type="Label" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 80
+theme_override_font_sizes/font_size = 52
 text = "Select Skills"
 horizontal_alignment = 1
 
@@ -45,28 +45,48 @@ theme_override_constants/margin_bottom = 100
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 70
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="Skill1" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="Skill2" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="Skill3" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="Skill4" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="MarginContainer2" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
@@ -74,28 +94,48 @@ theme_override_constants/margin_bottom = 20
 
 [node name="HBoxContainer2" type="HBoxContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 70
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="Skill5" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="Skill6" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="Skill7" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="Skill8" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 100)
+custom_minimum_size = Vector2(136, 96)
 layout_mode = 2
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = false
 
 [node name="MarginContainer4" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2

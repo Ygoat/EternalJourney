@@ -27,7 +27,7 @@ theme_override_constants/separation = 32
 
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 72
+theme_override_font_sizes/font_size = 52
 text = "Select Weapons"
 horizontal_alignment = 1
 

@@ -1,7 +1,10 @@
-[gd_scene load_steps=3 format=3 uid="uid://xb0mx0074pvs"]
+[gd_scene load_steps=6 format=3 uid="uid://xb0mx0074pvs"]
 
 [ext_resource type="Script" path="res://src/battle_ui/BattleUI.cs" id="1_fnhvu"]
 [ext_resource type="PackedScene" uid="uid://bs5x55xlyif41" path="res://src/skill_button/SkillButton.tscn" id="1_xs630"]
+[ext_resource type="Texture2D" path="res://assets/ui/extra/bar_shadow_round_large.svg" id="10_bar_bg"]
+[ext_resource type="Texture2D" path="res://assets/ui/green/bar_round_large.svg" id="11_bar_hp"]
+[ext_resource type="Texture2D" path="res://assets/ui/yellow/bar_round_large.svg" id="12_bar_sp"]
 
 [node name="BattleUI" type="Control"]
 layout_mode = 3
@@ -38,14 +41,14 @@ layout_mode = 2
 [node name="TimerLabel" type="Label" parent="MarginContainer2/HBoxContainer/HBoxContainer2/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 text = "Time: 000000000000000"
 
 [node name="AutoToggle" type="CheckButton" parent="MarginContainer2/HBoxContainer/HBoxContainer2/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 8
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 text = "AUTO"
 
 [node name="HBoxContainer2" type="HBoxContainer" parent="MarginContainer2"]
@@ -59,13 +62,13 @@ layout_mode = 2
 [node name="ScoreLabel" type="Label" parent="MarginContainer2/HBoxContainer2/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 text = "Score: 000000000000000"
 
 [node name="ScrapLabel" type="Label" parent="MarginContainer2/HBoxContainer2/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 text = "Scrap: 0"
 
 [node name="AcquiredCardList" type="VBoxContainer" parent="MarginContainer2/HBoxContainer2/VBoxContainer"]
@@ -136,20 +139,39 @@ theme_override_constants/margin_top = 5
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer5"]
 layout_mode = 2
 
-[node name="HPGauge" type="ColorRect" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
-custom_minimum_size = Vector2(500, 10)
+[node name="HPBar" type="TextureProgressBar" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
+size_flags_vertical = 4
+unique_name_in_owner = true
+custom_minimum_size = Vector2(640, 32)
 layout_mode = 2
-color = Color(0, 0, 0, 1)
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+value = 1.0
+nine_patch_stretch = true
+stretch_margin_left = 12
+stretch_margin_top = 12
+stretch_margin_right = 12
+stretch_margin_bottom = 12
+texture_under = ExtResource("10_bar_bg")
+texture_progress = ExtResource("11_bar_hp")
 
-[node name="LeftHPGauge" type="ColorRect" parent="MarginContainer/VBoxContainer5/VBoxContainer/HPGauge"]
+[node name="HPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/HPBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -6.0
+offset_bottom = 6.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.641157, 1, 0.66145, 1)
+mouse_filter = 2
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "HP"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
 layout_mode = 2
@@ -163,25 +185,46 @@ layout_mode = 2
 theme_override_constants/margin_top = 15
 theme_override_constants/margin_bottom = 15
 
-[node name="SPGauge" type="ColorRect" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer"]
-custom_minimum_size = Vector2(550, 10)
+[node name="SPBar" type="TextureProgressBar" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer"]
+size_flags_vertical = 4
+unique_name_in_owner = true
+custom_minimum_size = Vector2(530, 32)
 layout_mode = 2
-color = Color(0, 0, 0, 1)
+mouse_filter = 2
+max_value = 1.0
+step = 0.001
+value = 0.0
+nine_patch_stretch = true
+stretch_margin_left = 12
+stretch_margin_top = 12
+stretch_margin_right = 12
+stretch_margin_bottom = 12
+texture_under = ExtResource("10_bar_bg")
+texture_progress = ExtResource("12_bar_sp")
 
-[node name="LeftSPGauge" type="ColorRect" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer/SPGauge"]
+[node name="SPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer/SPBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -6.0
+offset_bottom = 6.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.639216, 0, 0.662745, 1)
+mouse_filter = 2
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "SP 0%"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SPButton" type="Button" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(70, 70)
+custom_minimum_size = Vector2(96, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 20
 text = "SP"
+icon_alignment = 1
+vertical_icon_alignment = 0
 autowrap_mode = 3

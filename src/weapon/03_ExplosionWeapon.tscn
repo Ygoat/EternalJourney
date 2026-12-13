@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3 uid="uid://ckea0f5qnrrrv"]
+[gd_scene load_steps=6 format=3 uid="uid://ckea0f5qnrrrv"]
 
 [ext_resource type="PackedScene" uid="uid://dd0kb5g3fa2xx" path="res://src/weapon/standard/StandardWeapon.tscn" id="1_fcx7l"]
 [ext_resource type="PackedScene" uid="uid://gyffxcgk8skr" path="res://src/bullet/03_ExplosionBullet.tscn" id="2_f3gwh"]
 [ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_traitcfg"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun01.png" id="21_gun_tex"]
 
 [sub_resource type="Resource" id="Resource_trait"]
 script = ExtResource("9_traitcfg")
@@ -21,3 +22,7 @@ BulletScale = 1.0
 [node name="StandardBulletFactory" parent="." index="4"]
 BulletScene = ExtResource("2_f3gwh")
 BulletScale = 1.0
+
+[node name="Sprite2D" parent="." index="3"]
+texture = ExtResource("21_gun_tex")
+modulate = Color(1, 0.9, 0.55, 1)

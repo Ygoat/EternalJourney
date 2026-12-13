@@ -1,0 +1,11 @@
+@startuml BattleEffectsState
+state "BattleEffectsState" as EternalJourney_BattleEffects_State_BattleEffectsState {
+  state "Active" as EternalJourney_BattleEffects_State_BattleEffectsState_Active
+}
+
+EternalJourney_BattleEffects_State_BattleEffectsState_Active --> EternalJourney_BattleEffects_State_BattleEffectsState_Active : Tick
+
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDestroyed() → PlayEffect
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnSpActivated() → PlayEffect
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : Play() → PlaySound
+@enduml

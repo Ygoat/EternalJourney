@@ -33,7 +33,7 @@ theme_override_constants/margin_bottom = 20
 
 [node name="Label" type="Label" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 72
+theme_override_font_sizes/font_size = 52
 text = "Select SP Skill"
 horizontal_alignment = 1
 
@@ -43,32 +43,44 @@ theme_override_constants/margin_bottom = 100
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 30
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="SpSkill1" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 100)
+custom_minimum_size = Vector2(136, 110)
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
 
 [node name="SpSkill2" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 100)
+custom_minimum_size = Vector2(136, 110)
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
 
 [node name="SpSkill3" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 100)
+custom_minimum_size = Vector2(136, 110)
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
 
 [node name="SpSkill4" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(130, 100)
+custom_minimum_size = Vector2(136, 110)
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 autowrap_mode = 3
+icon_alignment = 1
+vertical_icon_alignment = 0
 
 [node name="MarginContainer4" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2

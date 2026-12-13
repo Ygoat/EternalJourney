@@ -19,7 +19,7 @@ EternalJourney_Enemy_Orbit_State_OrbitEnemyState_SpawnWait --> EternalJourney_En
 
 EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Alive : Kill() → Destroyed
 EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Alive : OnBulletHit → CurrentDurChange
-EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Alive : UpdateColor() → UpdateColor
+EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Alive : UpdateDamage() → DamageStageChanged
 EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Approaching : OnEnter → WeaponEnabled
 EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Approaching : OnPhysicsProcess → Move
 EternalJourney_Enemy_Orbit_State_OrbitEnemyState_Fleeing : OnEnter → WeaponEnabled

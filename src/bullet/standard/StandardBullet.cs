@@ -45,6 +45,20 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
 
     #endregion State
 
+    #region Exports
+    /// <summary>
+    /// 味方が撃ったときの弾の画像（未設定ならシーンの画像のまま）
+    /// </summary>
+    [Export]
+    public Texture2D? PlayerTexture { get; set; }
+
+    /// <summary>
+    /// 敵が撃ったときの弾の画像（未設定ならシーンの画像のまま）
+    /// </summary>
+    [Export]
+    public Texture2D? EnemyTexture { get; set; }
+    #endregion Exports
+
     #region Nodes
     /// <summary>
     /// 画面外検知用通知ノード
@@ -213,6 +227,12 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// <param name="shotGlobalAngle"></param>
     public override void Emit(Vector2 shotGlobalPosition, float shotGlobalAngle)
     {
+        // 撃った陣営で弾の見た目を変える（味方は青、敵は赤）
+        Texture2D? texture = IsPlayerOwned ? PlayerTexture : EnemyTexture;
+        if (texture != null && BulletSprite2D != null)
+        {
+            BulletSprite2D.Texture = texture;
+        }
         BulletLogic.Input(new BulletLogic.Input.Emit(shotGlobalPosition, shotGlobalAngle));
     }
 

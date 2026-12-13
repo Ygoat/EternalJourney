@@ -25,7 +25,8 @@ public enum WeaponType
 /// <param name="Name">表示名</param>
 /// <param name="Description">説明文（特性と性質）</param>
 /// <param name="ScenePath">武器シーンのパス</param>
-public sealed record WeaponDefinition(WeaponType Type, string Name, string Description, string ScenePath);
+/// <param name="IconPath">アイコン（砲台の画像のパス）</param>
+public sealed record WeaponDefinition(WeaponType Type, string Name, string Description, string ScenePath, string IconPath);
 
 /// <summary>
 /// 武器のマスタ
@@ -43,19 +44,19 @@ public static class WeaponCatalog
     public static readonly IReadOnlyList<WeaponDefinition> All = new[]
     {
         new WeaponDefinition(WeaponType.Normal, "通常弾", "リロード：弾を連射する標準的な武器",
-            "res://src/weapon/01_NormalWeapon.tscn"),
+            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/weapons/gun00.png"),
         new WeaponDefinition(WeaponType.Penetrate, "貫通弾", "特性なし：敵を貫通する弾を撃つ",
-            "res://src/weapon/02_PenetrateWeapon.tscn"),
+            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/weapons/gun08.png"),
         new WeaponDefinition(WeaponType.Explosion, "爆発弾", "チャージ：溜めてから威力3倍の爆発弾を撃つ",
-            "res://src/weapon/03_ExplosionWeapon.tscn"),
+            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/weapons/gun01.png"),
         new WeaponDefinition(WeaponType.Laser, "レーザー", "バッテリー：最寄りの敵を照射し続ける",
-            "res://src/weapon/04_LaserWeapon.tscn"),
+            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/weapons/gun09.png"),
         new WeaponDefinition(WeaponType.PiercingLaser, "貫通レーザー", "バッテリー：射線上の敵をまとめて照射する",
-            "res://src/weapon/05_PiercingLaserWeapon.tscn"),
+            "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/weapons/gun10.png"),
         new WeaponDefinition(WeaponType.Flame, "火炎", "オーバーヒート：扇状に炎を放ち毒を与える",
-            "res://src/weapon/06_FlameWeapon.tscn"),
+            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/weapons/gun03.png"),
         new WeaponDefinition(WeaponType.Cold, "冷気", "オーバーヒート：扇状に冷気を放ちスタンさせる",
-            "res://src/weapon/07_ColdWeapon.tscn"),
+            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/weapons/gun05.png"),
     };
 
     /// <summary>

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3 uid="uid://cpx0n2a2oceg5"]
+[gd_scene load_steps=3 format=3 uid="uid://cpx0n2a2oceg5"]
 
 [ext_resource type="Script" path="res://src/menu/Menu.cs" id="1_shufv"]
+[ext_resource type="Texture2D" path="res://assets/Ship.png" id="3_ship"]
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -33,9 +34,21 @@ alignment = 1
 layout_mode = 2
 alignment = 1
 
+[node name="ShipImage" type="TextureRect" parent="MarginContainer/HBoxContainer/VBoxContainer3/VBoxContainer"]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("3_ship")
+expand_mode = 1
+stretch_mode = 5
+
 [node name="Label" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer3/VBoxContainer"]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.25, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 54
 text = "Eternal Journey"
+horizontal_alignment = 1
 
 [node name="MarginContainer" type="MarginContainer" parent="MarginContainer/HBoxContainer/VBoxContainer3/VBoxContainer"]
 layout_mode = 2
@@ -47,7 +60,10 @@ alignment = 1
 
 [node name="StartGameButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer3/VBoxContainer2"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 80)
 layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 30
 text = "Start Game"
 
 [node name="MarginContainer" type="MarginContainer" parent="MarginContainer/HBoxContainer/VBoxContainer3/VBoxContainer2"]
@@ -56,5 +72,7 @@ theme_override_constants/margin_top = 50
 
 [node name="DebugButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer3/VBoxContainer2"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
 layout_mode = 2
+size_flags_horizontal = 4
 text = "Debug"

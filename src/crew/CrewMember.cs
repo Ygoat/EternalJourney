@@ -57,7 +57,7 @@ public partial class CrewMember : Node2D, ICrewMember
     /// 頭文字の文字サイズ
     /// </summary>
     [Export]
-    public int FontSize { get; set; } = 14;
+    public int FontSize { get; set; } = 16;
     #endregion Exports
 
     #region Dependencies

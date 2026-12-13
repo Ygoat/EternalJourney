@@ -35,6 +35,24 @@ public static class SkillInfo
         _                     => 20f,
     };
 
+    /// <summary>
+    /// スキルのアイコン（テクスチャのパス）
+    /// </summary>
+    public static string GetIcon(SkillType type) => type switch
+    {
+        SkillType.ShipAtkUp   => "res://assets/icons/ui/skill_ship_atk.tres",
+        SkillType.ShipSpdUp   => "res://assets/icons/ui/skill_ship_spd.tres",
+        SkillType.ShipDefUp   => "res://assets/icons/ui/skill_ship_def.tres",
+        SkillType.WeaponAtkUp => "res://assets/icons/ui/skill_weapon_atk.tres",
+        SkillType.WeaponSpdUp => "res://assets/icons/ui/skill_weapon_spd.tres",
+        SkillType.BulletAtkUp => "res://assets/icons/ui/skill_bullet_atk.tres",
+        SkillType.BulletSpdUp => "res://assets/icons/ui/skill_bullet_spd.tres",
+        SkillType.BulletDefUp => "res://assets/icons/ui/skill_bullet_def.tres",
+        SkillType.Heal        => "res://assets/icons/ui/skill_heal.tres",
+        SkillType.Regen       => "res://assets/icons/ui/skill_regen.tres",
+        _                     => "res://assets/icons/ui/skill_ship_atk.tres",
+    };
+
     public static string GetDescription(SkillType type) => type switch
     {
         SkillType.ShipAtkUp   => "自機の攻撃補正を強化する。\nスタックごとに攻撃力+30%。最大4スタック。持続10秒。",

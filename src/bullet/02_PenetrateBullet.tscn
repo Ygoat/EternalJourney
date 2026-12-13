@@ -1,9 +1,11 @@
-[gd_scene load_steps=8 format=3 uid="uid://dq48eccm7qgxf"]
+[gd_scene load_steps=10 format=3 uid="uid://dq48eccm7qgxf"]
 
 [ext_resource type="PackedScene" uid="uid://2s531ojpmkia" path="res://src/bullet/standard/StandardBullet.tscn" id="1_sc7ra"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_n5u43"]
 [ext_resource type="Script" path="res://src/bullet/strategies/movement/LinearBulletMovementStrategyResource.cs" id="3_lnmov"]
 [ext_resource type="Script" path="res://src/bullet/strategies/collision/NormalCollisionStrategyResource.cs" id="4_nmcol"]
+[ext_resource type="Texture2D" path="res://assets/bullets/laserBlue16.png" id="22_bullet_player"]
+[ext_resource type="Texture2D" path="res://assets/bullets/laserRed14.png" id="23_bullet_enemy"]
 
 [sub_resource type="Resource" id="Resource_nmmov"]
 script = ExtResource("3_lnmov")
@@ -22,7 +24,12 @@ Def = 0.0
 Size = 1.0
 
 [node name="02_PenetrateBullet" instance=ExtResource("1_sc7ra")]
+EnemyTexture = ExtResource("23_bullet_enemy")
+PlayerTexture = ExtResource("22_bullet_player")
 MovementStrategyResource = SubResource("Resource_nmmov")
 CollisionStrategyResource = SubResource("Resource_nmcol")
 StunEnabled = true
 Status = SubResource("Resource_awd7k")
+
+[node name="BulletSprite2D" parent="." index="1"]
+modulate = Color(1, 1, 1, 1)

@@ -98,6 +98,18 @@ public static class ResearchCardCatalog
     };
 
     /// <summary>
+    /// 強化対象のアイコン（テクスチャのパス）
+    /// </summary>
+    public static string TargetIcon(ResearchTarget target) => target switch
+    {
+        ResearchTarget.Ship => "res://assets/icons/ui/target_ship.tres",
+        ResearchTarget.Weapon => "res://assets/icons/ui/target_weapon.tres",
+        ResearchTarget.Skill => "res://assets/icons/ui/target_skill.tres",
+        ResearchTarget.SP => "res://assets/icons/ui/target_sp.tres",
+        _ => "res://assets/icons/ui/target_ship.tres",
+    };
+
+    /// <summary>
     /// 強化対象の表記
     /// </summary>
     public static string TargetLabel(ResearchTarget target) => target switch

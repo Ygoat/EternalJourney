@@ -1,9 +1,11 @@
-[gd_scene load_steps=8 format=3 uid="uid://moj0xo0e2b7a"]
+[gd_scene load_steps=10 format=3 uid="uid://moj0xo0e2b7a"]
 
 [ext_resource type="PackedScene" uid="uid://2s531ojpmkia" path="res://src/bullet/standard/StandardBullet.tscn" id="1_4tikl"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_s3lmy"]
 [ext_resource type="Script" path="res://src/bullet/strategies/movement/LinearBulletMovementStrategyResource.cs" id="3_lnmov"]
 [ext_resource type="Script" path="res://src/bullet/strategies/collision/NormalCollisionStrategyResource.cs" id="4_nmcol"]
+[ext_resource type="Texture2D" path="res://assets/bullets/laserBlue02.png" id="22_bullet_player"]
+[ext_resource type="Texture2D" path="res://assets/bullets/laserRed04.png" id="23_bullet_enemy"]
 
 [sub_resource type="Resource" id="Resource_nmmov"]
 script = ExtResource("3_lnmov")
@@ -22,6 +24,8 @@ Def = 0.0
 Size = 1.0
 
 [node name="01_NormalBullet" instance=ExtResource("1_4tikl")]
+EnemyTexture = ExtResource("23_bullet_enemy")
+PlayerTexture = ExtResource("22_bullet_player")
 MovementStrategyResource = SubResource("Resource_nmmov")
 CollisionStrategyResource = SubResource("Resource_nmcol")
 PoisonEnabled = true
@@ -31,3 +35,6 @@ Status = SubResource("Resource_nheul")
 position = Vector2(0, 1)
 
 [node name="BlastSprite2D" parent="." index="4"]
+
+[node name="BulletSprite2D" parent="." index="1"]
+modulate = Color(1, 1, 1, 1)

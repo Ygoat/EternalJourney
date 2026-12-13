@@ -42,6 +42,18 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     /// </summary>
     [Export]
     public Color ConeColor { get; set; } = new Color(1f, 0.45f, 0.1f, 0.55f);
+
+    /// <summary>
+    /// 放射の粒の色（火炎は橙、冷気は水色など）
+    /// </summary>
+    [Export]
+    public Color ParticleColor { get; set; } = new Color(1f, 0.6f, 0.25f, 0.9f);
+
+    /// <summary>
+    /// 放射の粒が飛ぶ時間（秒）。到達距離をこの時間で割って初速にする
+    /// </summary>
+    [Export]
+    public float ParticleLifetime { get; set; } = 0.45f;
     #endregion Exports
 
     #region Nodes
@@ -56,6 +68,12 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     /// </summary>
     [Node]
     public CollisionPolygon2D ConeShape { get; set; } = default!;
+
+    /// <summary>
+    /// 放射の粒（演出）
+    /// </summary>
+    [Node]
+    public CpuParticles2D ConeParticles { get; set; } = default!;
     #endregion Nodes
 
     public override void OnResolved()
@@ -64,6 +82,10 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
 
         Cone.Color = ConeColor;
         Cone.Visible = false;
+        ConeParticles.Color = ParticleColor;
+        ConeParticles.Lifetime = ParticleLifetime;
+        ConeParticles.Spread = SpreadAngle / 2f;
+        ConeParticles.Emitting = false;
     }
 
     protected override void OnReachChanged(float reach)
@@ -77,10 +99,16 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
         Cone.Polygon = points;
         ConeShape.Polygon = points;
         Cone.Visible = true;
+        // 粒が到達距離の先端まで届く初速にする
+        float speed = reach / ParticleLifetime;
+        ConeParticles.InitialVelocityMin = speed * 0.8f;
+        ConeParticles.InitialVelocityMax = speed;
+        ConeParticles.Emitting = true;
     }
 
     protected override void OnChannelEnded()
     {
         Cone.Visible = false;
+        ConeParticles.Emitting = false;
     }
 }

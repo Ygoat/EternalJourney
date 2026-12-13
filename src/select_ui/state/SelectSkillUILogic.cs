@@ -66,7 +66,7 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         /// <summary>
         /// スキルの表示名
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> Names);
+        public readonly record struct Initialized(IReadOnlyList<string> Names, IReadOnlyList<string> Icons);
 
         /// <summary>
         /// 選択状態の変化
@@ -102,7 +102,8 @@ public abstract partial record SelectSkillUIState : LogicBlockState
                 _selected.Clear();
                 _description = SelectSkillUILogic.GUIDE_TEXT;
                 Output(new SelectSkillUILogic.Output.Initialized(
-                    SkillRegistry.SelectableSkills.Select(SkillInfo.GetName).ToArray()));
+                    SkillRegistry.SelectableSkills.Select(SkillInfo.GetName).ToArray(),
+                    SkillRegistry.SelectableSkills.Select(SkillInfo.GetIcon).ToArray()));
                 NotifySelection();
             });
         }

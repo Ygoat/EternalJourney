@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Ship;
 using Godot;
@@ -78,7 +79,7 @@ public partial class OrbitEnemyLogic : LogicBlock, IOrbitEnemyLogic
         /// <summary>
         /// カラー更新
         /// </summary>
-        public readonly record struct UpdateColor(Color Color);
+        public readonly record struct DamageStageChanged(EnemyDamageStage Stage);
 
         /// <summary>
         /// 武器の有効・無効
@@ -130,7 +131,7 @@ public abstract partial record OrbitEnemyState : LogicBlockState
                 input.BaseBullet.Status.Def,
                 enemy.Status.Def);
             Output(new OrbitEnemyLogic.Output.CurrentDurChange(currentDur));
-            UpdateColor(currentDur, enemy.Status.MaxDur);
+            UpdateDamage(currentDur, enemy.Status.MaxDur);
             return currentDur <= 0 ? Kill() : ToSelf();
         }
 
@@ -140,7 +141,7 @@ public abstract partial record OrbitEnemyState : LogicBlockState
         protected Type? KillIfDepleted()
         {
             IOrbitEnemy enemy = Get<IOrbitEnemy>();
-            UpdateColor(enemy.Status.CurrentDur, enemy.Status.MaxDur);
+            UpdateDamage(enemy.Status.CurrentDur, enemy.Status.MaxDur);
             return enemy.Status.CurrentDur <= 0 ? Kill() : null;
         }
 
@@ -158,14 +159,9 @@ public abstract partial record OrbitEnemyState : LogicBlockState
             return To<SpawnWait>();
         }
 
-        private void UpdateColor(float currentDur, float maxDur)
-        {
-            // 耐久割合（0〜1）
-            float ratio = Mathf.Clamp(currentDur / maxDur, 0f, 1f);
-            // 赤（Full）から青（Zero）へ補間
-            Color result = new Color(1f, 0f, 0f).Lerp(new Color(0f, 0f, 1f), 1f - ratio);
-            Output(new OrbitEnemyLogic.Output.UpdateColor(result));
-        }
+        private void UpdateDamage(float currentDur, float maxDur) =>
+            // 耐久に応じた損傷段階（ヒビ・黒煙）を表示に伝える
+            Output(new OrbitEnemyLogic.Output.DamageStageChanged(EnemyDamage.StageOf(currentDur, maxDur)));
     }
 
     /// <summary>

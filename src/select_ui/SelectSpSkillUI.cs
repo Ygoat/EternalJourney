@@ -83,6 +83,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
                 {
                     buttons[i].ToggleMode = true;
                     buttons[i].Text = i < output.Names.Count ? output.Names[i] : "";
+                    buttons[i].Icon = i < output.Icons.Count ? GD.Load<Texture2D>(output.Icons[i]) : null!;
                     buttons[i].Disabled = i >= output.Names.Count;
                 }
             })

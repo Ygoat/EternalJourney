@@ -1,0 +1,58 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/enemy/base/EnemyDamageVisual.cs" id="1_visual"]
+[ext_resource type="Texture2D" path="res://assets/particles/scratch_01.png" id="2_crack"]
+[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="3_smoke"]
+[ext_resource type="Texture2D" path="res://assets/particles/scorch_02.png" id="4_scorch"]
+
+[sub_resource type="Gradient" id="Gradient_smoke"]
+offsets = PackedFloat32Array(0, 0.15, 1)
+colors = PackedColorArray(0.45, 0.43, 0.42, 0, 0.4, 0.38, 0.37, 0.9, 0.3, 0.3, 0.3, 0)
+
+[node name="EnemyDamageVisual" type="Node2D" node_paths=PackedStringArray("Crack1", "Crack2", "Smoke")]
+script = ExtResource("1_visual")
+Crack1 = NodePath("Crack1")
+Crack2 = NodePath("Crack2")
+Smoke = NodePath("Smoke")
+
+[node name="Crack1" type="Sprite2D" parent="."]
+visible = false
+modulate = Color(0.05, 0.03, 0.03, 1)
+position = Vector2(-6, 4)
+rotation = 0.5
+scale = Vector2(0.19, 0.19)
+texture = ExtResource("2_crack")
+
+[node name="Crack2" type="Node2D" parent="."]
+visible = false
+
+[node name="Scorch" type="Sprite2D" parent="Crack2"]
+modulate = Color(0.08, 0.06, 0.05, 0.9)
+position = Vector2(4, -2)
+scale = Vector2(0.22, 0.22)
+texture = ExtResource("4_scorch")
+
+[node name="Crack" type="Sprite2D" parent="Crack2"]
+modulate = Color(0.05, 0.03, 0.03, 1)
+position = Vector2(8, -6)
+rotation = -1.9
+scale = Vector2(0.17, 0.17)
+texture = ExtResource("2_crack")
+
+[node name="Smoke" type="CPUParticles2D" parent="."]
+emitting = false
+amount = 12
+lifetime = 1.0
+texture = ExtResource("3_smoke")
+emission_shape = 1
+emission_sphere_radius = 14.0
+direction = Vector2(0, -1)
+spread = 35.0
+gravity = Vector2(0, -50)
+initial_velocity_min = 15.0
+initial_velocity_max = 35.0
+angle_min = -180.0
+angle_max = 180.0
+scale_amount_min = 0.2
+scale_amount_max = 0.35
+color_ramp = SubResource("Gradient_smoke")

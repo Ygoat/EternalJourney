@@ -64,7 +64,7 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         /// <summary>
         /// 選択肢の表示名
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> Names);
+        public readonly record struct Initialized(IReadOnlyList<string> Names, IReadOnlyList<string> Icons);
 
         /// <summary>
         /// 選択状態の変化
@@ -100,7 +100,9 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
             this.OnEnter(() =>
             {
                 _selected = SelectSpSkillUILogic.NO_SELECTION;
-                Output(new SelectSpSkillUILogic.Output.Initialized(SpSkillCatalog.All.Select(d => d.Name).ToArray()));
+                Output(new SelectSpSkillUILogic.Output.Initialized(
+                    SpSkillCatalog.All.Select(d => d.Name).ToArray(),
+                    SpSkillCatalog.All.Select(d => d.IconPath).ToArray()));
                 NotifySelection();
             });
         }

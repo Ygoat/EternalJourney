@@ -243,6 +243,16 @@ public interface IBattleRepo : IDisposable
     public void NotifyGameOver();
 
     /// <summary>
+    /// 船の武器が弾を撃ったイベント（演出・効果音用）
+    /// </summary>
+    public event Action? PlayerWeaponFired;
+
+    /// <summary>
+    /// 船の武器が弾を撃ったことを通知する
+    /// </summary>
+    public void NotifyPlayerWeaponFired();
+
+    /// <summary>
     /// 船回復を要求する
     /// </summary>
     public void RequestShipHeal(float amount);
@@ -623,6 +633,16 @@ public class BattleRepo : IBattleRepo
     {
         GameOverOccurred?.Invoke();
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? PlayerWeaponFired;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyPlayerWeaponFired() => PlayerWeaponFired?.Invoke();
 
     /// <summary>
     /// <inheritdoc/>

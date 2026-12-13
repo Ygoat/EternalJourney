@@ -11,6 +11,6 @@ EternalJourney_Enemy_Standard_State_StandardEnemyState_Invading : CheckUnderZero
 EternalJourney_Enemy_Standard_State_StandardEnemyState_Invading : OnBulletHit → CurrentDurChange
 EternalJourney_Enemy_Standard_State_StandardEnemyState_Invading : OnOutOfArea → Destroyed
 EternalJourney_Enemy_Standard_State_StandardEnemyState_Invading : OnPhysicsProcess → Move
-EternalJourney_Enemy_Standard_State_StandardEnemyState_Invading : UpdateColor() → UpdateColor
+EternalJourney_Enemy_Standard_State_StandardEnemyState_Invading : UpdateDamage() → DamageStageChanged
 EternalJourney_Enemy_Standard_State_StandardEnemyState_SpawnWait : OnSpawn → StartInvade
 @enduml

@@ -25,6 +25,11 @@ public interface ISkillButton : IControl
     void SetBaseCooldown(float seconds);
 
     /// <summary>
+    /// 割り当てたスキルのアイコンを設定する（テクスチャのパス）
+    /// </summary>
+    void SetIcon(string iconPath);
+
+    /// <summary>
     /// クールダウンが明けて押せる状態か
     /// </summary>
     bool IsReady { get; }
@@ -112,6 +117,8 @@ public partial class SkillButton : Control, ISkillButton
     }
 
     public void SetLabel(string text) => ButtonLabel.Text = text;
+
+    public void SetIcon(string iconPath) => Button.Icon = GD.Load<Texture2D>(iconPath);
 
     public bool IsReady => !Button.Disabled;
 

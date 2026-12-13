@@ -136,6 +136,12 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// </summary>
     [Node]
     public IWeaponTrait WeaponTrait { get; set; } = default!;
+
+    /// <summary>
+    /// マズルフラッシュ（演出）
+    /// </summary>
+    [Node]
+    public Sprite2D MuzzleFlash { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -225,6 +231,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         WeaponTrait.EngagedProvider = () => StandardWeaponLogic.State is StandardWeaponState.Attack;
         ConfigureTrait();
         StandardBulletFactory.Fired += WeaponTrait.NotifyFired;
+        StandardBulletFactory.Fired += OnBulletFired;
 
         // クルー: 銃座の操作者が変わったら補正を取り直す（銃座のない武器は購読しない）
         if (StationIndex >= 0)
@@ -232,6 +239,22 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
             CrewRepo.StationChanged += OnStationChanged;
             ApplyCrewBonus();
         }
+    }
+
+    /// <summary>
+    /// 弾を撃ったときの演出（マズルフラッシュ。船の武器は効果音のために Repo へ通知する）
+    /// </summary>
+    private void OnBulletFired()
+    {
+        if (IsPlayerOwned)
+        {
+            BattleRepo.NotifyPlayerWeaponFired();
+        }
+        MuzzleFlash.Visible = true;
+        MuzzleFlash.Modulate = Colors.White;
+        Tween tween = CreateTween();
+        tween.TweenProperty(MuzzleFlash, "modulate:a", 0f, 0.08);
+        tween.TweenCallback(Callable.From(() => MuzzleFlash.Visible = false));
     }
 
     /// <summary>

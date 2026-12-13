@@ -51,6 +51,12 @@ public partial class ResearchLab : Node2D, IResearchLab
 
     #region Exports
     /// <summary>
+    /// 研究室の輪の画像（未設定なら線で描く）
+    /// </summary>
+    [Export]
+    public Texture2D? RingTexture { get; set; }
+
+    /// <summary>
     /// タップ判定・描画の半径（px）
     /// </summary>
     [Export]
@@ -72,7 +78,7 @@ public partial class ResearchLab : Node2D, IResearchLab
     /// 文字サイズ
     /// </summary>
     [Export]
-    public int FontSize { get; set; } = 16;
+    public int FontSize { get; set; } = 26;
     #endregion Exports
 
     #region Dependencies
@@ -114,11 +120,22 @@ public partial class ResearchLab : Node2D, IResearchLab
 
     public override void _Draw()
     {
-        DrawCircle(Vector2.Zero, Radius, new Color(0f, 0f, 0f, 0.5f));
-        DrawArc(Vector2.Zero, Radius, 0f, Mathf.Tau, 48, _drawColor, 3f);
-        Font font = ThemeDB.FallbackFont;
-        DrawString(font, new Vector2(-Radius, FontSize / 2f), _costText,
-            HorizontalAlignment.Center, Radius * 2f, FontSize, _drawColor);
+        DrawCircle(Vector2.Zero, Radius, new Color(0f, 0f, 0f, 0.65f));
+        if (RingTexture != null)
+        {
+            // 輪の画像は余白を含むので、半径より少し大きく描く
+            float size = Radius * 2.6f;
+            DrawTextureRect(RingTexture, new Rect2(-size / 2f, -size / 2f, size, size), false, _drawColor);
+        }
+        else
+        {
+            DrawArc(Vector2.Zero, Radius, 0f, Mathf.Tau, 48, _drawColor, 3f);
+        }
+        // 文字は白＋縁取りで、背景の船に埋もれないようにする（研究可否は輪の色で示す）
+        Font font = ThemeDB.GetProjectTheme()?.DefaultFont ?? ThemeDB.FallbackFont;
+        var textPos = new Vector2(-Radius, FontSize / 2f - 2f);
+        DrawStringOutline(font, textPos, _costText, HorizontalAlignment.Center, Radius * 2f, FontSize, 8, new Color(0f, 0f, 0f, 0.9f));
+        DrawString(font, textPos, _costText, HorizontalAlignment.Center, Radius * 2f, FontSize, Colors.White);
     }
 
     public void OnExitTree()

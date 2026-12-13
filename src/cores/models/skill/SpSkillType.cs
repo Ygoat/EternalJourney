@@ -26,6 +26,7 @@ public enum SpSkillType
 /// <param name="EnemyAtkMultiplier">デバフ中の敵攻撃力倍率（1 で効果なし）</param>
 /// <param name="EnemyFireIntervalMultiplier">デバフ中の敵発射間隔倍率（1 で効果なし）</param>
 /// <param name="DebuffDuration">デバフの持続時間（秒、0 でデバフなし）</param>
+/// <param name="IconPath">アイコン（テクスチャのパス）</param>
 public sealed record SpSkillDefinition(
     SpSkillType Type,
     string Name,
@@ -34,7 +35,8 @@ public sealed record SpSkillDefinition(
     bool Stun = false,
     float EnemyAtkMultiplier = 1f,
     float EnemyFireIntervalMultiplier = 1f,
-    float DebuffDuration = 0f
+    float DebuffDuration = 0f,
+    string IconPath = ""
 )
 {
     /// <summary>
@@ -54,15 +56,17 @@ public static class SpSkillCatalog
     public static readonly IReadOnlyList<SpSkillDefinition> All = new[]
     {
         new SpSkillDefinition(SpSkillType.Stun, "スタン",
-            "衝撃波で100ダメージを与え、命中した敵をスタンさせる", 100f, Stun: true),
+            "衝撃波で100ダメージを与え、命中した敵をスタンさせる", 100f, Stun: true,
+            IconPath: "res://assets/icons/ui/sp_stun.tres"),
         new SpSkillDefinition(SpSkillType.BigDamage, "大ダメージ",
-            "衝撃波で300ダメージを与える", 300f),
+            "衝撃波で300ダメージを与える", 300f,
+            IconPath: "res://assets/icons/ui/sp_big_damage.tres"),
         new SpSkillDefinition(SpSkillType.AttackDown, "攻撃力減少",
             "衝撃波で50ダメージを与え、10秒間敵の攻撃力を半減させる", 50f,
-            EnemyAtkMultiplier: 0.5f, DebuffDuration: 10f),
+            EnemyAtkMultiplier: 0.5f, DebuffDuration: 10f, IconPath: "res://assets/icons/ui/sp_attack_down.tres"),
         new SpSkillDefinition(SpSkillType.FireRateDown, "発射間隔増大",
             "衝撃波で50ダメージを与え、10秒間敵の発射間隔を2倍にする", 50f,
-            EnemyFireIntervalMultiplier: 2f, DebuffDuration: 10f),
+            EnemyFireIntervalMultiplier: 2f, DebuffDuration: 10f, IconPath: "res://assets/icons/ui/sp_fire_rate_down.tres"),
     };
 
     private static readonly Dictionary<SpSkillType, SpSkillDefinition> _byType = All.ToDictionary(d => d.Type);

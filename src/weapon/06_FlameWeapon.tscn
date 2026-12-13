@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="PackedScene" path="res://src/weapon/spray/SprayWeapon.tscn" id="1_spray"]
 [ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_traitcfg"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun03.png" id="21_gun_tex"]
 
 [sub_resource type="Resource" id="Resource_trait"]
 script = ExtResource("9_traitcfg")
@@ -21,4 +22,9 @@ MaxReach = 140.0
 DamageInterval = 0.2
 Atk = 0.5
 PoisonEnabled = true
-ConeColor = Color(1, 0.45, 0.1, 0.55)
+ConeColor = Color(1, 0.45, 0.1, 0.25)
+ParticleColor = Color(1, 0.6, 0.25, 0.9)
+
+[node name="Sprite2D" parent="."]
+texture = ExtResource("21_gun_tex")
+modulate = Color(1, 0.65, 0.4, 1)

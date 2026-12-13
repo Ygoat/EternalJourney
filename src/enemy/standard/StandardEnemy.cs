@@ -102,6 +102,12 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// </summary>
     [Node]
     public ISprite2D Sprite2D { get; set; } = default!;
+
+    /// <summary>
+    /// 損傷表現（ヒビ・黒煙）
+    /// </summary>
+    [Node("%EnemyDamageVisual")]
+    public EnemyDamageVisual DamageVisual { get; set; } = default!;
     #endregion Nodes
 
     /// <summary>
@@ -173,9 +179,9 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
             {
                 GlobalPosition += output.NextPositionDelta;
             })
-            .OnOutput((in StandardEnemyLogic.Output.UpdateColor output) =>
+            .OnOutput((in StandardEnemyLogic.Output.DamageStageChanged output) =>
             {
-                Sprite2D.Modulate = output.Color;
+                DamageVisual.SetStage(output.Stage);
             })
             .OnOutput((in StandardEnemyLogic.Output.Destroyed _) =>
             {

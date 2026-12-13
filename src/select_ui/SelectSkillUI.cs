@@ -95,6 +95,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
                 {
                     buttons[i].ToggleMode = true;
                     buttons[i].Text = i < output.Names.Count ? output.Names[i] : "";
+                    buttons[i].Icon = i < output.Icons.Count ? GD.Load<Texture2D>(output.Icons[i]) : null!;
                 }
             })
             .OnOutput((in SelectSkillUILogic.Output.SelectionChanged output) =>

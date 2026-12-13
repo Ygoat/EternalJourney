@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://cfpsts638espo"]
+[gd_scene load_steps=4 format=3 uid="uid://cfpsts638espo"]
 
 [ext_resource type="PackedScene" uid="uid://dd0kb5g3fa2xx" path="res://src/weapon/standard/StandardWeapon.tscn" id="1_0dcbs"]
 [ext_resource type="PackedScene" uid="uid://dq48eccm7qgxf" path="res://src/bullet/02_PenetrateBullet.tscn" id="2_qem7f"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun08.png" id="21_gun_tex"]
 
 [node name="02_PenetrateWeapon" instance=ExtResource("1_0dcbs")]
 RotationSpeed = 0.08
@@ -10,3 +11,7 @@ BulletScale = 1.0
 [node name="StandardBulletFactory" parent="." index="4"]
 BulletScene = ExtResource("2_qem7f")
 BulletScale = 1.0
+
+[node name="Sprite2D" parent="." index="3"]
+texture = ExtResource("21_gun_tex")
+modulate = Color(0.85, 0.75, 1, 1)

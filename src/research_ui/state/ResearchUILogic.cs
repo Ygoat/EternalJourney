@@ -48,7 +48,7 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// <summary>
     /// カード1枚分の表示内容
     /// </summary>
-    public readonly record struct CardView(string Text, ResearchRarity Rarity);
+    public readonly record struct CardView(string Text, ResearchRarity Rarity, string IconPath);
 
     /// <summary>
     /// 提示カードを表示内容に変換する（対象・名前・効果・レアリティ）
@@ -61,7 +61,7 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
             ResearchCard card = cards[i];
             ResearchCardDefinition def = ResearchCardCatalog.Get(card.Type);
             string text = $"{ResearchCardCatalog.TargetLabel(def.Target)}\n\n{def.Name}\n\n{def.Describe(card.Rarity)}\n\n{card.Rarity}";
-            views[i] = new CardView(text, card.Rarity);
+            views[i] = new CardView(text, card.Rarity, ResearchCardCatalog.TargetIcon(def.Target));
         }
         return views;
     }

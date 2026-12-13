@@ -54,7 +54,7 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         /// <summary>
         /// 銃座名と武器名
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> SlotNames, IReadOnlyList<string> WeaponNames);
+        public readonly record struct Initialized(IReadOnlyList<string> SlotNames, IReadOnlyList<string> WeaponNames, IReadOnlyList<string> WeaponIcons);
 
         /// <summary>
         /// 選択状態の変化
@@ -106,7 +106,8 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 }
                 Output(new SelectWeaponUILogic.Output.Initialized(
                     Enumerable.Range(0, WeaponCatalog.SLOT_COUNT).Select(WeaponCatalog.SlotName).ToArray(),
-                    WeaponCatalog.All.Select(d => d.Name).ToArray()));
+                    WeaponCatalog.All.Select(d => d.Name).ToArray(),
+                    WeaponCatalog.All.Select(d => d.IconPath).ToArray()));
                 NotifySelection();
             });
         }

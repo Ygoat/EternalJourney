@@ -70,7 +70,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// カード名の文字サイズ
     /// </summary>
     [Export]
-    public int CardFontSize { get; set; } = 18;
+    public int CardFontSize { get; set; } = 20;
 
     /// <summary>
     /// カード枠の太さ（px）
@@ -189,12 +189,19 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         {
             CustomMinimumSize = CardSize,
             Text = view.Text,
+            Icon = GD.Load<Texture2D>(view.IconPath),
+            IconAlignment = HorizontalAlignment.Center,
+            VerticalIconAlignment = VerticalAlignment.Top,
             AutowrapMode = TextServer.AutowrapMode.Arbitrary,
             ProcessMode = ProcessModeEnum.Always,
         };
         button.AddThemeFontSizeOverride("font_size", CardFontSize);
         button.AddThemeColorOverride("font_color", color);
         button.AddThemeColorOverride("font_hover_color", Colors.White);
+        button.AddThemeColorOverride("font_pressed_color", Colors.White);
+        button.AddThemeColorOverride("icon_normal_color", color);
+        button.AddThemeColorOverride("icon_hover_color", Colors.White);
+        button.AddThemeColorOverride("icon_pressed_color", Colors.White);
         button.AddThemeStyleboxOverride("normal", CreateCardStyle(color, 0.85f));
         button.AddThemeStyleboxOverride("hover", CreateCardStyle(color, 1f));
         button.AddThemeStyleboxOverride("pressed", CreateCardStyle(color, 1f));

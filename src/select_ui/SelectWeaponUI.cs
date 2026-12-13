@@ -71,7 +71,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectWeaponUILogic.Output.Initialized output) => CreateSlots(output.SlotNames, output.WeaponNames))
+            .OnOutput((in SelectWeaponUILogic.Output.Initialized output) => CreateSlots(output.SlotNames, output.WeaponNames, output.WeaponIcons))
             .OnOutput((in SelectWeaponUILogic.Output.SelectionChanged output) =>
             {
                 for (int i = 0; i < _options.Count && i < output.Selected.Count; i++)
@@ -86,7 +86,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
         Logic.Start<SelectWeaponUIState.Idle>();
     }
 
-    private void CreateSlots(IReadOnlyList<string> slotNames, IReadOnlyList<string> weaponNames)
+    private void CreateSlots(IReadOnlyList<string> slotNames, IReadOnlyList<string> weaponNames, IReadOnlyList<string> weaponIcons)
     {
         _options.Clear();
         for (int slot = 0; slot < slotNames.Count; slot++)
@@ -96,9 +96,9 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             label.AddThemeFontSizeOverride("font_size", FontSize);
             var option = new OptionButton { CustomMinimumSize = new Vector2(320f, 60f) };
             option.AddThemeFontSizeOverride("font_size", FontSize);
-            foreach (string name in weaponNames)
+            for (int w = 0; w < weaponNames.Count; w++)
             {
-                option.AddItem(name);
+                option.AddIconItem(GD.Load<Texture2D>(weaponIcons[w]), weaponNames[w]);
             }
             // 選択欄はこのノードと一緒に破棄されるため、購読解除は不要
             option.ItemSelected += selected => Logic.Input(new SelectWeaponUILogic.Input.WeaponChosen(index, (int)selected));
