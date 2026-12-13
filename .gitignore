@@ -11,3 +11,6 @@ obj/
 .DS_Store
 
 *.translation
+
+# Windows のフォルダ設定ファイル
+desktop.ini

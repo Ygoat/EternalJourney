@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://cdan1g0ou7pal"]
+[gd_scene load_steps=6 format=3 uid="uid://cdan1g0ou7pal"]
 
 [ext_resource type="PackedScene" uid="uid://cpx0n2a2oceg5" path="res://src/menu/Menu.tscn" id="1_myadh"]
 [ext_resource type="Script" path="res://src/app/App.cs" id="1_tus4s"]
 [ext_resource type="PackedScene" uid="uid://k85ur2in8jlo" path="res://src/splash/Splash.tscn" id="2_5ai0r"]
 [ext_resource type="PackedScene" path="res://src/star_field/StarField.tscn" id="3_stars"]
+[ext_resource type="PackedScene" path="res://src/ui_sound/UiSoundPlayer.tscn" id="4_uisound"]
 
 [node name="App" type="CanvasLayer"]
 script = ExtResource("1_tus4s")
@@ -60,3 +61,5 @@ visible = false
 [node name="Splash" parent="." instance=ExtResource("2_5ai0r")]
 unique_name_in_owner = true
 visible = false
+
+[node name="UiSoundPlayer" parent="." instance=ExtResource("4_uisound")]

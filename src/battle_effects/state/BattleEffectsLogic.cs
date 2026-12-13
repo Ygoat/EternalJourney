@@ -30,6 +30,7 @@ public enum EffectKind
 public enum SoundKind
 {
     Shot,
+    Hit,
     EnemyDestroyed,
     Damaged,
     SpActivated,
@@ -92,6 +93,7 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     public static readonly IReadOnlyDictionary<SoundKind, float> MinInterval = new Dictionary<SoundKind, float>
     {
         [SoundKind.Shot] = 0.1f,
+        [SoundKind.Hit] = 0.06f,
         [SoundKind.EnemyDestroyed] = 0.05f,
         [SoundKind.Damaged] = 0.3f,
     };
@@ -206,6 +208,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
 
         private void OnEnemyDamaged(float damage)
         {
+            Play(SoundKind.Hit);
             // 命中のたびにごく短く止めて手ごたえを出す（頻発しないよう間隔を空ける）
             if (_time - _lastHitStop >= BattleEffectsLogic.HIT_STOP_INTERVAL)
             {

@@ -112,4 +112,22 @@ public class BattleEffectsLogicTest : TestClass
         BattleEffectsLogic.ShakeFor(0.1f).Strength.ShouldBe(BattleEffectsLogic.SHAKE_MIN);
         logic.Dispose();
     }
+
+    [Test]
+    public void HitSoundIsThrottled()
+    {
+        using var repo = new BattleRepo();
+        var (logic, sounds, _) = Create(repo);
+
+        for (int i = 0; i < 5; i++)
+        {
+            repo.ReduceEnemyDurability(100f, 10f, 0f, 0f);
+        }
+        sounds.FindAll(s => s == SoundKind.Hit).Count.ShouldBe(1);
+
+        logic.Input(new BattleEffectsLogic.Input.Tick(0.07));
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f);
+        sounds.FindAll(s => s == SoundKind.Hit).Count.ShouldBe(2);
+        logic.Dispose();
+    }
 }

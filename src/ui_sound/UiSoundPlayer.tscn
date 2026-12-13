@@ -1,0 +1,14 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/ui_sound/UiSoundPlayer.cs" id="1_ui"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/ui_click.tres" id="2_click"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/ui_confirm.tres" id="3_confirm"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/ui_toggle_on.tres" id="4_on"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/ui_toggle_off.tres" id="5_off"]
+
+[node name="UiSoundPlayer" type="Node"]
+script = ExtResource("1_ui")
+ClickSound = ExtResource("2_click")
+ConfirmSound = ExtResource("3_confirm")
+ToggleOnSound = ExtResource("4_on")
+ToggleOffSound = ExtResource("5_off")

@@ -72,6 +72,9 @@ public partial class BattleEffects : Node2D, IBattleEffects
     public AudioStream? ShotSound { get; set; }
 
     [Export]
+    public AudioStream? HitSound { get; set; }
+
+    [Export]
     public AudioStream? EnemyDestroyedSound { get; set; }
 
     [Export]
@@ -99,7 +102,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     /// 同時に鳴らせる効果音の数
     /// </summary>
     [Export]
-    public int MaxVoices { get; set; } = 8;
+    public int MaxVoices { get; set; } = 12;
     #endregion Exports
 
     #region Dependencies
@@ -222,6 +225,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     private AudioStream? SoundOf(SoundKind kind) => kind switch
     {
         SoundKind.Shot => ShotSound,
+        SoundKind.Hit => HitSound,
         SoundKind.EnemyDestroyed => EnemyDestroyedSound,
         SoundKind.Damaged => DamagedSound,
         SoundKind.SpActivated => SpActivatedSound,

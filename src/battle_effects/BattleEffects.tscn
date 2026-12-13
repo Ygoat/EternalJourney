@@ -1,20 +1,22 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/battle_effects/BattleEffects.cs" id="1_effects"]
 [ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="2_spark"]
 [ext_resource type="Texture2D" path="res://assets/particles/circle_05.png" id="3_flash"]
 [ext_resource type="Texture2D" path="res://assets/particles/circle_03.png" id="4_ring"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_laser1.ogg" id="5_shot"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_laser2.ogg" id="6_destroyed"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_shieldDown.ogg" id="7_damaged"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_zap.ogg" id="8_sp"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_twoTone.ogg" id="9_research"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_shieldUp.ogg" id="10_card"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sfx_lose.ogg" id="11_lose"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/shot.tres" id="5_shot"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/enemy_destroyed.tres" id="6_destroyed"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/damaged.tres" id="7_damaged"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/sp_activated.tres" id="8_sp"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/research_started.tres" id="9_research"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/card_selected.tres" id="10_card"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/game_over.tres" id="11_lose"]
 [ext_resource type="Texture2D" path="res://assets/particles/fire_01.png" id="12_fire"]
 [ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="13_smoke"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/hit.tres" id="14_hit"]
 
 [node name="BattleEffects" type="Node2D"]
+HitSound = ExtResource("14_hit")
 SmokeTexture = ExtResource("13_smoke")
 FireTexture = ExtResource("12_fire")
 z_index = 30
