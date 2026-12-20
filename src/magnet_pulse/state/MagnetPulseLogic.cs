@@ -3,6 +3,7 @@ namespace EternalJourney.MagnetPulse.State;
 using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.Battle.Domain;
 
 /// <summary>
 /// 磁気パルスロジックインターフェース
@@ -110,9 +111,11 @@ public abstract partial record MagnetPulseState : LogicBlockState
         public Type On(in MagnetPulseLogic.Input.PhysicsProcess input)
         {
             MagnetPulseLogic.Settings settings = Get<MagnetPulseLogic.Settings>();
-            _radius += settings.ExpandSpeed * (float)input.Delta;
+            // 研究（回収範囲拡大）で届く距離を伸ばす。広がる時間は変えない
+            float range = Get<IBattleRepo>().Research.Value.ScrapRangeMultiplier;
+            _radius += settings.ExpandSpeed * range * (float)input.Delta;
 
-            if (_radius >= settings.MaxRadius)
+            if (_radius >= settings.MaxRadius * range)
             {
                 return To<Waiting>();
             }

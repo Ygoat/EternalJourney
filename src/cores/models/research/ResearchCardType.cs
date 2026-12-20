@@ -29,6 +29,21 @@ public enum ResearchCardType
     SpGainUp,
     /// <summary>SP威力（SP）</summary>
     SpDamageUp,
+
+    /// <summary>
+    /// 弾丸サイズアップ
+    /// </summary>
+    BulletSizeUp,
+
+    /// <summary>
+    /// リロード高速化（リロード・オーバーヒート等で撃てない時間の短縮）
+    /// </summary>
+    ReloadUp,
+
+    /// <summary>
+    /// スクラップ収集範囲の拡大
+    /// </summary>
+    ScrapRangeUp,
 }
 
 /// <summary>

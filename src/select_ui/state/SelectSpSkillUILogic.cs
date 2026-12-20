@@ -38,12 +38,22 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
     /// </summary>
     public static InfoEntry Describe(SpSkillDefinition def)
     {
-        var stats = new List<InfoStat> { new("DMG", $"{def.Damage:0}") };
-        if (def.HasDebuff)
+        var stats = new List<InfoStat>();
+        if (def.Damage > 0f)
         {
-            stats.Add(new InfoStat("TIME", $"{def.DebuffDuration:0}s"));
+            stats.Add(new InfoStat("DMG", $"{def.Damage:0}"));
         }
-        string tag = def.Stun ? "STUN" : def.HasDebuff ? "DEBUFF" : "BURST";
+        float time = Math.Max(Math.Max(def.DebuffDuration, def.BarrierDuration), def.StatusDuration);
+        if (time > 0f)
+        {
+            stats.Add(new InfoStat("TIME", $"{time:0}s"));
+        }
+        string tag = def.HasBarrier ? "SHIELD"
+            : def.Hack ? "HACK"
+            : def.Spark ? "SPARK"
+            : def.Stun ? "STUN"
+            : def.HasDebuff ? "DEBUFF"
+            : "BURST";
         return new InfoEntry("SP SKILL", def.Name, tag, def.Description, stats, def.IconPath);
     }
 

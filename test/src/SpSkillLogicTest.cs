@@ -87,4 +87,42 @@ public class SpSkillLogicTest : TestClass
         repo.EnemyFireIntervalMultiplier.ShouldBe(2f);
         logic.Dispose();
     }
+
+    [Test]
+    public void BarrierProtectsShipForItsDurationWithoutBurst()
+    {
+        using var repo = new BattleRepo();
+        var logic = Create(repo, SpSkillType.Barrier);
+        SpSkillDefinition def = SpSkillCatalog.Get(SpSkillType.Barrier);
+
+        FillAndActivate(repo);
+
+        _bursts.ShouldBe(0);
+        repo.ShipBarrier.Value.ShouldBeTrue();
+        logic.Input(new SpSkillLogic.Input.Process(def.BarrierDuration - 0.1));
+        repo.ShipBarrier.Value.ShouldBeTrue();
+        logic.Input(new SpSkillLogic.Input.Process(0.2));
+        repo.ShipBarrier.Value.ShouldBeFalse();
+        logic.State.ShouldBeOfType<SpSkillState.Ready>();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void HackAndSparkBurstCarryTheirStatus()
+    {
+        using var repo = new BattleRepo();
+        var logic = Create(repo, SpSkillType.Hack);
+        FillAndActivate(repo);
+        _lastBurst.Hack.ShouldBeTrue();
+        _lastBurst.Spark.ShouldBeFalse();
+        _lastBurst.StatusDuration.ShouldBe(SpSkillCatalog.Get(SpSkillType.Hack).StatusDuration);
+        logic.Dispose();
+
+        using var repo2 = new BattleRepo();
+        var logic2 = Create(repo2, SpSkillType.Spark);
+        FillAndActivate(repo2);
+        _lastBurst.Spark.ShouldBeTrue();
+        _lastBurst.Damage.ShouldBeGreaterThan(0f);
+        logic2.Dispose();
+    }
 }

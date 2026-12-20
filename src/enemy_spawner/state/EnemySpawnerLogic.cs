@@ -84,7 +84,10 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// <summary>
         /// 雑魚を出す
         /// </summary>
-        public readonly record struct SpawnEnemy(EnemyKind Kind, EnemyBuff Buff);
+        /// <param name="Kind">種類</param>
+        /// <param name="Buff">強化</param>
+        /// <param name="Offsets">隊形（出現位置からのずれ。数だけ出す）</param>
+        public readonly record struct SpawnEnemy(EnemyKind Kind, EnemyBuff Buff, IReadOnlyList<Godot.Vector2> Offsets);
 
         /// <summary>
         /// ボスを出す
@@ -123,8 +126,8 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         }
         clock.SinceSpawn = 0f;
         Random random = Get<Random>();
-        IReadOnlyList<EnemyKind> kinds = EnemyWave.Unlocked(level);
-        Output(new EnemySpawnerLogic.Output.SpawnEnemy(kinds[random.Next(kinds.Count)], EnemyWave.RollBuff(level, random)));
+        EnemyKind kind = EnemyWave.PickKind(level, random);
+        Output(new EnemySpawnerLogic.Output.SpawnEnemy(kind, EnemyWave.RollBuff(level, random), EnemyWave.FormationOffsets(kind)));
     }
 
     /// <summary>

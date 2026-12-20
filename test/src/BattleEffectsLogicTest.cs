@@ -130,4 +130,13 @@ public class BattleEffectsLogicTest : TestClass
         sounds.FindAll(s => s == SoundKind.Hit).Count.ShouldBe(2);
         logic.Dispose();
     }
+
+    [Test]
+    public void ExplosionSizeFollowsRadiusWithinLimits()
+    {
+        BattleEffectsLogic.ExplosionSize(BattleEffectsLogic.EXPLOSION_BASE_RADIUS).ShouldBe(1f, 0.0001f);
+        BattleEffectsLogic.ExplosionSize(230f).ShouldBeGreaterThan(BattleEffectsLogic.ExplosionSize(60f));
+        BattleEffectsLogic.ExplosionSize(1f).ShouldBe(0.5f);
+        BattleEffectsLogic.ExplosionSize(10000f).ShouldBe(4f);
+    }
 }

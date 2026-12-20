@@ -135,7 +135,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
                 switch (output.Kind)
                 {
                     case EffectKind.Explosion:
-                        SpawnExplosion(output.Position);
+                        SpawnExplosion(output.Position, output.Size, output.Radius);
                         break;
                     case EffectKind.SpBurst:
                         SpawnRing(SpBurstOrigin);
@@ -258,8 +258,25 @@ public partial class BattleEffects : Node2D, IBattleEffects
     /// <summary>
     /// 爆発（煙・火球・火花・閃光）を出す
     /// </summary>
-    private void SpawnExplosion(Vector2 globalPosition) =>
-        ExplosionFx.Spawn(this, globalPosition, new ExplosionTextures(SmokeTexture, FireTexture, SparkTexture, FlashTexture));
+    private void SpawnExplosion(Vector2 globalPosition, float size, float radius)
+    {
+        ExplosionFx.Spawn(this, globalPosition, new ExplosionTextures(SmokeTexture, FireTexture, SparkTexture, FlashTexture), size);
+        // 爆発の届く範囲を衝撃波の輪で見せる
+        var ring = new Sprite2D
+        {
+            Texture = RingTexture,
+            Scale = Vector2.One * 0.05f,
+            Modulate = new Color(1f, 0.7f, 0.35f, 0.8f),
+        };
+        AddChild(ring);
+        ring.GlobalPosition = globalPosition;
+        // 輪のテクスチャは 512px なので、半径 r に広げる倍率は r / 256
+        float target = radius / 256f;
+        Tween tween = ring.CreateTween().SetParallel();
+        tween.TweenProperty(ring, "scale", Vector2.One * target, 0.3f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
+        tween.TweenProperty(ring, "modulate:a", 0f, 0.35f);
+        tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
+    }
 
     /// <summary>
     /// SP の衝撃波の輪を広げる

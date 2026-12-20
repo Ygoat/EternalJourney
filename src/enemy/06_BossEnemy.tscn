@@ -28,6 +28,8 @@ Size = 3.0
 size = Vector2(112, 128)
 
 [node name="06_BossEnemy" instance=ExtResource("1_boss")]
+ExplosionRadius = 230.0
+ExplosionDamage = 60.0
 ScoreValue = 500
 MovementStrategyResource = SubResource("Resource_boss_move")
 IsBoss = true

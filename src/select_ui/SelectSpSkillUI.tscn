@@ -41,56 +41,15 @@ horizontal_alignment = 1
 
 [node name="MarginContainer" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/margin_bottom = 100
+theme_override_constants/margin_bottom = 40
 
-[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="SpSkill1" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
+[node name="SpSkillList" type="GridContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-autowrap_mode = 3
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
-
-[node name="SpSkill2" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-autowrap_mode = 3
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
-
-[node name="SpSkill3" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-autowrap_mode = 3
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
-
-[node name="SpSkill4" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-autowrap_mode = 3
-icon_alignment = 1
-vertical_icon_alignment = 0
-expand_icon = true
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 4
 
 [node name="MarginContainer4" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2

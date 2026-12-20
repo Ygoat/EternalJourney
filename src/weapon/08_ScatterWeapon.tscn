@@ -1,0 +1,35 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dd0kb5g3fa2xx" path="res://src/weapon/standard/StandardWeapon.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_traitcfg"]
+[ext_resource type="Texture2D" path="res://assets/weapons/gun04.png" id="21_gun_tex"]
+
+[sub_resource type="Resource" id="Resource_status"]
+script = ExtResource("2_status")
+MaxDur = 0.0
+CurrentDur = 0.0
+Atk = 0.0
+Spd = 0.35
+Def = 0.0
+Size = 0.0
+
+[sub_resource type="Resource" id="Resource_trait"]
+script = ExtResource("9_traitcfg")
+Type = 1
+Capacity = 8.0
+CostPerShot = 1.0
+LockTime = 2.2
+
+[node name="08_ScatterWeapon" instance=ExtResource("1_base")]
+TraitConfig = SubResource("Resource_trait")
+RotationSpeed = 0.07
+Status = SubResource("Resource_status")
+SpreadDeg = 3.0
+PelletCount = 5
+PelletSpreadDeg = 9.0
+BulletScale = 0.75
+
+[node name="Sprite2D" parent="." index="3"]
+texture = ExtResource("21_gun_tex")
+modulate = Color(1, 0.9, 0.6, 1)

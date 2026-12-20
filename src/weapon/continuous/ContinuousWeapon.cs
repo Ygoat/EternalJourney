@@ -211,6 +211,9 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
         WeaponTrait.EngagedProvider = HasTarget;
         WeaponTrait.Released += OnTraitReleased;
         WeaponTrait.Configure(TraitConfig);
+        // 研究（装填高速化）が増えたら撃てない時間を縮め直す
+        BattleRepo.ResearchChanged += ApplyLockTimeScale;
+        ApplyLockTimeScale();
 
         // クルー: 銃座の操作者が変わったら補正を取り直し、照射の可否を見直す
         if (StationIndex >= 0)
@@ -316,12 +319,21 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     /// <summary>
     /// クルーの補正をダメージ間隔・停止時間に反映する
     /// </summary>
+    /// <summary>
+    /// 撃てない時間に、クルーと研究（装填高速化）の補正を掛ける（プレイヤーの武器のみ研究が効く）
+    /// </summary>
+    private void ApplyLockTimeScale()
+    {
+        float research = IsPlayerOwned ? BattleRepo.Research.Value.LockTimeMultiplier : 1f;
+        WeaponTrait.SetLockTimeScale(_crewBonus.LockTimeMultiplier * research);
+    }
+
     private void ApplyCrewBonus()
     {
         _crewBonus = CrewRepo.BonusFor(StationIndex, Kind);
         ContinuousWeaponLogic.Overwrite(new ContinuousWeaponLogic.Settings(
             ExtendSpeed, MaxReach, DamageInterval * _crewBonus.FireIntervalMultiplier));
-        WeaponTrait.SetLockTimeScale(_crewBonus.LockTimeMultiplier);
+        ApplyLockTimeScale();
     }
 
     /// <summary>

@@ -323,6 +323,11 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
 
     private void OnAreaEntered(Area2D area)
     {
+        // 撃った本人には当たらない（ハッキング中の敵の弾）
+        if (Shooter != null && area == Shooter)
+        {
+            return;
+        }
         if (area is IBaseEnemy baseEnemy)
         {
             BulletLogic.Input(new BulletLogic.Input.EnemyHit(baseEnemy));

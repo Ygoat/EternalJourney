@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://s6bxnlpb677r"]
+[gd_scene load_steps=13 format=3 uid="uid://s6bxnlpb677r"]
 
 [ext_resource type="PackedScene" uid="uid://brbkk7msm1p13" path="res://src/ship/Ship.tscn" id="1_md3ja"]
 [ext_resource type="Script" path="res://src/battle/Battle.cs" id="1_u2sv4"]
@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://src/research_ui/ResearchUI.tscn" id="8_research"]
 [ext_resource type="PackedScene" path="res://src/battle_effects/BattleEffects.tscn" id="9_effects"]
 [ext_resource type="PackedScene" path="res://src/battle_menu/BattleMenu.tscn" id="10_menu"]
+[ext_resource type="PackedScene" path="res://src/chain_blast/ChainBlast.tscn" id="11_blast"]
 
 [sub_resource type="Resource" id="Resource_qo710"]
 script = ExtResource("3_60dyw")
@@ -34,6 +35,8 @@ position = Vector2(357, 639)
 [node name="EnemySpawner" parent="." instance=ExtResource("2_sa8tj")]
 
 [node name="ScrapFactory" parent="." instance=ExtResource("7_scrapf")]
+
+[node name="ChainBlast" parent="." instance=ExtResource("11_blast")]
 
 [node name="BattleEffects" parent="." instance=ExtResource("9_effects")]
 

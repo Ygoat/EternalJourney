@@ -49,6 +49,36 @@ public readonly record struct ResearchBonus
     public float SpDamageRate { get; init; }
 
     /// <summary>
+    /// 弾のサイズの増加率（0.3 で +30%）
+    /// </summary>
+    public float BulletSizeRate { get; init; }
+
+    /// <summary>
+    /// 撃てない時間（リロード・オーバーヒート等）の短縮率
+    /// </summary>
+    public float LockTimeReduction { get; init; }
+
+    /// <summary>
+    /// スクラップ収集範囲の増加率
+    /// </summary>
+    public float ScrapRangeRate { get; init; }
+
+    /// <summary>
+    /// 弾のサイズの倍率
+    /// </summary>
+    public float BulletSizeMultiplier => 1f + BulletSizeRate;
+
+    /// <summary>
+    /// 撃てない時間の倍率（下限あり）
+    /// </summary>
+    public float LockTimeMultiplier => Math.Max(MIN_INTERVAL_MULTIPLIER, 1f - LockTimeReduction);
+
+    /// <summary>
+    /// スクラップ収集範囲の倍率
+    /// </summary>
+    public float ScrapRangeMultiplier => 1f + ScrapRangeRate;
+
+    /// <summary>
     /// 射撃・照射間隔に掛ける倍率（下限あり）
     /// </summary>
     public float FireIntervalMultiplier => Math.Max(MIN_INTERVAL_MULTIPLIER, 1f - FireIntervalReduction);
@@ -84,6 +114,9 @@ public readonly record struct ResearchBonus
             ResearchCardType.HealUp => this with { HealRate = HealRate + pct },
             ResearchCardType.SpGainUp => this with { SpGainRate = SpGainRate + pct },
             ResearchCardType.SpDamageUp => this with { SpDamageRate = SpDamageRate + pct },
+            ResearchCardType.BulletSizeUp => this with { BulletSizeRate = BulletSizeRate + pct },
+            ResearchCardType.ReloadUp => this with { LockTimeReduction = LockTimeReduction + pct },
+            ResearchCardType.ScrapRangeUp => this with { ScrapRangeRate = ScrapRangeRate + pct },
             _ => this,
         };
     }

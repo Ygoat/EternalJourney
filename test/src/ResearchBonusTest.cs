@@ -60,4 +60,29 @@ public class ResearchBonusTest : TestClass
         bonus.ReachMultiplier.ShouldBe(1f);
         bonus.ExtraShots.ShouldBe(0);
     }
+
+    [Test]
+    public void NewCardsScaleBulletSizeReloadAndScrapRange()
+    {
+        ResearchBonus bonus = new ResearchBonus()
+            .Apply(new ResearchCard(ResearchCardType.BulletSizeUp, ResearchRarity.Rare))
+            .Apply(new ResearchCard(ResearchCardType.ReloadUp, ResearchRarity.Epic))
+            .Apply(new ResearchCard(ResearchCardType.ScrapRangeUp, ResearchRarity.Common));
+
+        bonus.BulletSizeMultiplier.ShouldBe(1.3f, 0.0001f);
+        bonus.LockTimeMultiplier.ShouldBe(0.72f, 0.0001f);
+        bonus.ScrapRangeMultiplier.ShouldBe(1.15f, 0.0001f);
+    }
+
+    [Test]
+    public void ReloadReductionHasFloor()
+    {
+        ResearchBonus bonus = new();
+        for (int i = 0; i < 5; i++)
+        {
+            bonus = bonus.Apply(new ResearchCard(ResearchCardType.ReloadUp, ResearchRarity.Legendary));
+        }
+
+        bonus.LockTimeMultiplier.ShouldBe(ResearchBonus.MIN_INTERVAL_MULTIPLIER, 0.0001f);
+    }
 }

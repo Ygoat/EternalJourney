@@ -59,6 +59,11 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         /// 撃沈
         /// </summary>
         public readonly record struct Dead;
+
+        /// <summary>
+        /// バリアの表示を切り替える
+        /// </summary>
+        public readonly record struct BarrierChanged(bool Active);
     }
 
 }
@@ -78,6 +83,11 @@ public abstract partial record ShipState : LogicBlockState
         /// 研究効果の購読用バインディング
         /// </summary>
         private AutoValue<ResearchBonus>.Binding? _researchBinding;
+
+        /// <summary>
+        /// バリアの購読用バインディング
+        /// </summary>
+        private AutoValue<bool>.Binding? _barrierBinding;
 
         /// <summary>
         /// 適用済みの研究による最大HP加算値（OnEnterで初期化する）
@@ -100,6 +110,9 @@ public abstract partial record ShipState : LogicBlockState
                 ship.AreaEntered += OnAreaEntered;
                 battleRepo.EnemyDestroyed += OnEnemyDestroyed;
                 battleRepo.ShipHealRequested += OnHealRequested;
+                battleRepo.ShipDamageRequested += OnDamageRequested;
+                _barrierBinding = battleRepo.ShipBarrier.Bind();
+                _barrierBinding.OnValue(active => Output(new ShipLogic.Output.BarrierChanged(active)));
                 // 購読登録時に現在値が即時通知される
                 _researchBinding = battleRepo.Research.Bind();
                 _researchBinding.OnValue(OnResearchChanged);
@@ -111,6 +124,9 @@ public abstract partial record ShipState : LogicBlockState
                 ship.AreaEntered -= OnAreaEntered;
                 battleRepo.EnemyDestroyed -= OnEnemyDestroyed;
                 battleRepo.ShipHealRequested -= OnHealRequested;
+                battleRepo.ShipDamageRequested -= OnDamageRequested;
+                _barrierBinding?.Dispose();
+                _barrierBinding = null;
                 _researchBinding?.Dispose();
                 _researchBinding = null;
             });
@@ -150,14 +166,26 @@ public abstract partial record ShipState : LogicBlockState
         {
             if (area is IBaseBullet bullet)
             {
-                IBattleRepo battleRepo = Get<IBattleRepo>();
-                IShip ship = Get<IShip>();
-                float shipDef = ship.Status.Def + battleRepo.ShipDefBonus + _researchDef;
-                // 時間経過の脅威レベルで敵の弾は強くなる
-                float reducedDamage = bullet.Status.Atk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.EnemyAtkMultiplier
-                    * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + shipDef));
-                ApplyDamage(reducedDamage);
+                ApplyDamage(DamageFromEnemy(bullet.Status.Atk));
             }
+        }
+
+        /// <summary>
+        /// ビーム・体当たりなど、弾以外の攻撃
+        /// </summary>
+        private void OnDamageRequested(float enemyAtk) => ApplyDamage(DamageFromEnemy(enemyAtk));
+
+        /// <summary>
+        /// 敵の攻撃力から、デバフ・脅威レベル・船の防御を反映した被ダメージを求める
+        /// </summary>
+        private float DamageFromEnemy(float enemyAtk)
+        {
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            IShip ship = Get<IShip>();
+            float shipDef = ship.Status.Def + battleRepo.ShipDefBonus + _researchDef;
+            // 時間経過の脅威レベルで敵の攻撃は強くなる
+            return enemyAtk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.EnemyAtkMultiplier
+                * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + shipDef));
         }
 
         private void OnEnemyDestroyed(IBaseEnemy _)
@@ -174,6 +202,11 @@ public abstract partial record ShipState : LogicBlockState
 
         private void ApplyDamage(float damage)
         {
+            // バリア中は被弾しない
+            if (Get<IBattleRepo>().ShipBarrier.Value)
+            {
+                return;
+            }
             IShip ship = Get<IShip>();
             ship.Status.CurrentDur = Math.Max(0f, ship.Status.CurrentDur - damage);
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));

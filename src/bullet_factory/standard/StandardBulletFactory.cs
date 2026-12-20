@@ -28,6 +28,16 @@ public interface IStandardBulletFactory
     bool IsPlayerBullet { get; set; }
 
     /// <summary>
+    /// 撃つ機体（弾が撃った本人に当たらないよう、弾に覚えさせる）
+    /// </summary>
+    Node? Shooter { get; set; }
+
+    /// <summary>
+    /// ハッキングされた敵の弾か
+    /// </summary>
+    bool Hacked { get; set; }
+
+    /// <summary>
     /// 発射間隔（秒）
     /// </summary>
     public float WaitTime { get; set; }
@@ -46,6 +56,16 @@ public interface IStandardBulletFactory
     /// 集弾のばらつき（度）
     /// </summary>
     public float SpreadDeg { get; set; }
+
+    /// <summary>
+    /// 1回の射撃で扇状に撃つ弾の数
+    /// </summary>
+    public int PelletCount { get; set; }
+
+    /// <summary>
+    /// 扇状に撃つ弾どうしの角度（度）
+    /// </summary>
+    public float MultiShotSpreadDeg { get; set; }
 
     /// <summary>
     /// 弾丸を射出し終えたときのイベント（多連射でも1回）
@@ -107,6 +127,12 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     [Export]
     public float MultiShotSpreadDeg { get; set; } = 8f;
 
+    /// <summary>
+    /// 1回の射撃で扇状に撃つ弾の数（拡散弾は複数）
+    /// </summary>
+    [Export]
+    public int PelletCount { get; set; } = 1;
+
     #endregion Exports
 
     #region Dependencies
@@ -128,6 +154,16 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// プレイヤー所有の弾丸を生成するか（デフォルト: true）
     /// </summary>
     public bool IsPlayerBullet { get; set; } = true;
+
+    /// <summary>
+    /// 撃つ機体（弾が撃った本人に当たらないよう、弾に覚えさせる）
+    /// </summary>
+    public Node? Shooter { get; set; }
+
+    /// <summary>
+    /// ハッキングされた敵の弾か（ほかの敵に当たるよう、プレイヤー弾の層で撃つ）
+    /// </summary>
+    public bool Hacked { get; set; }
 
     /// <summary>
     /// シーンパスの取得（BaseFactory抽象メソッドの実装）
@@ -219,8 +255,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
             return;
         }
 
-        // プレイヤーの弾は研究の多連射で同時に複数発撃つ（扇状に角度をずらす）
-        int shots = IsPlayerBullet ? 1 + BattleRepo.Research.Value.ExtraShots : 1;
+        // 拡散弾は1回で複数発、プレイヤーの弾は研究の多連射でさらに増やす（扇状に角度をずらす）
+        int shots = Math.Max(1, PelletCount) + (IsPlayerBullet ? BattleRepo.Research.Value.ExtraShots : 0);
         float spread = Mathf.DegToRad(MultiShotSpreadDeg);
         bool emitted = false;
         for (int i = 0; i < shots; i++)
@@ -252,13 +288,15 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
             return false;
 
         // 陣営ごとのコリジョンレイヤーを適用（敵味方の弾が互いに当たらないようにする）
-        bullet.CollisionLayer = IsPlayerBullet ? CollisionEntity.PlayerBullet : CollisionEntity.EnemyBullet;
+        bullet.CollisionLayer = IsPlayerBullet || Hacked ? CollisionEntity.PlayerBullet : CollisionEntity.EnemyBullet;
+        bullet.Shooter = Shooter;
         // 武器所有者に応じたコリジョンマスクを適用
         bullet.CollisionMask = BulletCollisionMask;
         // プレイヤー所有フラグを適用
         bullet.IsPlayerOwned = IsPlayerBullet;
         // 弾丸サイズを適用（見た目・当たり判定の両方に反映される）
-        bullet.Scale = Vector2.One * BulletScale;
+        float sizeMultiplier = IsPlayerBullet ? BattleRepo.Research.Value.BulletSizeMultiplier : 1f;
+        bullet.Scale = Vector2.One * BulletScale * sizeMultiplier;
         // 威力倍率を適用（チャージ等）
         bullet.DamageMultiplier = DamageMultiplier;
 

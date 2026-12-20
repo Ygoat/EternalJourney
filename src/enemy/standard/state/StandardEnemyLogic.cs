@@ -31,6 +31,18 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         Set(new StandardEnemyState.Invading());
     }
 
+    /// <summary>
+    /// 画面の外へどれだけ離れたら片付けるか（px）。出現位置（画面外 110px 程度）や隊形のずれより大きくする
+    /// </summary>
+    public const float OUT_OF_AREA_MARGIN = 200f;
+
+    /// <summary>
+    /// 画面から十分に離れたか。描画の揺れに左右されないよう、画面の矩形と座標だけで判定する
+    /// </summary>
+    /// <param name="playArea">画面の矩形</param>
+    /// <param name="position">敵の位置</param>
+    public static bool IsOutOfArea(Rect2 playArea, Vector2 position) =>
+        !playArea.Grow(OUT_OF_AREA_MARGIN).HasPoint(position);
 
     /// <summary>
     /// 入力定義
@@ -53,12 +65,6 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         public readonly record struct BulletHit(IBaseBullet BaseBullet);
 
         /// <summary>
-        /// エリア外
-        /// </summary>
-        public readonly record struct OutOfArea;
-
-
-        /// <summary>
         /// 物理処理
         /// </summary>
         /// <param name="Direction">方向</param>
@@ -66,12 +72,14 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         /// <param name="ElapsedTime">経過時間</param>
         /// <param name="MovementStrategy">移動戦略</param>
         /// <param name="CurrentPosition">現在位置</param>
+        /// <param name="PlayArea">画面の矩形（ここから大きく離れたら片付ける）</param>
         public readonly record struct PhysicsProcess(
             Vector2 Direction,
             float Speed,
             float ElapsedTime,
             IMovementStrategy MovementStrategy,
-            Vector2 CurrentPosition);
+            Vector2 CurrentPosition,
+            Rect2 PlayArea);
     }
 
     /// <summary>
@@ -138,7 +146,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
     /// <summary>
     /// 侵攻
     /// </summary>
-    public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>, IGet<StandardEnemyLogic.Input.OutOfArea>
+    public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>
     {
         /// <summary>
         /// 最後にボスの耐久として通知した値（変わったときだけ通知する。OnEnterで初期化する）
@@ -161,7 +169,28 @@ public abstract partial record StandardEnemyState : LogicBlockState
             IStandardEnemy standardEnemy = Get<IStandardEnemy>();
             Output(new StandardEnemyLogic.Output.Move(nextPositionDelta));
             UpdateDamage(standardEnemy.Status.CurrentDur, standardEnemy.Status.MaxDur);
-            return CheckUnderZeroDurability(standardEnemy.Status.CurrentDur);
+            Type destroyed = CheckUnderZeroDurability(standardEnemy.Status.CurrentDur);
+            if (destroyed != typeof(Invading))
+            {
+                return destroyed;
+            }
+            // 突撃型: 船に届いたら体当たりして自爆する（撃破扱いにはしない）
+            if (standardEnemy.RamAtk > 0f && !standardEnemy.IsHacked
+                && standardEnemy.GlobalPosition.DistanceTo(Get<IShip>().CenterMarker.GlobalPosition) <= standardEnemy.RamDistance)
+            {
+                IBattleRepo battleRepo = Get<IBattleRepo>();
+                battleRepo.RequestShipDamage(standardEnemy.RamAtk);
+                battleRepo.NotifyEnemyCrashed(standardEnemy);
+                Output(new StandardEnemyLogic.Output.Destroyed());
+                return To<SpawnWait>();
+            }
+            // 画面から大きく離れたら片付ける（撃破扱いにはしない）
+            if (StandardEnemyLogic.IsOutOfArea(input.PlayArea, input.CurrentPosition))
+            {
+                Output(new StandardEnemyLogic.Output.Destroyed());
+                return To<SpawnWait>();
+            }
+            return ToSelf();
         }
 
         public Type On(in StandardEnemyLogic.Input.BulletHit input)
@@ -177,14 +206,6 @@ public abstract partial record StandardEnemyState : LogicBlockState
             Output(new StandardEnemyLogic.Output.CurrentDurChange(currentDur));
             UpdateDamage(currentDur, standardEnemy.Status.MaxDur);
             return CheckUnderZeroDurability(currentDur);
-        }
-
-        public Type On(in StandardEnemyLogic.Input.OutOfArea input)
-        {
-            // 破壊を出力する
-            Output(new StandardEnemyLogic.Output.Destroyed());
-            // スポーン待機に遷移する
-            return To<SpawnWait>();
         }
 
         private Type CheckUnderZeroDurability(float currentDur)

@@ -49,6 +49,18 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
     [Node]
     public IEnemyFactory OrbitEnemyFactory { get; set; } = default!;
 
+    [Node]
+    public IEnemyFactory SwarmEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory KamikazeEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory HeavyEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory ColumnEnemyFactory { get; set; } = default!;
+
     /// <summary>
     /// ボスのファクトリ（画面上の外に置く）
     /// </summary>
@@ -96,7 +108,7 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         Logic.Set(BattleRepo);
         Logic.Set(new Random());
         Binding
-            .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy output) => FactoryOf(output.Kind).SpawnEnemy(output.Buff))
+            .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy output) => FactoryOf(output.Kind).SpawnGroup(output.Buff, output.Offsets))
             .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss output) => BossEnemyFactory.SpawnEnemy(output.Buff));
         Logic.Start<EnemySpawnerState.Running>();
         SetPhysicsProcess(true);
@@ -115,6 +127,10 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         EnemyKind.StopAndGo => StopAndGoEnemyFactory,
         EnemyKind.Homing => HomingEnemyFactory,
         EnemyKind.Orbit => OrbitEnemyFactory,
+        EnemyKind.Swarm => SwarmEnemyFactory,
+        EnemyKind.Kamikaze => KamikazeEnemyFactory,
+        EnemyKind.Heavy => HeavyEnemyFactory,
+        EnemyKind.Column => ColumnEnemyFactory,
         _ => NormalEnemyFactory,
     };
 

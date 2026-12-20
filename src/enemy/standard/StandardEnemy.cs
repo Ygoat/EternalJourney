@@ -25,6 +25,16 @@ public interface IStandardEnemy : IBaseEnemy
     /// スコア値
     /// </summary>
     int ScoreValue { get; }
+
+    /// <summary>
+    /// 体当たりの攻撃力（0 なら体当たりしない）
+    /// </summary>
+    float RamAtk { get; }
+
+    /// <summary>
+    /// 船の中心からこの距離まで近づいたら体当たりする（px）
+    /// </summary>
+    float RamDistance { get; }
 }
 
 /// <summary>
@@ -67,6 +77,18 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     public int ScoreValue { get; set; } = 10;
 
     /// <summary>
+    /// 体当たりの攻撃力（0 なら体当たりしない）
+    /// </summary>
+    [Export]
+    public float RamAtk { get; set; }
+
+    /// <summary>
+    /// 船の中心からこの距離まで近づいたら体当たりする（px）
+    /// </summary>
+    [Export]
+    public float RamDistance { get; set; } = 90f;
+
+    /// <summary>
     /// 搭載武器一覧（子ノードから動的に検出する。名前・数は自由）
     /// </summary>
     private List<IStandardWeapon> _weapons = new();
@@ -91,12 +113,6 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     #endregion Exports
 
     #region Nodes
-    /// <summary>
-    /// 画面外検知用
-    /// </summary>
-    [Node]
-    public IVisibleOnScreenNotifier2D VisibleOnScreenNotifier2D { get; set; } = default!;
-
     /// <summary>
     /// エネミー画像
     /// </summary>
@@ -165,10 +181,11 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
             {
                 // スポーン時の位置を設定
                 GlobalPosition = output.SpawnGlobalPosition;
-                // スポーン時の方向を設定
-                Direction = TargetPosition - GlobalPosition;
+                // 隊形を崩さないよう、目標も先頭からのずれと同じだけずらす（全員が平行に進む）
+                Vector2 target = TargetPosition + FormationOffset;
+                Direction = target - GlobalPosition;
                 // 目標が決まってから移動戦略を初期化する（初回はプールから出た時点で目標が未設定のため）
-                _movementStrategy.Initialize(TargetPosition);
+                _movementStrategy.Initialize(target);
                 // エネミーの向きを設定
                 Rotation = output.SpawnGlobalAngle;
                 SetPhysicsProcess(true);
@@ -196,8 +213,6 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
             });
         // エリアエンターイベント設定
         AreaEntered += OnAreaEntered;
-        // スクリーン外イベント設定
-        VisibleOnScreenNotifier2D.ScreenExited += OnScreenExited;
         // エネミーロジック初期状態開始
         StandardEnemyLogic.Start<StandardEnemyState.SpawnWait>();
     }
@@ -239,10 +254,11 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
         // PhysicsProcess入力（移動戦略を使用）
         StandardEnemyLogic.Input(new StandardEnemyLogic.Input.PhysicsProcess(
             Direction,
-            Status.Spd,
+            Status.Spd * MoveSpeedFactor,
             _elapsedTime,
             _movementStrategy,
-            GlobalPosition));
+            GlobalPosition,
+            GetViewportRect()));
     }
 
     /// <summary>
@@ -251,7 +267,8 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// <param name="area"></param>
     public void OnAreaEntered(Area2D area)
     {
-        if (area is IBaseBullet baseBullet)
+        // 自分の撃った弾（ハッキング中）には当たらない
+        if (area is IBaseBullet baseBullet && baseBullet.Shooter != this)
         {
             StandardEnemyLogic.Input(new StandardEnemyLogic.Input.BulletHit(baseBullet));
         }
@@ -291,16 +308,6 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// スタン終了：移動を再開する
     /// </summary>
     protected override void OnStunEnd() => SetPhysicsProcess(true);
-
-    /// <summary>
-    /// エリア外に出た時消す
-    /// TODO:それ用のstateを作成したい
-    /// </summary>
-    public void OnScreenExited()
-    {
-        // OutOfArea入力
-        StandardEnemyLogic.Input(new StandardEnemyLogic.Input.OutOfArea());
-    }
 
     /// <summary>
     /// 自インスタンスをツリーから一時的に取り除く

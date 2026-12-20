@@ -117,9 +117,41 @@ public partial class Ship : BaseEntity, IShip
             .OnOutput((in ShipLogic.Output.Dead _) =>
             {
                 BattleRepo.NotifyGameOver();
-            });
+            })
+            .OnOutput((in ShipLogic.Output.BarrierChanged o) => SetBarrierVisible(o.Active));
 
         ShipLogic.Start<ShipState.Alive>();
+    }
+
+    /// <summary>
+    /// バリア（船を包む光の膜）
+    /// </summary>
+    [Node]
+    public Node2D Barrier { get; set; } = default!;
+
+    private Tween? _barrierTween;
+
+    /// <summary>
+    /// バリアを広げて出し、ゆっくり脈打たせる／縮めて消す
+    /// </summary>
+    private void SetBarrierVisible(bool active)
+    {
+        _barrierTween?.Kill();
+        if (!active)
+        {
+            _barrierTween = CreateTween();
+            _barrierTween.TweenProperty(Barrier, "modulate:a", 0f, 0.25f);
+            _barrierTween.TweenCallback(Callable.From(() => Barrier.Visible = false));
+            return;
+        }
+        Barrier.Visible = true;
+        Barrier.Modulate = Colors.White;
+        Barrier.Scale = Vector2.One * 0.6f;
+        _barrierTween = CreateTween();
+        _barrierTween.TweenProperty(Barrier, "scale", Vector2.One, 0.25f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        _barrierTween.TweenProperty(Barrier, "modulate:a", 0.75f, 0.6f);
+        _barrierTween.TweenProperty(Barrier, "modulate:a", 1f, 0.6f);
+        _barrierTween.SetLoops();
     }
 
     public void OnExitTree()

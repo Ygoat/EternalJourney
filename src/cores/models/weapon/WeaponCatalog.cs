@@ -16,6 +16,11 @@ public enum WeaponType
     PiercingLaser,
     Flame,
     Cold,
+
+    /// <summary>
+    /// 拡散弾（扇状に複数発をばらまく）
+    /// </summary>
+    Scatter,
 }
 
 /// <summary>
@@ -58,6 +63,8 @@ public static class WeaponCatalog
             "res://src/weapon/06_FlameWeapon.tscn", "res://assets/weapons/gun03.png"),
         new WeaponDefinition(WeaponType.Cold, "冷気", "オーバーヒート", "扇状に冷気を放ちスタンさせる",
             "res://src/weapon/07_ColdWeapon.tscn", "res://assets/weapons/gun05.png"),
+        new WeaponDefinition(WeaponType.Scatter, "拡散弾", "リロード", "扇状に5発の弾をばらまく。群れで来る敵に強い",
+            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/weapons/gun04.png"),
     };
 
     /// <summary>

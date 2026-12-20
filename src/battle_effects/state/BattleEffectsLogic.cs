@@ -110,6 +110,26 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     }
 
     /// <summary>
+    /// 爆発の見た目の大きさの基準になる爆発半径（px）
+    /// </summary>
+    public const float EXPLOSION_BASE_RADIUS = 70f;
+
+    /// <summary>
+    /// 爆発半径に応じた見た目の大きさの倍率
+    /// </summary>
+    public static float ExplosionSize(float radius) => Math.Clamp(radius / EXPLOSION_BASE_RADIUS, 0.5f, 4f);
+
+    /// <summary>
+    /// この大きさ以上の爆発は画面を揺らす
+    /// </summary>
+    public const float BIG_EXPLOSION_SIZE = 1.8f;
+
+    /// <summary>
+    /// 大きな爆発の揺れの強さ（大きさ1あたり）
+    /// </summary>
+    public const float BIG_EXPLOSION_SHAKE = 3f;
+
+    /// <summary>
     /// 出力定義
     /// </summary>
     public static class Output
@@ -117,7 +137,7 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         /// <summary>
         /// 演出を出す
         /// </summary>
-        public readonly record struct PlayEffect(EffectKind Kind, Vector2 Position);
+        public readonly record struct PlayEffect(EffectKind Kind, Vector2 Position, float Size = 1f, float Radius = 0f);
 
         /// <summary>
         /// 効果音を鳴らす
@@ -166,6 +186,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 IBattleRepo repo = Get<IBattleRepo>();
                 repo.EnemyDamaged += OnEnemyDamaged;
                 repo.EnemyDestroyed += OnEnemyDestroyed;
+                repo.EnemyCrashed += OnEnemyDestroyed;
                 repo.SPActivated += OnSpActivated;
                 repo.ResearchStarted += OnResearchStarted;
                 repo.ResearchChanged += OnResearchChanged;
@@ -177,6 +198,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
             {
                 IBattleRepo repo = Get<IBattleRepo>();
                 repo.EnemyDamaged -= OnEnemyDamaged;
+                repo.EnemyCrashed -= OnEnemyDestroyed;
                 repo.EnemyDestroyed -= OnEnemyDestroyed;
                 repo.SPActivated -= OnSpActivated;
                 repo.ResearchStarted -= OnResearchStarted;
@@ -195,7 +217,13 @@ public abstract partial record BattleEffectsState : LogicBlockState
 
         private void OnEnemyDestroyed(IBaseEnemy enemy)
         {
-            Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, enemy.GlobalPosition));
+            // 爆発の大きさは敵船ごとの爆発半径に合わせる。大きな爆発は画面も揺らす
+            float size = BattleEffectsLogic.ExplosionSize(enemy.ExplosionRadius);
+            Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, enemy.GlobalPosition, size, enemy.ExplosionRadius));
+            if (size >= BattleEffectsLogic.BIG_EXPLOSION_SIZE)
+            {
+                Output(new BattleEffectsLogic.Output.ScreenShake(BattleEffectsLogic.BIG_EXPLOSION_SHAKE * size, 0.25f));
+            }
             Play(SoundKind.EnemyDestroyed);
             // 撃破は命中より強めに止める（連続撃破で止まりすぎないよう間隔を空ける）
             if (_time - _lastKillStop >= BattleEffectsLogic.KILL_STOP_INTERVAL)

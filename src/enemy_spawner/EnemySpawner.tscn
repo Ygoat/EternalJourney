@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://gn6847olc4gf"]
+[gd_scene load_steps=14 format=3 uid="uid://gn6847olc4gf"]
 
 [ext_resource type="Script" path="res://src/enemy_spawner/EnemySpawner.cs" id="1_pjyhy"]
 [ext_resource type="PackedScene" uid="uid://jdok4gype0dg" path="res://src/enemy_factory/EnemyFactory.tscn" id="2_1ihsb"]
@@ -8,6 +8,10 @@
 [ext_resource type="PackedScene" uid="uid://c4mxkmhjyhc1y" path="res://src/enemy/04_StopAndGoEnemy.tscn" id="6_sgenm"]
 [ext_resource type="PackedScene" path="res://src/enemy/05_OrbitEnemy.tscn" id="7_orbit"]
 [ext_resource type="PackedScene" path="res://src/enemy/06_BossEnemy.tscn" id="8_boss"]
+[ext_resource type="PackedScene" path="res://src/enemy/07_SwarmEnemy.tscn" id="9_swarm"]
+[ext_resource type="PackedScene" path="res://src/enemy/08_KamikazeEnemy.tscn" id="10_kamikaze"]
+[ext_resource type="PackedScene" path="res://src/enemy/09_HeavyEnemy.tscn" id="11_heavy"]
+[ext_resource type="PackedScene" path="res://src/enemy/10_ColumnEnemy.tscn" id="12_column"]
 
 [sub_resource type="Curve2D" id="Curve2D_na73r"]
 _data = {
@@ -46,6 +50,26 @@ EnemyScene = ExtResource("6_sgenm")
 [node name="OrbitEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
 unique_name_in_owner = true
 EnemyScene = ExtResource("7_orbit")
+
+[node name="SwarmEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("9_swarm")
+PoolCount = 140
+
+[node name="KamikazeEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("10_kamikaze")
+PoolCount = 60
+
+[node name="HeavyEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("11_heavy")
+PoolCount = 30
+
+[node name="ColumnEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("12_column")
+PoolCount = 40
 
 [node name="BossEnemyFactory" parent="." instance=ExtResource("2_1ihsb")]
 unique_name_in_owner = true

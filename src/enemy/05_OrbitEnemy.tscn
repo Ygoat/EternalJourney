@@ -16,6 +16,8 @@ Def = 0.0
 Size = 1.0
 
 [node name="05_OrbitEnemy" instance=ExtResource("1_orbit")]
+ExplosionRadius = 75.0
+ExplosionDamage = 7.0
 Status = SubResource("Resource_orbit_status")
 
 [node name="01_NormalWeapon" parent="." instance=ExtResource("3_weapon")]

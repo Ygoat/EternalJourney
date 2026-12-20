@@ -22,6 +22,11 @@ public interface IBaseBullet : IBaseEntity
     public float DamageMultiplier { get; set; }
 
     /// <summary>
+    /// 撃った機体（自分の弾に当たらないよう除外する）
+    /// </summary>
+    public Node? Shooter { get; set; }
+
+    /// <summary>
     /// ヒットシグナル
     /// </summary>
     public event BaseBullet.HitEventHandler Hit;
@@ -173,6 +178,11 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     /// <inheritdoc/>
     /// </summary>
     public float DamageMultiplier { get; set; } = 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Node? Shooter { get; set; }
 
     /// <summary>
     /// プールから取得された時のコールバック（IPoolable実装）

@@ -1,0 +1,70 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dtymbdwgg4tmh" path="res://src/enemy/base/BaseEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/enemy/column/ColumnEnemy.cs" id="2_column"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlue3.png" id="3_tex"]
+[ext_resource type="PackedScene" path="res://src/enemy/base/EnemyDamageVisual.tscn" id="30_damage"]
+[ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="31_thruster"]
+[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="32_glow"]
+[ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="33_flicker"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_column"]
+size = Vector2(40, 44)
+
+[sub_resource type="Gradient" id="Gradient_beam"]
+offsets = PackedFloat32Array(0, 0.1, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0.6, 1, 0.7)
+
+[node name="ColumnEnemy" instance=ExtResource("1_base")]
+script = ExtResource("2_column")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+rotation = -1.57079
+scale = Vector2(0.43, 0.43)
+texture = ExtResource("3_tex")
+
+[node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="."]
+unique_name_in_owner = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_column")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" instance=ExtResource("30_damage")]
+unique_name_in_owner = true
+
+[node name="Thruster" parent="Sprite2D" instance=ExtResource("31_thruster")]
+show_behind_parent = true
+position = Vector2(0, -40)
+rotation = 3.14159
+scale = Vector2(1.3, 1.1)
+
+[node name="AimLine" type="Line2D" parent="."]
+unique_name_in_owner = true
+visible = false
+points = PackedVector2Array(22, 0, 200, 0)
+width = 2.0
+
+[node name="BeamLine" type="Line2D" parent="."]
+unique_name_in_owner = true
+visible = false
+points = PackedVector2Array(22, 0, 200, 0)
+width = 14.0
+gradient = SubResource("Gradient_beam")
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="ChargeGlow" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+modulate = Color(1, 0.4, 0.9, 0.9)
+position = Vector2(22, 0)
+scale = Vector2(0.05, 0.05)
+texture = ExtResource("32_glow")
+
+[node name="Flicker" type="Node" parent="ChargeGlow"]
+script = ExtResource("33_flicker")
+Speed = 30.0
+BrightnessMin = 0.7
+BrightnessMax = 1.5
+ScaleJitter = 0.1

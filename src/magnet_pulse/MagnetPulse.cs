@@ -6,6 +6,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Cores.Consts;
 using EternalJourney.MagnetPulse.State;
+using EternalJourney.Battle.Domain;
 using Godot;
 
 /// <summary>
@@ -75,6 +76,11 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
     public CollisionShape2D CollisionShape2D { get; set; } = default!;
     #endregion Nodes
 
+    #region Dependencies
+    [Dependency]
+    public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
+    #endregion Dependencies
+
     public void Setup()
     {
         MagnetPulseLogic = new MagnetPulseLogic();
@@ -88,6 +94,7 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
 
     public void OnResolved()
     {
+        MagnetPulseLogic.Set(BattleRepo);
         MagnetPulseLogic.Set(new MagnetPulseLogic.Settings(Interval, MaxRadius, ExpandSpeed));
 
         MagnetPulseBinding

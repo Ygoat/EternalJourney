@@ -15,6 +15,7 @@ using EternalJourney.Radar;
 using EternalJourney.Weapon.Base;
 using EternalJourney.Weapon.Standard.State;
 using EternalJourney.WeaponTrait;
+using EternalJourney.Cores.Consts;
 using Godot;
 
 /// <summary>
@@ -36,6 +37,16 @@ public interface IStandardWeapon : IBaseWeapon
     /// 攻撃の有効・無効を切り替える（無効の間は索敵せず、射撃しない）
     /// </summary>
     void SetActive(bool active);
+
+    /// <summary>
+    /// ハッキングの有無を切り替える（敵の武器がほかの敵を狙うようになる）
+    /// </summary>
+    void SetHacked(bool hacked);
+
+    /// <summary>
+    /// 状態異常（感電）による射撃間隔の倍率を設定する
+    /// </summary>
+    void SetFireIntervalScale(float scale);
 }
 
 /// <summary>
@@ -86,6 +97,18 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// </summary>
     [Export]
     public float SpreadDeg { get; set; } = 5f;
+
+    /// <summary>
+    /// 1回の射撃で扇状に撃つ弾の数（拡散弾）
+    /// </summary>
+    [Export]
+    public int PelletCount { get; set; } = 1;
+
+    /// <summary>
+    /// 扇状に撃つ弾どうしの角度（度）
+    /// </summary>
+    [Export]
+    public float PelletSpreadDeg { get; set; } = 8f;
 
     /// <summary>
     /// 武器特性（リロード・オーバーヒート・チャージ・バッテリー。未設定は特性なし）
@@ -207,7 +230,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         base.OnResolved();
         // 弾丸サイズを弾丸ファクトリへ橋渡し
         StandardBulletFactory.BulletScale = BulletScale;
+        // 撃った機体を弾に覚えさせる（敵の武器なら持ち主の敵）
+        StandardBulletFactory.Shooter = GetParent();
         StandardBulletFactory.SpreadDeg = SpreadDeg;
+        StandardBulletFactory.PelletCount = PelletCount;
+        StandardBulletFactory.MultiShotSpreadDeg = PelletSpreadDeg;
         WeaponBind
             // Idling出力時
             .OnOutput((in StandardWeaponLogic.Output.Idling _) =>
@@ -230,6 +257,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
 
         BattleRepo.WeaponSpdMultiplierChanged += UpdateWaitTime;
         BattleRepo.ResearchChanged += UpdateWaitTime;
+        BattleRepo.ResearchChanged += ApplyLockTimeScale;
         BattleRepo.EnemyDebuffChanged += UpdateWaitTime;
         _resolved = true;
         UpdateWaitTime();
@@ -278,11 +306,20 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// <summary>
     /// クルーの補正を発射間隔・リロード時間に反映する
     /// </summary>
+    /// <summary>
+    /// 撃てない時間に、クルーと研究（装填高速化）の補正を掛ける（プレイヤーの武器のみ研究が効く）
+    /// </summary>
+    private void ApplyLockTimeScale()
+    {
+        float research = IsPlayerOwned ? BattleRepo.Research.Value.LockTimeMultiplier : 1f;
+        WeaponTrait.SetLockTimeScale(_crewBonus.LockTimeMultiplier * research);
+    }
+
     private void ApplyCrewBonus()
     {
         _crewBonus = CrewRepo.BonusFor(StationIndex, Kind);
         UpdateWaitTime();
-        WeaponTrait.SetLockTimeScale(_crewBonus.LockTimeMultiplier);
+        ApplyLockTimeScale();
     }
 
     /// <summary>
@@ -296,7 +333,9 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         // センターマーカーと発射口マーカーから武器の方向を計算
         WeaponDirection = CenterMarker.GlobalPosition.DirectionTo(Marker2D.GlobalPosition);
         // レーダーにて索敵された敵のうち一番近い敵のArea2Dを取得
-        Area2D? enemy = Radar.OnAreaEnemies.FirstOrDefault();
+        // ハッキング中は持ち主の敵自身も見えるので除く
+        Node? owner = GetParent();
+        Area2D? enemy = Radar.OnAreaEnemies.FirstOrDefault(area => area != owner);
         if (enemy != null)
         {
             // 敵の方向を取得
@@ -309,6 +348,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         CrewRepo.ReportThreat(StationIndex, Radar.OnAreaEnemies.Count);
         // 武器特性で撃てない間は撃たない（作業クルー不在時も自動攻撃モードで撃つ）
         if (!WeaponTrait.CanFire)
+        {
+            return;
+        }
+        // ハッキング中は狙う相手（ほかの敵）がいなければ撃たない
+        if (_hacked && enemy == null)
         {
             return;
         }
@@ -333,6 +377,36 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     public void SetActive(bool active)
     {
         Radar.SetActive(active);
+    }
+
+    /// <summary>
+    /// ハッキング中か
+    /// </summary>
+    private bool _hacked;
+
+    /// <summary>
+    /// 状態異常による射撃間隔の倍率
+    /// </summary>
+    private float _statusFireIntervalScale = 1f;
+
+    public void SetHacked(bool hacked)
+    {
+        if (IsPlayerOwned || _hacked == hacked)
+        {
+            return;
+        }
+        _hacked = hacked;
+        SetTargetMask(hacked ? CollisionEntity.Enemy : CollisionEntity.Ship);
+        StandardBulletFactory.Hacked = hacked;
+    }
+
+    public void SetFireIntervalScale(float scale)
+    {
+        _statusFireIntervalScale = scale;
+        if (_resolved)
+        {
+            UpdateWaitTime();
+        }
     }
 
     public void SetPlayerOwned(bool isPlayer)
@@ -362,7 +436,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     {
         StandardBulletFactory.WaitTime = IsPlayerOwned
             ? _baseFireInterval / BattleRepo.WeaponSpdMultiplier * BattleRepo.Research.Value.FireIntervalMultiplier * _crewBonus.FireIntervalMultiplier
-            : _baseFireInterval * BattleRepo.EnemyFireIntervalMultiplier;
+            : _baseFireInterval * BattleRepo.EnemyFireIntervalMultiplier * _statusFireIntervalScale;
     }
 
     // 注意: プール運用される敵の子として、返却のたびにツリーから外れるため、OnExitTree では Dispose / 購読解除をしない。

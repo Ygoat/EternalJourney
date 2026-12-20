@@ -23,7 +23,7 @@ public class EnemyWaveTest : TestClass
     public void EnemyKindsUnlockInOrder()
     {
         EnemyWave.Unlocked(0).ShouldBe(new[] { EnemyKind.Normal });
-        EnemyWave.Unlocked(2).ShouldBe(new[] { EnemyKind.Normal, EnemyKind.SineWave, EnemyKind.StopAndGo });
+        EnemyWave.Unlocked(2).ShouldBe(new[] { EnemyKind.Normal, EnemyKind.SineWave, EnemyKind.StopAndGo, EnemyKind.Swarm });
         EnemyWave.Unlocked(EnemyWave.MAX_LEVEL).Count.ShouldBe(Enum.GetValues<EnemyKind>().Length);
     }
 
@@ -55,5 +55,22 @@ public class EnemyWaveTest : TestClass
         EnemyBuff second = EnemyWave.BossBuff(1, 2);
         second.HpMultiplier.ShouldBeGreaterThan(first.HpMultiplier);
         first.GunCount.ShouldBe(EnemyBuff.ALL_GUNS);
+    }
+
+    [Test]
+    public void PickedKindsAreAlwaysUnlockedAndGroupsHaveFormations()
+    {
+        var random = new Random(8);
+        for (int level = 0; level <= EnemyWave.MAX_LEVEL; level++)
+        {
+            for (int i = 0; i < 50; i++)
+            {
+                EnemyWave.UnlockLevel(EnemyWave.PickKind(level, random)).ShouldBeLessThanOrEqualTo(level);
+            }
+        }
+        EnemyWave.FormationOffsets(EnemyKind.Swarm).Count.ShouldBe(EnemyWave.GroupSize(EnemyKind.Swarm));
+        EnemyWave.FormationOffsets(EnemyKind.Swarm).Distinct().Count().ShouldBe(EnemyWave.GroupSize(EnemyKind.Swarm));
+        EnemyWave.FormationOffsets(EnemyKind.Column).Count.ShouldBe(EnemyWave.GroupSize(EnemyKind.Column));
+        EnemyWave.FormationOffsets(EnemyKind.Normal).Count.ShouldBe(1);
     }
 }

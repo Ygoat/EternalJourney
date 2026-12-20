@@ -20,6 +20,8 @@ Def = 0.0
 Size = 1.0
 
 [node name="01_NormalEnemy" instance=ExtResource("1_nmenm")]
+ExplosionRadius = 60.0
+ExplosionDamage = 5.0
 MovementStrategyResource = SubResource("Resource_nmenm_move")
 Status = SubResource("Resource_nmenm_status")
 

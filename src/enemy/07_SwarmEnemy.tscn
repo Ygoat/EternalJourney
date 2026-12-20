@@ -1,0 +1,64 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/LinearMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="4_gun"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyGreen1.png" id="5_tex"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 3.0
+CurrentDur = 3.0
+Atk = 0.6
+Spd = 2.2
+Def = 0.0
+Size = 0.5
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_swarm"]
+size = Vector2(24, 24)
+
+[node name="07_SwarmEnemy" instance=ExtResource("1_base")]
+ExplosionRadius = 48.0
+ExplosionDamage = 5.0
+ScoreValue = 5
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+scale = Vector2(0.26, 0.26)
+texture = ExtResource("5_tex")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_swarm")
+
+[node name="01_NormalWeapon" parent="." instance=ExtResource("4_gun")]
+position = Vector2(2, 0)
+BulletScale = 0.6
+
+[node name="Sprite2D" parent="01_NormalWeapon"]
+scale = Vector2(0.28, 0.28)
+offset = Vector2(0, 5)
+
+[node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
+visible = false
+position = Vector2(2, 0)
+BulletScale = 0.6
+
+[node name="Sprite2D" parent="TwinWeapon"]
+scale = Vector2(0.28, 0.28)
+offset = Vector2(0, 5)
+
+[node name="StandardBulletFactory" parent="01_NormalWeapon"]
+PoolSize = 6
+
+[node name="StandardBulletFactory" parent="TwinWeapon"]
+PoolSize = 6
+
+[editable path="01_NormalWeapon"]
+[editable path="TwinWeapon"]

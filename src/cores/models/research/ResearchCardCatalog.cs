@@ -72,6 +72,12 @@ public static class ResearchCardCatalog
             "撃破時のSP獲得 +{0}%", new[] { 10f, 20f, 35f, 60f }),
         new ResearchCardDefinition(ResearchCardType.SpDamageUp, ResearchTarget.SP, "SP威力",
             "SPスキルのダメージ +{0}%", new[] { 20f, 40f, 70f, 120f }),
+        new ResearchCardDefinition(ResearchCardType.BulletSizeUp, ResearchTarget.Weapon, "大口径化",
+            "弾のサイズ +{0}%", new[] { 15f, 30f, 50f, 80f }),
+        new ResearchCardDefinition(ResearchCardType.ReloadUp, ResearchTarget.Weapon, "装填高速化",
+            "リロード・停止時間 -{0}%", new[] { 10f, 18f, 28f, 40f }),
+        new ResearchCardDefinition(ResearchCardType.ScrapRangeUp, ResearchTarget.Ship, "回収範囲拡大",
+            "スクラップ回収範囲 +{0}%", new[] { 15f, 30f, 50f, 80f }),
     };
 
     private static readonly Dictionary<ResearchCardType, ResearchCardDefinition> _byType =

@@ -44,6 +44,36 @@ public interface IBattleRepo : IDisposable
     public void SetPaused(PauseReason reason, bool paused);
 
     /// <summary>
+    /// 船のバリア（張っている間は被弾しない）
+    /// </summary>
+    public IAutoValue<bool> ShipBarrier { get; }
+
+    /// <summary>
+    /// 船のバリアを張る／消す
+    /// </summary>
+    public void SetShipBarrier(bool active);
+
+    /// <summary>
+    /// 敵が船に体当たりして自爆したイベント（撃破扱いにはしない）
+    /// </summary>
+    public event Action<IBaseEnemy>? EnemyCrashed;
+
+    /// <summary>
+    /// 敵の体当たり自爆を通知する
+    /// </summary>
+    public void NotifyEnemyCrashed(IBaseEnemy enemy);
+
+    /// <summary>
+    /// 弾以外（ビーム・体当たり）による船へのダメージ要求イベント（敵の攻撃力）
+    /// </summary>
+    public event Action<float>? ShipDamageRequested;
+
+    /// <summary>
+    /// 弾以外の攻撃で船にダメージを与えるよう要求する（防御・敵の強化は船側で計算する）
+    /// </summary>
+    public void RequestShipDamage(float enemyAtk);
+
+    /// <summary>
     /// 脅威レベル（経過時間で上がる。0 始まり）
     /// </summary>
     public IAutoValue<int> ThreatLevel { get; }
@@ -464,6 +494,38 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<bool> ShipBarrier => _shipBarrier;
+
+    private readonly AutoValue<bool> _shipBarrier = new(false);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetShipBarrier(bool active) => _shipBarrier.Value = active;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<IBaseEnemy>? EnemyCrashed;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyEnemyCrashed(IBaseEnemy enemy) => EnemyCrashed?.Invoke(enemy);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<float>? ShipDamageRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestShipDamage(float enemyAtk) => ShipDamageRequested?.Invoke(enemyAtk);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public IAutoValue<int> ThreatLevel => _threatLevel;
 
     private readonly AutoValue<int> _threatLevel = new(0);
@@ -865,6 +927,7 @@ public class BattleRepo : IBattleRepo
                 _autoMode.Dispose();
                 _paused.Dispose();
                 _threatLevel.Dispose();
+                _shipBarrier.Dispose();
                 _research.Dispose();
                 _acquiredCards.Dispose();
             }

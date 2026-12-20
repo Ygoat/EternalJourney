@@ -14,7 +14,8 @@ public interface ISpSkillLogic : ILogicBlock;
 
 /// <summary>
 /// SPスキルロジック
-/// 選択されたSPスキルの衝撃波を発生させ、デバフがあれば持続時間の間だけ敵に掛ける
+/// 選択されたSPスキルの衝撃波（ダメージ・状態異常）を発生させ、
+/// デバフ・バリアなど時間で切れる効果があれば持続時間の間だけ掛ける
 /// </summary>
 [Meta]
 public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
@@ -23,7 +24,7 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
     {
         // ステートを事前確保
         Set(new SpSkillState.Ready());
-        Set(new SpSkillState.Debuffing());
+        Set(new SpSkillState.Effecting());
     }
 
     /// <summary>
@@ -52,10 +53,13 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
         /// </summary>
         /// <param name="Damage">命中した敵へのダメージ（研究効果込み）</param>
         /// <param name="Stun">命中した敵をスタンさせるか</param>
-        public readonly record struct Burst(float Damage, bool Stun);
+        /// <param name="Hack">命中した敵をハッキングするか</param>
+        /// <param name="Spark">命中した敵を感電させるか</param>
+        /// <param name="StatusDuration">ハッキング・感電の持続時間（秒）</param>
+        public readonly record struct Burst(float Damage, bool Stun, bool Hack = false, bool Spark = false, float StatusDuration = 0f);
 
         /// <summary>
-        /// デバフ中のフレーム処理の要否
+        /// 効果中のフレーム処理の要否
         /// </summary>
         public readonly record struct ProcessingChanged(bool Enabled);
     }
@@ -76,26 +80,30 @@ public abstract partial record SpSkillState : LogicBlockState, IGet<SpSkillLogic
     private void OnActivated() => Input(new SpSkillLogic.Input.Activated());
 
     /// <summary>
-    /// 発動処理（どの状態でも衝撃波を出し、デバフがあれば掛け直す）
+    /// 発動処理（どの状態でも衝撃波を出し、時間で切れる効果があれば掛け直す）
     /// </summary>
     public Type On(in SpSkillLogic.Input.Activated input)
     {
         SpSkillDefinition def = SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill);
         IBattleRepo battleRepo = Get<IBattleRepo>();
-        Output(new SpSkillLogic.Output.Burst(battleRepo.CalcSpSkillDamage(def.Damage), def.Stun));
-        if (!def.HasDebuff)
+        if (def.HasBurst)
+        {
+            Output(new SpSkillLogic.Output.Burst(
+                battleRepo.CalcSpSkillDamage(def.Damage), def.Stun, def.Hack, def.Spark, def.StatusDuration));
+        }
+        if (!def.HasTimedEffect)
         {
             return ToSelf();
         }
-        Debuffing debuffing = Get<Debuffing>();
-        debuffing.Definition = def;
-        if (this is Debuffing current)
+        Effecting effecting = Get<Effecting>();
+        effecting.Definition = def;
+        if (this is Effecting current)
         {
-            // デバフ中の再発動は同じ状態への遷移で OnEnter が走らないため、ここで掛け直す
+            // 効果中の再発動は同じ状態への遷移で OnEnter が走らないため、ここで掛け直す
             current.Restart();
             return ToSelf();
         }
-        return To<Debuffing>();
+        return To<Effecting>();
     }
 
     /// <summary>
@@ -110,47 +118,67 @@ public abstract partial record SpSkillState : LogicBlockState, IGet<SpSkillLogic
     }
 
     /// <summary>
-    /// デバフ中
+    /// 効果中（敵へのデバフ・船のバリア。それぞれの持続時間で切れる）
     /// </summary>
-    public record Debuffing : SpSkillState, IGet<SpSkillLogic.Input.Process>
+    public record Effecting : SpSkillState, IGet<SpSkillLogic.Input.Process>
     {
-        /// <summary>
-        /// 掛けているデバフの定義（遷移前に設定される）
-        /// </summary>
         public SpSkillDefinition? Definition { get; set; }
 
-        /// <summary>
-        /// 経過時間（OnEnterで初期化する）
-        /// </summary>
         private float _elapsed;
 
-        public Debuffing()
+        public Effecting()
         {
             this.OnEnter(() =>
             {
                 Restart();
                 Output(new SpSkillLogic.Output.ProcessingChanged(true));
             });
-            this.OnExit(() => Get<IBattleRepo>().SetEnemyDebuff(1f, 1f));
+            this.OnExit(() =>
+            {
+                IBattleRepo battleRepo = Get<IBattleRepo>();
+                battleRepo.SetEnemyDebuff(1f, 1f);
+                battleRepo.SetShipBarrier(false);
+            });
         }
 
         /// <summary>
-        /// 経過時間を戻し、デバフを掛け直す
+        /// 効果を掛け直す（経過時間を戻す）
         /// </summary>
         public void Restart()
         {
             _elapsed = 0f;
-            if (Definition is SpSkillDefinition def)
+            if (Definition is not SpSkillDefinition def)
             {
-                Get<IBattleRepo>().SetEnemyDebuff(def.EnemyAtkMultiplier, def.EnemyFireIntervalMultiplier);
+                return;
+            }
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            if (def.HasDebuff)
+            {
+                battleRepo.SetEnemyDebuff(def.EnemyAtkMultiplier, def.EnemyFireIntervalMultiplier);
+            }
+            if (def.HasBarrier)
+            {
+                battleRepo.SetShipBarrier(true);
             }
         }
 
         public Type On(in SpSkillLogic.Input.Process input)
         {
             _elapsed += (float)input.Delta;
-            float duration = Definition?.DebuffDuration ?? 0f;
-            return _elapsed >= duration ? To<Ready>() : ToSelf();
+            if (Definition is not SpSkillDefinition def)
+            {
+                return To<Ready>();
+            }
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            if (def.HasDebuff && _elapsed >= def.DebuffDuration)
+            {
+                battleRepo.SetEnemyDebuff(1f, 1f);
+            }
+            if (def.HasBarrier && _elapsed >= def.BarrierDuration)
+            {
+                battleRepo.SetShipBarrier(false);
+            }
+            return _elapsed >= Math.Max(def.DebuffDuration, def.BarrierDuration) ? To<Ready>() : ToSelf();
         }
     }
 }

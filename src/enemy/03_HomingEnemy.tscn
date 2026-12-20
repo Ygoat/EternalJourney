@@ -22,6 +22,8 @@ Def = 0.5
 Size = 0.8
 
 [node name="03_HomingEnemy" instance=ExtResource("1_hmenm")]
+ExplosionRadius = 95.0
+ExplosionDamage = 12.0
 ScoreValue = 30
 MovementStrategyResource = SubResource("Resource_hmenm_move")
 Status = SubResource("Resource_hmenm_status")

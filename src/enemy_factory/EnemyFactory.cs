@@ -1,5 +1,6 @@
 namespace EternalJourney.EnemyFactory;
 
+using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
 using EternalJourney.Common.BaseFactory;
@@ -16,6 +17,11 @@ public interface IEnemyFactory
     /// 強化を掛けた敵を1体出す
     /// </summary>
     void SpawnEnemy(EnemyBuff buff);
+
+    /// <summary>
+    /// 隊形を組んだ集団を出す（offsets の数だけ出す）
+    /// </summary>
+    void SpawnGroup(EnemyBuff buff, IReadOnlyList<Vector2> offsets);
 }
 
 /// <summary>
@@ -75,6 +81,13 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     private EnemyBuff _pendingBuff = EnemyBuff.None;
 
     /// <summary>
+    /// 次に出す隊形（1体だけなら先頭のずれ 0）
+    /// </summary>
+    private IReadOnlyList<Vector2> _pendingOffsets = SINGLE;
+
+    private static readonly Vector2[] SINGLE = { Vector2.Zero };
+
+    /// <summary>
     /// セットアップ処理のオーバーライド
     /// </summary>
     public override void Setup()
@@ -92,9 +105,12 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// <summary>
     /// エネミーをスポーン（公開API）
     /// </summary>
-    public void SpawnEnemy(EnemyBuff buff)
+    public void SpawnEnemy(EnemyBuff buff) => SpawnGroup(buff, SINGLE);
+
+    public void SpawnGroup(EnemyBuff buff, IReadOnlyList<Vector2> offsets)
     {
         _pendingBuff = buff;
+        _pendingOffsets = offsets.Count > 0 ? offsets : SINGLE;
         RequestGenerate();
     }
 
@@ -113,32 +129,32 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// </summary>
     private void DequeueAndSpawn()
     {
-        // プールからエネミーを取得
-        BaseEnemy? enemy = AcquireFromPool();
-        if (enemy == null)
+        IReadOnlyList<Vector2> offsets = _pendingOffsets;
+        for (int i = 0; i < offsets.Count; i++)
         {
-            return;
-        }
+            // プールからエネミーを取得
+            BaseEnemy? enemy = AcquireFromPool();
+            if (enemy == null)
+            {
+                break;
+            }
 
-        // シーンツリーに追加（Setup()が呼ばれる）
-        AddChild(enemy);
+            // シーンツリーに追加（Setup()が呼ばれる）
+            AddChild(enemy);
 
-        // 強化を掛けてからスポーン
-        if (enemy is IBaseEnemy iEnemy)
-        {
-            iEnemy.ApplyBuff(_pendingBuff);
-            iEnemy.Spawn(GlobalPosition, GlobalRotation);
+            // 隊形と強化を掛けてからスポーン
+            if (enemy is IBaseEnemy iEnemy)
+            {
+                iEnemy.SetFormation(offsets[i], i, offsets.Count);
+                iEnemy.ApplyBuff(_pendingBuff);
+                iEnemy.Spawn(GlobalPosition + offsets[i], GlobalRotation);
+            }
         }
 
         // クールダウン開始
         StartCoolDown();
     }
 
-    /// <summary>
-    /// エネミー除去イベントハンドラ
-    /// エネミーがシーンから削除された際にプールに返却
-    /// </summary>
-    /// <param name="enemy">除去されたエネミー</param>
     private void OnRemoved(BaseEnemy enemy)
     {
         // プールに返却

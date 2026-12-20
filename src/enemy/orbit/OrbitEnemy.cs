@@ -246,7 +246,8 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
             GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BODY_ROTATION_SPEED);
         }
 
-        OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.PhysicsProcess(delta));
+        // 感電中は動き全体を遅くする
+        OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.PhysicsProcess(delta * MoveSpeedFactor));
     }
 
     /// <summary>
@@ -284,7 +285,8 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
 
     private void OnAreaEntered(Area2D area)
     {
-        if (area is IBaseBullet baseBullet)
+        // 自分の撃った弾（ハッキング中）には当たらない
+        if (area is IBaseBullet baseBullet && baseBullet.Shooter != this)
         {
             OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.BulletHit(baseBullet));
         }

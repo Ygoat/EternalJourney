@@ -1,0 +1,67 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/StopAndGoMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="PackedScene" uid="uid://ckea0f5qnrrrv" path="res://src/weapon/03_ExplosionWeapon.tscn" id="4_gun"]
+[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlack3.png" id="5_tex"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+MoveDuration = 1.5
+StopDuration = 1.2
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 70.0
+CurrentDur = 70.0
+Atk = 3.0
+Spd = 0.6
+Def = 5.0
+Size = 2.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_heavy"]
+size = Vector2(63, 77)
+
+[node name="09_HeavyEnemy" instance=ExtResource("1_base")]
+ExplosionRadius = 160.0
+ExplosionDamage = 35.0
+MinGunCount = 2
+GunSpacing = 28.0
+ScoreValue = 90
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("5_tex")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("RectangleShape2D_heavy")
+
+[node name="03_ExplosionWeapon" parent="." instance=ExtResource("4_gun")]
+position = Vector2(8, 0)
+BulletScale = 1.2
+
+[node name="Sprite2D" parent="03_ExplosionWeapon"]
+scale = Vector2(0.6, 0.6)
+offset = Vector2(0, 5)
+
+[node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
+position = Vector2(8, 0)
+BulletScale = 1.2
+
+[node name="Sprite2D" parent="TwinWeapon"]
+scale = Vector2(0.6, 0.6)
+offset = Vector2(0, 5)
+
+[node name="StandardBulletFactory" parent="03_ExplosionWeapon"]
+PoolSize = 10
+
+[node name="StandardBulletFactory" parent="TwinWeapon"]
+PoolSize = 10
+
+[editable path="03_ExplosionWeapon"]
+[editable path="TwinWeapon"]

@@ -22,6 +22,8 @@ Def = 1.0
 Size = 1.2
 
 [node name="02_SineWaveEnemy" instance=ExtResource("1_swenm")]
+ExplosionRadius = 70.0
+ExplosionDamage = 6.0
 ScoreValue = 25
 MovementStrategyResource = SubResource("Resource_swenm_move")
 Status = SubResource("Resource_swenm_status")

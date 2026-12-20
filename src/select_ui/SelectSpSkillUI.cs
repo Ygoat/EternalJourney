@@ -1,6 +1,7 @@
 namespace EternalJourney.SelectUI;
 
 using System;
+using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -31,17 +32,11 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     #endregion State
 
     #region Nodes
+    /// <summary>
+    /// SPスキルのボタンを並べる場所（ボタンはカタログの数だけ作る）
+    /// </summary>
     [Node]
-    public IButton SpSkill1 { get; set; } = default!;
-
-    [Node]
-    public IButton SpSkill2 { get; set; } = default!;
-
-    [Node]
-    public IButton SpSkill3 { get; set; } = default!;
-
-    [Node]
-    public IButton SpSkill4 { get; set; } = default!;
+    public IGridContainer SpSkillList { get; set; } = default!;
 
     [Node]
     public IButton ConfirmButton { get; set; } = default!;
@@ -64,9 +59,25 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     /// <summary>
     /// ボタンごとのトグルハンドラ（解除用に保持する）
     /// </summary>
-    private BaseButton.ToggledEventHandler[] _toggleHandlers = Array.Empty<BaseButton.ToggledEventHandler>();
+    /// <summary>
+    /// SPスキルのボタンの大きさ
+    /// </summary>
+    [Export]
+    public Vector2 ButtonSize { get; set; } = new(136f, 136f);
 
-    private IButton[] Buttons => new[] { SpSkill1, SpSkill2, SpSkill3, SpSkill4 };
+    /// <summary>
+    /// SPスキルのボタンの文字サイズ
+    /// </summary>
+    [Export]
+    public int ButtonFontSize { get; set; } = 22;
+
+    /// <summary>
+    /// アイコンの最大幅（px）
+    /// </summary>
+    [Export]
+    public int IconMaxWidth { get; set; } = 64;
+
+    private readonly List<Button> _buttons = new();
 
     public void Setup()
     {
@@ -80,41 +91,56 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectSpSkillUILogic.Output.Initialized output) =>
-            {
-                IButton[] buttons = Buttons;
-                for (int i = 0; i < buttons.Length; i++)
-                {
-                    buttons[i].ToggleMode = true;
-                    buttons[i].Text = i < output.Names.Count ? output.Names[i] : "";
-                    buttons[i].Icon = i < output.Icons.Count ? GD.Load<Texture2D>(output.Icons[i]) : null!;
-                    buttons[i].Disabled = i >= output.Names.Count;
-                }
-            })
+            .OnOutput((in SelectSpSkillUILogic.Output.Initialized output) => CreateButtons(output.Names, output.Icons))
             .OnOutput((in SelectSpSkillUILogic.Output.SelectionChanged output) =>
             {
-                IButton[] buttons = Buttons;
-                for (int i = 0; i < buttons.Length; i++)
+                for (int i = 0; i < _buttons.Count; i++)
                 {
-                    buttons[i].SetPressedNoSignal(i == output.SelectedIndex);
+                    _buttons[i].SetPressedNoSignal(i == output.SelectedIndex);
                 }
                 InfoPanel.SetEntries(output.Info);
                 ConfirmButton.Disabled = !output.CanConfirm;
             });
 
-        IButton[] targets = Buttons;
-        _toggleHandlers = new BaseButton.ToggledEventHandler[targets.Length];
-        for (int i = 0; i < targets.Length; i++)
-        {
-            int index = i;
-            _toggleHandlers[i] = pressed => Logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(index, pressed));
-            targets[i].Toggled += _toggleHandlers[i];
-        }
         ConfirmButton.Pressed += OnConfirmPressed;
         RandomButton.Pressed += OnRandomPressed;
         BackButton.Pressed += OnBackPressed;
 
         Logic.Start<SelectSpSkillUIState.Idle>();
+    }
+
+    /// <summary>
+    /// SPスキルのトグルボタンをカタログの数だけ並べる（押下状態はロジックの出力で決める）
+    /// </summary>
+    private void CreateButtons(IReadOnlyList<string> names, IReadOnlyList<string> icons)
+    {
+        _buttons.Clear();
+        foreach (Node child in SpSkillList.GetChildren())
+        {
+            SpSkillList.RemoveChild(child);
+            child.QueueFree();
+        }
+        for (int i = 0; i < names.Count; i++)
+        {
+            int index = i;
+            var button = new Button
+            {
+                Text = names[i],
+                Icon = i < icons.Count ? GD.Load<Texture2D>(icons[i]) : null,
+                ToggleMode = true,
+                CustomMinimumSize = ButtonSize,
+                IconAlignment = HorizontalAlignment.Center,
+                VerticalIconAlignment = VerticalAlignment.Top,
+                ExpandIcon = true,
+                AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            };
+            button.AddThemeFontSizeOverride("font_size", ButtonFontSize);
+            button.AddThemeConstantOverride("icon_max_width", IconMaxWidth);
+            // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
+            button.Toggled += pressed => Logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(index, pressed));
+            SpSkillList.AddChild(button);
+            _buttons.Add(button);
+        }
     }
 
     private void OnConfirmPressed() => Logic.Input(new SelectSpSkillUILogic.Input.ConfirmPressed());
@@ -125,11 +151,6 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
 
     public void OnExitTree()
     {
-        IButton[] targets = Buttons;
-        for (int i = 0; i < targets.Length && i < _toggleHandlers.Length; i++)
-        {
-            targets[i].Toggled -= _toggleHandlers[i];
-        }
         ConfirmButton.Pressed -= OnConfirmPressed;
         RandomButton.Pressed -= OnRandomPressed;
         BackButton.Pressed -= OnBackPressed;

@@ -33,6 +33,26 @@ public enum EnemyKind
     /// 周回
     /// </summary>
     Orbit,
+
+    /// <summary>
+    /// 軍隊型（小型機の集団）
+    /// </summary>
+    Swarm,
+
+    /// <summary>
+    /// 突撃型（体当たりして自爆）
+    /// </summary>
+    Kamikaze,
+
+    /// <summary>
+    /// 重装型（硬く、撃破時に大爆発）
+    /// </summary>
+    Heavy,
+
+    /// <summary>
+    /// 隊列型（隊で旋回し、横一列に並んでビーム）
+    /// </summary>
+    Column,
 }
 
 /// <summary>
@@ -104,8 +124,80 @@ public static class EnemyWave
         EnemyKind.StopAndGo => 2,
         EnemyKind.Homing => 3,
         EnemyKind.Orbit => 4,
+        EnemyKind.Swarm => 2,
+        EnemyKind.Kamikaze => 3,
+        EnemyKind.Column => 5,
+        EnemyKind.Heavy => 6,
         _ => int.MaxValue,
     };
+
+    /// <summary>
+    /// 出現の重み（集団で出るもの・強いものは控えめ）
+    /// </summary>
+    public static float Weight(EnemyKind kind) => kind switch
+    {
+        EnemyKind.Normal or EnemyKind.SineWave => 1f,
+        EnemyKind.StopAndGo or EnemyKind.Homing => 0.8f,
+        EnemyKind.Orbit => 0.7f,
+        EnemyKind.Kamikaze => 0.6f,
+        EnemyKind.Swarm => 0.45f,
+        EnemyKind.Heavy => 0.35f,
+        EnemyKind.Column => 0.3f,
+        _ => 0f,
+    };
+
+    /// <summary>
+    /// 1回に出す数（集団で出る敵）
+    /// </summary>
+    public static int GroupSize(EnemyKind kind) => kind switch
+    {
+        EnemyKind.Swarm => 7,
+        EnemyKind.Column => 4,
+        _ => 1,
+    };
+
+    /// <summary>
+    /// 軍隊型の隊形の間隔（px）
+    /// </summary>
+    public const float SWARM_SPACING = 30f;
+
+    /// <summary>
+    /// 集団の隊形（出現位置からのずれ）。軍隊型は中央1機の周りを6機が囲む。隊列型は同じ位置から順に出る
+    /// </summary>
+    public static IReadOnlyList<Godot.Vector2> FormationOffsets(EnemyKind kind)
+    {
+        int count = GroupSize(kind);
+        var offsets = new Godot.Vector2[count];
+        if (kind != EnemyKind.Swarm)
+        {
+            return offsets;
+        }
+        for (int i = 1; i < count; i++)
+        {
+            float angle = (i - 1) * MathF.Tau / (count - 1);
+            offsets[i] = new Godot.Vector2(MathF.Cos(angle), MathF.Sin(angle)) * SWARM_SPACING;
+        }
+        return offsets;
+    }
+
+    /// <summary>
+    /// そのレベルで出す敵の種類を、重みに従って選ぶ
+    /// </summary>
+    public static EnemyKind PickKind(int level, Random random)
+    {
+        IReadOnlyList<EnemyKind> kinds = Unlocked(level);
+        float total = kinds.Sum(Weight);
+        double roll = random.NextDouble() * total;
+        foreach (EnemyKind kind in kinds)
+        {
+            roll -= Weight(kind);
+            if (roll < 0)
+            {
+                return kind;
+            }
+        }
+        return kinds[^1];
+    }
 
     /// <summary>
     /// 経過時間（秒）の脅威レベル

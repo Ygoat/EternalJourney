@@ -83,6 +83,12 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
     /// </summary>
     private bool _burstStun;
 
+    private bool _burstHack;
+
+    private bool _burstSpark;
+
+    private float _statusDuration;
+
     public void Setup()
     {
         // コリジョンレイヤをプレイヤー弾に、マスクを敵に設定
@@ -100,7 +106,13 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         SpSkillLogic.Set(BattleRepo);
         SpSkillLogic.Set(GameRepo);
         SpSkillBinding
-            .OnOutput((in SpSkillLogic.Output.Burst output) => Burst(output.Damage, output.Stun))
+            .OnOutput((in SpSkillLogic.Output.Burst output) =>
+            {
+                _burstHack = output.Hack;
+                _burstSpark = output.Spark;
+                _statusDuration = output.StatusDuration;
+                Burst(output.Damage, output.Stun);
+            })
             .OnOutput((in SpSkillLogic.Output.ProcessingChanged output) => SetProcess(output.Enabled));
         AreaEntered += OnAreaEntered;
         SpSkillLogic.Start<SpSkillState.Ready>();
@@ -138,6 +150,30 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         {
             enemy.StatusEffectReceiverManager.Get<StunEffect>()?.Apply();
         }
+        if (_burstHack)
+        {
+            ApplyTimed(enemy.StatusEffectReceiverManager.Get<HackEffect>());
+        }
+        if (_burstSpark)
+        {
+            ApplyTimed(enemy.StatusEffectReceiverManager.Get<SparkEffect>());
+        }
+    }
+
+    /// <summary>
+    /// 時間で切れる状態異常を、SPスキルの持続時間で掛ける
+    /// </summary>
+    private void ApplyTimed(TimedStatusEffect? effect)
+    {
+        if (effect == null)
+        {
+            return;
+        }
+        if (_statusDuration > 0f)
+        {
+            effect.Duration = _statusDuration;
+        }
+        effect.Apply();
     }
 
     public void OnExitTree()

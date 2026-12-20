@@ -22,6 +22,8 @@ Def = 2.0
 Size = 1.5
 
 [node name="04_StopAndGoEnemy" instance=ExtResource("1_sgenm")]
+ExplosionRadius = 85.0
+ExplosionDamage = 9.0
 ScoreValue = 50
 MovementStrategyResource = SubResource("Resource_sgenm_move")
 Status = SubResource("Resource_sgenm_status")

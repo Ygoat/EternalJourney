@@ -40,6 +40,8 @@ public partial class StatusEffectReceiverManager : Node, IStatusEffectReceiverMa
         _effects = new Dictionary<Type, StatusEffect>();
         RegisterEffect(new PoisonEffect());
         RegisterEffect(new StunEffect());
+        RegisterEffect(new HackEffect());
+        RegisterEffect(new SparkEffect());
     }
 
     public virtual void OnReady()
