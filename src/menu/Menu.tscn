@@ -1,8 +1,8 @@
 [gd_scene load_steps=4 format=3 uid="uid://cpx0n2a2oceg5"]
 
 [ext_resource type="Script" path="res://src/menu/Menu.cs" id="1_shufv"]
-[ext_resource type="Texture2D" path="res://assets/logo/EternalJourney.png" id="2_logo"]
 [ext_resource type="PackedScene" path="res://src/title_demo/TitleDemo.tscn" id="3_demo"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/logo.png" id="px_logo"]
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -28,7 +28,7 @@ offset_right = -24.0
 offset_bottom = 324.0
 grow_horizontal = 2
 mouse_filter = 2
-texture = ExtResource("2_logo")
+texture = ExtResource("px_logo")
 expand_mode = 1
 stretch_mode = 5
 

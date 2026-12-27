@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" path="res://src/battle_ui/BattleUI.cs" id="1_fnhvu"]
 [ext_resource type="PackedScene" uid="uid://bs5x55xlyif41" path="res://src/skill_button/SkillButton.tscn" id="1_xs630"]
-[ext_resource type="Texture2D" path="res://assets/ui/grey/bar_round_large.svg" id="10_bar_bg"]
-[ext_resource type="Texture2D" path="res://assets/ui/green/bar_round_large.svg" id="11_bar_hp"]
-[ext_resource type="Texture2D" path="res://assets/ui/yellow/bar_round_large.svg" id="12_bar_sp"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="13_menu"]
-[ext_resource type="Texture2D" path="res://assets/ui/red/bar_round_large.svg" id="14_bar_boss"]
 [ext_resource type="AudioStream" path="res://assets/sounds/digital/lowThreeTone.ogg" id="15_alarm"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_back.png" id="px_bar_back"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_green.png" id="px_bar_green"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_yellow.png" id="px_bar_yellow"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_red.png" id="px_bar_red"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_warning"]
 font_size = 110
@@ -173,13 +173,12 @@ max_value = 1.0
 step = 0.001
 value = 1.0
 nine_patch_stretch = true
-tint_under = Color(0.3, 0.32, 0.4, 1)
-stretch_margin_left = 12
-stretch_margin_top = 12
-stretch_margin_right = 12
-stretch_margin_bottom = 12
-texture_under = ExtResource("10_bar_bg")
-texture_progress = ExtResource("11_bar_hp")
+stretch_margin_left = 4
+stretch_margin_top = 6
+stretch_margin_right = 4
+stretch_margin_bottom = 8
+texture_under = ExtResource("px_bar_back")
+texture_progress = ExtResource("px_bar_green")
 
 [node name="HPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/HPBar"]
 unique_name_in_owner = true
@@ -220,13 +219,12 @@ max_value = 1.0
 step = 0.001
 value = 0.0
 nine_patch_stretch = true
-tint_under = Color(0.3, 0.32, 0.4, 1)
-stretch_margin_left = 12
-stretch_margin_top = 12
-stretch_margin_right = 12
-stretch_margin_bottom = 12
-texture_under = ExtResource("10_bar_bg")
-texture_progress = ExtResource("12_bar_sp")
+stretch_margin_left = 4
+stretch_margin_top = 6
+stretch_margin_right = 4
+stretch_margin_bottom = 8
+texture_under = ExtResource("px_bar_back")
+texture_progress = ExtResource("px_bar_yellow")
 
 [node name="SPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer/SPBar"]
 unique_name_in_owner = true
@@ -269,7 +267,6 @@ offset_bottom = 78.0
 grow_horizontal = 2
 icon = ExtResource("13_menu")
 icon_alignment = 1
-expand_icon = true
 
 [node name="BossBar" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
@@ -303,13 +300,12 @@ max_value = 1.0
 step = 0.001
 value = 1.0
 nine_patch_stretch = true
-tint_under = Color(0.3, 0.32, 0.4, 1)
-stretch_margin_left = 10
-stretch_margin_top = 10
-stretch_margin_right = 10
-stretch_margin_bottom = 10
-texture_under = ExtResource("10_bar_bg")
-texture_progress = ExtResource("14_bar_boss")
+stretch_margin_left = 4
+stretch_margin_top = 6
+stretch_margin_right = 4
+stretch_margin_bottom = 8
+texture_under = ExtResource("px_bar_back")
+texture_progress = ExtResource("px_bar_red")
 
 [node name="WarningOverlay" type="Control" parent="."]
 unique_name_in_owner = true

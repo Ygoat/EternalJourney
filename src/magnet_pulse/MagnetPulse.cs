@@ -4,6 +4,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.MagnetPulse.State;
 using EternalJourney.Battle.Domain;
@@ -125,7 +126,7 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
     {
         if (_drawRadius > 0f)
         {
-            DrawArc(Vector2.Zero, _drawRadius, 0f, Mathf.Tau, 64, RingColor, RingWidth);
+            PixelFx.DrawRing(this, Vector2.Zero, _drawRadius, Mathf.RoundToInt(RingWidth / PixelFx.DOT), RingColor);
         }
     }
 

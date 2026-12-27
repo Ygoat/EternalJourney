@@ -13,10 +13,12 @@ border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
 border_color = Color(0.35, 0.8, 1, 0.9)
-corner_radius_top_left = 3
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
-corner_radius_bottom_left = 3
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_stat"]
 content_margin_left = 10.0
@@ -26,8 +28,10 @@ content_margin_bottom = 3.0
 bg_color = Color(1, 1, 1, 0.07)
 border_width_left = 3
 border_color = Color(1, 0.82, 0.3, 0.9)
-corner_radius_top_right = 3
-corner_radius_bottom_right = 3
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
 
 [sub_resource type="LabelSettings" id="LabelSettings_title"]
 font_size = 34

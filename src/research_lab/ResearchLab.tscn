@@ -1,9 +1,9 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/research_lab/ResearchLab.cs" id="1_lab"]
-[ext_resource type="Texture2D" path="res://assets/particles/circle_02.png" id="2_ring"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/lab_ring.png" id="px_lab_ring"]
 
 [node name="ResearchLab" type="Node2D"]
-RingTexture = ExtResource("2_ring")
+RingTexture = ExtResource("px_lab_ring")
 z_index = 10
 script = ExtResource("1_lab")

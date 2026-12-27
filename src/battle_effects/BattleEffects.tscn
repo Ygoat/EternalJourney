@@ -1,9 +1,6 @@
 [gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/battle_effects/BattleEffects.cs" id="1_effects"]
-[ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="2_spark"]
-[ext_resource type="Texture2D" path="res://assets/particles/circle_05.png" id="3_flash"]
-[ext_resource type="Texture2D" path="res://assets/particles/circle_03.png" id="4_ring"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/shot.tres" id="5_shot"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/enemy_destroyed.tres" id="6_destroyed"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/damaged.tres" id="7_damaged"]
@@ -11,19 +8,22 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/research_started.tres" id="9_research"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/card_selected.tres" id="10_card"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/game_over.tres" id="11_lose"]
-[ext_resource type="Texture2D" path="res://assets/particles/fire_01.png" id="12_fire"]
-[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="13_smoke"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/hit.tres" id="14_hit"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/flash.png" id="px_flash"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/ring.png" id="px_ring"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/fire.png" id="px_fire"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/smoke.png" id="px_smoke"]
 
 [node name="BattleEffects" type="Node2D"]
 HitSound = ExtResource("14_hit")
-SmokeTexture = ExtResource("13_smoke")
-FireTexture = ExtResource("12_fire")
+SmokeTexture = ExtResource("px_smoke")
+FireTexture = ExtResource("px_fire")
 z_index = 30
 script = ExtResource("1_effects")
-SparkTexture = ExtResource("2_spark")
-FlashTexture = ExtResource("3_flash")
-RingTexture = ExtResource("4_ring")
+SparkTexture = ExtResource("px_star")
+FlashTexture = ExtResource("px_flash")
+RingTexture = ExtResource("px_ring")
 ShotSound = ExtResource("5_shot")
 EnemyDestroyedSound = ExtResource("6_destroyed")
 DamagedSound = ExtResource("7_damaged")

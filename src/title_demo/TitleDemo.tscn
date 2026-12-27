@@ -1,35 +1,37 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://src/title_demo/TitleDemo.cs" id="1_demo"]
-[ext_resource type="Texture2D" path="res://assets/Ship.png" id="2_ship"]
 [ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="3_thruster"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlack1.png" id="4_e1"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlue2.png" id="5_e2"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyGreen3.png" id="6_e3"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyRed4.png" id="7_e4"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlack5.png" id="8_e5"]
-[ext_resource type="Texture2D" path="res://assets/weapons/gun00.png" id="9_gun"]
-[ext_resource type="Texture2D" path="res://assets/bullets/laserBlue01.png" id="10_pbullet"]
-[ext_resource type="Texture2D" path="res://assets/bullets/laserRed02.png" id="11_ebullet"]
-[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="12_glow"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="13_flicker"]
-[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="14_smoke"]
-[ext_resource type="Texture2D" path="res://assets/particles/fire_01.png" id="15_fire"]
-[ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="16_spark"]
-[ext_resource type="Texture2D" path="res://assets/particles/circle_05.png" id="17_flash"]
-[ext_resource type="Texture2D" path="res://assets/weapons/gun09.png" id="18_gun_laser"]
-[ext_resource type="Texture2D" path="res://assets/weapons/gun01.png" id="19_gun_explosion"]
-[ext_resource type="Texture2D" path="res://assets/weapons/gun03.png" id="20_gun_flame"]
-[ext_resource type="Texture2D" path="res://assets/particles/muzzle_01.png" id="21_muzzle"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ship_small.png" id="px_ship_small"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_normal_small.png" id="px_gun_normal_small"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/muzzle.png" id="px_muzzle"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_laser_small.png" id="px_gun_laser_small"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_explosion_small.png" id="px_gun_explosion_small"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_flame_small.png" id="px_gun_flame_small"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_normal.png" id="px_enemy_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_enemy.png" id="px_gun_enemy"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="px_light"]
+[ext_resource type="Texture2D" path="res://assets/pixel/bullet_player.png" id="px_bullet_player"]
+[ext_resource type="Texture2D" path="res://assets/pixel/bullet_enemy.png" id="px_bullet_enemy"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_sine.png" id="px_enemy_sine"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_stopgo.png" id="px_enemy_stopgo"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_homing.png" id="px_enemy_homing"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_orbit.png" id="px_enemy_orbit"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/smoke.png" id="px_smoke"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/fire.png" id="px_fire"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/flash.png" id="px_flash"]
 
 [node name="TitleDemo" type="Node2D"]
 script = ExtResource("1_demo")
-EnemyTextures = [ExtResource("4_e1"), ExtResource("5_e2"), ExtResource("6_e3"), ExtResource("7_e4"), ExtResource("8_e5")]
-SmokeTexture = ExtResource("14_smoke")
-FireTexture = ExtResource("15_fire")
-SparkTexture = ExtResource("16_spark")
-FlashTexture = ExtResource("17_flash")
-HitTexture = ExtResource("16_spark")
+EnemyTextures = [ExtResource("px_enemy_normal"), ExtResource("px_enemy_sine"), ExtResource("px_enemy_stopgo"), ExtResource("px_enemy_homing"), ExtResource("px_enemy_orbit")]
+SmokeTexture = ExtResource("px_smoke")
+FireTexture = ExtResource("px_fire")
+SparkTexture = ExtResource("px_star")
+FlashTexture = ExtResource("px_flash")
+HitTexture = ExtResource("px_star")
 
 [node name="Ship" type="Node2D" parent="."]
 unique_name_in_owner = true
@@ -48,104 +50,116 @@ position = Vector2(0, 178)
 scale = Vector2(1.6, 1.4)
 
 [node name="Sprite2D" type="Sprite2D" parent="Ship"]
-position = Vector2(0, -5)
-scale = Vector2(0.311726, 0.333333)
-texture = ExtResource("2_ship")
+texture_filter = 1
+position = Vector2(0, 0)
+scale = Vector2(3.6364, 3.6364)
+texture = ExtResource("px_ship_small")
 
 [node name="Turret0" type="Node2D" parent="Ship"]
 position = Vector2(-90, -154)
 rotation = -1.5708
 
 [node name="Gun" type="Sprite2D" parent="Ship/Turret0"]
+texture_filter = 1
 rotation = -1.5708
-scale = Vector2(1.8, 1.8)
-texture = ExtResource("9_gun")
+scale = Vector2(3.6364, 3.6364)
+texture = ExtResource("px_gun_normal_small")
 
 [node name="Flash" type="Sprite2D" parent="Ship/Turret0"]
+material = ExtResource("px_fx_add_t")
 visible = false
 modulate = Color(0.75, 0.92, 1, 1)
 position = Vector2(62, 0)
 scale = Vector2(0.12, 0.12)
-texture = ExtResource("21_muzzle")
+texture = ExtResource("px_muzzle")
 
 [node name="Turret1" type="Node2D" parent="Ship"]
 position = Vector2(-90, 154)
 rotation = -1.5708
 
 [node name="Gun" type="Sprite2D" parent="Ship/Turret1"]
+texture_filter = 1
 rotation = -1.5708
-scale = Vector2(1.8, 1.8)
-texture = ExtResource("18_gun_laser")
+scale = Vector2(3.6364, 3.6364)
+texture = ExtResource("px_gun_laser_small")
 
 [node name="Flash" type="Sprite2D" parent="Ship/Turret1"]
+material = ExtResource("px_fx_add_t")
 visible = false
 modulate = Color(0.75, 0.92, 1, 1)
 position = Vector2(62, 0)
 scale = Vector2(0.12, 0.12)
-texture = ExtResource("21_muzzle")
+texture = ExtResource("px_muzzle")
 
 [node name="Turret2" type="Node2D" parent="Ship"]
 position = Vector2(91, -154)
 rotation = -1.5708
 
 [node name="Gun" type="Sprite2D" parent="Ship/Turret2"]
+texture_filter = 1
 rotation = -1.5708
-scale = Vector2(1.8, 1.8)
-texture = ExtResource("19_gun_explosion")
+scale = Vector2(3.6364, 3.6364)
+texture = ExtResource("px_gun_explosion_small")
 
 [node name="Flash" type="Sprite2D" parent="Ship/Turret2"]
+material = ExtResource("px_fx_add_t")
 visible = false
 modulate = Color(0.75, 0.92, 1, 1)
 position = Vector2(62, 0)
 scale = Vector2(0.12, 0.12)
-texture = ExtResource("21_muzzle")
+texture = ExtResource("px_muzzle")
 
 [node name="Turret3" type="Node2D" parent="Ship"]
 position = Vector2(90, 154)
 rotation = -1.5708
 
 [node name="Gun" type="Sprite2D" parent="Ship/Turret3"]
+texture_filter = 1
 rotation = -1.5708
-scale = Vector2(1.8, 1.8)
-texture = ExtResource("20_gun_flame")
+scale = Vector2(3.6364, 3.6364)
+texture = ExtResource("px_gun_flame_small")
 
 [node name="Flash" type="Sprite2D" parent="Ship/Turret3"]
+material = ExtResource("px_fx_add_t")
 visible = false
 modulate = Color(0.75, 0.92, 1, 1)
 position = Vector2(62, 0)
 scale = Vector2(0.12, 0.12)
-texture = ExtResource("21_muzzle")
+texture = ExtResource("px_muzzle")
 
 [node name="EnemyTemplate" type="Node2D" parent="."]
 unique_name_in_owner = true
 visible = false
 
 [node name="Hull" type="Sprite2D" parent="EnemyTemplate"]
+texture_filter = 1
 rotation = -1.5708
-scale = Vector2(0.445, 0.445)
-texture = ExtResource("4_e1")
+scale = Vector2(2, 2)
+texture = ExtResource("px_enemy_normal")
 
 [node name="Thruster" parent="EnemyTemplate/Hull" instance=ExtResource("3_thruster")]
 show_behind_parent = true
-position = Vector2(0, -40)
+position = Vector2(0, -9)
 rotation = 3.14159
-scale = Vector2(1.3, 1.1)
+scale = Vector2(0.29, 0.245)
 
 [node name="Turret" type="Sprite2D" parent="EnemyTemplate"]
+texture_filter = 1
 position = Vector2(4, 0)
 rotation = -1.5708
-scale = Vector2(0.42, 0.42)
-texture = ExtResource("9_gun")
-offset = Vector2(0, 5)
+scale = Vector2(2, 2)
+texture = ExtResource("px_gun_enemy")
+offset = Vector2(0, 2)
 
 [node name="PlayerBulletTemplate" type="Node2D" parent="."]
 unique_name_in_owner = true
 visible = false
 
 [node name="Glow" type="Sprite2D" parent="PlayerBulletTemplate"]
+texture_filter = 2
 modulate = Color(0.3, 0.7, 1, 0.5)
-scale = Vector2(0.06, 0.06)
-texture = ExtResource("12_glow")
+scale = Vector2(0.09, 0.09)
+texture = ExtResource("px_light")
 
 [node name="GlowFlicker" type="Node" parent="PlayerBulletTemplate/Glow"]
 script = ExtResource("13_flicker")
@@ -155,17 +169,19 @@ BrightnessMax = 1.2
 ScaleJitter = 0.18
 
 [node name="Sprite2D" type="Sprite2D" parent="PlayerBulletTemplate"]
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("10_pbullet")
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_bullet_player")
 
 [node name="EnemyBulletTemplate" type="Node2D" parent="."]
 unique_name_in_owner = true
 visible = false
 
 [node name="Glow" type="Sprite2D" parent="EnemyBulletTemplate"]
+texture_filter = 2
 modulate = Color(1, 0.3, 0.25, 0.55)
-scale = Vector2(0.06, 0.06)
-texture = ExtResource("12_glow")
+scale = Vector2(0.09, 0.09)
+texture = ExtResource("px_light")
 
 [node name="GlowFlicker" type="Node" parent="EnemyBulletTemplate/Glow"]
 script = ExtResource("13_flicker")
@@ -175,8 +191,9 @@ BrightnessMax = 1.2
 ScaleJitter = 0.18
 
 [node name="Sprite2D" type="Sprite2D" parent="EnemyBulletTemplate"]
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("11_ebullet")
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_bullet_enemy")
 
 [node name="Actors" type="Node2D" parent="."]
 unique_name_in_owner = true

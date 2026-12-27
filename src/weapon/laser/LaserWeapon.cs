@@ -2,6 +2,7 @@ namespace EternalJourney.Weapon.Laser;
 
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Weapon.Continuous;
 using Godot;
@@ -102,6 +103,13 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     /// </summary>
     private float _obstruction = float.PositiveInfinity;
 
+    /// <summary>
+    /// 当たった所を照らす間隔（ミリ秒）
+    /// </summary>
+    private const ulong FLASH_INTERVAL_MS = 150;
+
+    private ulong _nextFlashMs;
+
     public override void OnResolved()
     {
         base.OnResolved();
@@ -184,6 +192,14 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         ImpactParticles.Emitting = hitting;
         ImpactGlow.Position = end;
         ImpactGlow.Visible = hitting;
+
+        // 当たっている敵を、一定の間隔でビームの色に照らす
+        ulong now = Time.GetTicksMsec();
+        if (hitting && now >= _nextFlashMs)
+        {
+            _nextFlashMs = now + FLASH_INTERVAL_MS;
+            FlashLights.Flash(this, ImpactGlow.GlobalPosition, BeamColor, 60f, 1.1f, 0.2f);
+        }
     }
 
     protected override void OnChannelEnded()

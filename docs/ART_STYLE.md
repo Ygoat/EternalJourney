@@ -1,0 +1,65 @@
+# 画風の決まり
+
+ドット絵と HD2D の質感を揃えるための基準。絵は `tools/art/` のスクリプトで作り、`assets/pixel/` に書き出す。
+
+## ドット
+
+- **1ドット = 2px**（基準 720×1280）。既定の窓 360×640 では 1ドットが画面の 1px になる
+- スプライトは `scale = (2, 2)`、`texture_filter = Nearest`。光のにじみ（`*_g.png`）だけ `Linear`
+- 敵の絵は機首を下、砲は砲口を下に描く（シーン側で 90° 回している）
+- 当たり判定は絵に合わせて変えない。大きさは元の表示に合わせる
+- 既定のフィルターは Nearest（`project.godot`）。なめらかに見せたい光・グラデーションだけ、ノードごとに `texture_filter = Linear` にする
+- 敵は色違いではなく輪郭で見分けられるようにする。1〜2ドットの細い部分には輪郭線を付けない（潰れて黒くなるため）
+
+## 効果（爆発・煙・火花）
+
+- 画像は `assets/pixel/fx/`。512px の平らな形で描き、材質 `fx_mix.tres`（通常）／`fx_add.tres`（加算）のシェーダーが、**表示の倍率に関係なく 2px のドットに揃える**
+- コードで線や円を描くときは `PixelFx`（`src/common/effects/PixelFx.cs`）の `DrawDot`・`DrawDisc`・`DrawRing` を使う。`DrawCircle`・`DrawArc` は使わない
+
+## UI
+
+- 枠・ゲージ・アイコンは等倍で表示される。2倍に拡大済みの画像（1ドット = 2px）を `assets/pixel/ui/` に置く。`expand_icon` は拡大率が半端になるので使わない
+- アイコンは 18×18 ドットの白。色はテーマの文字色が掛かる。参照先は今までどおり `assets/icons/ui/*.tres`
+- 文字は Kenney Mini Square、日本語は DotGothic16（OFL、`assets/fonts/DotGothic16-OFL.txt`）
+
+## クルー
+
+- 1人 16×20 ドット、横に6コマ（待機2・歩行2・作業2）。`tools/art/crew.py` の `CREW` に髪・服・小物を足すと増やせる
+- 首元の色は個性を表す（臆病 = 水色、普通 = 白、勇敢 = 橙）
+
+## 色
+
+- 共通パレット `tools/art/palette.py` の色だけを使う。1つの材質は暗い順に5色
+- 味方 = 白・青・シアン、敵 = 紫・赤・緑・橙、資源 = 金
+- 輪郭線は外周1ドットを、その材質の一番暗い色にする
+- 背景は暗く沈め、ぼかす。くっきりしたドットは戦闘に関わるものだけに使う
+
+## 光
+
+- 船など回転しないものは、左上からの光を絵に焼き込む。敵と砲は回転するので正面からの光にする
+- 画面の端は `src/space_backdrop/edge_focus.gdshader` で背景だけをぼかして暗くする（船・敵・UI には掛けない）
+- 爆発・発射・レーザーの着弾の光は `FlashLights`（点光源、同時10個まで）。当てたいスプライトの `light_mask` を `2` にし、法線つきの `*.tres` を使う
+- 発光部分は `*_g.png` を加算で重ねる（ノード名 `PixelGlow`、材質 `assets/pixel/glow_material.tres`）
+
+## 使わないもの（試して分かったこと）
+
+- `WorldEnvironment` の光彩: 透過の `GameView` に掛けると、船や敵が半透明になる
+- `DirectionalLight2D`: `range_item_cull_mask` が効かず、UI まで照らされる
+- `CameraAttributes` の被写界深度: この構成では効かない。代わりに `src/space_backdrop/depth_blur.gdshader` を使う
+
+## 作り直し方
+
+```bash
+python -m pip install -r tools/art/requirements.txt
+tools/art/build.sh              # 全部
+tools/art/build.sh ship         # 指定した絵だけ
+```
+
+| ファイル | 作るもの |
+| --- | --- |
+| `models.py` | 船・敵・砲・弾（Blender で描き出してドットに変換） |
+| `fx.py` | 爆発・煙・火花・バリアなどの効果 |
+| `crew.py` | クルー |
+| `ui.py` | 枠・ゲージ・アイコン・ロゴ |
+
+`fx.py`・`crew.py`・`ui.py` は、名前を指定したときも毎回すべて作り直す。

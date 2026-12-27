@@ -2,10 +2,11 @@
 
 [ext_resource type="PackedScene" path="res://src/weapon/continuous/ContinuousWeapon.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/weapon/laser/LaserWeapon.cs" id="2_laser"]
-[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="3_light"]
-[ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="4_spark"]
-[ext_resource type="Texture2D" path="res://assets/particles/flare_01.png" id="5_flare"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="6_flicker"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="px_light"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/flare.png" id="px_flare"]
 
 [sub_resource type="CanvasItemMaterial" id="Material_add"]
 blend_mode = 1
@@ -36,8 +37,6 @@ position = Vector2(11, 0)
 points = PackedVector2Array(0, 0, 0, 0)
 width = 18.0
 default_color = Color(1, 0.3, 0.3, 0.35)
-begin_cap_mode = 2
-end_cap_mode = 2
 
 [node name="Flicker" type="Node" parent="BeamGlow"]
 script = ExtResource("6_flicker")
@@ -53,9 +52,6 @@ position = Vector2(11, 0)
 points = PackedVector2Array(0, 0, 0, 0)
 width = 6.0
 default_color = Color(1, 0.3, 0.3, 0.9)
-begin_cap_mode = 2
-end_cap_mode = 2
-antialiased = true
 
 [node name="Ray" type="RayCast2D" parent="." index="7"]
 unique_name_in_owner = true
@@ -66,12 +62,12 @@ collide_with_bodies = false
 
 [node name="BeamParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 position = Vector2(11, 0)
 emitting = false
 amount = 64
 lifetime = 0.5
-texture = ExtResource("3_light")
+texture = ExtResource("px_light")
 emission_shape = 3
 emission_rect_extents = Vector2(1, 2)
 direction = Vector2(0, 1)
@@ -88,12 +84,12 @@ color_ramp = SubResource("Gradient_fade")
 
 [node name="SparkleParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 position = Vector2(11, 0)
 emitting = false
 amount = 24
 lifetime = 0.35
-texture = ExtResource("4_spark")
+texture = ExtResource("px_star")
 emission_shape = 3
 emission_rect_extents = Vector2(1, 2)
 direction = Vector2(0, 1)
@@ -109,12 +105,12 @@ color_ramp = SubResource("Gradient_fade")
 
 [node name="ImpactParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 emitting = false
 amount = 28
 lifetime = 0.3
 local_coords = false
-texture = ExtResource("4_spark")
+texture = ExtResource("px_star")
 direction = Vector2(-1, 0)
 spread = 70.0
 gravity = Vector2(0, 0)
@@ -129,11 +125,12 @@ scale_amount_max = 0.06
 color_ramp = SubResource("Gradient_impact")
 
 [node name="ImpactGlow" type="Sprite2D" parent="."]
+texture_filter = 2
 unique_name_in_owner = true
 visible = false
 material = SubResource("Material_add")
 scale = Vector2(0.16, 0.16)
-texture = ExtResource("3_light")
+texture = ExtResource("px_light")
 
 [node name="Flicker" type="Node" parent="ImpactGlow"]
 script = ExtResource("6_flicker")
@@ -143,17 +140,18 @@ BrightnessMax = 1.5
 ScaleJitter = 0.3
 
 [node name="MuzzleGlow" type="Sprite2D" parent="."]
+texture_filter = 2
 unique_name_in_owner = true
 visible = false
 material = SubResource("Material_add")
 position = Vector2(11, 0)
 scale = Vector2(0.12, 0.12)
-texture = ExtResource("3_light")
+texture = ExtResource("px_light")
 
 [node name="Flare" type="Sprite2D" parent="MuzzleGlow"]
-use_parent_material = true
+material = ExtResource("px_fx_add_t")
 scale = Vector2(0.9, 0.9)
-texture = ExtResource("5_flare")
+texture = ExtResource("px_flare")
 
 [node name="Flicker" type="Node" parent="MuzzleGlow/Flare"]
 script = ExtResource("6_flicker")

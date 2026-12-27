@@ -42,7 +42,7 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
     /// 候補ボタンの文字サイズ
     /// </summary>
     [Export]
-    public int ButtonFontSize { get; set; } = 22;
+    public int ButtonFontSize { get; set; } = 20;
     #endregion Exports
 
     #region Nodes
@@ -87,9 +87,9 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
         Binding
             .OnOutput((in SelectCrewUILogic.Output.Initialized output) =>
             {
-                CreateButtons(CommanderList, _commanderButtons, output.CommanderNames,
+                CreateButtons(CommanderList, _commanderButtons, output.CommanderNames, output.CommanderIcons,
                     (i, pressed) => Logic.Input(new SelectCrewUILogic.Input.CommanderToggled(i, pressed)));
-                CreateButtons(WorkerList, _workerButtons, output.WorkerNames,
+                CreateButtons(WorkerList, _workerButtons, output.WorkerNames, output.WorkerIcons,
                     (i, pressed) => Logic.Input(new SelectCrewUILogic.Input.WorkerToggled(i, pressed)));
             })
             .OnOutput((in SelectCrewUILogic.Output.SelectionChanged output) =>
@@ -112,7 +112,7 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
         Logic.Start<SelectCrewUIState.Idle>();
     }
 
-    private void CreateButtons(IGridContainer container, List<Button> buttons, IReadOnlyList<string> labels, Action<int, bool> onToggled)
+    private void CreateButtons(IGridContainer container, List<Button> buttons, IReadOnlyList<string> labels, IReadOnlyList<string> icons, Action<int, bool> onToggled)
     {
         buttons.Clear();
         for (int i = 0; i < labels.Count; i++)
@@ -121,6 +121,9 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
             var button = new Button
             {
                 Text = labels[i],
+                Icon = GD.Load<Texture2D>(icons[i]),
+                IconAlignment = HorizontalAlignment.Center,
+                VerticalIconAlignment = VerticalAlignment.Top,
                 ToggleMode = true,
                 CustomMinimumSize = ButtonSize,
             };

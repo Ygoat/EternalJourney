@@ -1,8 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="PackedScene" path="res://src/weapon/spray/SprayWeapon.tscn" id="1_spray"]
 [ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_traitcfg"]
-[ext_resource type="Texture2D" path="res://assets/weapons/gun03.png" id="21_gun_tex"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_flame.tres" id="px_gun_flame_t"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glow_material_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_flame_g.png" id="px_gun_flame_g"]
 
 [sub_resource type="Resource" id="Resource_trait"]
 script = ExtResource("9_traitcfg")
@@ -24,5 +26,9 @@ Atk = 0.5
 PoisonEnabled = true
 
 [node name="Sprite2D" parent="."]
-texture = ExtResource("21_gun_tex")
-modulate = Color(1, 0.65, 0.4, 1)
+texture = ExtResource("px_gun_flame_t")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glow_material_t")
+texture = ExtResource("px_gun_flame_g")

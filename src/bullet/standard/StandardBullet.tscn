@@ -1,12 +1,13 @@
-[gd_scene load_steps=12 format=3 uid="uid://2s531ojpmkia"]
+[gd_scene load_steps=13 format=3 uid="uid://2s531ojpmkia"]
 
 [ext_resource type="PackedScene" uid="uid://cj5278x1kfrxx" path="res://src/bullet/base/BaseBullet.tscn" id="1_04t2q"]
 [ext_resource type="Script" path="res://src/bullet/standard/StandardBullet.cs" id="2_c4dpx"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_rye7h"]
-[ext_resource type="Texture2D" uid="uid://d321ysi7b5y88" path="res://assets/bullets/laserRed02.png" id="4_1sktn"]
-[ext_resource type="Texture2D" uid="uid://c68bi6ancwr53" path="res://assets/bullets/laserRed08.png" id="5_ott3v"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="6_flicker"]
-[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="7_glow"]
+[ext_resource type="Texture2D" path="res://assets/pixel/bullet_player.png" id="px_bullet_player"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="px_light"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_mix.tres" id="px_fx_mix_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/blast.png" id="px_blast"]
 
 [sub_resource type="Resource" id="Resource_suwpi"]
 script = ExtResource("3_rye7h")
@@ -40,10 +41,12 @@ unique_name_in_owner = true
 shape = SubResource("CircleShape2D_60sgv")
 
 [node name="BulletSprite2D" type="Sprite2D" parent="." index="1"]
+texture_filter = 1
 unique_name_in_owner = true
-modulate = Color(0.970717, 0.660276, 0.494899, 1)
+modulate = Color(1, 1, 1, 1)
 rotation = 1.57079
-texture = ExtResource("4_1sktn")
+texture = ExtResource("px_bullet_player")
+scale = Vector2(2, 2)
 
 [node name="VisibleOnScreenNotifier2D" type="VisibleOnScreenNotifier2D" parent="." index="2"]
 unique_name_in_owner = true
@@ -56,10 +59,11 @@ position = Vector2(0.5, 0)
 shape = SubResource("RectangleShape2D_fltdy")
 
 [node name="BlastSprite2D" type="Sprite2D" parent="." index="4"]
+material = ExtResource("px_fx_mix_t")
 unique_name_in_owner = true
-modulate = Color(0.906627, 0.97, 0.4947, 1)
-scale = Vector2(3.13043, 3.13043)
-texture = ExtResource("5_ott3v")
+modulate = Color(1, 1, 1, 0.9)
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("px_blast")
 
 [node name="BlastTimer" type="Timer" parent="." index="5"]
 unique_name_in_owner = true
@@ -75,11 +79,12 @@ BrightnessMax = 1.35
 ScaleJitter = 0.06
 
 [node name="Glow" type="Sprite2D" parent="BulletSprite2D"]
+texture_filter = 2
 unique_name_in_owner = true
 z_index = -1
 modulate = Color(1, 1, 1, 0.45)
-scale = Vector2(0.09, 0.09)
-texture = ExtResource("7_glow")
+scale = Vector2(0.045, 0.045)
+texture = ExtResource("px_light")
 
 [node name="GlowFlicker" type="Node" parent="BulletSprite2D/Glow"]
 script = ExtResource("6_flicker")
@@ -103,4 +108,3 @@ show_behind_parent = true
 points = PackedVector2Array(0, 0, -40, 0)
 width = 6.0
 gradient = SubResource("Gradient_trail")
-begin_cap_mode = 2

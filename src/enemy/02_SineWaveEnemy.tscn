@@ -1,10 +1,13 @@
-[gd_scene load_steps=8 format=3 uid="uid://bxu3efccc7dgf"]
+[gd_scene load_steps=11 format=3 uid="uid://bxu3efccc7dgf"]
 
 [ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_swenm"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_swsts"]
 [ext_resource type="Script" path="res://src/enemy/strategies/movement/SineWaveMovementStrategyResource.cs" id="3_swmov"]
 [ext_resource type="PackedScene" uid="uid://cfpsts638espo" path="res://src/weapon/02_PenetrateWeapon.tscn" id="5_1o1gm"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlue2.png" id="20_enemy_tex"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_sine.tres" id="px_enemy_sine_t"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glow_material_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_sine_g.png" id="px_enemy_sine_g"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_enemy.tres" id="px_gun_enemy_t"]
 
 [sub_resource type="Resource" id="Resource_swenm_move"]
 script = ExtResource("3_swmov")
@@ -29,16 +32,33 @@ MovementStrategyResource = SubResource("Resource_swenm_move")
 Status = SubResource("Resource_swenm_status")
 
 [node name="Sprite2D" parent="." index="0"]
-scale = Vector2(0.399356, 0.399356)
-texture = ExtResource("20_enemy_tex")
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_enemy_sine_t")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glow_material_t")
+texture = ExtResource("px_enemy_sine_g")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.2, 0.2)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -9)
+scale = Vector2(0.26, 0.22)
 
 [node name="02_PenetrateWeapon" parent="." index="4" instance=ExtResource("5_1o1gm")]
 position = Vector2(4, 0)
 BulletScale = 0.5
 
 [node name="Sprite2D" parent="02_PenetrateWeapon"]
-scale = Vector2(0.42, 0.42)
-offset = Vector2(0, 5)
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun_enemy_t")
 
 [node name="TwinWeapon" parent="." instance=ExtResource("5_1o1gm")]
 visible = false
@@ -46,8 +66,11 @@ position = Vector2(4, 0)
 BulletScale = 0.5
 
 [node name="Sprite2D" parent="TwinWeapon"]
-scale = Vector2(0.42, 0.42)
-offset = Vector2(0, 5)
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun_enemy_t")
 
 [editable path="02_PenetrateWeapon"]
 [editable path="TwinWeapon"]

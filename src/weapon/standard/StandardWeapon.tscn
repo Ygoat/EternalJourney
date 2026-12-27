@@ -1,13 +1,14 @@
-[gd_scene load_steps=10 format=3 uid="uid://dd0kb5g3fa2xx"]
+[gd_scene load_steps=11 format=3 uid="uid://dd0kb5g3fa2xx"]
 
 [ext_resource type="PackedScene" uid="uid://c5fmt1vkl8j58" path="res://src/weapon/base/BaseWeapon.tscn" id="1_vl25n"]
 [ext_resource type="Script" path="res://src/weapon/standard/StandardWeapon.cs" id="2_nbie7"]
 [ext_resource type="PackedScene" uid="uid://cbcshx5jiliyh" path="res://src/radar/Radar.tscn" id="3_ufefi"]
 [ext_resource type="PackedScene" uid="uid://dywjjflkf7066" path="res://src/bullet_factory/01_NormalBulletFactory.tscn" id="4_w2wdh"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="5_ivs8m"]
-[ext_resource type="Texture2D" uid="uid://du6ow5ef3daiv" path="res://assets/weapons/gun00.png" id="5_oj024"]
 [ext_resource type="PackedScene" path="res://src/weapon_trait/WeaponTrait.tscn" id="6_trait"]
-[ext_resource type="Texture2D" path="res://assets/particles/muzzle_01.png" id="7_muzzle"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_normal.tres" id="px_gun_normal_t"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/muzzle.png" id="px_muzzle"]
 
 [sub_resource type="Resource" id="Resource_h210x"]
 script = ExtResource("5_ivs8m")
@@ -34,10 +35,12 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Sprite2D" type="Sprite2D" parent="." index="3"]
+light_mask = 2
+texture_filter = 1
 unique_name_in_owner = true
 rotation = -1.57079
-scale = Vector2(0.655677, 0.655677)
-texture = ExtResource("5_oj024")
+scale = Vector2(1, 1)
+texture = ExtResource("px_gun_normal_t")
 
 [node name="StandardBulletFactory" parent="." index="4" instance=ExtResource("4_w2wdh")]
 unique_name_in_owner = true
@@ -47,9 +50,10 @@ position = Vector2(11, 0)
 unique_name_in_owner = true
 
 [node name="MuzzleFlash" type="Sprite2D" parent="." index="6"]
+material = ExtResource("px_fx_add_t")
 unique_name_in_owner = true
 visible = false
 position = Vector2(16, 0)
 scale = Vector2(0.03, 0.03)
 modulate = Color(1, 0.9, 0.6, 1)
-texture = ExtResource("7_muzzle")
+texture = ExtResource("px_muzzle")

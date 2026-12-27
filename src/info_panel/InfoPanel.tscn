@@ -14,8 +14,10 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.3, 0.78, 1, 0.75)
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
 shadow_color = Color(0.2, 0.6, 1, 0.18)
 shadow_size = 10
 

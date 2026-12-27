@@ -58,6 +58,11 @@ public partial class StarField : Control
     [Export]
     public float SpeedLineSpeed { get; set; } = 1500f;
 
+    /// <summary>
+    /// 1ドットの大きさ（px）
+    /// </summary>
+    private const float DOT = 2f;
+
     private readonly Random _random = new();
 
     /// <summary>
@@ -149,15 +154,18 @@ public partial class StarField : Control
         for (int layer = 0; layer < _layers.Length; layer++)
         {
             float radius = Sizes[layer];
-            float streak = Speeds[layer] * StreakFactor;
+            float side = Mathf.Max(1f, Mathf.Round(radius * 1.4f / DOT)) * DOT;
+            float streak = Mathf.Round(Speeds[layer] * StreakFactor / DOT) * DOT;
             foreach (Star star in _layers[layer])
             {
+                // ドットの格子に合わせた四角で描く
+                Vector2 at = (star.Position / DOT).Floor() * DOT;
                 if (streak > radius)
                 {
                     // 速い層は縦長の光の筋にする
-                    DrawLine(star.Position - new Vector2(0f, streak), star.Position, star.Color * new Color(1, 1, 1, 0.5f), radius);
+                    DrawRect(new Rect2(at - new Vector2(0f, streak), new Vector2(DOT, streak)), star.Color * new Color(1, 1, 1, 0.4f));
                 }
-                DrawCircle(star.Position, radius, star.Color);
+                DrawRect(new Rect2(at, Vector2.One * side), star.Color);
             }
         }
         foreach (var line in _speedLines)
@@ -167,8 +175,9 @@ public partial class StarField : Control
             Vector2 mid = head - new Vector2(0f, line.Length * 0.35f);
             Vector2 tail = head - new Vector2(0f, line.Length);
             var bright = new Color(0.75f, 0.9f, 1f, line.Alpha);
-            DrawLine(mid, head, bright, 1.6f);
-            DrawLine(tail, mid, new Color(bright, line.Alpha * 0.35f), 1.2f);
+            float x = Mathf.Floor(head.X / DOT) * DOT;
+            DrawRect(new Rect2(x, mid.Y, DOT, head.Y - mid.Y), bright);
+            DrawRect(new Rect2(x, tail.Y, DOT, mid.Y - tail.Y), new Color(bright, line.Alpha * 0.35f));
         }
     }
 

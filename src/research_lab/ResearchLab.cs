@@ -5,6 +5,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.Effects;
 using EternalJourney.ResearchLab.State;
 using Godot;
 
@@ -120,12 +121,12 @@ public partial class ResearchLab : Node2D, IResearchLab
 
     public override void _Draw()
     {
-        DrawCircle(Vector2.Zero, Radius, new Color(0f, 0f, 0f, 0.65f));
+        PixelFx.DrawDisc(this, Vector2.Zero, Radius, new Color(0f, 0f, 0f, 0.65f));
         if (RingTexture != null)
         {
-            // 輪の画像は余白を含むので、半径より少し大きく描く
-            float size = Radius * 2.6f;
-            DrawTextureRect(RingTexture, new Rect2(-size / 2f, -size / 2f, size, size), false, _drawColor);
+            // 輪の画像は 1ドット = 1px で描かれているので、ドットの大きさだけ拡大する
+            Vector2 size = RingTexture.GetSize() * PixelFx.DOT;
+            DrawTextureRect(RingTexture, new Rect2(-size / 2f, size), false, _drawColor);
         }
         else
         {

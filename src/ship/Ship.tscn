@@ -1,18 +1,21 @@
-[gd_scene load_steps=16 format=3 uid="uid://brbkk7msm1p13"]
+[gd_scene load_steps=19 format=3 uid="uid://brbkk7msm1p13"]
 
 [ext_resource type="Script" path="res://src/ship/Ship.cs" id="1_78rl6"]
 [ext_resource type="PackedScene" uid="uid://hce48dum5bam" path="res://src/common/base_entity/BaseEntity.tscn" id="1_y0q76"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_lsy2c"]
-[ext_resource type="Texture2D" uid="uid://tew8q5534ewg" path="res://assets/Ship.png" id="5_ylh8n"]
 [ext_resource type="PackedScene" path="res://src/magnet_pulse/MagnetPulse.tscn" id="6_pulse"]
 [ext_resource type="PackedScene" path="res://src/research_lab/ResearchLab.tscn" id="7_lab"]
 [ext_resource type="PackedScene" path="res://src/crew/CrewDeck.tscn" id="9_crewdeck"]
 [ext_resource type="PackedScene" path="res://src/weapon_mount/WeaponMount.tscn" id="10_mount"]
 [ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="11_thruster"]
-[ext_resource type="Texture2D" path="res://assets/particles/circle_05.png" id="12_barrier"]
-[ext_resource type="Texture2D" path="res://assets/particles/circle_03.png" id="13_barrier_rim"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="14_flicker"]
 [ext_resource type="Script" path="res://src/common/effects/SpaceDrift.cs" id="15_drift"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="90_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ship.tres" id="91_ship"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ship_g.png" id="92_shipg"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/barrier_glow.png" id="px_barrier_glow"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/barrier_rim.png" id="px_barrier_rim"]
 
 [sub_resource type="Resource" id="Resource_qo710"]
 script = ExtResource("3_lsy2c")
@@ -51,9 +54,15 @@ position = Vector2(0, 178)
 scale = Vector2(1.6, 1.4)
 
 [node name="Sprite2D" type="Sprite2D" parent="." index="1"]
-position = Vector2(0, -4.99997)
-scale = Vector2(0.311726, 0.333333)
-texture = ExtResource("5_ylh8n")
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("91_ship")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("90_glowmat")
+texture = ExtResource("92_shipg")
 
 [node name="EnemyTargetMarker" type="Marker2D" parent="." index="2"]
 unique_name_in_owner = true
@@ -80,14 +89,16 @@ unique_name_in_owner = true
 visible = false
 
 [node name="Glow" type="Sprite2D" parent="Barrier"]
-modulate = Color(0.3, 0.8, 1, 0.32)
-scale = Vector2(1.15, 1.15)
-texture = ExtResource("12_barrier")
+material = ExtResource("px_fx_add_t")
+modulate = Color(0.3, 0.8, 1, 0.55)
+scale = Vector2(1.1, 1.1)
+texture = ExtResource("px_barrier_glow")
 
 [node name="Rim" type="Sprite2D" parent="Barrier"]
+material = ExtResource("px_fx_add_t")
 modulate = Color(0.55, 0.95, 1, 1)
 scale = Vector2(1.1, 1.1)
-texture = ExtResource("13_barrier_rim")
+texture = ExtResource("px_barrier_rim")
 
 [node name="Flicker" type="Node" parent="Barrier/Rim"]
 script = ExtResource("14_flicker")

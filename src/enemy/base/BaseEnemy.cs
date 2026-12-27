@@ -1,5 +1,6 @@
 namespace EternalJourney.Enemy.Base;
 
+using EternalJourney.Common.Effects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -205,7 +206,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// <summary>
     /// 感電の火花のテクスチャ
     /// </summary>
-    private const string SPARK_TEXTURE = "res://assets/particles/spark_05.png";
+    private const string SPARK_TEXTURE = "res://assets/pixel/fx/spark.png";
 
     public override void OnReady()
     {
@@ -219,6 +220,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
             Amount = 10,
             Lifetime = 0.25f,
             Texture = GD.Load<Texture2D>(SPARK_TEXTURE),
+            Material = PixelFx.Add,
             EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere,
             EmissionSphereRadius = 22f,
             Spread = 180f,

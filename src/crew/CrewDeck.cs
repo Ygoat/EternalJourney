@@ -39,30 +39,6 @@ public partial class CrewDeck : Node2D, ICrewDeck
     /// </summary>
     [Export]
     public float CommandInterval { get; set; } = 1f;
-
-    /// <summary>
-    /// 臆病なクルーの色
-    /// </summary>
-    [Export]
-    public Color CowardColor { get; set; } = new(0.6f, 0.85f, 1f);
-
-    /// <summary>
-    /// 普通のクルーの色
-    /// </summary>
-    [Export]
-    public Color SteadyColor { get; set; } = new(0.85f, 0.85f, 0.85f);
-
-    /// <summary>
-    /// 勇敢なクルーの色
-    /// </summary>
-    [Export]
-    public Color BraveColor { get; set; } = new(1f, 0.6f, 0.45f);
-
-    /// <summary>
-    /// 指揮官の駒の半径
-    /// </summary>
-    [Export]
-    public float CommanderRadius { get; set; } = 14f;
     #endregion Exports
 
     #region Nodes
@@ -97,7 +73,6 @@ public partial class CrewDeck : Node2D, ICrewDeck
     #endregion Dependencies
 
     private readonly List<ICrewMember> _members = new();
-    private CrewDefinition? _commander;
 
     public void Setup()
     {
@@ -133,7 +108,10 @@ public partial class CrewDeck : Node2D, ICrewDeck
     /// </summary>
     private void Embark(CrewDefinition commander, IReadOnlyList<CrewDefinition> workers, IReadOnlyList<int> stations)
     {
-        _commander = commander;
+        // 指揮官はブリッジから動かない
+        CrewSprite captain = CrewSprite.Create(commander.SpritePath);
+        captain.Position = Bridge.Position;
+        AddChild(captain);
         for (int i = 0; i < workers.Count; i++)
         {
             var member = new CrewMember
@@ -141,14 +119,12 @@ public partial class CrewDeck : Node2D, ICrewDeck
                 Name = $"Crew{i}",
                 Definition = workers[i],
                 StationPosition = StationPosition,
-                BodyColor = ColorOf(workers[i].Personality),
                 InitialStation = stations[i],
             };
             AddChild(member);
             _members.Add(member);
         }
         SetProcess(true);
-        QueueRedraw();
     }
 
     /// <summary>
@@ -162,28 +138,6 @@ public partial class CrewDeck : Node2D, ICrewDeck
         3 => Station3.Position,
         _ => RepairPoint.Position,
     };
-
-    private Color ColorOf(CrewPersonality personality) => personality switch
-    {
-        CrewPersonality.Coward => CowardColor,
-        CrewPersonality.Brave => BraveColor,
-        _ => SteadyColor,
-    };
-
-    public override void _Draw()
-    {
-        if (_commander == null)
-        {
-            return;
-        }
-        // 指揮官はブリッジに固定表示する
-        Vector2 center = Bridge.Position;
-        DrawCircle(center, CommanderRadius, ColorOf(_commander.Personality));
-        DrawArc(center, CommanderRadius, 0f, Mathf.Tau, 24, Colors.Gold, 3f);
-        Font font = ThemeDB.FallbackFont;
-        DrawString(font, center + new Vector2(-CommanderRadius, 6f), _commander.Initial,
-            HorizontalAlignment.Center, CommanderRadius * 2f, 16, Colors.Black);
-    }
 
     public void OnExitTree()
     {

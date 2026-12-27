@@ -37,6 +37,11 @@ public partial class SparkBurst : Node2D
     private const float FLASH_TIME = 0.08f;
 
     /// <summary>
+    /// 1つの火花の尾のドット数の上限
+    /// </summary>
+    private const int MAX_TAIL_DOTS = 6;
+
+    /// <summary>
     /// 火花を飛ばす
     /// </summary>
     /// <param name="parent">追加先（ワールドの座標で描く）</param>
@@ -87,7 +92,7 @@ public partial class SparkBurst : Node2D
             };
         }
         parent.AddChild(burst);
-        burst.GlobalPosition = globalPosition;
+        burst.GlobalPosition = PixelFx.Snap(globalPosition);
         return burst;
     }
 
@@ -118,15 +123,21 @@ public partial class SparkBurst : Node2D
         if (_flashRadius > 0f && _age < FLASH_TIME)
         {
             float f = 1f - _age / FLASH_TIME;
-            DrawCircle(Vector2.Zero, _flashRadius * (1.4f - 0.4f * f), new Color(_color.R, _color.G, _color.B, 0.5f * f));
-            DrawCircle(Vector2.Zero, _flashRadius * 0.55f * f, new Color(1f, 1f, 1f, 0.9f * f));
+            PixelFx.DrawDisc(this, Vector2.Zero, _flashRadius * (1.4f - 0.4f * f), new Color(_color.R, _color.G, _color.B, 0.5f * f));
+            PixelFx.DrawDisc(this, Vector2.Zero, _flashRadius * 0.55f * f, new Color(1f, 1f, 1f, 0.9f * f));
         }
         foreach (Spark spark in _sparks)
         {
-            // 速度の向きに伸びた線（速いほど長い）
-            Vector2 tail = spark.Position - spark.Velocity * spark.Length;
-            DrawLine(tail, spark.Position, head, _width * (0.5f + 0.5f * life));
-            DrawCircle(spark.Position, _width * 0.6f * life, core);
+            // 速度の向きに尾を引くドットの列（速いほど長い）
+            Vector2 tail = -spark.Velocity * spark.Length;
+            int steps = Mathf.Clamp(Mathf.CeilToInt(tail.Length() / (PixelFx.DOT * 1.5f)), 1, MAX_TAIL_DOTS);
+            for (int i = steps; i > 0; i--)
+            {
+                float t = i / (float)steps;
+                PixelFx.DrawDot(this, spark.Position + tail * t, 1, new Color(head, head.A * (1f - 0.7f * t)));
+            }
+            PixelFx.DrawDot(this, spark.Position, _width >= 3f && life > 0.4f ? 2 : 1, head);
+            PixelFx.DrawDot(this, spark.Position, 1, core);
         }
     }
 }

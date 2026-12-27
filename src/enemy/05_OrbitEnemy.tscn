@@ -1,9 +1,12 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" path="res://src/enemy/orbit/OrbitEnemy.tscn" id="1_orbit"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
 [ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="3_weapon"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyBlue5.png" id="20_enemy_tex"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_orbit.tres" id="px_enemy_orbit_t"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glow_material_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_orbit_g.png" id="px_enemy_orbit_g"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_enemy.tres" id="px_gun_enemy_t"]
 
 [sub_resource type="Resource" id="Resource_orbit_status"]
 resource_local_to_scene = true
@@ -25,11 +28,29 @@ position = Vector2(4, 0)
 BulletScale = 1.0
 
 [node name="Sprite2D" parent="."]
-texture = ExtResource("20_enemy_tex")
+light_mask = 2
+texture_filter = 1
+texture = ExtResource("px_enemy_orbit_t")
+scale = Vector2(2, 2)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glow_material_t")
+texture = ExtResource("px_enemy_orbit_g")
+
+[node name="EnemyDamageVisual" parent="Sprite2D"]
+scale = Vector2(0.2225, 0.2225)
+
+[node name="Thruster" parent="Sprite2D"]
+position = Vector2(0, -10)
+scale = Vector2(0.289, 0.245)
 
 [node name="Sprite2D" parent="01_NormalWeapon"]
-scale = Vector2(0.42, 0.42)
-offset = Vector2(0, 5)
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun_enemy_t")
 
 [node name="TwinWeapon" parent="." instance=ExtResource("3_weapon")]
 visible = false
@@ -37,8 +58,11 @@ position = Vector2(4, 0)
 BulletScale = 1.0
 
 [node name="Sprite2D" parent="TwinWeapon"]
-scale = Vector2(0.42, 0.42)
-offset = Vector2(0, 5)
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun_enemy_t")
 
 [editable path="01_NormalWeapon"]
 [editable path="TwinWeapon"]

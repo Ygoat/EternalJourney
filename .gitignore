@@ -14,3 +14,4 @@ obj/
 
 # Windows のフォルダ設定ファイル
 desktop.ini
+__pycache__/

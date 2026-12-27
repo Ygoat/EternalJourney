@@ -50,21 +50,21 @@ public static class WeaponCatalog
     public static readonly IReadOnlyList<WeaponDefinition> All = new[]
     {
         new WeaponDefinition(WeaponType.Normal, "通常弾", "リロード", "弾を連射する標準的な武器",
-            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/weapons/gun00.png"),
+            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png"),
         new WeaponDefinition(WeaponType.Penetrate, "貫通弾", "", "敵を貫通する弾を撃つ",
-            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/weapons/gun08.png"),
+            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png"),
         new WeaponDefinition(WeaponType.Explosion, "爆発弾", "チャージ", "溜めてから威力3倍の爆発弾を撃つ",
-            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/weapons/gun01.png"),
+            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/pixel/ui/gun_explosion.png"),
         new WeaponDefinition(WeaponType.Laser, "レーザー", "バッテリー", "最寄りの敵を照射し続ける",
-            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/weapons/gun09.png"),
+            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png"),
         new WeaponDefinition(WeaponType.PiercingLaser, "貫通レーザー", "バッテリー", "射線上の敵をまとめて照射する",
-            "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/weapons/gun10.png"),
+            "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/pixel/ui/gun_piercing.png"),
         new WeaponDefinition(WeaponType.Flame, "火炎", "オーバーヒート", "扇状に炎を放ち毒を与える",
-            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/weapons/gun03.png"),
+            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/pixel/ui/gun_flame.png"),
         new WeaponDefinition(WeaponType.Cold, "冷気", "オーバーヒート", "扇状に冷気を放ちスタンさせる",
-            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/weapons/gun05.png"),
+            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png"),
         new WeaponDefinition(WeaponType.Scatter, "拡散弾", "リロード", "扇状に5発の弾をばらまく。群れで来る敵に強い",
-            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/weapons/gun04.png"),
+            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/pixel/ui/gun_scatter.png"),
     };
 
     /// <summary>

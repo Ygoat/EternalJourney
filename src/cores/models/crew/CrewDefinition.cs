@@ -104,9 +104,14 @@ public readonly record struct CrewPassive(CrewPassiveKind Kind, WeaponKind? Targ
 public sealed record CrewDefinition(int Id, string Name, CrewRole Role, CrewPersonality Personality, CrewPassive Passive)
 {
     /// <summary>
-    /// 駒に表示する頭文字
+    /// 船内で動くドット絵（コマを横に並べた画像）
     /// </summary>
-    public string Initial => Name.Length > 0 ? Name[..1] : "?";
+    public string SpritePath => $"res://assets/pixel/crew/{Id:00}.png";
+
+    /// <summary>
+    /// 選択画面に出す拡大した絵
+    /// </summary>
+    public string IconPath => $"res://assets/pixel/crew/{Id:00}_icon.png";
 
     /// <summary>
     /// 選択画面に表示する説明文

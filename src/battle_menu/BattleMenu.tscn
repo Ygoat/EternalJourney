@@ -17,8 +17,10 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.3, 0.78, 1, 0.8)
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
 shadow_color = Color(0.2, 0.6, 1, 0.25)
 shadow_size = 16
 
@@ -30,6 +32,8 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
 content_margin_top = 6.0
@@ -39,6 +43,8 @@ corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_sep"]
 color = Color(0.3, 0.75, 1, 0.3)
@@ -109,7 +115,6 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Resume"
 icon = ExtResource("3_resume")
-expand_icon = true
 
 [node name="ResultButton" type="Button" parent="Overlay/Center/Panel/VBox"]
 unique_name_in_owner = true
@@ -117,7 +122,6 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "End & Result"
 icon = ExtResource("5_result")
-expand_icon = true
 
 [node name="TitleButton" type="Button" parent="Overlay/Center/Panel/VBox"]
 unique_name_in_owner = true
@@ -125,7 +129,6 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Back to Title"
 icon = ExtResource("4_home")
-expand_icon = true
 
 [node name="Separator" type="HSeparator" parent="Overlay/Center/Panel/VBox"]
 layout_mode = 2
@@ -136,7 +139,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="VolumeIcon" type="TextureRect" parent="Overlay/Center/Panel/VBox/VolumeHeader"]
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 texture = ExtResource("6_volume")
 expand_mode = 1
@@ -169,7 +172,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="BgmIcon" type="TextureRect" parent="Overlay/Center/Panel/VBox/BgmHeader"]
-custom_minimum_size = Vector2(32, 32)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 texture = ExtResource("6_volume")
 expand_mode = 1

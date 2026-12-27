@@ -53,46 +53,38 @@ alignment = 1
 [node name="Skill1" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="Skill2" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="Skill3" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="Skill4" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="MarginContainer2" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
@@ -106,46 +98,38 @@ alignment = 1
 [node name="Skill5" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="Skill6" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="Skill7" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="Skill8" type="Button" parent="MarginContainer/GridContainer/VBoxContainer/HBoxContainer2"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(136, 136)
-theme_override_constants/icon_max_width = 64
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 autowrap_mode = 3
 icon_alignment = 1
 vertical_icon_alignment = 0
-expand_icon = true
 
 [node name="MarginContainer4" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
@@ -194,4 +178,3 @@ offset_bottom = 60.0
 theme_override_font_sizes/font_size = 20
 text = "Back"
 icon = ExtResource("91_back")
-expand_icon = true

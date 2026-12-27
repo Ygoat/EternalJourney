@@ -1,6 +1,7 @@
 namespace EternalJourney.UiFx;
 
 using System;
+using EternalJourney.Common.Effects;
 using Godot;
 
 /// <summary>
@@ -104,22 +105,25 @@ public partial class ButtonPressFx : Control
         // 押した位置から広がる波紋（2重）
         float reach = Mathf.Max(size.X, size.Y) * (_strong ? 0.85f : 0.6f);
         float ease = 1f - Mathf.Pow(1f - t, 3f);
-        DrawArc(_origin, Mathf.Max(1f, reach * ease), 0f, Mathf.Tau, 48, new Color(_color, 0.8f * fade), 3f * fade + 1f);
+        PixelFx.DrawRing(this, _origin, Mathf.Max(1f, reach * ease), fade > 0.5f ? 2 : 1, new Color(_color, 0.8f * fade));
         float t2 = Mathf.Clamp((_age - 0.07f) / DURATION, 0f, 1f);
         if (t2 > 0f)
         {
             float ease2 = 1f - Mathf.Pow(1f - t2, 3f);
-            DrawArc(_origin, Mathf.Max(1f, reach * 0.65f * ease2), 0f, Mathf.Tau, 40, new Color(1f, 1f, 1f, 0.5f * (1f - t2)), 1.5f);
+            PixelFx.DrawRing(this, _origin, Mathf.Max(1f, reach * 0.65f * ease2), 1, new Color(1f, 1f, 1f, 0.5f * (1f - t2)));
         }
-        DrawCircle(_origin, 10f * fade, new Color(1f, 1f, 1f, 0.6f * fade * fade));
+        PixelFx.DrawDisc(this, _origin, 10f * fade, new Color(1f, 1f, 1f, 0.6f * fade * fade));
 
         // 光の粒が飛び散る
         float distance = reach * 0.55f * ease;
         foreach ((Vector2 direction, float speed) in _sparks)
         {
-            Vector2 head = _origin + direction * distance * speed;
-            Vector2 tail = _origin + direction * distance * speed * 0.6f;
-            DrawLine(tail, head, new Color(_color, fade), 2f);
+            // 先頭ほど大きく濃いドットを並べて尾を引かせる
+            for (int i = 0; i < 4; i++)
+            {
+                float back = 1f - 0.12f * i;
+                PixelFx.DrawDot(this, _origin + direction * distance * speed * back, i == 0 ? 2 : 1, new Color(_color, fade * back));
+            }
         }
 
         // 決定ボタンは枠が外へ広がる

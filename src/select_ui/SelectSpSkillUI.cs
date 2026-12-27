@@ -71,12 +71,6 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     [Export]
     public int ButtonFontSize { get; set; } = 22;
 
-    /// <summary>
-    /// アイコンの最大幅（px）
-    /// </summary>
-    [Export]
-    public int IconMaxWidth { get; set; } = 64;
-
     private readonly List<Button> _buttons = new();
 
     public void Setup()
@@ -131,11 +125,9 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
                 CustomMinimumSize = ButtonSize,
                 IconAlignment = HorizontalAlignment.Center,
                 VerticalIconAlignment = VerticalAlignment.Top,
-                ExpandIcon = true,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,
             };
             button.AddThemeFontSizeOverride("font_size", ButtonFontSize);
-            button.AddThemeConstantOverride("icon_max_width", IconMaxWidth);
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Toggled += pressed => Logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(index, pressed));
             SpSkillList.AddChild(button);

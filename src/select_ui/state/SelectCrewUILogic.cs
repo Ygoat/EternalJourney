@@ -86,9 +86,11 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
     public static class Output
     {
         /// <summary>
-        /// 候補の表示名
+        /// 候補の表示名と絵
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> CommanderNames, IReadOnlyList<string> WorkerNames);
+        public readonly record struct Initialized(
+            IReadOnlyList<string> CommanderNames, IReadOnlyList<string> CommanderIcons,
+            IReadOnlyList<string> WorkerNames, IReadOnlyList<string> WorkerIcons);
 
         /// <summary>
         /// 選択状態の変化
@@ -139,7 +141,9 @@ public abstract partial record SelectCrewUIState : LogicBlockState
                 _workers.Clear();
                 Output(new SelectCrewUILogic.Output.Initialized(
                     CrewCatalog.Commanders.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
-                    CrewCatalog.Workers.Select(SelectCrewUILogic.ButtonLabel).ToArray()));
+                    CrewCatalog.Commanders.Select(c => c.IconPath).ToArray(),
+                    CrewCatalog.Workers.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
+                    CrewCatalog.Workers.Select(c => c.IconPath).ToArray()));
                 NotifySelection();
             });
         }

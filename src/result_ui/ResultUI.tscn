@@ -96,7 +96,6 @@ custom_minimum_size = Vector2(440, 84)
 layout_mode = 2
 text = "Redeploy"
 icon = ExtResource("2_retry")
-expand_icon = true
 
 [node name="LoadoutButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -104,7 +103,6 @@ custom_minimum_size = Vector2(440, 72)
 layout_mode = 2
 text = "Change Loadout"
 icon = ExtResource("3_loadout")
-expand_icon = true
 
 [node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -112,4 +110,3 @@ custom_minimum_size = Vector2(440, 72)
 layout_mode = 2
 text = "Back to Title"
 icon = ExtResource("4_home")
-expand_icon = true

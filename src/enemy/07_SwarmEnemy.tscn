@@ -1,10 +1,13 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
 [ext_resource type="Script" path="res://src/enemy/strategies/movement/LinearMovementStrategyResource.cs" id="3_move"]
 [ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="4_gun"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyGreen1.png" id="5_tex"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_swarm.tres" id="px_enemy_swarm_t"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glow_material_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_swarm_g.png" id="px_enemy_swarm_g"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_swarm.tres" id="px_gun_swarm_t"]
 
 [sub_resource type="Resource" id="Resource_move"]
 script = ExtResource("3_move")
@@ -30,8 +33,22 @@ MovementStrategyResource = SubResource("Resource_move")
 Status = SubResource("Resource_status")
 
 [node name="Sprite2D" parent="." index="0"]
-scale = Vector2(0.26, 0.26)
-texture = ExtResource("5_tex")
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_enemy_swarm_t")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glow_material_t")
+texture = ExtResource("px_enemy_swarm_g")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.13, 0.13)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -5)
+scale = Vector2(0.169, 0.143)
 
 [node name="CollisionShape2D" parent="." index="2"]
 position = Vector2(0, 0)
@@ -42,8 +59,11 @@ position = Vector2(2, 0)
 BulletScale = 0.6
 
 [node name="Sprite2D" parent="01_NormalWeapon"]
-scale = Vector2(0.28, 0.28)
-offset = Vector2(0, 5)
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 1)
+texture = ExtResource("px_gun_swarm_t")
 
 [node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
 visible = false
@@ -51,8 +71,11 @@ position = Vector2(2, 0)
 BulletScale = 0.6
 
 [node name="Sprite2D" parent="TwinWeapon"]
-scale = Vector2(0.28, 0.28)
-offset = Vector2(0, 5)
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 1)
+texture = ExtResource("px_gun_swarm_t")
 
 [node name="StandardBulletFactory" parent="01_NormalWeapon"]
 PoolSize = 2

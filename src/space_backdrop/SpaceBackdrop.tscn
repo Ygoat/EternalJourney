@@ -1,0 +1,100 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://src/space_backdrop/SpaceBackdrop.cs" id="1_script"]
+[ext_resource type="Shader" path="res://src/space_backdrop/nebula.gdshader" id="2_nebula"]
+[ext_resource type="Shader" path="res://src/space_backdrop/planet.gdshader" id="3_planet"]
+[ext_resource type="Shader" path="res://src/space_backdrop/rock.gdshader" id="4_rock"]
+[ext_resource type="Shader" path="res://src/space_backdrop/depth_blur.gdshader" id="5_blur"]
+
+[sub_resource type="FastNoiseLite" id="Noise_nebula"]
+seed = 3
+frequency = 0.006
+
+[sub_resource type="NoiseTexture2D" id="Texture_nebula"]
+seamless = true
+generate_mipmaps = true
+noise = SubResource("Noise_nebula")
+
+[sub_resource type="FastNoiseLite" id="Noise_planet"]
+seed = 8
+frequency = 0.012
+
+[sub_resource type="NoiseTexture2D" id="Texture_planet"]
+seamless = true
+noise = SubResource("Noise_planet")
+
+[sub_resource type="FastNoiseLite" id="Noise_rock"]
+seed = 21
+frequency = 0.02
+
+[sub_resource type="NoiseTexture2D" id="Texture_rock"]
+seamless = true
+noise = SubResource("Noise_rock")
+
+[sub_resource type="ShaderMaterial" id="Material_nebula"]
+shader = ExtResource("2_nebula")
+shader_parameter/noise = SubResource("Texture_nebula")
+
+[sub_resource type="ShaderMaterial" id="Material_planet"]
+shader = ExtResource("3_planet")
+shader_parameter/noise = SubResource("Texture_planet")
+
+[sub_resource type="ShaderMaterial" id="Material_rock"]
+shader = ExtResource("4_rock")
+shader_parameter/noise = SubResource("Texture_rock")
+
+[sub_resource type="ShaderMaterial" id="Material_blur"]
+render_priority = 100
+shader = ExtResource("5_blur")
+
+[sub_resource type="QuadMesh" id="Mesh_nebula"]
+size = Vector2(80, 130)
+
+[sub_resource type="SphereMesh" id="Mesh_planet"]
+radius = 9.0
+height = 18.0
+radial_segments = 64
+rings = 32
+
+[sub_resource type="QuadMesh" id="Mesh_blur"]
+
+[node name="SpaceBackdrop" type="SubViewportContainer" node_paths=PackedStringArray("Camera", "Planet", "Rocks")]
+texture_filter = 1
+offset_right = 360.0
+offset_bottom = 640.0
+scale = Vector2(2, 2)
+mouse_filter = 2
+script = ExtResource("1_script")
+RockMaterial = SubResource("Material_rock")
+Camera = NodePath("View/Camera")
+Planet = NodePath("View/Planet")
+Rocks = NodePath("View/Rocks")
+
+[node name="View" type="SubViewport" parent="."]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(360, 640)
+render_target_update_mode = 4
+
+[node name="Camera" type="Camera3D" parent="View"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 10)
+fov = 50.0
+
+[node name="Nebula" type="MeshInstance3D" parent="View"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -110)
+material_override = SubResource("Material_nebula")
+mesh = SubResource("Mesh_nebula")
+
+[node name="Planet" type="MeshInstance3D" parent="View"]
+position = Vector3(10.5, 14.5, -24)
+rotation = Vector3(0.4, 0, 0.35)
+material_override = SubResource("Material_planet")
+mesh = SubResource("Mesh_planet")
+
+[node name="Rocks" type="Node3D" parent="View"]
+
+[node name="DepthBlur" type="MeshInstance3D" parent="View"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
+extra_cull_margin = 16384.0
+material_override = SubResource("Material_blur")
+mesh = SubResource("Mesh_blur")

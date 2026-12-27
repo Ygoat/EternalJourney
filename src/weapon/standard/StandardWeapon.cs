@@ -6,6 +6,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.Common.Effects;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BulletFactory.Standard;
 using EternalJourney.Common.Traits;
@@ -287,6 +288,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         }
         MuzzleFlash.Visible = true;
         MuzzleFlash.Modulate = Colors.White;
+        FlashLights.Flash(this, MuzzleFlash.GlobalPosition, new Color(1f, 0.85f, 0.55f), 46f, 0.8f, 0.1f);
         Tween tween = CreateTween();
         tween.TweenProperty(MuzzleFlash, "modulate:a", 0f, 0.08);
         tween.TweenCallback(Callable.From(() => MuzzleFlash.Visible = false));

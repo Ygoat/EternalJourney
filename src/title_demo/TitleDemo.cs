@@ -429,6 +429,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
         var spark = new Sprite2D
         {
             Texture = HitTexture,
+            Material = PixelFx.Add,
             Position = position,
             Scale = Vector2.One * scale,
             Modulate = color,

@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
@@ -6,7 +6,10 @@
 [ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="4_normal"]
 [ext_resource type="PackedScene" uid="uid://ckea0f5qnrrrv" path="res://src/weapon/03_ExplosionWeapon.tscn" id="5_explosion"]
 [ext_resource type="PackedScene" uid="uid://cfpsts638espo" path="res://src/weapon/02_PenetrateWeapon.tscn" id="6_penetrate"]
-[ext_resource type="Texture2D" path="res://assets/enemies/enemyRed5.png" id="7_tex"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="90_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_boss.tres" id="91_hull"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_boss_g.png" id="92_hullg"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_boss.tres" id="93_gun"]
 
 [sub_resource type="Resource" id="Resource_boss_move"]
 script = ExtResource("3_move")
@@ -37,8 +40,22 @@ ArrangeGuns = false
 Status = SubResource("Resource_boss_status")
 
 [node name="Sprite2D" parent="." index="0"]
-scale = Vector2(1.35, 1.35)
-texture = ExtResource("7_tex")
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("91_hull")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.675, 0.675)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -30)
+scale = Vector2(0.88, 0.74)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("90_glowmat")
+texture = ExtResource("92_hullg")
 
 [node name="CollisionShape2D" parent="." index="2"]
 position = Vector2(0, 0)
@@ -49,32 +66,44 @@ position = Vector2(26, -48)
 BulletScale = 1.4
 
 [node name="Sprite2D" parent="Gun0"]
-scale = Vector2(0.85, 0.85)
-offset = Vector2(0, 5)
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
 
 [node name="Gun1" parent="." instance=ExtResource("4_normal")]
 position = Vector2(26, 48)
 BulletScale = 1.4
 
 [node name="Sprite2D" parent="Gun1"]
-scale = Vector2(0.85, 0.85)
-offset = Vector2(0, 5)
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
 
 [node name="Gun2" parent="." instance=ExtResource("5_explosion")]
 position = Vector2(38, 0)
 BulletScale = 1.4
 
 [node name="Sprite2D" parent="Gun2"]
-scale = Vector2(0.85, 0.85)
-offset = Vector2(0, 5)
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
 
 [node name="Gun3" parent="." instance=ExtResource("6_penetrate")]
 position = Vector2(-24, 0)
 BulletScale = 1.4
 
 [node name="Sprite2D" parent="Gun3"]
-scale = Vector2(0.85, 0.85)
-offset = Vector2(0, 5)
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
 
 [editable path="Gun0"]
 [editable path="Gun1"]

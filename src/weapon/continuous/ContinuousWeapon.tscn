@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://src/weapon/continuous/ContinuousWeapon.cs" id="2_weapon"]
 [ext_resource type="PackedScene" uid="uid://cbcshx5jiliyh" path="res://src/radar/Radar.tscn" id="3_radar"]
 [ext_resource type="Script" path="res://src/weapon/continuous/ContinuousDamageArea.cs" id="4_damage"]
-[ext_resource type="Texture2D" uid="uid://du6ow5ef3daiv" path="res://assets/weapons/gun00.png" id="5_gun"]
 [ext_resource type="PackedScene" path="res://src/weapon_trait/WeaponTrait.tscn" id="6_trait"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_normal.tres" id="px_gun_normal_t"]
 
 [node name="ContinuousWeapon" instance=ExtResource("1_base")]
 script = ExtResource("2_weapon")
@@ -21,10 +21,12 @@ unique_name_in_owner = true
 unique_name_in_owner = true
 
 [node name="Sprite2D" type="Sprite2D" parent="."]
+light_mask = 2
+texture_filter = 1
 unique_name_in_owner = true
 rotation = -1.57079
-scale = Vector2(0.655677, 0.655677)
-texture = ExtResource("5_gun")
+scale = Vector2(1, 1)
+texture = ExtResource("px_gun_normal_t")
 
 [node name="DamageArea" type="Area2D" parent="."]
 unique_name_in_owner = true

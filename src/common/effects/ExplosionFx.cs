@@ -43,6 +43,7 @@ public static class ExplosionFx
 
         var sparks = new CpuParticles2D
         {
+            Material = PixelFx.Add,
             Texture = textures.Spark,
             OneShot = true,
             Explosiveness = 1f,
@@ -82,6 +83,7 @@ public static class ExplosionFx
         var sprite = new Sprite2D
         {
             Texture = texture,
+            Material = PixelFx.Mix,
             Scale = Vector2.One * scale,
             Modulate = color,
         };

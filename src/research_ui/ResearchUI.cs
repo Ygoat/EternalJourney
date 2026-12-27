@@ -456,6 +456,8 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         var glow = new Sprite2D
         {
             Texture = legendary ? RaysTexture : GlowTexture,
+            Material = legendary ? PixelFx.Add : null,
+            TextureFilter = legendary ? CanvasItem.TextureFilterEnum.Nearest : CanvasItem.TextureFilterEnum.Linear,
             Position = center,
             Scale = Vector2.One * (legendary ? 1.1f : 0.8f),
             Modulate = new Color(color, rarity >= ResearchRarity.Epic ? 1f : 0.8f),
@@ -476,6 +478,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
             var sparkles = new CpuParticles2D
             {
                 Texture = SparkleTexture,
+                Material = PixelFx.Add,
                 Position = center,
                 Amount = legendary ? 40 : 22,
                 Lifetime = 0.9f,
@@ -582,7 +585,10 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
             ShadowSize = glowSize,
         };
         style.SetBorderWidthAll(CardBorderWidth);
-        style.SetCornerRadiusAll(8);
+        // 丸めず、角を1段落とした形にする
+        style.SetCornerRadiusAll(6);
+        style.CornerDetail = 1;
+        style.AntiAliasing = false;
         return style;
     }
 

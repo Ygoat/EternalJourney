@@ -1,7 +1,8 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/ship/ThrusterFlame.cs" id="1_flame"]
-[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="2_light"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="px_light"]
 
 [sub_resource type="CanvasItemMaterial" id="Material_add"]
 blend_mode = 1
@@ -40,24 +41,26 @@ Outer = NodePath("Outer")
 Core = NodePath("Core")
 
 [node name="Outer" type="Sprite2D" parent="."]
+material = ExtResource("px_fx_add_t")
 modulate = Color(1, 1, 1, 0.9)
 scale = Vector2(0.9, 1.1)
 texture = SubResource("GradientTexture_flame")
 offset = Vector2(0, 32)
 
 [node name="Core" type="Sprite2D" parent="."]
+material = ExtResource("px_fx_add_t")
 scale = Vector2(0.5, 0.8)
 texture = SubResource("GradientTexture_core")
 offset = Vector2(0, 32)
 
 [node name="Exhaust" type="CPUParticles2D" parent="."]
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 position = Vector2(0, 52)
 emitting = false
 amount = 16
 lifetime = 0.4
 local_coords = false
-texture = ExtResource("2_light")
+texture = ExtResource("px_light")
 emission_shape = 3
 emission_rect_extents = Vector2(6, 2)
 direction = Vector2(0, 1)

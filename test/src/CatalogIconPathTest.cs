@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models;
 using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Weapon;
@@ -20,6 +21,7 @@ public class CatalogIconPathTest : TestClass
             .Concat(SpSkillCatalog.All.Select(d => d.IconPath))
             .Concat(Enum.GetValues<ResearchTarget>().Select(ResearchCardCatalog.TargetIcon))
             .Concat(WeaponCatalog.All.Select(d => d.IconPath))
+            .Concat(CrewCatalog.Commanders.Concat(CrewCatalog.Workers).SelectMany(d => new[] { d.SpritePath, d.IconPath }))
             .ToArray();
 
         foreach (string path in paths)

@@ -404,6 +404,11 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     }
 
     /// <summary>
+    /// 爆風が薄れていく動き
+    /// </summary>
+    private Tween? _blastFade;
+
+    /// <summary>
     /// 爆風ボディの表示/当たり判定切替
     /// </summary>
     /// <param name="flag">有効化フラグ</param>
@@ -412,6 +417,11 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         if (flag)
         {
             BlastSprite2D.Show();
+            // 爆風は当たり判定が続く間に薄れていく（終わるまで少しは見えるようにする）
+            _blastFade?.Kill();
+            _blastFade = CreateTween();
+            _blastFade.TweenMethod(Callable.From<float>(a => BlastSprite2D.Modulate = new Color(1f, 1f, 1f, a)), 0.95f, 0.2f, BlastTimer.WaitTime)
+                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
             BlastCollisionShape2D.Disabled = false;
         }
         else

@@ -28,7 +28,7 @@ public interface ICrewMember : INode2D
 }
 
 /// <summary>
-/// 作業クルークラス（駒の描画と移動のみ。行動は CrewMemberLogic が決める）
+/// 作業クルークラス（表示と移動のみ。行動は CrewMemberLogic が決める）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class CrewMember : Node2D, ICrewMember
@@ -46,18 +46,6 @@ public partial class CrewMember : Node2D, ICrewMember
     /// </summary>
     [Export]
     public float MoveSpeed { get; set; } = 150f;
-
-    /// <summary>
-    /// 駒の半径
-    /// </summary>
-    [Export]
-    public float Radius { get; set; } = 11f;
-
-    /// <summary>
-    /// 頭文字の文字サイズ
-    /// </summary>
-    [Export]
-    public int FontSize { get; set; } = 16;
     #endregion Exports
 
     #region Dependencies
@@ -79,22 +67,21 @@ public partial class CrewMember : Node2D, ICrewMember
     public Func<int, Vector2> StationPosition { get; set; } = _ => Vector2.Zero;
 
     /// <summary>
-    /// 駒の色（個性ごと）
-    /// </summary>
-    public Color BodyColor { get; set; } = Colors.White;
-
-    /// <summary>
     /// 最初に置く配置先（生成時に設定する）
     /// </summary>
     public int InitialStation { get; set; } = CrewCommander.REPAIR;
 
     private Vector2 _destination;
 
+    private CrewSprite _sprite = default!;
+
     public void Setup()
     {
         Logic = new CrewMemberLogic();
         Binding = Logic.Bind();
         SetProcess(false);
+        _sprite = CrewSprite.Create(Definition.SpritePath);
+        AddChild(_sprite);
     }
 
     public void OnResolved()
@@ -107,6 +94,8 @@ public partial class CrewMember : Node2D, ICrewMember
             .OnOutput((in CrewMemberLogic.Output.MoveTo output) =>
             {
                 _destination = StationPosition(output.Station);
+                _sprite.Pose = CrewPose.Walk;
+                _sprite.Face(_destination.X - Position.X);
                 SetProcess(true);
             })
             .OnOutput((in CrewMemberLogic.Output.PlaceAt output) =>
@@ -117,11 +106,11 @@ public partial class CrewMember : Node2D, ICrewMember
             {
                 // 着任後も修理の時間経過を送るため処理は続ける
                 SetProcess(true);
+                _sprite.Pose = CrewPose.Work;
             });
 
         Logic.Start<CrewMemberState.Standby>();
         Place(InitialStation);
-        QueueRedraw();
     }
 
     public void Assign(int station) => Logic.Input(new CrewMemberLogic.Input.Assign(station));
@@ -140,15 +129,6 @@ public partial class CrewMember : Node2D, ICrewMember
             return;
         }
         Logic.Input(new CrewMemberLogic.Input.Tick(delta));
-    }
-
-    public override void _Draw()
-    {
-        DrawCircle(Vector2.Zero, Radius, BodyColor);
-        DrawArc(Vector2.Zero, Radius, 0f, Mathf.Tau, 24, Colors.Black, 2f);
-        Font font = ThemeDB.FallbackFont;
-        DrawString(font, new Vector2(-Radius, FontSize / 2f - 1f), Definition.Initial,
-            HorizontalAlignment.Center, Radius * 2f, FontSize, Colors.Black);
     }
 
     public void OnExitTree()

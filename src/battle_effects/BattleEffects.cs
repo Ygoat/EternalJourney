@@ -276,10 +276,12 @@ public partial class BattleEffects : Node2D, IBattleEffects
     private void SpawnExplosion(Vector2 globalPosition, float size, float radius)
     {
         ExplosionFx.Spawn(this, globalPosition, new ExplosionTextures(SmokeTexture, FireTexture, SparkTexture, FlashTexture), size);
+        FlashLights.Flash(this, globalPosition, new Color(1f, 0.6f, 0.25f), 90f + 70f * size, 1.6f, 0.4f);
         // 爆発の届く範囲を衝撃波の輪で見せる
         var ring = new Sprite2D
         {
             Texture = RingTexture,
+            Material = PixelFx.Add,
             Scale = Vector2.One * 0.05f,
             Modulate = new Color(1f, 0.7f, 0.35f, 0.8f),
         };
@@ -301,6 +303,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
         var ring = new Sprite2D
         {
             Texture = RingTexture,
+            Material = PixelFx.Add,
             Position = position,
             Scale = Vector2.One * 0.1f,
             Modulate = new Color(0.6f, 0.9f, 1f, 0.9f),
@@ -347,6 +350,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
             _vignette = new Sprite2D
             {
                 Texture = texture,
+                TextureFilter = TextureFilterEnum.Linear,
                 Position = GetViewportRect().Size / 2f,
                 Scale = viewSize / 256f,
                 ZIndex = 50,

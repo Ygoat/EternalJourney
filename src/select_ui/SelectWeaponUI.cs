@@ -42,13 +42,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     /// 武器ボタンの文字サイズ
     /// </summary>
     [Export]
-    public int WeaponFontSize { get; set; } = 22;
-
-    /// <summary>
-    /// 武器アイコンの最大幅（px）
-    /// </summary>
-    [Export]
-    public int WeaponIconWidth { get; set; } = 48;
+    public int WeaponFontSize { get; set; } = 20;
     #endregion Exports
 
     #region Nodes
@@ -164,11 +158,9 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
                 CustomMinimumSize = WeaponButtonSize,
                 IconAlignment = HorizontalAlignment.Center,
                 VerticalIconAlignment = VerticalAlignment.Top,
-                ExpandIcon = true,
                 AutowrapMode = TextServer.AutowrapMode.Arbitrary,
             };
             button.AddThemeFontSizeOverride("font_size", WeaponFontSize);
-            button.AddThemeConstantOverride("icon_max_width", WeaponIconWidth);
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Pressed += () => Logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(index));
             WeaponList.AddChild(button);

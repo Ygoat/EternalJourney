@@ -4,8 +4,8 @@
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_57gw2"]
 [ext_resource type="Script" path="res://src/bullet/strategies/movement/LinearBulletMovementStrategyResource.cs" id="3_lnmov"]
 [ext_resource type="Script" path="res://src/bullet/strategies/collision/ExplosionCollisionStrategyResource.cs" id="4_expcol"]
-[ext_resource type="Texture2D" path="res://assets/bullets/laserBlue08.png" id="22_bullet_player"]
-[ext_resource type="Texture2D" path="res://assets/bullets/laserRed08.png" id="23_bullet_enemy"]
+[ext_resource type="Texture2D" path="res://assets/pixel/bullet_bomb_player.png" id="px_bullet_bomb_player"]
+[ext_resource type="Texture2D" path="res://assets/pixel/bullet_bomb_enemy.png" id="px_bullet_bomb_enemy"]
 
 [sub_resource type="Resource" id="Resource_nmmov"]
 script = ExtResource("3_lnmov")
@@ -30,8 +30,8 @@ Size = 1.0
 size = Vector2(180, 180)
 
 [node name="01_ExplosionBullet" instance=ExtResource("1_j4j0d")]
-EnemyTexture = ExtResource("23_bullet_enemy")
-PlayerTexture = ExtResource("22_bullet_player")
+EnemyTexture = ExtResource("px_bullet_bomb_enemy")
+PlayerTexture = ExtResource("px_bullet_bomb_player")
 MovementStrategyResource = SubResource("Resource_nmmov")
 CollisionStrategyResource = SubResource("Resource_expcol")
 Status = SubResource("Resource_dy1c8")
@@ -39,12 +39,6 @@ Status = SubResource("Resource_dy1c8")
 [node name="BulletCollisionShape2D" parent="." index="0"]
 shape = SubResource("RectangleShape2D_utpp0")
 
-[node name="BulletSprite2D" parent="." index="1"]
-modulate = Color(1, 1, 1, 1)
-
 [node name="BlastCollisionShape2D" parent="." index="3"]
 position = Vector2(0, 0)
 shape = SubResource("RectangleShape2D_xejuu")
-
-[node name="BlastSprite2D" parent="." index="4"]
-modulate = Color(1, 0.654902, 0, 1)

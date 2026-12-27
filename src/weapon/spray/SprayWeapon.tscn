@@ -1,13 +1,15 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="PackedScene" path="res://src/weapon/continuous/ContinuousWeapon.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/weapon/spray/SprayWeapon.cs" id="2_spray"]
-[ext_resource type="Texture2D" path="res://assets/particles/flame_02.png" id="3_flame"]
-[ext_resource type="Texture2D" path="res://assets/particles/smoke_04.png" id="4_smoke"]
-[ext_resource type="Texture2D" path="res://assets/particles/light_01.png" id="5_light"]
-[ext_resource type="Texture2D" path="res://assets/particles/spark_05.png" id="6_spark"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="7_flicker"]
-[ext_resource type="Texture2D" path="res://assets/particles/flare_01.png" id="8_flare"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_mix.tres" id="px_fx_mix_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/smoke.png" id="px_smoke"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/flame.png" id="px_flame"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="px_light"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/flare.png" id="px_flare"]
 
 [sub_resource type="CanvasItemMaterial" id="Material_add"]
 blend_mode = 1
@@ -59,12 +61,13 @@ script = ExtResource("2_spray")
 unique_name_in_owner = true
 
 [node name="SmokeParticles" type="CPUParticles2D" parent="."]
+material = ExtResource("px_fx_mix_t")
 unique_name_in_owner = true
 position = Vector2(11, 0)
 emitting = false
 amount = 26
 lifetime = 0.8
-texture = ExtResource("4_smoke")
+texture = ExtResource("px_smoke")
 direction = Vector2(1, 0)
 gravity = Vector2(0, 0)
 damping_min = 40.0
@@ -79,6 +82,7 @@ scale_amount_curve = SubResource("Curve_smoke")
 color_ramp = SubResource("Gradient_smoke")
 
 [node name="ConeGlow" type="Polygon2D" parent="."]
+texture_filter = 2
 unique_name_in_owner = true
 visible = false
 material = SubResource("Material_add")
@@ -94,12 +98,12 @@ ScaleJitter = 0.05
 
 [node name="ConeParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 position = Vector2(11, 0)
 emitting = false
 amount = 110
 lifetime = 0.45
-texture = ExtResource("3_flame")
+texture = ExtResource("px_flame")
 direction = Vector2(1, 0)
 gravity = Vector2(0, 0)
 angle_min = -180.0
@@ -113,27 +117,27 @@ color_ramp = SubResource("Gradient_cone")
 
 [node name="CoreParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 position = Vector2(11, 0)
 emitting = false
-amount = 50
+amount = 26
 lifetime = 0.28
-texture = ExtResource("5_light")
+texture = ExtResource("px_light")
 direction = Vector2(1, 0)
 gravity = Vector2(0, 0)
-scale_amount_min = 0.08
-scale_amount_max = 0.14
+scale_amount_min = 0.06
+scale_amount_max = 0.11
 scale_amount_curve = SubResource("Curve_shrink")
 color_ramp = SubResource("Gradient_core")
 
 [node name="EmberParticles" type="CPUParticles2D" parent="."]
 unique_name_in_owner = true
-material = SubResource("Material_add")
+material = ExtResource("px_fx_add_t")
 position = Vector2(11, 0)
 emitting = false
 amount = 48
 lifetime = 0.55
-texture = ExtResource("6_spark")
+texture = ExtResource("px_star")
 direction = Vector2(1, 0)
 gravity = Vector2(0, 0)
 angle_min = -180.0
@@ -143,13 +147,14 @@ scale_amount_max = 0.07
 color_ramp = SubResource("Gradient_ember")
 
 [node name="MuzzleGlow" type="Sprite2D" parent="."]
+texture_filter = 2
 unique_name_in_owner = true
 visible = false
 material = SubResource("Material_add")
 modulate = Color(1, 0.7, 0.3, 0.9)
 position = Vector2(14, 0)
 scale = Vector2(0.18, 0.18)
-texture = ExtResource("5_light")
+texture = ExtResource("px_light")
 
 [node name="Flicker" type="Node" parent="MuzzleGlow"]
 script = ExtResource("7_flicker")
@@ -159,9 +164,9 @@ BrightnessMax = 1.4
 ScaleJitter = 0.2
 
 [node name="MuzzleFlare" type="Sprite2D" parent="MuzzleGlow"]
-use_parent_material = true
+material = ExtResource("px_fx_add_t")
 scale = Vector2(0.9, 0.9)
-texture = ExtResource("8_flare")
+texture = ExtResource("px_flare")
 
 [node name="Flicker" type="Node" parent="MuzzleGlow/MuzzleFlare"]
 script = ExtResource("7_flicker")
