@@ -274,5 +274,12 @@ public partial class App : CanvasLayer, IApp
         AppBinding.Dispose();
         ((System.IDisposable)AppLogic).Dispose();
         AppRepo.Dispose();
+        // 次の出撃用に作っておいた画面は、まだツリーに入っていないので自分で解放する
+        // （残したまま終了すると、描画の後片付けで強制終了することがある）
+        if (Game is not null && !Game.IsInsideTree())
+        {
+            Game.Free();
+            Game = default!;
+        }
     }
 }
