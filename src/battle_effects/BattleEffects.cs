@@ -100,6 +100,12 @@ public partial class BattleEffects : Node2D, IBattleEffects
     public float SoundVolumeDb { get; set; } = -8f;
 
     /// <summary>
+    /// 射撃音に足す音量（dB。短い音なので、ほかの効果音より上げないと埋もれる）
+    /// </summary>
+    [Export]
+    public float ShotGainDb { get; set; } = 5f;
+
+    /// <summary>
     /// 同時に鳴らせる効果音の数
     /// </summary>
     [Export]
@@ -153,7 +159,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
                         break;
                 }
             })
-            .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind)))
+            .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind), GainOf(output.Kind)))
             .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
             .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
             {
@@ -250,10 +256,12 @@ public partial class BattleEffects : Node2D, IBattleEffects
         _ => null,
     };
 
+    private float GainOf(SoundKind kind) => kind == SoundKind.Shot ? ShotGainDb : 0f;
+
     /// <summary>
     /// 空いている再生機で効果音を鳴らす（すべて使用中なら鳴らさない）
     /// </summary>
-    private void PlaySound(AudioStream? stream)
+    private void PlaySound(AudioStream? stream, float gainDb)
     {
         if (stream == null)
         {
@@ -264,6 +272,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
             if (!voice.Playing)
             {
                 voice.Stream = stream;
+                voice.VolumeDb = SoundVolumeDb + gainDb;
                 voice.Play();
                 return;
             }

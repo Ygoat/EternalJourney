@@ -75,8 +75,9 @@
 
 ## 音
 
-- 出撃ムービーの轟音と射撃音は `tools/sound/synth.py` で合成する（`assets/sounds/synth/`）。`python tools/sound/synth.py` で作り直せる
-- 射撃は「ドッ」という打撃・破裂音・短い爆風を重ねる。高さが滑り落ちる「ピュン」という音は使わない
+- 出撃ムービーの轟音は `tools/sound/synth.py` で合成する（`assets/sounds/synth/`）。`python tools/sound/synth.py` で作り直せる
+- 射撃は短い打撃音を使う（`assets/sounds/impact/` の `footstep_carpet_002`・`footstep_grass_004`。組み合わせは `assets/sounds/sets/shot.tres`、音量は `BattleEffects` の `ShotGainDb`）。高さが滑り落ちる「ピュン」という音は使わない
+- `synth.py` が作る `shot_0`〜`shot_3.wav` は以前の射撃音で、今は使っていない
 - 小さなスピーカーでも聞こえるよう、低音だけに寄せず 250Hz 以上も鳴らす
 
 ## 作り直し方
