@@ -112,11 +112,12 @@ grow_vertical = 2
 theme_override_constants/margin_left = 40
 theme_override_constants/margin_top = 40
 theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 40
+theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer5" type="VBoxContainer" parent="MarginContainer"]
 mouse_filter = 2
 layout_mode = 2
+theme_override_constants/separation = 8
 alignment = 2
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer5"]
@@ -156,10 +157,6 @@ alignment = 2
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer5"]
-layout_mode = 2
-theme_override_constants/margin_top = 5
-
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer5"]
 layout_mode = 2
 
@@ -197,22 +194,15 @@ text = "HP"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
+[node name="SPRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
-layout_mode = 2
-columns = 2
-
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer"]
-layout_mode = 2
-theme_override_constants/margin_top = 15
-theme_override_constants/margin_bottom = 15
-
-[node name="SPBar" type="TextureProgressBar" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer"]
+[node name="SPBar" type="TextureProgressBar" parent="MarginContainer/VBoxContainer5/VBoxContainer/SPRow"]
 size_flags_vertical = 4
 unique_name_in_owner = true
-custom_minimum_size = Vector2(530, 32)
+custom_minimum_size = Vector2(0, 32)
+size_flags_horizontal = 3
 layout_mode = 2
 mouse_filter = 2
 max_value = 1.0
@@ -226,7 +216,7 @@ stretch_margin_bottom = 8
 texture_under = ExtResource("px_bar_back")
 texture_progress = ExtResource("px_bar_yellow")
 
-[node name="SPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer/MarginContainer/SPBar"]
+[node name="SPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/SPRow/SPBar"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 15
@@ -243,16 +233,13 @@ text = "SP 0%"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SPButton" type="Button" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer"]
-theme_type_variation = &"TileButton"
+[node name="SPButton" type="Button" parent="MarginContainer/VBoxContainer5/VBoxContainer/SPRow"]
+theme_type_variation = &"SlimButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(96, 84)
+custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "SP"
-icon_alignment = 1
-vertical_icon_alignment = 0
-autowrap_mode = 3
 
 [node name="MenuButton" type="Button" parent="."]
 unique_name_in_owner = true

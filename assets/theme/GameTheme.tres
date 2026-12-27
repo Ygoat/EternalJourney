@@ -14,6 +14,10 @@
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_tile_hover.png" id="btn_tile_hover"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_tile_pressed.png" id="btn_tile_pressed"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_tile_disabled.png" id="btn_tile_disabled"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_slim_normal.png" id="btn_slim_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_slim_hover.png" id="btn_slim_hover"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_slim_pressed.png" id="btn_slim_pressed"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_slim_disabled.png" id="btn_slim_disabled"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/panel.png" id="panel"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_back.png" id="bar_back"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_blue.png" id="bar_blue"]
@@ -183,6 +187,54 @@ texture_margin_bottom = 40.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
+[sub_resource type="StyleBoxTexture" id="StyleBox_slim_normal"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn_slim_normal")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_slim_hover"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn_slim_hover")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_slim_pressed"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
+texture = ExtResource("btn_slim_pressed")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_slim_disabled"]
+content_margin_left = 10.0
+content_margin_top = 2.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+texture = ExtResource("btn_slim_disabled")
+texture_margin_left = 16.0
+texture_margin_top = 16.0
+texture_margin_right = 16.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+
 [sub_resource type="StyleBoxTexture" id="StyleBox_wide_normal"]
 content_margin_left = 32.0
 content_margin_top = 8.0
@@ -311,6 +363,12 @@ PrimaryButton/styles/normal = SubResource("StyleBox_primary_normal")
 PrimaryButton/styles/pressed = SubResource("StyleBox_primary_pressed")
 ProgressBar/styles/background = SubResource("StyleBox_bar_bg")
 ProgressBar/styles/fill = SubResource("StyleBox_bar_fill")
+SlimButton/base_type = &"Button"
+SlimButton/styles/disabled = SubResource("StyleBox_slim_disabled")
+SlimButton/styles/hover = SubResource("StyleBox_slim_hover")
+SlimButton/styles/hover_pressed = SubResource("StyleBox_slim_pressed")
+SlimButton/styles/normal = SubResource("StyleBox_slim_normal")
+SlimButton/styles/pressed = SubResource("StyleBox_slim_pressed")
 TileButton/base_type = &"Button"
 TileButton/styles/disabled = SubResource("StyleBox_tile_disabled")
 TileButton/styles/hover = SubResource("StyleBox_tile_hover")

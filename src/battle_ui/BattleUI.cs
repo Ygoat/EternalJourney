@@ -232,7 +232,6 @@ public partial class BattleUI : Control, IBattleUI
             .OnOutput((in BattleUILogic.Output.SpSkillNameChanged output) =>
             {
                 SPButton.Text = output.Name;
-                SPButton.Icon = GD.Load<Texture2D>(output.IconPath);
             })
             .OnOutput((in BattleUILogic.Output.TimeChanged output) => TimerLabel.Text = output.Text)
             .OnOutput((in BattleUILogic.Output.AutoModeChanged output) => AutoToggle.SetPressedNoSignal(output.Enabled))
@@ -330,7 +329,7 @@ public partial class BattleUI : Control, IBattleUI
     }
 
     /// <summary>
-    /// SP が満タンの間、SP ゲージとボタンを点滅させて知らせる
+    /// SP が満タンの間、SP ゲージとボタンをゆっくり点滅させて知らせる
     /// </summary>
     private void SetSpReadyPulse(bool ready)
     {
@@ -342,24 +341,32 @@ public partial class BattleUI : Control, IBattleUI
         {
             _spPulse?.Kill();
             _spPulse = null;
-            SPBar.Modulate = Colors.White;
-            SPButton.Modulate = Colors.White;
+            SPBar.SelfModulate = Colors.White;
+            SPButton.SelfModulate = Colors.White;
             return;
         }
         _spPulse = CreateTween().SetLoops();
-        _spPulse.TweenMethod(Callable.From<float>(v =>
-        {
-            var c = new Color(1f + 0.6f * v, 1f + 0.6f * v, 1f + 0.3f * v);
-            SPBar.Modulate = c;
-            SPButton.Modulate = c;
-        }), 0f, 1f, 0.4f);
-        _spPulse.TweenMethod(Callable.From<float>(v =>
-        {
-            var c = new Color(1f + 0.6f * v, 1f + 0.6f * v, 1f + 0.3f * v);
-            SPBar.Modulate = c;
-            SPButton.Modulate = c;
-        }), 1f, 0f, 0.4f);
+        _spPulse.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _spPulse.TweenMethod(Callable.From<float>(SetSpGlow), 1f, 0f, SP_PULSE_HALF);
+        _spPulse.TweenMethod(Callable.From<float>(SetSpGlow), 0f, 1f, SP_PULSE_HALF);
     }
+
+    /// <summary>
+    /// SP ゲージとボタンの明るさをそろえて変える（ゲージの文字は読めるように暗くしない）
+    /// </summary>
+    /// <param name="glow">0 = 暗い、1 = 明るい</param>
+    private void SetSpGlow(float glow)
+    {
+        float bar = Mathf.Lerp(0.5f, 1.1f, glow);
+        float button = Mathf.Lerp(0.65f, 1.25f, glow);
+        SPBar.SelfModulate = new Color(bar, bar, bar);
+        SPButton.SelfModulate = new Color(button, button, button);
+    }
+
+    /// <summary>
+    /// SP 満タンの点滅で、明るい状態から暗い状態になるまでの時間（秒）。往復で1回の点滅になる
+    /// </summary>
+    private const float SP_PULSE_HALF = 1f;
 
     /// <summary>
     /// SP 満タンの点滅（満タンでない間は null）

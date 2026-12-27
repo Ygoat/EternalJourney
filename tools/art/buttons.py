@@ -125,6 +125,41 @@ def button(kind, state):
                 put(6 + i * 2 + (0 if j == 2 else 1 if j == 1 else 2) - 1, h - 9 + j, k["edge"][2])
     return im
 
+def slim(state):
+    """ゲージと並べる薄いボタン（高さ18ドットで使う）。色は決定ボタンと同じで、枠を1本に減らす"""
+    k = LOOK["primary", state]
+    lip, side, full = 2, 8, 18
+    w, h = side * 2 + TILE, full - lip
+    down = lip if state == "pressed" else 0
+    im = Image.new("RGBA", (w, full))
+    line = rgb("0a1030")
+    if not down:                            # 厚み
+        for y in range(lip, full):
+            for x in range(w):
+                if inside(x, y - lip, w, h, 3, 0):
+                    im.putpixel((x, y), line if y == full - 1 or not inside(x, y - lip, w, h, 3, 1) else rgb(k["lip"][0]))
+    hi, face, low, dot = k["face"]
+    for y in range(h):
+        for x in range(w):
+            if not inside(x, y, w, h, 3, 0):
+                continue
+            ring = max(i for i in range(4) if inside(x, y, w, h, 3, i))
+            end = min(x, w - 1 - x) < 5     # 左右の端は金具
+            if ring == 0:
+                c = line
+            elif ring == 1:
+                c = rgb((k["claw"] if end else k["edge"])[0 if y < h / 2 else 1])
+            elif ring == 2:
+                c = rgb(k["claw"][2]) if end else line
+            elif y == 3:
+                c = rgb(hi)
+            elif y == h - 4:
+                c = rgb(low)
+            else:
+                c = rgb(dot if (x + y) % 4 == 0 and (x - y) % 4 == 0 else face)
+            im.putpixel((x, y + down), c)
+    return im
+
 def card(level):
     """研究カードの枠（白黒。レアリティの色を掛けて使う）。level が高いほど飾りが増える"""
     m = 14
@@ -157,5 +192,7 @@ def card(level):
 def build(ui, save):
     for (kind, state) in LOOK:
         save(button(kind, state), f"{ui}/button_{kind}_{state}.png")
+    for state in ("normal", "hover", "pressed", "disabled"):
+        save(slim(state), f"{ui}/button_slim_{state}.png")
     for i in range(3):
         save(card(i), f"{ui}/card_{i}.png")

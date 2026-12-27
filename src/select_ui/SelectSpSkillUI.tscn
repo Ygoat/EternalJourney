@@ -21,7 +21,7 @@ grow_vertical = 2
 theme_override_constants/margin_left = 60
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 60
-theme_override_constants/margin_bottom = 60
+theme_override_constants/margin_bottom = 147
 
 [node name="GridContainer" type="GridContainer" parent="MarginContainer"]
 layout_mode = 2
@@ -59,29 +59,29 @@ theme_override_constants/margin_bottom = 100
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 320)
 layout_mode = 2
-[node name="VBoxContainer2" type="VBoxContainer" parent="MarginContainer/GridContainer"]
-layout_mode = 2
-size_flags_vertical = 3
-alignment = 2
+[node name="Buttons" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 77.0
+offset_top = -125.0
+offset_right = 627.0
+offset_bottom = -61.0
+grow_vertical = 0
+theme_override_constants/separation = 150
 
-[node name="HBoxContainer3" type="HBoxContainer" parent="MarginContainer/GridContainer/VBoxContainer2"]
-layout_mode = 2
-theme_override_constants/separation = 60
-alignment = 1
-
-[node name="RandomButton" type="Button" parent="MarginContainer/GridContainer/VBoxContainer2/HBoxContainer3"]
+[node name="RandomButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
-size_flags_horizontal = 4
 text = "Random"
 
-[node name="ConfirmButton" type="Button" parent="MarginContainer/GridContainer/VBoxContainer2/HBoxContainer3"]
+[node name="ConfirmButton" type="Button" parent="Buttons"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
-size_flags_horizontal = 4
 disabled = true
 text = "Select"
 

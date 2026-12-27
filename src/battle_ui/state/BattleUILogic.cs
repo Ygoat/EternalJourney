@@ -119,7 +119,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// 選択中のSPスキル名（SPボタンに表示する）
         /// </summary>
-        public readonly record struct SpSkillNameChanged(string Name, string IconPath);
+        public readonly record struct SpSkillNameChanged(string Name);
 
         /// <summary>
         /// スキルを自動で発動する（Auto モード）
@@ -220,7 +220,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 slots[i].Activated += battleUI.GetSkill(skills[i]).Activate;
             }
             SpSkillDefinition sp = SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill);
-            Output(new BattleUILogic.Output.SpSkillNameChanged(sp.Name, sp.IconPath));
+            Output(new BattleUILogic.Output.SpSkillNameChanged(sp.Name));
             Output(new BattleUILogic.Output.ActivateBattleUI());
             // Auto モードで自動発動の対象にするのは、スキルを割り当てたスロットだけ
             Get<Active>().AssignedSkillCount = Math.Min(slots.Length, skills.Count);
