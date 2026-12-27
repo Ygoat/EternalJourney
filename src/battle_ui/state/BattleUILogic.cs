@@ -5,10 +5,13 @@ using System.Collections.Generic;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 using EternalJourney.SkillButton;
 using Godot;
@@ -40,7 +43,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// 物理プロセス
         /// </summary>
-        public readonly record struct PhysicsProcess;
+        public readonly record struct PhysicsProcess(float Delta);
 
         /// <summary>
         /// バトル開始
@@ -94,9 +97,14 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         public readonly record struct ActivateBattleUI;
 
         /// <summary>
-        /// タイムカウント
+        /// 経過時間の表示の変化（1秒ごと）
         /// </summary>
-        public readonly record struct TikCount;
+        public readonly record struct TimeChanged(string Text);
+
+        /// <summary>
+        /// Auto モードの状態（前のバトルから引き継いだ状態をトグルに反映する）
+        /// </summary>
+        public readonly record struct AutoModeChanged(bool Enabled);
 
         /// <summary>
         /// SPパーセント変化
@@ -266,11 +274,24 @@ public abstract partial record BattleUIState : LogicBlockState
         /// </summary>
         private int _lastThreat = -1;
 
+        /// <summary>
+        /// 戦った時間（秒。一時停止中は進まない。OnEnterで初期化する）
+        /// </summary>
+        private double _elapsed;
+
+        private int _shownSecond = -1;
+
         public Active()
         {
             this.OnEnter(() =>
             {
                 IBattleRepo battleRepo = Get<IBattleRepo>();
+                _elapsed = 0;
+                _shownSecond = -1;
+                UpdateTime();
+                // 前のバトルの Auto の状態を引き継ぐ
+                battleRepo.SetAutoMode(Get<ISaveRepo>().Settings.AutoMode);
+                Output(new BattleUILogic.Output.AutoModeChanged(battleRepo.AutoMode.Value));
                 // 購読登録時に現在値が即時通知される
                 _scoreBinding = battleRepo.Score.Bind();
                 _scoreBinding.OnValue(OnScoreCountUp);
@@ -350,14 +371,20 @@ public abstract partial record BattleUIState : LogicBlockState
         public void OnGameOver()
         {
             IBattleRepo battleRepo = Get<IBattleRepo>();
-            Get<IGameRepo>().SaveResult(battleRepo.Score.Value, Get<IBattleUI>().Count);
+            Get<IGameRepo>().SaveResult(new BattleResult(
+                battleRepo.Score.Value,
+                (float)_elapsed,
+                battleRepo.NumEnemyDestroyed.Value,
+                battleRepo.BossDefeatedCount,
+                battleRepo.ThreatLevel.Value + 1));
             Get<IGameRepo>().NotifyGameOver();
             Output(new BattleUILogic.Output.GameOver());
         }
 
         public Type On(in BattleUILogic.Input.PhysicsProcess input)
         {
-            Output(new BattleUILogic.Output.TikCount());
+            _elapsed += input.Delta;
+            UpdateTime();
             if (Get<IBattleRepo>().AutoMode.Value)
             {
                 // Auto モード: クールダウンが明けたスキルをすぐ発動する
@@ -383,7 +410,22 @@ public abstract partial record BattleUIState : LogicBlockState
         public Type On(in BattleUILogic.Input.AutoToggled input)
         {
             Get<IBattleRepo>().SetAutoMode(input.Enabled);
+            ISaveRepo saveRepo = Get<ISaveRepo>();
+            saveRepo.SetSettings(saveRepo.Settings with { AutoMode = input.Enabled });
             return ToSelf();
+        }
+
+        /// <summary>
+        /// 秒が変わったときだけ表示を更新する
+        /// </summary>
+        private void UpdateTime()
+        {
+            int second = (int)_elapsed;
+            if (second != _shownSecond)
+            {
+                _shownSecond = second;
+                Output(new BattleUILogic.Output.TimeChanged($"Time: {TimeText.Format(second)}"));
+            }
         }
 
         public Type On(in BattleUILogic.Input.MenuPressed input)

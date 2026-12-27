@@ -2,6 +2,23 @@ namespace EternalJourney.App.Domain;
 
 using System;
 using Chickensoft.Sync.Primitives;
+using EternalJourney.Cores.Models.Audio;
+
+/// <summary>
+/// ゲームの始め方
+/// </summary>
+public enum GameEntry
+{
+    /// <summary>
+    /// 選択画面から始める
+    /// </summary>
+    SelectLoadout,
+
+    /// <summary>
+    /// 前回の構成のまま、すぐに出撃する
+    /// </summary>
+    LastLoadout,
+}
 
 /// <summary>
 /// アプリケーションレポジトリインターフェース
@@ -68,6 +85,46 @@ public interface IAppRepo : IDisposable
     /// 全体の音量を変える（0〜1 に収める）
     /// </summary>
     void SetMasterVolume(float volume);
+
+    /// <summary>
+    /// BGM の音量（0〜1）
+    /// </summary>
+    IAutoValue<float> BgmVolume { get; }
+
+    /// <summary>
+    /// BGM の音量を変える（0〜1 に収める）
+    /// </summary>
+    void SetBgmVolume(float volume);
+
+    /// <summary>
+    /// 流している BGM
+    /// </summary>
+    IAutoValue<BgmTrack> Bgm { get; }
+
+    /// <summary>
+    /// BGM を切り替える（同じ曲なら流し続ける）
+    /// </summary>
+    void PlayBgm(BgmTrack track);
+
+    /// <summary>
+    /// これから始めるゲームの始め方
+    /// </summary>
+    GameEntry Entry { get; }
+
+    /// <summary>
+    /// ゲームの始め方を決める
+    /// </summary>
+    void SetEntry(GameEntry entry);
+
+    /// <summary>
+    /// ゲームをやり直す要求イベント
+    /// </summary>
+    event Action<GameEntry>? GameRestartRequested;
+
+    /// <summary>
+    /// タイトルへ戻らずにゲームをやり直すよう要求する
+    /// </summary>
+    void RequestRestartGame(GameEntry entry);
 }
 
 
@@ -106,6 +163,8 @@ public class AppRepo : IAppRepo
     /// </summary>
     public void OnMainMenuEntered()
     {
+        // デバッグモードはタイトルへ戻るまで（残すと、その後の通常プレイが記録されない）
+        IsDebugMode = false;
         MainMenuEntered?.Invoke();
     }
 
@@ -155,9 +214,55 @@ public class AppRepo : IAppRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<float> BgmVolume => _bgmVolume;
+
+    private readonly AutoValue<float> _bgmVolume = new(DEFAULT_VOLUME);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetBgmVolume(float volume) => _bgmVolume.Value = Math.Clamp(volume, 0f, 1f);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public IAutoValue<BgmTrack> Bgm => _bgm;
+
+    private readonly AutoValue<BgmTrack> _bgm = new(BgmTrack.None);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void PlayBgm(BgmTrack track) => _bgm.Value = track;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public GameEntry Entry { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetEntry(GameEntry entry) => Entry = entry;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<GameEntry>? GameRestartRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestRestartGame(GameEntry entry) => GameRestartRequested?.Invoke(entry);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public void Dispose()
     {
         _masterVolume.Dispose();
+        _bgmVolume.Dispose();
+        _bgm.Dispose();
         GC.SuppressFinalize(this);
     }
 }

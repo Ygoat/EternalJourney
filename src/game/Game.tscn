@@ -33,6 +33,7 @@ unique_name_in_owner = true
 
 [node name="Result" parent="." instance=ExtResource("3_1utn0")]
 unique_name_in_owner = true
+process_mode = 3
 visible = false
 anchors_preset = 0
 anchor_right = 0.0

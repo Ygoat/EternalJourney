@@ -4,6 +4,8 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -12,17 +14,54 @@ using EternalJourney.Game.Domain;
 public interface IResultUILogic : ILogicBlock;
 
 /// <summary>
-/// リザルトUIロジック
+/// リザルトUIロジック。結果と自己ベストを出し、Auto モードなら数秒後に同じ構成で再出撃する
 /// </summary>
 [Meta]
 public partial class ResultUILogic : LogicBlock, IResultUILogic
 {
+    /// <summary>
+    /// Auto モードで次の出撃まで待つ時間（秒）
+    /// </summary>
+    public const float AUTO_REDEPLOY_DELAY = 5f;
+
     public ResultUILogic()
     {
         // ステートを事前確保
         Set(new ResultUIState.Waiting());
+        Set(new ResultUIState.Showing());
+        Set(new ResultUIState.Leaving());
     }
 
+    /// <summary>
+    /// 入力定義
+    /// </summary>
+    public static class Input
+    {
+        /// <summary>
+        /// 結果を出す
+        /// </summary>
+        public readonly record struct Shown;
+
+        /// <summary>
+        /// 時間経過
+        /// </summary>
+        public readonly record struct Tick(float Delta);
+
+        /// <summary>
+        /// 同じ構成で再出撃する
+        /// </summary>
+        public readonly record struct RetryPressed;
+
+        /// <summary>
+        /// 構成を選び直す
+        /// </summary>
+        public readonly record struct LoadoutPressed;
+
+        /// <summary>
+        /// タイトルへ戻る
+        /// </summary>
+        public readonly record struct TitlePressed;
+    }
 
     /// <summary>
     /// 出力定義
@@ -32,9 +71,33 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// <summary>
         /// 表示内容更新
         /// </summary>
-        public readonly record struct UpdateDisplay(int Score, float Time);
+        /// <param name="Score">スコアの表示</param>
+        /// <param name="Time">時間の表示</param>
+        /// <param name="Detail">撃破数などの表示</param>
+        /// <param name="Best">自己ベストの表示</param>
+        /// <param name="NewRecord">自己ベストを更新した</param>
+        public readonly record struct UpdateDisplay(string Score, string Time, string Detail, string Best, bool NewRecord);
+
+        /// <summary>
+        /// 再出撃までの秒読み（空なら出さない）
+        /// </summary>
+        public readonly record struct CountdownChanged(string Text);
     }
 
+    /// <summary>
+    /// 結果を表示用の文字にする
+    /// </summary>
+    public static Output.UpdateDisplay ToDisplay(BattleResult result, RecordOutcome outcome) => new(
+        $"Score: {result.Score}",
+        $"Time: {TimeText.Format(result.TimeSeconds)}",
+        $"Threat LV {result.ThreatLevel}   Kills {result.Kills}   Boss {result.Bosses}",
+        $"Best: {outcome.Records.BestScore}   {TimeText.Format(outcome.Records.BestTimeSeconds)}",
+        outcome.IsBestScore || outcome.IsBestTime);
+
+    /// <summary>
+    /// 秒読みの表示
+    /// </summary>
+    public static string CountdownText(float left) => $"Next battle in {(int)MathF.Ceiling(Math.Max(0f, left))}";
 }
 
 /// <summary>
@@ -44,36 +107,100 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
 public abstract partial record ResultUIState : LogicBlockState
 {
     /// <summary>
-    /// 待機
+    /// バトルの終わりを待つ
     /// </summary>
-    public record Waiting : ResultUIState
+    public record Waiting : ResultUIState, IGet<ResultUILogic.Input.Shown>
     {
         public Waiting()
         {
+            // GameOver ではなく BattleEnded を待つ（記録と自己ベストの比較が済んでいるのはこの時点）
+            this.OnEnter(() => Get<IGameRepo>().BattleEnded += OnBattleEnded);
+            this.OnExit(() => Get<IGameRepo>().BattleEnded -= OnBattleEnded);
+        }
+
+        private void OnBattleEnded() => Input(new ResultUILogic.Input.Shown());
+
+        public Type On(in ResultUILogic.Input.Shown input) => To<Showing>();
+    }
+
+    /// <summary>
+    /// 結果を表示中
+    /// </summary>
+    public record Showing : ResultUIState,
+        IGet<ResultUILogic.Input.Tick>,
+        IGet<ResultUILogic.Input.RetryPressed>,
+        IGet<ResultUILogic.Input.LoadoutPressed>,
+        IGet<ResultUILogic.Input.TitlePressed>
+    {
+        /// <summary>
+        /// 自動で再出撃するか（OnEnterで初期化する）
+        /// </summary>
+        private bool _auto;
+
+        private float _left;
+
+        private string _shownText = "";
+
+        public Showing()
+        {
             this.OnEnter(() =>
             {
-                IResultUI resultUI = Get<IResultUI>();
-                Get<IGameRepo>().GameOver += OnGameOver;
-                resultUI.EndButton.Pressed += OnEndButtonPressed;
+                IGameRepo gameRepo = Get<IGameRepo>();
+                _auto = Get<ISaveRepo>().Settings.AutoMode;
+                _left = ResultUILogic.AUTO_REDEPLOY_DELAY;
+                _shownText = "";
+                Output(ResultUILogic.ToDisplay(gameRepo.Result, gameRepo.Outcome));
+                ShowCountdown();
             });
-            this.OnExit(() =>
+        }
+
+        public Type On(in ResultUILogic.Input.Tick input)
+        {
+            if (!_auto)
             {
-                IResultUI resultUI = Get<IResultUI>();
-                Get<IGameRepo>().GameOver -= OnGameOver;
-                resultUI.EndButton.Pressed -= OnEndButtonPressed;
-            });
+                return ToSelf();
+            }
+            _left -= input.Delta;
+            if (_left <= 0f)
+            {
+                return Restart(GameEntry.LastLoadout);
+            }
+            ShowCountdown();
+            return ToSelf();
         }
 
-        private void OnGameOver()
+        public Type On(in ResultUILogic.Input.RetryPressed input) => Restart(GameEntry.LastLoadout);
+
+        public Type On(in ResultUILogic.Input.LoadoutPressed input) => Restart(GameEntry.SelectLoadout);
+
+        public Type On(in ResultUILogic.Input.TitlePressed input)
         {
-            IGameRepo gameRepo = Get<IGameRepo>();
-            Output(new ResultUILogic.Output.UpdateDisplay(gameRepo.FinalScore, gameRepo.FinalTime));
+            Get<IAppRepo>().RequestGoToMenu();
+            return To<Leaving>();
         }
 
-        private void OnEndButtonPressed()
+        private Type Restart(GameEntry entry)
         {
-            IAppRepo appRepo = Get<IAppRepo>();
-            appRepo.RequestGoToMenu();
+            Get<IAppRepo>().RequestRestartGame(entry);
+            return To<Leaving>();
+        }
+
+        /// <summary>
+        /// 秒の表示が変わったときだけ出力する
+        /// </summary>
+        private void ShowCountdown()
+        {
+            string text = _auto ? ResultUILogic.CountdownText(_left) : "";
+            if (text != _shownText || text.Length == 0)
+            {
+                _shownText = text;
+                Output(new ResultUILogic.Output.CountdownChanged(text));
+            }
         }
     }
+
+    /// <summary>
+    /// 画面の移り変わり中（二重に進まないよう、何も受け付けない）
+    /// </summary>
+    public record Leaving : ResultUIState;
 }

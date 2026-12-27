@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -158,6 +160,11 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         /// 画面を揺らす
         /// </summary>
         public readonly record struct ScreenShake(float Strength, float Duration);
+
+        /// <summary>
+        /// 揺れを止めて画面の位置を戻す（バトルが終わると揺れの処理も止まるため）
+        /// </summary>
+        public readonly record struct StopShake;
     }
 }
 
@@ -197,6 +204,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.ResearchChanged += OnResearchChanged;
                 repo.ShipHpChanged += OnShipHpChanged;
                 repo.GameOverOccurred += OnGameOver;
+                repo.BossWarning += OnBossWarning;
+                repo.BossDefeated += OnBossDefeated;
                 repo.PlayerWeaponFired += OnPlayerWeaponFired;
             });
             this.OnExit(() =>
@@ -209,6 +218,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.ResearchStarted -= OnResearchStarted;
                 repo.ResearchChanged -= OnResearchChanged;
                 repo.ShipHpChanged -= OnShipHpChanged;
+                repo.BossDefeated -= OnBossDefeated;
+                repo.BossWarning -= OnBossWarning;
                 repo.GameOverOccurred -= OnGameOver;
                 repo.PlayerWeaponFired -= OnPlayerWeaponFired;
             });
@@ -278,7 +289,15 @@ public abstract partial record BattleEffectsState : LogicBlockState
             _lastHp = current;
         }
 
-        private void OnGameOver() => Play(SoundKind.GameOver);
+        private void OnGameOver()
+        {
+            Play(SoundKind.GameOver);
+            Output(new BattleEffectsLogic.Output.StopShake());
+        }
+
+        private void OnBossWarning() => Get<IAppRepo>().PlayBgm(BgmTrack.Boss);
+
+        private void OnBossDefeated() => Get<IAppRepo>().PlayBgm(BgmTrack.Battle);
 
         private void OnPlayerWeaponFired() => Play(SoundKind.Shot);
 

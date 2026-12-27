@@ -58,10 +58,10 @@ scale = Vector2(0.6, 0.6)
 offset = Vector2(0, 5)
 
 [node name="StandardBulletFactory" parent="03_ExplosionWeapon"]
-PoolSize = 10
+PoolSize = 2
 
 [node name="StandardBulletFactory" parent="TwinWeapon"]
-PoolSize = 10
+PoolSize = 2
 
 [editable path="03_ExplosionWeapon"]
 [editable path="TwinWeapon"]

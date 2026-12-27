@@ -114,6 +114,11 @@ public interface IBattleRepo : IDisposable
     public event Action? BossDefeated;
 
     /// <summary>
+    /// ボスを倒した数
+    /// </summary>
+    public int BossDefeatedCount { get; }
+
+    /// <summary>
     /// ボス撃破を通知する
     /// </summary>
     public void NotifyBossDefeated();
@@ -572,7 +577,16 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void NotifyBossDefeated() => BossDefeated?.Invoke();
+    public void NotifyBossDefeated()
+    {
+        BossDefeatedCount++;
+        BossDefeated?.Invoke();
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public int BossDefeatedCount { get; private set; }
 
     /// <summary>
     /// <inheritdoc/>
@@ -833,6 +847,7 @@ public class BattleRepo : IBattleRepo
     {
         _spPercent = Math.Min(100f, _spPercent + BASE_SP_GAIN * (1f + _research.Value.SpGainRate));
         SpPercentChanged?.Invoke(_spPercent);
+        NumEnemyDestroyedCountUp();
         EnemyDestroyed?.Invoke(baseEnemy);
     }
 

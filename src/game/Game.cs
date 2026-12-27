@@ -106,6 +106,12 @@ public partial class Game : Node2D, IGame
     [Dependency]
     public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
 
+    /// <summary>
+    /// セーブデータリポジトリ（構成・記録の保存に使う）
+    /// </summary>
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
+
     public void Setup()
     {
         GameRepo = new GameRepo();
@@ -120,6 +126,7 @@ public partial class Game : Node2D, IGame
         this.Provide();
 
         GameLogic.Set(AppRepo);
+        GameLogic.Set(SaveRepo);
 
         GameBinding
             .OnOutput((in GameLogic.Output.ShowSelectSkill _) =>
@@ -148,7 +155,10 @@ public partial class Game : Node2D, IGame
             })
             .OnOutput((in GameLogic.Output.EndBattle _) =>
             {
+                // 隠したバトルが裏で動き続けないように止める（研究が始まって結果画面が止まるのも防ぐ）
                 Battle.Hide();
+                // 船の被弾（物理の処理中）から呼ばれるので、停止はフレームの終わりに行う
+                CallDeferred(nameof(StopBattle));
                 GameRepo.NotifyBattleEnded();
             })
             .OnOutput((in GameLogic.Output.ShowResult _) =>
@@ -156,8 +166,11 @@ public partial class Game : Node2D, IGame
                 Result.Show();
             });
 
-        GameLogic.Start<GameState.SelectSkillPhase>();
+        GameLogic.Start<GameState.Booting>();
+        GameLogic.Input(new GameLogic.Input.Begin());
     }
+
+    private void StopBattle() => Battle.ProcessMode = ProcessModeEnum.Disabled;
 
     /// <summary>
     /// 選択画面のうち指定したものだけを表示する（戻る操作でも前の画面が残らないようにする）

@@ -2,7 +2,9 @@ namespace EternalJourney.BattleEffects.State;
 
 using System.Collections.Generic;
 using Chickensoft.GoDotTest;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Audio;
 using Godot;
 using Shouldly;
 
@@ -35,6 +37,24 @@ public class BattleEffectsLogicTest : TestClass
 
         sounds.ShouldBe(new[] { SoundKind.ResearchStarted, SoundKind.GameOver });
         effects.ShouldBeEmpty();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void BossSwitchesBgm()
+    {
+        using var repo = new BattleRepo();
+        using var appRepo = new AppRepo();
+        var logic = new BattleEffectsLogic();
+        logic.Set<IBattleRepo>(repo);
+        logic.Set<IAppRepo>(appRepo);
+        logic.Start<BattleEffectsState.Active>();
+
+        repo.NotifyBossWarning();
+        appRepo.Bgm.Value.ShouldBe(BgmTrack.Boss);
+        repo.NotifyBossDefeated();
+        appRepo.Bgm.Value.ShouldBe(BgmTrack.Battle);
+        repo.BossDefeatedCount.ShouldBe(1);
         logic.Dispose();
     }
 

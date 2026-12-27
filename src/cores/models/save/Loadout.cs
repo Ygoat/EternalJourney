@@ -1,0 +1,58 @@
+namespace EternalJourney.Cores.Models.Save;
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Weapon;
+
+/// <summary>
+/// 出撃の構成（スキル・SPスキル・武器・クルー）。クルーは ID で持つ
+/// </summary>
+public sealed record Loadout
+{
+    /// <summary>
+    /// スキル
+    /// </summary>
+    public IReadOnlyList<SkillType> Skills { get; init; } = Array.Empty<SkillType>();
+
+    /// <summary>
+    /// SPスキル
+    /// </summary>
+    public SpSkillType SpSkill { get; init; }
+
+    /// <summary>
+    /// 武器（銃座 0〜3 の順）
+    /// </summary>
+    public IReadOnlyList<WeaponType> Weapons { get; init; } = Array.Empty<WeaponType>();
+
+    /// <summary>
+    /// 指揮官の ID
+    /// </summary>
+    public int CommanderId { get; init; }
+
+    /// <summary>
+    /// 作業クルーの ID
+    /// </summary>
+    public IReadOnlyList<int> WorkerIds { get; init; } = Array.Empty<int>();
+
+    /// <summary>
+    /// そのまま出撃できる構成か（手で書き換えられた・古い版のセーブで、今はない武器やクルーを指していないか）
+    /// </summary>
+    public bool IsValid() =>
+        Skills is not null && Weapons is not null && WorkerIds is not null
+        && Skills.All(Enum.IsDefined)
+        && Enum.IsDefined(SpSkill)
+        && Weapons.Count == WeaponCatalog.SLOT_COUNT && Weapons.All(Enum.IsDefined)
+        && CrewCatalog.Commanders.Any(c => c.Id == CommanderId)
+        && WorkerIds.Count == CrewCatalog.WORKER_COUNT
+        && WorkerIds.Distinct().Count() == WorkerIds.Count
+        && WorkerIds.All(id => CrewCatalog.Workers.Any(c => c.Id == id));
+
+    /// <summary>
+    /// 構成の要約（例: 火炎 / 冷気 / 火炎 / 冷気 ・ Stun Wave）
+    /// </summary>
+    public string Summary() =>
+        $"{string.Join(" / ", Weapons.Select(w => WeaponCatalog.Get(w).Name))}\n{SpSkillCatalog.Get(SpSkill).Name}";
+}

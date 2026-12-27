@@ -76,16 +76,6 @@ public partial class ScrapFactory : BaseFactory<Scrap>
     public void OnExitTree()
     {
         BattleRepo.EnemyDestroyed -= OnEnemyDestroyed;
-
-        // プール内のスクラップはツリーに属さないため、ここで解放する
-        foreach (Scrap scrap in ObjectQueue)
-        {
-            if (IsInstanceValid(scrap))
-            {
-                scrap.Free();
-            }
-        }
-        ObjectQueue.Clear();
     }
 
     /// <summary>

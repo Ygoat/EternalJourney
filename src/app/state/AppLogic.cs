@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Audio;
 
 /// <summary>
 /// アプリケーションロジックインターフェース
@@ -39,7 +40,12 @@ public partial class AppLogic : LogicBlock, IAppLogic
         /// <summary>
         /// ゲームスタート
         /// </summary>
-        public readonly record struct StartGame;
+        public readonly record struct StartGame(GameEntry Entry = GameEntry.SelectLoadout);
+
+        /// <summary>
+        /// タイトルへ戻らずにゲームをやり直す
+        /// </summary>
+        public readonly record struct RestartGame(GameEntry Entry);
 
         /// <summary>
         /// ゲーム終了
@@ -160,29 +166,59 @@ public abstract partial record AppState : LogicBlockState
                     Output(new AppLogic.Output.SetupGameScene());
 
                     Get<IAppRepo>().OnMainMenuEntered();
+                    Get<IAppRepo>().PlayBgm(BgmTrack.Title);
+                    // バトル中に変えた設定をここで書き込む
+                    Get<ISaveRepo>().Flush();
 
                     Output(new AppLogic.Output.ShowMainMenu());
                 }
             );
         }
 
-        public Type On(in AppLogic.Input.StartGame input) => To<InGame>();
+        public Type On(in AppLogic.Input.StartGame input)
+        {
+            Get<IAppRepo>().SetEntry(input.Entry);
+            return To<InGame>();
+        }
     }
 
-    public partial record InGame : AppState, IGet<AppLogic.Input.EndGame>, IGet<AppLogic.Input.GoToMenu>
+    public partial record InGame : AppState, IGet<AppLogic.Input.EndGame>, IGet<AppLogic.Input.GoToMenu>, IGet<AppLogic.Input.RestartGame>
     {
         public InGame()
         {
-            this.OnEnter(() => Get<IAppRepo>().GoToMenuRequested += OnGoToMenuRequested);
+            this.OnEnter(() =>
+            {
+                Get<IAppRepo>().GoToMenuRequested += OnGoToMenuRequested;
+                Get<IAppRepo>().GameRestartRequested += OnGameRestartRequested;
+            });
             this.OnEnter(() =>
             {
                 Get<IAppRepo>().OnEnterGame();
                 Output(new AppLogic.Output.ShowGame());
             });
-            this.OnExit(() => Get<IAppRepo>().GoToMenuRequested -= OnGoToMenuRequested);
+            this.OnExit(() =>
+            {
+                Get<IAppRepo>().GameRestartRequested -= OnGameRestartRequested;
+                Get<IAppRepo>().GoToMenuRequested -= OnGoToMenuRequested;
+            });
         }
 
         private void OnGoToMenuRequested() => Input(new AppLogic.Input.GoToMenu());
+
+        private void OnGameRestartRequested(GameEntry entry) => Input(new AppLogic.Input.RestartGame(entry));
+
+        /// <summary>
+        /// 今のゲームを捨てて、新しいゲームに入れ替える
+        /// </summary>
+        public Type On(in AppLogic.Input.RestartGame input)
+        {
+            Get<IAppRepo>().SetEntry(input.Entry);
+            Get<ISaveRepo>().Flush();
+            Output(new AppLogic.Output.RemoveExistingGame());
+            Output(new AppLogic.Output.SetupGameScene());
+            Output(new AppLogic.Output.ShowGame());
+            return ToSelf();
+        }
 
         public Type On(in AppLogic.Input.EndGame input)
         {

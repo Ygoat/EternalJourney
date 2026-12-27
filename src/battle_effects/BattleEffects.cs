@@ -6,6 +6,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleEffects.State;
 using EternalJourney.Common.Effects;
@@ -108,6 +109,9 @@ public partial class BattleEffects : Node2D, IBattleEffects
     #region Dependencies
     [Dependency]
     public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
+
+    [Dependency]
+    public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
     #endregion Dependencies
 
     private readonly List<AudioStreamPlayer> _voices = new();
@@ -121,6 +125,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     public void OnResolved()
     {
         Logic.Set(BattleRepo);
+        Logic.Set(AppRepo);
         for (int i = 0; i < MaxVoices; i++)
         {
             // 研究中の一時停止で効果音が途切れないよう、音だけは止めない
@@ -156,6 +161,12 @@ public partial class BattleEffects : Node2D, IBattleEffects
                 _shakeStrength = Mathf.Max(_shakeStrength * (_shakeLeft / Mathf.Max(_shakeDuration, 0.001f)), output.Strength);
                 _shakeDuration = output.Duration;
                 _shakeLeft = output.Duration;
+            })
+            .OnOutput((in BattleEffectsLogic.Output.StopShake _) =>
+            {
+                _shakeLeft = 0f;
+                _shakeStrength = 0f;
+                GetViewport().CanvasTransform = Transform2D.Identity;
             });
 
         SetProcess(true);

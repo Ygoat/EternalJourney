@@ -13,7 +13,7 @@ using EternalJourney.Game;
 using EternalJourney.Menu;
 using Godot;
 
-public interface IApp : ICanvasLayer, IProvide<IAppRepo>, IProvide<ICrewCsvReader>, IProvide<IInstantiator>;
+public interface IApp : ICanvasLayer, IProvide<IAppRepo>, IProvide<ISaveRepo>, IProvide<ICrewCsvReader>, IProvide<IInstantiator>;
 
 [Meta(typeof(IAutoNode))]
 public partial class App : CanvasLayer, IApp
@@ -66,6 +66,13 @@ public partial class App : CanvasLayer, IApp
     IAppRepo IProvide<IAppRepo>.Value() => AppRepo;
 
     /// <summary>
+    /// セーブデータレポジトリ
+    /// </summary>
+    public ISaveRepo SaveRepo { get; set; } = default!;
+
+    ISaveRepo IProvide<ISaveRepo>.Value() => SaveRepo;
+
+    /// <summary>
     /// クルーCSVリーダ
     /// </summary>
     ICrewCsvReader IProvide<ICrewCsvReader>.Value() => CrewCsvReader;
@@ -96,9 +103,19 @@ public partial class App : CanvasLayer, IApp
     private Chickensoft.Sync.Primitives.AutoValue<float>.Binding? _volumeBinding;
 
     /// <summary>
-    /// 音量を反映するバス
+    /// BGM の音量の購読
+    /// </summary>
+    private Chickensoft.Sync.Primitives.AutoValue<float>.Binding? _bgmVolumeBinding;
+
+    /// <summary>
+    /// 全体の音量を反映するバス
     /// </summary>
     private const int MASTER_BUS = 0;
+
+    /// <summary>
+    /// BGM のバス名（default_bus_layout.tres）
+    /// </summary>
+    private const string BGM_BUS = "BGM";
 
     /// <summary>
     /// NodeがReady状態になる前の初期処理
@@ -114,18 +131,23 @@ public partial class App : CanvasLayer, IApp
 
         // メニュー：スタートゲームシグナル受信時のイベント設定
         Menu.StartGame += OnStartGame;
+        Menu.QuickStart += OnQuickStart;
 
         // メニュー：デバッグモードゲームスタートシグナル受信時のイベント設定
         Menu.StartDebugGame += OnStartDebugGame;
 
         // アプリケーションレポジトリインスタンス化
         AppRepo = new AppRepo();
+        SaveRepo = new SaveRepo(new SaveStore());
+        AppRepo.SetMasterVolume(SaveRepo.Settings.MasterVolume);
+        AppRepo.SetBgmVolume(SaveRepo.Settings.BgmVolume);
 
         // アプリケーションロジックインスタンス化
         AppLogic = new AppLogic();
 
         // アプリケーションレポジトリをアプリケーションロジックに注入
         AppLogic.Set(AppRepo);
+        AppLogic.Set(SaveRepo);
 
         // 依存性解決
         this.Provide();
@@ -180,8 +202,14 @@ public partial class App : CanvasLayer, IApp
         _volumeBinding = AppRepo.MasterVolume.Bind();
         _volumeBinding.OnValue(volume =>
         {
-            AudioServer.SetBusMute(MASTER_BUS, volume <= 0f);
-            AudioServer.SetBusVolumeDb(MASTER_BUS, Mathf.LinearToDb(Mathf.Max(volume, 0.0001f)));
+            SetBusVolume(MASTER_BUS, volume);
+            SaveRepo.SetSettings(SaveRepo.Settings with { MasterVolume = volume });
+        });
+        _bgmVolumeBinding = AppRepo.BgmVolume.Bind();
+        _bgmVolumeBinding.OnValue(volume =>
+        {
+            SetBusVolume(AudioServer.GetBusIndex(BGM_BUS), volume);
+            SaveRepo.SetSettings(SaveRepo.Settings with { BgmVolume = volume });
         });
 
         // 初期状態（SplashScreen）開始
@@ -189,11 +217,28 @@ public partial class App : CanvasLayer, IApp
     }
 
     /// <summary>
+    /// バスの音量を変える（0 のときはミュート）
+    /// </summary>
+    private static void SetBusVolume(int bus, float volume)
+    {
+        AudioServer.SetBusMute(bus, volume <= 0f);
+        AudioServer.SetBusVolumeDb(bus, Mathf.LinearToDb(Mathf.Max(volume, 0.0001f)));
+    }
+
+    /// <summary>
     /// ゲーム開始イベント
     /// </summary>
     public void OnStartGame()
     {
-        AppLogic.Input(new AppLogic.Input.StartGame());
+        AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.SelectLoadout));
+    }
+
+    /// <summary>
+    /// 前回の構成ですぐに出撃するイベント
+    /// </summary>
+    public void OnQuickStart()
+    {
+        AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.LastLoadout));
     }
 
     /// <summary>
@@ -202,7 +247,7 @@ public partial class App : CanvasLayer, IApp
     public void OnStartDebugGame()
     {
         AppRepo.StartDebugMode();
-        AppLogic.Input(new AppLogic.Input.StartGame());
+        AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.SelectLoadout));
     }
 
     /// <summary>
@@ -219,9 +264,13 @@ public partial class App : CanvasLayer, IApp
     /// </summary>
     public void OnExitTree()
     {
+        // 終了時に、まだ書き込んでいない設定を保存する
+        SaveRepo.Flush();
         Menu.StartGame -= OnStartGame;
+        Menu.QuickStart -= OnQuickStart;
         Menu.StartDebugGame -= OnStartDebugGame;
         _volumeBinding?.Dispose();
+        _bgmVolumeBinding?.Dispose();
         AppBinding.Dispose();
         ((System.IDisposable)AppLogic).Dispose();
         AppRepo.Dispose();

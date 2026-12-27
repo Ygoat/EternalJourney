@@ -40,7 +40,7 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     public Resource EnemyScene { get; set; } = default!;
 
     /// <summary>
-    /// プールに用意する数（ボスのように少ししか出ないものは小さくする）
+    /// 同時に出せる数の上限（ボスのように少ししか出ないものは小さくする）
     /// </summary>
     [Export]
     public int PoolCount { get; set; } = 200;
@@ -92,8 +92,9 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// </summary>
     public override void Setup()
     {
-        // プールサイズの設定（エネミーは200個）
-        PoolSize = PoolCount;
+        // 先に作らず、必要になった分だけ作る（上限は PoolCount）
+        PoolSize = 0;
+        MaxPoolSize = PoolCount;
         WaitTime = SPAWN_INTERVAL;
         // 基底クラスの初期化を呼び出す
         base.Initialize();

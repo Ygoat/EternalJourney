@@ -112,6 +112,22 @@ public class BattleMenuLogicTest : TestClass
     }
 
     [Test]
+    public void BgmVolumeIsSeparateFromMaster()
+    {
+        using var battleRepo = new BattleRepo();
+        using var appRepo = new AppRepo();
+        var logic = Create(battleRepo, appRepo);
+        float master = appRepo.MasterVolume.Value;
+
+        logic.Input(new BattleMenuLogic.Input.MenuPressed());
+        logic.Input(new BattleMenuLogic.Input.BgmVolumeChanged(0f));
+
+        appRepo.BgmVolume.Value.ShouldBe(0f);
+        appRepo.MasterVolume.Value.ShouldBe(master);
+        logic.Dispose();
+    }
+
+    [Test]
     public void GameOverHidesMenu()
     {
         using var battleRepo = new BattleRepo();

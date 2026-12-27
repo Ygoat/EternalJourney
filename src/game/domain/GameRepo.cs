@@ -2,7 +2,9 @@ namespace EternalJourney.Game.Domain;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Weapon;
 
@@ -88,19 +90,34 @@ public interface IGameRepo : IDisposable
     void NotifyCrewSelected();
 
     /// <summary>
-    /// 最終スコア
+    /// 今の選択を出撃の構成としてまとめる
     /// </summary>
-    int FinalScore { get; }
+    Loadout ToLoadout();
 
     /// <summary>
-    /// 最終タイム
+    /// 出撃の構成をまとめて選択済みにする
     /// </summary>
-    float FinalTime { get; }
+    void ApplyLoadout(Loadout loadout);
 
     /// <summary>
-    /// リザルトを保存する
+    /// バトルの結果
     /// </summary>
-    void SaveResult(int score, float time);
+    BattleResult Result { get; }
+
+    /// <summary>
+    /// バトルの結果を保存する
+    /// </summary>
+    void SaveResult(BattleResult result);
+
+    /// <summary>
+    /// 自己ベストとの比較（記録し終えるまでは既定値）
+    /// </summary>
+    RecordOutcome Outcome { get; }
+
+    /// <summary>
+    /// 自己ベストとの比較を保存する
+    /// </summary>
+    void SetOutcome(RecordOutcome outcome);
 
     /// <summary>
     /// スキル選択完了イベント
@@ -240,21 +257,46 @@ public class GameRepo : IGameRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public int FinalScore { get; private set; }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public float FinalTime { get; private set; }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public void SaveResult(int score, float time)
+    public Loadout ToLoadout() => new()
     {
-        FinalScore = score;
-        FinalTime = time;
+        Skills = SelectedSkills.ToArray(),
+        SpSkill = SelectedSpSkill,
+        Weapons = SelectedWeapons.ToArray(),
+        CommanderId = SelectedCommander.Id,
+        WorkerIds = SelectedWorkers.Select(worker => worker.Id).ToArray(),
+    };
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void ApplyLoadout(Loadout loadout)
+    {
+        SelectedSkills = loadout.Skills;
+        SelectedSpSkill = loadout.SpSkill;
+        SelectedWeapons = loadout.Weapons;
+        SelectedCommander = CrewCatalog.Commanders.First(crew => crew.Id == loadout.CommanderId);
+        SelectedWorkers = loadout.WorkerIds.Select(id => CrewCatalog.Workers.First(crew => crew.Id == id)).ToArray();
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public BattleResult Result { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SaveResult(BattleResult result) => Result = result;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public RecordOutcome Outcome { get; private set; } = new(false, false, new PlayRecords());
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetOutcome(RecordOutcome outcome) => Outcome = outcome;
 
     /// <summary>
     /// <inheritdoc/>

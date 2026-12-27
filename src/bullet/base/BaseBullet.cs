@@ -74,7 +74,16 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     [Signal]
     public delegate void RemovedEventHandler(BaseBullet bullet);
 
-    public StatusEffectServerManager StatusEffectServerManager { get; set; } = new StatusEffectServerManager();
+    /// <summary>
+    /// 状態異常の付与マネージャー。
+    /// 継承シーンはスクリプトを差し替えるため、初期化子で作ると2回作られて1つが解放されずに残る。最初に使うときに作る。
+    /// </summary>
+    public StatusEffectServerManager StatusEffectServerManager
+    {
+        get => _statusEffectServerManager ??= new StatusEffectServerManager();
+        set => _statusEffectServerManager = value;
+    }
+    private StatusEffectServerManager? _statusEffectServerManager;
 
     /// <summary>
     /// 移動方向
@@ -211,16 +220,22 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     }
 
     /// <summary>
+    /// 状態異常の付与マネージャーはツリーに入れない（親がいない）ため、弾と一緒に解放する
+    /// </summary>
+    public virtual void OnPredelete()
+    {
+        if (IsInstanceValid(_statusEffectServerManager))
+        {
+            _statusEffectServerManager!.Free();
+        }
+    }
+
+    /// <summary>
     /// プールに返却される時のコールバック（IPoolable実装）
     /// </summary>
     public virtual void OnReleased()
     {
         // 表示状態を無効化
         Visible = false;
-        // 状態異常をクリア
-        if (StatusEffectServerManager != null)
-        {
-            // 状態異常のクリーンアップ処理
-        }
     }
 }

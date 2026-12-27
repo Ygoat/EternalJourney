@@ -3,6 +3,7 @@ state "GameState" as EternalJourney_Game_State_GameState {
   state "BattleEndingPhase" as EternalJourney_Game_State_GameState_BattleEndingPhase
   state "BattleInitPhase" as EternalJourney_Game_State_GameState_BattleInitPhase
   state "BattleRunningPhase" as EternalJourney_Game_State_GameState_BattleRunningPhase
+  state "Booting" as EternalJourney_Game_State_GameState_Booting
   state "ResultPhase" as EternalJourney_Game_State_GameState_ResultPhase
   state "SelectCrewPhase" as EternalJourney_Game_State_GameState_SelectCrewPhase
   state "SelectSkillPhase" as EternalJourney_Game_State_GameState_SelectSkillPhase
@@ -13,6 +14,8 @@ state "GameState" as EternalJourney_Game_State_GameState {
 EternalJourney_Game_State_GameState_BattleEndingPhase --> EternalJourney_Game_State_GameState_ResultPhase : BattleEnded
 EternalJourney_Game_State_GameState_BattleInitPhase --> EternalJourney_Game_State_GameState_BattleRunningPhase : BattleInitialized
 EternalJourney_Game_State_GameState_BattleRunningPhase --> EternalJourney_Game_State_GameState_BattleEndingPhase : GameOver
+EternalJourney_Game_State_GameState_Booting --> EternalJourney_Game_State_GameState_BattleInitPhase : Begin
+EternalJourney_Game_State_GameState_Booting --> EternalJourney_Game_State_GameState_SelectSkillPhase : Begin
 EternalJourney_Game_State_GameState_SelectCrewPhase --> EternalJourney_Game_State_GameState_BattleInitPhase : CrewSelected
 EternalJourney_Game_State_GameState_SelectCrewPhase --> EternalJourney_Game_State_GameState_SelectWeaponPhase : Back
 EternalJourney_Game_State_GameState_SelectSkillPhase --> EternalJourney_Game_State_GameState_SelectSkillPhase : Back

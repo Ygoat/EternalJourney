@@ -62,6 +62,11 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         public readonly record struct VolumeChanged(float Volume);
 
         /// <summary>
+        /// BGM の音量スライダーの変更
+        /// </summary>
+        public readonly record struct BgmVolumeChanged(float Volume);
+
+        /// <summary>
         /// バトル開始
         /// </summary>
         public readonly record struct BattleStarted;
@@ -82,7 +87,9 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         /// </summary>
         /// <param name="Volume">現在の音量（0〜1）</param>
         /// <param name="VolumeText">音量の表示</param>
-        public readonly record struct Opened(float Volume, string VolumeText);
+        /// <param name="BgmVolume">現在の BGM の音量（0〜1）</param>
+        /// <param name="BgmVolumeText">BGM の音量の表示</param>
+        public readonly record struct Opened(float Volume, string VolumeText, float BgmVolume, string BgmVolumeText);
 
         /// <summary>
         /// メニューを閉じた
@@ -93,6 +100,11 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         /// 音量が変わった
         /// </summary>
         public readonly record struct VolumeChanged(float Volume, string VolumeText);
+
+        /// <summary>
+        /// BGM の音量が変わった
+        /// </summary>
+        public readonly record struct BgmVolumeChanged(float Volume, string VolumeText);
 
         /// <summary>
         /// メニューを隠す（バトル開始前・ゲームオーバー後・画面遷移中）
@@ -169,14 +181,17 @@ public abstract partial record BattleMenuState : LogicBlockState
         IGet<BattleMenuLogic.Input.ResumePressed>,
         IGet<BattleMenuLogic.Input.TitlePressed>,
         IGet<BattleMenuLogic.Input.ResultPressed>,
-        IGet<BattleMenuLogic.Input.VolumeChanged>
+        IGet<BattleMenuLogic.Input.VolumeChanged>,
+        IGet<BattleMenuLogic.Input.BgmVolumeChanged>
     {
         public Open()
         {
             this.OnEnter(() =>
             {
                 float volume = Get<IAppRepo>().MasterVolume.Value;
-                Output(new BattleMenuLogic.Output.Opened(volume, BattleMenuLogic.VolumeText(volume)));
+                float bgm = Get<IAppRepo>().BgmVolume.Value;
+                Output(new BattleMenuLogic.Output.Opened(
+                    volume, BattleMenuLogic.VolumeText(volume), bgm, BattleMenuLogic.VolumeText(bgm)));
             });
         }
 
@@ -207,6 +222,15 @@ public abstract partial record BattleMenuState : LogicBlockState
             appRepo.SetMasterVolume(input.Volume);
             float volume = appRepo.MasterVolume.Value;
             Output(new BattleMenuLogic.Output.VolumeChanged(volume, BattleMenuLogic.VolumeText(volume)));
+            return ToSelf();
+        }
+
+        public Type On(in BattleMenuLogic.Input.BgmVolumeChanged input)
+        {
+            IAppRepo appRepo = Get<IAppRepo>();
+            appRepo.SetBgmVolume(input.Volume);
+            float volume = appRepo.BgmVolume.Value;
+            Output(new BattleMenuLogic.Output.BgmVolumeChanged(volume, BattleMenuLogic.VolumeText(volume)));
             return ToSelf();
         }
     }

@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/bgm/BgmPlayer.cs" id="1_bgm"]
+[ext_resource type="AudioStream" path="res://assets/bgm/title.ogg" id="2_title"]
+[ext_resource type="AudioStream" path="res://assets/bgm/battle.ogg" id="3_battle"]
+[ext_resource type="AudioStream" path="res://assets/bgm/boss.ogg" id="4_boss"]
+
+[node name="BgmPlayer" type="Node"]
+process_mode = 3
+script = ExtResource("1_bgm")
+TitleTrack = ExtResource("2_title")
+BattleTrack = ExtResource("3_battle")
+BossTrack = ExtResource("4_boss")
+
+[node name="PlayerA" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"BGM"
+
+[node name="PlayerB" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"BGM"

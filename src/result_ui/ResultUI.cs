@@ -5,7 +5,6 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.App.Domain;
-using EternalJourney.Battle.Domain;
 using EternalJourney.Game.Domain;
 using EternalJourney.ResultUI.State;
 using Godot;
@@ -15,10 +14,6 @@ using Godot;
 /// </summary>
 public interface IResultUI : IControl
 {
-    /// <summary>
-    /// EndGameボタン
-    /// </summary>
-    public IButton EndButton { get; set; }
 }
 
 /// <summary>
@@ -55,10 +50,46 @@ public partial class ResultUI : Control, IResultUI
     public ILabel TimerLabel { get; set; } = default!;
 
     /// <summary>
-    /// EndGameボタン
+    /// 撃破数などのラベル
     /// </summary>
     [Node]
-    public IButton EndButton { get; set; } = default!;
+    public ILabel DetailLabel { get; set; } = default!;
+
+    /// <summary>
+    /// 自己ベストのラベル
+    /// </summary>
+    [Node]
+    public ILabel BestLabel { get; set; } = default!;
+
+    /// <summary>
+    /// 自己ベスト更新のラベル
+    /// </summary>
+    [Node]
+    public ILabel NewRecordLabel { get; set; } = default!;
+
+    /// <summary>
+    /// 自動の再出撃までの秒読み
+    /// </summary>
+    [Node]
+    public ILabel CountdownLabel { get; set; } = default!;
+
+    /// <summary>
+    /// 同じ構成で再出撃するボタン
+    /// </summary>
+    [Node]
+    public IButton RetryButton { get; set; } = default!;
+
+    /// <summary>
+    /// 構成を選び直すボタン
+    /// </summary>
+    [Node]
+    public IButton LoadoutButton { get; set; } = default!;
+
+    /// <summary>
+    /// タイトルへ戻るボタン
+    /// </summary>
+    [Node]
+    public IButton TitleButton { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -66,7 +97,7 @@ public partial class ResultUI : Control, IResultUI
     /// アプリケーションリポジトリ
     /// </summary>
     [Dependency]
-    public IAppRepo AppRepo => this.DependOn<IAppRepo>();
+    public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
 
     /// <summary>
     /// ゲームリポジトリ
@@ -74,30 +105,56 @@ public partial class ResultUI : Control, IResultUI
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
 
+    /// <summary>
+    /// セーブデータリポジトリ
+    /// </summary>
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
+
     #endregion Dependencies
 
     public void Setup()
     {
         ResultUILogic = new ResultUILogic();
-        ResultUILogic.Set(this as IResultUI);
         ResultUIBinding = ResultUILogic.Bind();
+        SetProcess(false);
     }
 
     public void OnResolved()
     {
         ResultUILogic.Set(AppRepo);
         ResultUILogic.Set(GameRepo);
+        ResultUILogic.Set(SaveRepo);
         ResultUIBinding
             .OnOutput((in ResultUILogic.Output.UpdateDisplay o) =>
             {
-                ScoreLabel.Text = $"Score: {o.Score}";
-                TimerLabel.Text = $"Time: {o.Time:F0}";
-            });
+                ScoreLabel.Text = o.Score;
+                TimerLabel.Text = o.Time;
+                DetailLabel.Text = o.Detail;
+                BestLabel.Text = o.Best;
+                NewRecordLabel.Visible = o.NewRecord;
+            })
+            .OnOutput((in ResultUILogic.Output.CountdownChanged o) => CountdownLabel.Text = o.Text);
+        RetryButton.Pressed += OnRetryPressed;
+        LoadoutButton.Pressed += OnLoadoutPressed;
+        TitleButton.Pressed += OnTitlePressed;
         ResultUILogic.Start<ResultUIState.Waiting>();
+        SetProcess(true);
     }
+
+    public void OnProcess(double delta) => ResultUILogic.Input(new ResultUILogic.Input.Tick((float)delta));
+
+    private void OnRetryPressed() => ResultUILogic.Input(new ResultUILogic.Input.RetryPressed());
+
+    private void OnLoadoutPressed() => ResultUILogic.Input(new ResultUILogic.Input.LoadoutPressed());
+
+    private void OnTitlePressed() => ResultUILogic.Input(new ResultUILogic.Input.TitlePressed());
 
     public void OnExitTree()
     {
+        RetryButton.Pressed -= OnRetryPressed;
+        LoadoutButton.Pressed -= OnLoadoutPressed;
+        TitleButton.Pressed -= OnTitlePressed;
         ResultUIBinding.Dispose();
         ((System.IDisposable)ResultUILogic).Dispose();
     }

@@ -1,0 +1,84 @@
+namespace EternalJourney.Cores.Models.Save;
+
+/// <summary>
+/// セーブデータ全体
+/// </summary>
+public sealed record SaveData
+{
+    /// <summary>
+    /// 形式の版（項目の意味を変えるときに上げる）
+    /// </summary>
+    public const int CURRENT_VERSION = 1;
+
+    public int Version { get; init; } = CURRENT_VERSION;
+
+    /// <summary>
+    /// 設定
+    /// </summary>
+    public PlaySettings Settings { get; init; } = new();
+
+    /// <summary>
+    /// 前回の出撃の構成（まだ出撃していなければ null）
+    /// </summary>
+    public Loadout? Loadout { get; init; }
+
+    /// <summary>
+    /// 記録
+    /// </summary>
+    public PlayRecords Records { get; init; } = new();
+}
+
+/// <summary>
+/// 設定
+/// </summary>
+public sealed record PlaySettings
+{
+    /// <summary>
+    /// 全体の音量（0〜1）
+    /// </summary>
+    public float MasterVolume { get; init; } = 0.8f;
+
+    /// <summary>
+    /// BGM の音量（0〜1）
+    /// </summary>
+    public float BgmVolume { get; init; } = 0.7f;
+
+    /// <summary>
+    /// Auto モード（バトルで最後に選んだ状態を次のバトルへ引き継ぐ）
+    /// </summary>
+    public bool AutoMode { get; init; }
+}
+
+/// <summary>
+/// 自己ベストと累計の記録
+/// </summary>
+public sealed record PlayRecords
+{
+    public int BestScore { get; init; }
+
+    public float BestTimeSeconds { get; init; }
+
+    public int BestThreatLevel { get; init; }
+
+    public int TotalBattles { get; init; }
+
+    public long TotalKills { get; init; }
+
+    public int TotalBosses { get; init; }
+
+    public double TotalTimeSeconds { get; init; }
+
+    /// <summary>
+    /// バトルの結果を足した記録を作る
+    /// </summary>
+    public PlayRecords Add(BattleResult result) => this with
+    {
+        BestScore = System.Math.Max(BestScore, result.Score),
+        BestTimeSeconds = System.Math.Max(BestTimeSeconds, result.TimeSeconds),
+        BestThreatLevel = System.Math.Max(BestThreatLevel, result.ThreatLevel),
+        TotalBattles = TotalBattles + 1,
+        TotalKills = TotalKills + result.Kills,
+        TotalBosses = TotalBosses + result.Bosses,
+        TotalTimeSeconds = TotalTimeSeconds + result.TimeSeconds,
+    };
+}

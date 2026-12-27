@@ -1,0 +1,19 @@
+namespace EternalJourney.Cores.Models.Save;
+
+/// <summary>
+/// 1回のバトルの結果
+/// </summary>
+/// <param name="Score">スコア</param>
+/// <param name="TimeSeconds">戦った時間（秒。一時停止中は含まない）</param>
+/// <param name="Kills">撃破数</param>
+/// <param name="Bosses">ボスの撃破数</param>
+/// <param name="ThreatLevel">到達した脅威レベル（1 始まり）</param>
+public readonly record struct BattleResult(int Score, float TimeSeconds, int Kills, int Bosses, int ThreatLevel);
+
+/// <summary>
+/// 結果を記録した後の比較（リザルト画面に出す）
+/// </summary>
+/// <param name="IsBestScore">自己ベストのスコアを更新した</param>
+/// <param name="IsBestTime">自己ベストの時間を更新した</param>
+/// <param name="Records">更新後の記録</param>
+public readonly record struct RecordOutcome(bool IsBestScore, bool IsBestTime, PlayRecords Records);

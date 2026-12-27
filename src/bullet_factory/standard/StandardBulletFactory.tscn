@@ -7,7 +7,7 @@
 script = ExtResource("2_ftv4s")
 BulletScene = null
 BulletName = ""
-PoolSize = 100
+PoolSize = 2
 WaitTime = 0.1
 
 [node name="Timer" type="Timer" parent="." index="0"]

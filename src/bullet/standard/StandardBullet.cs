@@ -275,7 +275,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         ElapsedTime += (float)delta;
         // PhysicsProcess入力（移動ストラテジーを渡す）
         BulletLogic.Input(new BulletLogic.Input.PhysicsProcess(
-            Direction, Status.Spd, ElapsedTime, MovementStrategy, GlobalPosition
+            Direction, Status.Spd, ElapsedTime, MovementStrategy, GlobalPosition, GetViewportRect()
         ));
     }
 

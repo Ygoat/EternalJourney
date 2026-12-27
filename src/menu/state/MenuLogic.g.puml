@@ -18,6 +18,7 @@ EternalJourney_Menu_State_MenuState_Showing --> EternalJourney_Menu_State_MenuSt
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnEnter → FadeInButtons
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnSkip → ShowAllNow
 EternalJourney_Menu_State_MenuState_Inactive : OnEnter → Reset
+EternalJourney_Menu_State_MenuState_Inactive : OnShown → ShowLastPlay
 EternalJourney_Menu_State_MenuState_LogoIntro : OnEnter → FadeInLogo
 EternalJourney_Menu_State_MenuState_LogoIntro : OnSkip → ShowAllNow
 EternalJourney_Menu_State_MenuState_Ready : OnEnter → StartDemo

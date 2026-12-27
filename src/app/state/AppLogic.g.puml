@@ -6,6 +6,7 @@ state "AppState" as EternalJourney_App_State_AppState {
   state "SplashScreen" as EternalJourney_App_State_AppState_SplashScreen
 }
 
+EternalJourney_App_State_AppState_InGame --> EternalJourney_App_State_AppState_InGame : RestartGame
 EternalJourney_App_State_AppState_InGame --> EternalJourney_App_State_AppState_LeavingGame : EndGame
 EternalJourney_App_State_AppState_InGame --> EternalJourney_App_State_AppState_MainMenu : GoToMenu
 EternalJourney_App_State_AppState_LeavingGame --> EternalJourney_App_State_AppState_InGame : FadeOutFinished
@@ -14,6 +15,7 @@ EternalJourney_App_State_AppState_SplashScreen --> EternalJourney_App_State_AppS
 
 EternalJourney_App_State_AppState_InGame : OnEnter → ShowGame
 EternalJourney_App_State_AppState_InGame : OnGoToMenu → RemoveExistingGame
+EternalJourney_App_State_AppState_InGame : OnRestartGame → RemoveExistingGame, SetupGameScene, ShowGame
 EternalJourney_App_State_AppState_LeavingGame : OnFadeOutFinished → RemoveExistingGame
 EternalJourney_App_State_AppState_MainMenu : OnEnter → SetupGameScene, ShowMainMenu
 EternalJourney_App_State_AppState_SplashScreen : OnEnter → ShowSplashScreen

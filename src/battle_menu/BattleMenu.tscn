@@ -163,3 +163,36 @@ theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
 max_value = 1.0
 step = 0.05
 value = 0.8
+
+[node name="BgmHeader" type="HBoxContainer" parent="Overlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BgmIcon" type="TextureRect" parent="Overlay/Center/Panel/VBox/BgmHeader"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("6_volume")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BgmLabel" type="Label" parent="Overlay/Center/Panel/VBox/BgmHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BGM"
+
+[node name="BgmValue" type="Label" parent="Overlay/Center/Panel/VBox/BgmHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "70%"
+
+[node name="BgmSlider" type="HSlider" parent="Overlay/Center/Panel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 0.7

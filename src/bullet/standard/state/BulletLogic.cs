@@ -31,6 +31,18 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
 
 
     /// <summary>
+    /// 画面の外へどれだけ離れたら片付けるか（px）。画面外から撃つ敵の弾が、画面に入る前に消えない大きさにする
+    /// </summary>
+    public const float OUT_OF_AREA_MARGIN = 300f;
+
+    /// <summary>
+    /// 画面から十分に離れたか。
+    /// 画面に一度も映らなかった弾には「画面から出た」通知が来ないため、座標でも判定する
+    /// </summary>
+    public static bool IsOutOfArea(Rect2 playArea, Vector2 position) =>
+        !playArea.Grow(OUT_OF_AREA_MARGIN).HasPoint(position);
+
+    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -58,7 +70,8 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
             float Speed,
             float ElapsedTime,
             IBulletMovementStrategy MovementStrategy,
-            Vector2 CurrentPosition
+            Vector2 CurrentPosition,
+            Rect2 PlayArea
         );
 
         /// <summary>
@@ -168,6 +181,11 @@ public abstract partial record BulletState : LogicBlockState
                 input.ElapsedTime
             );
             Output(new BulletLogic.Output.Move(nextPositionDelta));
+            if (BulletLogic.IsOutOfArea(input.PlayArea, input.CurrentPosition))
+            {
+                Output(new BulletLogic.Output.RemoveSelf());
+                return To<EmitWait>();
+            }
             // 耐久値チェック
             IBaseBullet baseBullet = Get<IBaseBullet>();
             return CheckUnderZeroDurability(baseBullet.Status.CurrentDur);

@@ -5,6 +5,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.LogicBlocks;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleUI.State;
 using EternalJourney.Cores.Models.Skill;
@@ -19,7 +20,6 @@ using Godot;
 /// </summary>
 public interface IBattleUI : IControl
 {
-    public float Count { get; }
     public ISkillButton SkillButton1 { get; }
     public ISkillButton SkillButton2 { get; }
     public ISkillButton SkillButton3 { get; }
@@ -158,8 +158,6 @@ public partial class BattleUI : Control, IBattleUI
     /// <summary>バトルUIバインド</summary>
     public LogicBlock.Binding BattleUIBinding { get; set; } = default!;
 
-    public float Count { get; set; } = default!;
-
     private Dictionary<SkillType, ISkillNode> _skills = default!;
 
     public ISkillNode GetSkill(SkillType type) => _skills[type];
@@ -170,13 +168,15 @@ public partial class BattleUI : Control, IBattleUI
     /// <summary>ゲームリポジトリ</summary>
     [Dependency] public IGameRepo GameRepo => this.DependOn<IGameRepo>();
 
+    /// <summary>セーブデータリポジトリ（Auto の状態を次のバトルへ引き継ぐ）</summary>
+    [Dependency] public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
+
     public void Initialize()
     {
         _skills = new Dictionary<SkillType, ISkillNode>();
         foreach (var type in SkillRegistry.SelectableSkills)
             _skills[type] = SkillRegistry.CreateNode(type);
         _skills[SkillType.Heal] = SkillRegistry.CreateNode(SkillType.Heal);
-        _skills[SkillType.Regen] = SkillRegistry.CreateNode(SkillType.Regen);
     }
 
     public void OnReady()
@@ -199,6 +199,7 @@ public partial class BattleUI : Control, IBattleUI
     {
         BattleUILogic.Set(BattleRepo);
         BattleUILogic.Set(GameRepo);
+        BattleUILogic.Set(SaveRepo);
         BattleUILogic.Set<IBattleUI>(this);
         BattleUIBinding = BattleUILogic.Bind();
         BattleUIBinding
@@ -221,7 +222,6 @@ public partial class BattleUI : Control, IBattleUI
             })
             .OnOutput((in BattleUILogic.Output.ActivateBattleUI _) =>
             {
-                Count = 0;
                 SetPhysicsProcess(true);
             })
             .OnOutput((in BattleUILogic.Output.ActivateSkill output) =>
@@ -234,11 +234,8 @@ public partial class BattleUI : Control, IBattleUI
                 SPButton.Text = output.Name;
                 SPButton.Icon = GD.Load<Texture2D>(output.IconPath);
             })
-            .OnOutput((in BattleUILogic.Output.TikCount _) =>
-            {
-                Count++;
-                TimerLabel.Text = $"Time: {Count}";
-            })
+            .OnOutput((in BattleUILogic.Output.TimeChanged output) => TimerLabel.Text = output.Text)
+            .OnOutput((in BattleUILogic.Output.AutoModeChanged output) => AutoToggle.SetPressedNoSignal(output.Enabled))
             .OnOutput((in BattleUILogic.Output.SpPercentChanged output) =>
             {
                 SPBar.Value = output.Ratio;
@@ -270,7 +267,7 @@ public partial class BattleUI : Control, IBattleUI
 
     public void OnPhysicsProcess(double delta)
     {
-        BattleUILogic.Input(new BattleUILogic.Input.PhysicsProcess());
+        BattleUILogic.Input(new BattleUILogic.Input.PhysicsProcess((float)delta));
     }
 
     public void SetScrapLabel(int scrap)

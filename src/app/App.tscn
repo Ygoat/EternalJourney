@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://cdan1g0ou7pal"]
+[gd_scene load_steps=8 format=3 uid="uid://cdan1g0ou7pal"]
 
 [ext_resource type="PackedScene" uid="uid://cpx0n2a2oceg5" path="res://src/menu/Menu.tscn" id="1_myadh"]
 [ext_resource type="Script" path="res://src/app/App.cs" id="1_tus4s"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://src/star_field/StarField.tscn" id="3_stars"]
 [ext_resource type="PackedScene" path="res://src/ui_sound/UiSoundPlayer.tscn" id="4_uisound"]
 [ext_resource type="Script" path="res://src/ui_fx/UiButtonFx.cs" id="5_uifx"]
+[ext_resource type="PackedScene" path="res://src/bgm/BgmPlayer.tscn" id="6_bgm"]
 
 [node name="App" type="CanvasLayer"]
 script = ExtResource("1_tus4s")
@@ -64,6 +65,8 @@ unique_name_in_owner = true
 visible = false
 
 [node name="UiSoundPlayer" parent="." instance=ExtResource("4_uisound")]
+
+[node name="BgmPlayer" parent="." instance=ExtResource("6_bgm")]
 
 [node name="UiButtonFx" type="Node" parent="."]
 script = ExtResource("5_uifx")

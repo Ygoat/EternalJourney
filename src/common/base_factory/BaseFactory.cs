@@ -1,7 +1,6 @@
 namespace EternalJourney.Common.BaseFactory;
 
 using System.Collections.Generic;
-using System.Linq;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Common.BaseFactory.State;
 using EternalJourney.Cores.Pooling;
@@ -21,14 +20,19 @@ public interface IBaseFactory<T> where T : Node
     Queue<T> ObjectQueue { get; }
 
     /// <summary>
-    /// プールサイズ
+    /// 最初に作っておく数（足りなくなったら1つずつ増やす）
     /// </summary>
     int PoolSize { get; set; }
 
     /// <summary>
-    /// プールされたオブジェクトの配列
+    /// 作る数の上限（0 なら上限なし）
     /// </summary>
-    T[] PooledObjects { get; set; }
+    int MaxPoolSize { get; set; }
+
+    /// <summary>
+    /// これまでに作った数
+    /// </summary>
+    int CreatedCount { get; }
 
     /// <summary>
     /// クールダウン待機時間（秒）
@@ -50,10 +54,17 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
 {
     #region Exports
     /// <summary>
-    /// プールサイズ（事前に生成するオブジェクトの数）
+    /// 最初に作っておくオブジェクトの数。足りなくなったら1つずつ作り足すので、
+    /// 作られる数は「同時に使った最大数」で止まる
     /// </summary>
     [Export]
-    public int PoolSize { get; set; } = 100;
+    public int PoolSize { get; set; }
+
+    /// <summary>
+    /// 作る数の上限（0 なら上限なし）。同時に出す数を抑えたいもの（敵など）に設定する
+    /// </summary>
+    [Export]
+    public int MaxPoolSize { get; set; }
 
     /// <summary>
     /// クールダウン待機時間（秒）
@@ -62,9 +73,9 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
     public float WaitTime { get; set; } = 0.1f;
 
     /// <summary>
-    /// プールされたオブジェクトの配列
+    /// これまでに作った数
     /// </summary>
-    public T[] PooledObjects { get; set; } = default!;
+    public int CreatedCount { get; private set; }
 
     /// <summary>
     /// プールされたオブジェクトのキュー（利用可能なオブジェクトを管理）
@@ -120,26 +131,39 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
     /// </summary>
     public virtual void Setup()
     {
-        // プール配列の初期化
-        PooledObjects = new T[PoolSize];
-
-        // シーンパスの取得（子クラスで実装）
-        string scenePath = GetScenePath();
-
-        // オブジェクトのプール生成
-        PooledObjects = PooledObjects.Select(obj =>
+        for (int i = 0; i < PoolSize; i++)
         {
-            // シーンからオブジェクトをインスタンス化
-            obj = Instantiator.LoadAndInstantiate<T>(scenePath);
+            ObjectQueue.Enqueue(CreateObject());
+        }
+    }
 
-            // プールライフサイクルの設定
-            SetupPoolableObject(obj);
+    /// <summary>
+    /// シーンからオブジェクトを1つ作る
+    /// </summary>
+    private T CreateObject()
+    {
+        T obj = Instantiator.LoadAndInstantiate<T>(GetScenePath());
+        // プールライフサイクルの設定
+        SetupPoolableObject(obj);
+        CreatedCount++;
+        return obj;
+    }
 
-            // キューに追加（利用可能な状態にする）
-            ObjectQueue.Enqueue(obj);
-
-            return obj;
-        }).ToArray();
+    /// <summary>
+    /// ファクトリが破棄される時に、待機中のオブジェクトも解放する。
+    /// 待機中のものはツリーに属さないため、ここで解放しないとメモリに残り続ける。
+    /// （プールされた敵の武器もファクトリを持つので、ツリーから外れるだけの OnExitTree では解放しない）
+    /// </summary>
+    public virtual void OnPredelete()
+    {
+        foreach (T obj in ObjectQueue)
+        {
+            if (IsInstanceValid(obj))
+            {
+                obj.Free();
+            }
+        }
+        ObjectQueue.Clear();
     }
 
     /// <summary>
@@ -186,18 +210,19 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
     }
 
     /// <summary>
-    /// プールからオブジェクトを取得
+    /// プールからオブジェクトを取得（待機中のものがなければ作り足す）
     /// </summary>
-    /// <returns>プールから取得したオブジェクト（プールが空の場合はnull）</returns>
+    /// <returns>取得したオブジェクト（上限まで使っている場合はnull）</returns>
     protected virtual T? AcquireFromPool()
     {
-        if (ObjectQueue.Count == 0)
+        if (!ObjectQueue.TryDequeue(out T? obj))
         {
-            GD.PrintErr($"[{GetType().Name}] Pool is empty! Consider increasing PoolSize.");
-            return null;
+            if (MaxPoolSize > 0 && CreatedCount >= MaxPoolSize)
+            {
+                return null;
+            }
+            obj = CreateObject();
         }
-
-        T obj = ObjectQueue.Dequeue();
 
         // IPoolableインターフェースの OnAcquired を呼び出し
         if (obj is IPoolable poolable)

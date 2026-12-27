@@ -3,6 +3,9 @@ namespace EternalJourney.Menu.State;
 using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Utils;
 
 /// <summary>
 /// タイトル画面ロジックインターフェース
@@ -82,9 +85,30 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         public readonly record struct ShowAllNow;
 
         /// <summary>
+        /// 前回の出撃の内容を表示する
+        /// </summary>
+        /// <param name="CanQuickStart">前回の構成ですぐ出撃できる</param>
+        /// <param name="LoadoutText">前回の構成の要約</param>
+        /// <param name="RecordText">自己ベストの表示（まだなければ空）</param>
+        public readonly record struct ShowLastPlay(bool CanQuickStart, string LoadoutText, string RecordText);
+
+        /// <summary>
         /// 背景のデモ戦闘を始める
         /// </summary>
         public readonly record struct StartDemo;
+    }
+
+    /// <summary>
+    /// セーブデータから、タイトルに出す前回の内容を作る
+    /// </summary>
+    public static Output.ShowLastPlay ToLastPlay(ISaveRepo saveRepo)
+    {
+        Loadout? loadout = saveRepo.Loadout;
+        PlayRecords records = saveRepo.Records;
+        string record = records.TotalBattles > 0
+            ? $"Best: {records.BestScore}   {TimeText.Format(records.BestTimeSeconds)}   Battles: {records.TotalBattles}"
+            : "";
+        return new Output.ShowLastPlay(loadout is not null, loadout?.Summary() ?? "", record);
     }
 }
 
@@ -104,7 +128,11 @@ public abstract partial record MenuState : LogicBlockState
             this.OnEnter(() => Output(new MenuLogic.Output.Reset()));
         }
 
-        public Type On(in MenuLogic.Input.Shown input) => To<LogoIntro>();
+        public Type On(in MenuLogic.Input.Shown input)
+        {
+            Output(MenuLogic.ToLastPlay(Get<ISaveRepo>()));
+            return To<LogoIntro>();
+        }
     }
 
     /// <summary>

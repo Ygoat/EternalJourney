@@ -107,7 +107,11 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     [Signal]
     public delegate void HitEventHandler();
 
-    public StatusEffectReceiverManager StatusEffectReceiverManager { get; set; } = new StatusEffectReceiverManager();
+    /// <summary>
+    /// 状態異常の受信マネージャー。
+    /// 継承シーンはスクリプトを差し替えるため、初期化子で作ると2回作られて1つが解放されずに残る。ツリーに追加する直前に作ること。
+    /// </summary>
+    public StatusEffectReceiverManager StatusEffectReceiverManager { get; set; } = default!;
 
     /// <summary>
     /// 自己除去イベント
@@ -206,6 +210,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     public override void OnReady()
     {
         base.OnReady();
+        StatusEffectReceiverManager ??= new StatusEffectReceiverManager();
         AddChild(StatusEffectReceiverManager);
         // 感電中の火花（状態異常が掛かっている間だけ出す）
         SparkParticles = new CpuParticles2D

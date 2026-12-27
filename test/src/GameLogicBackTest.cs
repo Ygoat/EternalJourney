@@ -18,6 +18,7 @@ public class GameLogicBackTest : TestClass
         var logic = new GameLogic();
         logic.Set<IGameRepo>(repo);
         logic.Set<IAppRepo>(appRepo);
+        logic.Set<ISaveRepo>(new SaveRepo());
         int skillScreenShown = 0;
         using var binding = logic.Bind();
         binding.OnOutput((in GameLogic.Output.ShowSelectSkill _) => skillScreenShown++);
@@ -47,6 +48,7 @@ public class GameLogicBackTest : TestClass
         var logic = new GameLogic();
         logic.Set<IGameRepo>(repo);
         logic.Set<IAppRepo>(appRepo);
+        logic.Set<ISaveRepo>(new SaveRepo());
         int titleRequested = 0;
         appRepo.GoToMenuRequested += () => titleRequested++;
         logic.Start<GameState.SelectSkillPhase>();

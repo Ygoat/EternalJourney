@@ -7,6 +7,7 @@ EternalJourney_BattleEffects_State_BattleEffectsState_Active --> EternalJourney_
 
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDamaged() → HitStop
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDestroyed() → HitStop, PlayEffect, ScreenShake
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnGameOver() → StopShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnShipHpChanged() → PlayEffect, ScreenShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnSpActivated() → PlayEffect
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : Play() → PlaySound

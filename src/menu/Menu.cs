@@ -5,6 +5,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Menu.State;
 using EternalJourney.TitleDemo;
 using Godot;
@@ -18,6 +19,11 @@ public interface IMenu : IControl
     /// スタートゲームイベント
     /// </summary>
     public event Menu.StartGameEventHandler StartGame;
+
+    /// <summary>
+    /// 前回の構成ですぐに出撃するイベント
+    /// </summary>
+    public event Menu.QuickStartEventHandler QuickStart;
 
     /// <summary>
     /// デバッグモードでゲームスタートするイベント
@@ -39,6 +45,12 @@ public partial class Menu : Control, IMenu
     /// </summary>
     [Signal]
     public delegate void StartGameEventHandler();
+
+    /// <summary>
+    /// 前回の構成ですぐに出撃するシグナル
+    /// </summary>
+    [Signal]
+    public delegate void QuickStartEventHandler();
 
     /// <summary>
     /// デバッグモードゲームスタートシグナル
@@ -99,11 +111,34 @@ public partial class Menu : Control, IMenu
     public IButton StartGameButton { get; set; } = default!;
 
     /// <summary>
+    /// 前回の構成ですぐに出撃するボタン（まだ出撃していなければ出さない）
+    /// </summary>
+    [Node]
+    public IButton QuickStartButton { get; set; } = default!;
+
+    /// <summary>
+    /// 前回の構成の要約
+    /// </summary>
+    [Node]
+    public ILabel LoadoutLabel { get; set; } = default!;
+
+    /// <summary>
+    /// 自己ベスト
+    /// </summary>
+    [Node]
+    public ILabel RecordLabel { get; set; } = default!;
+
+    /// <summary>
     /// デバッグボタン
     /// </summary>
     [Node]
     public IButton DebugButton { get; set; } = default!;
     #endregion Nodes
+
+    #region Dependencies
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
+    #endregion Dependencies
 
     /// <summary>
     /// シーン上のロゴ・ボタンの位置（スライドの基準）
@@ -125,12 +160,21 @@ public partial class Menu : Control, IMenu
         _logoHome = Logo.Position;
         _buttonsHome = Buttons.Position;
         StartGameButton.Pressed += OnStartGamePressed;
+        QuickStartButton.Pressed += OnQuickStartPressed;
         DebugButton.Pressed += OnDebugButtonPressed;
     }
 
     public void OnResolved()
     {
+        Logic.Set(SaveRepo);
         Binding
+            .OnOutput((in MenuLogic.Output.ShowLastPlay output) =>
+            {
+                QuickStartButton.Visible = output.CanQuickStart;
+                LoadoutLabel.Visible = output.CanQuickStart;
+                LoadoutLabel.Text = output.LoadoutText;
+                RecordLabel.Text = output.RecordText;
+            })
             .OnOutput((in MenuLogic.Output.Reset _) =>
             {
                 _tween?.Kill();
@@ -217,6 +261,14 @@ public partial class Menu : Control, IMenu
     }
 
     /// <summary>
+    /// 前回の構成で出撃するボタン押下イベントファンクション
+    /// </summary>
+    public void OnQuickStartPressed()
+    {
+        EmitSignal(SignalName.QuickStart);
+    }
+
+    /// <summary>
     /// デバッグボタン押下イベントファンクション
     /// </summary>
     public void OnDebugButtonPressed()
@@ -228,6 +280,7 @@ public partial class Menu : Control, IMenu
     {
         VisibilityChanged -= OnVisibilityChanged;
         StartGameButton.Pressed -= OnStartGamePressed;
+        QuickStartButton.Pressed -= OnQuickStartPressed;
         DebugButton.Pressed -= OnDebugButtonPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

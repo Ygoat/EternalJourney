@@ -2,6 +2,8 @@ namespace EternalJourney.Menu.State;
 
 using System.Collections.Generic;
 using Chickensoft.GoDotTest;
+using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Save;
 using Godot;
 using Shouldly;
 
@@ -18,6 +20,7 @@ public class MenuLogicTest : TestClass
     private static MenuLogic Create(List<string> outputs)
     {
         var logic = new MenuLogic();
+        logic.Set<ISaveRepo>(new SaveRepo());
         var binding = logic.Bind();
         binding
             .OnOutput((in MenuLogic.Output.Reset _) => outputs.Add("Reset"))
@@ -41,6 +44,21 @@ public class MenuLogicTest : TestClass
 
         outputs.ShouldBe(FullIntro);
         logic.Dispose();
+    }
+
+    [Test]
+    public void LastPlayIsShownOnlyAfterFirstBattle()
+    {
+        var saveRepo = new SaveRepo();
+        MenuLogic.Output.ShowLastPlay first = MenuLogic.ToLastPlay(saveRepo);
+        first.CanQuickStart.ShouldBeFalse();
+        first.RecordText.ShouldBe("");
+
+        saveRepo.SetLoadout(new EternalJourney.Game.Domain.GameRepo().ToLoadout());
+        saveRepo.RecordBattle(new BattleResult(700, 65f, 1, 0, 2));
+        MenuLogic.Output.ShowLastPlay second = MenuLogic.ToLastPlay(saveRepo);
+        second.CanQuickStart.ShouldBeTrue();
+        second.RecordText.ShouldBe("Best: 700   01:05   Battles: 1");
     }
 
     [Test]

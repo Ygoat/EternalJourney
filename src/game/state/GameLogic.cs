@@ -4,6 +4,8 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -20,6 +22,7 @@ public partial class GameLogic : LogicBlock, IGameLogic
     public GameLogic()
     {
         // ステートを事前確保
+        Set(new GameState.Booting());
         Set(new GameState.SelectSkillPhase());
         Set(new GameState.SelectSpSkillPhase());
         Set(new GameState.SelectWeaponPhase());
@@ -33,6 +36,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
 
     public static class Input
     {
+        /// <summary>
+        /// ゲームを始める
+        /// </summary>
+        public readonly record struct Begin;
+
         /// <summary>
         /// スキル選択完了
         /// </summary>
@@ -122,6 +130,22 @@ public partial class GameLogic : LogicBlock, IGameLogic
 [StateDiagram]
 public abstract partial record GameState : LogicBlockState
 {
+    /// <summary>
+    /// 開始前。始め方（選択画面から／前回の構成ですぐ出撃）で行き先を分ける
+    /// </summary>
+    public record Booting : GameState, IGet<GameLogic.Input.Begin>
+    {
+        public Type On(in GameLogic.Input.Begin input)
+        {
+            if (Get<IAppRepo>().Entry == GameEntry.LastLoadout && Get<ISaveRepo>().Loadout is Loadout loadout)
+            {
+                Get<IGameRepo>().ApplyLoadout(loadout);
+                return To<BattleInitPhase>();
+            }
+            return To<SelectSkillPhase>();
+        }
+    }
+
     /// <summary>
     /// スキル選択フェーズ
     /// </summary>
@@ -220,7 +244,14 @@ public abstract partial record GameState : LogicBlockState
 
         private void OnCrewSelected() => Input(new GameLogic.Input.CrewSelected());
 
-        public Type On(in GameLogic.Input.CrewSelected input) => To<BattleInitPhase>();
+        /// <summary>
+        /// 選び終わったら、次から1ボタンで出撃できるよう構成を保存する
+        /// </summary>
+        public Type On(in GameLogic.Input.CrewSelected input)
+        {
+            Get<ISaveRepo>().SetLoadout(Get<IGameRepo>().ToLoadout());
+            return To<BattleInitPhase>();
+        }
 
         private void OnBackRequested() => Input(new GameLogic.Input.Back());
 
@@ -255,13 +286,30 @@ public abstract partial record GameState : LogicBlockState
         public BattleRunningPhase()
         {
             this.OnEnter(() => Get<IGameRepo>().GameOver += OnGameOver);
-            this.OnEnter(() => Output(new GameLogic.Output.StartBattle()));
+            this.OnEnter(() =>
+            {
+                Get<IAppRepo>().PlayBgm(BgmTrack.Battle);
+                Output(new GameLogic.Output.StartBattle());
+            });
             this.OnExit(() => Get<IGameRepo>().GameOver -= OnGameOver);
         }
 
         private void OnGameOver() => Input(new GameLogic.Input.GameOver());
 
-        public Type On(in GameLogic.Input.GameOver input) => To<BattleEndingPhase>();
+        public Type On(in GameLogic.Input.GameOver input)
+        {
+            IGameRepo gameRepo = Get<IGameRepo>();
+            // デバッグモードの結果は記録に残さない
+            if (Get<IAppRepo>().IsDebugMode)
+            {
+                gameRepo.SetOutcome(new RecordOutcome(false, false, Get<ISaveRepo>().Records));
+            }
+            else
+            {
+                gameRepo.SetOutcome(Get<ISaveRepo>().RecordBattle(gameRepo.Result));
+            }
+            return To<BattleEndingPhase>();
+        }
     }
 
     /// <summary>
@@ -288,7 +336,12 @@ public abstract partial record GameState : LogicBlockState
     {
         public ResultPhase()
         {
-            this.OnEnter(() => Output(new GameLogic.Output.ShowResult()));
+            this.OnEnter(() =>
+            {
+                // ボス戦の曲のまま終わっても、結果画面では通常の曲に戻す
+                Get<IAppRepo>().PlayBgm(BgmTrack.Battle);
+                Output(new GameLogic.Output.ShowResult());
+            });
         }
     }
 }

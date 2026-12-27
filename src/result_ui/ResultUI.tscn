@@ -1,6 +1,9 @@
-[gd_scene load_steps=2 format=3 uid="uid://dda4wih6v7p3n"]
+[gd_scene load_steps=5 format=3 uid="uid://dda4wih6v7p3n"]
 
 [ext_resource type="Script" path="res://src/result_ui/ResultUI.cs" id="1_jc437"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="2_retry"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/result.tres" id="3_loadout"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/home.tres" id="4_home"]
 
 [node name="ResultUI" type="Control"]
 layout_mode = 3
@@ -18,10 +21,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -170.0
-offset_top = -118.0
-offset_right = 170.0
-offset_bottom = 118.0
+offset_left = -300.0
+offset_top = -330.0
+offset_right = 300.0
+offset_bottom = 330.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 20
@@ -35,8 +38,17 @@ alignment = 1
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
 layout_mode = 2
-theme_override_constants/separation = 20
+theme_override_constants/separation = 16
 alignment = 1
+
+[node name="NewRecordLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.55, 0.35, 1)
+theme_override_font_sizes/font_size = 34
+text = "NEW RECORD!"
+horizontal_alignment = 1
 
 [node name="ScoreLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -44,18 +56,60 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.82, 0.25, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 40
-text = "Score: XXXXXXXXXXXXXXXXX"
+text = "Score: 0"
 horizontal_alignment = 1
 
 [node name="TimerLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
-text = "Time: XXXXXXXXXXXXXXXXX"
+text = "Time: 0"
 horizontal_alignment = 1
 
-[node name="EndButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="DetailLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 100)
 layout_mode = 2
-text = "End Game"
+theme_override_colors/font_color = Color(0.75, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "Threat LV 1   Kills 0   Boss 0"
+horizontal_alignment = 1
+
+[node name="BestLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Best: 0   00:00"
+horizontal_alignment = 1
+
+[node name="CountdownLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 1, 0.75, 1)
+theme_override_font_sizes/font_size = 26
+text = ""
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 84)
+layout_mode = 2
+text = "Redeploy"
+icon = ExtResource("2_retry")
+expand_icon = true
+
+[node name="LoadoutButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 72)
+layout_mode = 2
+text = "Change Loadout"
+icon = ExtResource("3_loadout")
+expand_icon = true
+
+[node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 72)
+layout_mode = 2
+text = "Back to Title"
+icon = ExtResource("4_home")
+expand_icon = true

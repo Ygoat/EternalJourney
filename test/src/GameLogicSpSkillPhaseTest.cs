@@ -1,6 +1,7 @@
 namespace EternalJourney.Game.State;
 
 using Chickensoft.GoDotTest;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -15,6 +16,7 @@ public class GameLogicSpSkillPhaseTest : TestClass
         using var repo = new GameRepo();
         var logic = new GameLogic();
         logic.Set<IGameRepo>(repo);
+        logic.Set<ISaveRepo>(new SaveRepo());
         int spScreenShown = 0;
         using var binding = logic.Bind();
         binding.OnOutput((in GameLogic.Output.ShowSelectSpSkill _) => spScreenShown++);

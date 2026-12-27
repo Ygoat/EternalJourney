@@ -57,6 +57,12 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
 
     [Node]
     public ILabel VolumeValue { get; set; } = default!;
+
+    [Node]
+    public IHSlider BgmSlider { get; set; } = default!;
+
+    [Node]
+    public ILabel BgmValue { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -87,18 +93,26 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
             {
                 VolumeSlider.SetValueNoSignal(output.Volume);
                 VolumeValue.Text = output.VolumeText;
+                BgmSlider.SetValueNoSignal(output.BgmVolume);
+                BgmValue.Text = output.BgmVolumeText;
                 SetOverlayVisible(true);
             })
             .OnOutput((in BattleMenuLogic.Output.VolumeChanged output) =>
             {
                 VolumeSlider.SetValueNoSignal(output.Volume);
                 VolumeValue.Text = output.VolumeText;
+            })
+            .OnOutput((in BattleMenuLogic.Output.BgmVolumeChanged output) =>
+            {
+                BgmSlider.SetValueNoSignal(output.Volume);
+                BgmValue.Text = output.VolumeText;
             });
 
         ResumeButton.Pressed += OnResumePressed;
         TitleButton.Pressed += OnTitlePressed;
         ResultButton.Pressed += OnResultPressed;
         VolumeSlider.ValueChanged += OnVolumeChanged;
+        BgmSlider.ValueChanged += OnBgmVolumeChanged;
 
         Logic.Start<BattleMenuState.Waiting>();
     }
@@ -128,12 +142,15 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
 
     private void OnVolumeChanged(double value) => Logic.Input(new BattleMenuLogic.Input.VolumeChanged((float)value));
 
+    private void OnBgmVolumeChanged(double value) => Logic.Input(new BattleMenuLogic.Input.BgmVolumeChanged((float)value));
+
     public void OnExitTree()
     {
         ResumeButton.Pressed -= OnResumePressed;
         TitleButton.Pressed -= OnTitlePressed;
         ResultButton.Pressed -= OnResultPressed;
         VolumeSlider.ValueChanged -= OnVolumeChanged;
+        BgmSlider.ValueChanged -= OnBgmVolumeChanged;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }
