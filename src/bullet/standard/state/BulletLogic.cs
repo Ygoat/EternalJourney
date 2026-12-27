@@ -215,16 +215,9 @@ public abstract partial record BulletState : LogicBlockState
 
         public Type On(in BulletLogic.Input.TargetHit input)
         {
-            // EnemyHit と同様に耐久値を減少させる（ステータスエフェクトなし）
-            IBattleRepo battleRepo = Get<IBattleRepo>();
-            IBaseBullet baseBullet = Get<IBaseBullet>();
-            IBulletCollisionStrategy collisionStrategy = baseBullet.CollisionStrategy;
-
-            float durabilityCost = collisionStrategy.GetDurabilityCost();
-            float currentDur = battleRepo.ReduceBulletDurability(baseBullet.Status.CurrentDur, durabilityCost);
-
-            Output(new BulletLogic.Output.CurrentDurChange(currentDur));
-            return CheckUnderZeroDurability(currentDur);
+            // 船は貫通させない。貫通弾でも残りの耐久を使い切り、その場で消える（爆発弾は爆発する）
+            Output(new BulletLogic.Output.CurrentDurChange(0f));
+            return CheckUnderZeroDurability(0f);
         }
 
         public Type On(in BulletLogic.Input.Miss input)

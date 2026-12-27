@@ -1,6 +1,11 @@
 namespace EternalJourney.Bullet.Standard.State;
 
 using Chickensoft.GoDotTest;
+using EternalJourney.Battle.Domain;
+using EternalJourney.Bullet.Base;
+using EternalJourney.Bullet.Strategies.Collision;
+using EternalJourney.Common.Traits;
+using EternalJourney.Enemy.Base;
 using Godot;
 using Shouldly;
 
@@ -17,5 +22,42 @@ public class BulletLogicAreaTest : TestClass
         BulletLogic.IsOutOfArea(area, new Vector2(-200f, 640f)).ShouldBeFalse();
         BulletLogic.IsOutOfArea(area, new Vector2(-BulletLogic.OUT_OF_AREA_MARGIN - 1f, 640f)).ShouldBeTrue();
         BulletLogic.IsOutOfArea(area, new Vector2(360f, 5000f)).ShouldBeTrue();
+    }
+
+    private static BulletLogic Fly(BattleRepo repo, BaseBullet bullet)
+    {
+        var logic = new BulletLogic();
+        logic.Set<IBattleRepo>(repo);
+        logic.Set<IBaseBullet>(bullet);
+        logic.Start<BulletState.EmitWait>();
+        logic.Input(new BulletLogic.Input.Emit(Vector2.Zero, 0f));
+        logic.State.ShouldBeOfType<BulletState.InFlight>();
+        return logic;
+    }
+
+    [Test]
+    public void PiercingBulletStopsAtShipButGoesThroughEnemies()
+    {
+        using var repo = new BattleRepo();
+        var bullet = new BaseBullet { Status = new Status { MaxDur = 10f, CurrentDur = 10f } };
+        var enemy = new BaseEnemy();
+
+        // 敵に当たっても、耐久が残っていれば飛び続ける
+        BulletLogic logic = Fly(repo, bullet);
+        logic.Input(new BulletLogic.Input.EnemyHit(enemy));
+        logic.State.ShouldBeOfType<BulletState.InFlight>();
+        // 船に当たったら、耐久が残っていても消える
+        logic.Input(new BulletLogic.Input.TargetHit());
+        logic.State.ShouldBeOfType<BulletState.EmitWait>();
+        logic.Dispose();
+
+        // 爆発弾は、その場で爆発する
+        bullet.CollisionStrategy = new ExplosionCollisionStrategy();
+        logic = Fly(repo, bullet);
+        logic.Input(new BulletLogic.Input.TargetHit());
+        logic.State.ShouldBeOfType<BulletState.Blast>();
+        logic.Dispose();
+        enemy.Free();
+        bullet.Free();
     }
 }
