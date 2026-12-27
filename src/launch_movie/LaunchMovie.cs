@@ -32,6 +32,9 @@ public partial class LaunchMovie : Control, ILaunchMovie
     public ILaunchMovieLogic Logic { get; set; } = default!;
     public LogicBlock.Binding Binding { get; set; } = default!;
     private LaunchStage? _stage;
+    private float _engine;
+    private float _opacity = 1f;
+    private bool _ignited;
     #endregion State
 
     #region Exports
@@ -40,6 +43,12 @@ public partial class LaunchMovie : Control, ILaunchMovie
     /// </summary>
     [Export]
     public float CaptionFade { get; set; } = 0.5f;
+
+    /// <summary>
+    /// エンジン音のいちばん大きいときの音量（dB）
+    /// </summary>
+    [Export]
+    public float EngineVolumeDb { get; set; } = -3f;
     #endregion Exports
 
     #region Nodes
@@ -87,7 +96,8 @@ public partial class LaunchMovie : Control, ILaunchMovie
                 Modulate = new Color(1f, 1f, 1f, output.Opacity);
                 // 溶けていく間は、下のバトルの操作を邪魔しない
                 MouseFilter = output.Opacity < 1f ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
-                EngineSound.VolumeDb = Mathf.LinearToDb(Mathf.Max(0.001f, output.Opacity)) - 6f;
+                _opacity = output.Opacity;
+                UpdateEngineSound();
             })
             .OnOutput((in LaunchMovieLogic.Output.Closed _) => Close());
         SetProcess(false);
@@ -121,21 +131,41 @@ public partial class LaunchMovie : Control, ILaunchMovie
         _stage.Build(scene);
         View.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
         PlaceLabel.Text = _stage.Look.Title;
+        _ignited = false;
         EngineSound.Play();
-        IgnitionSound.Play();
         Show();
         SetProcess(true);
     }
 
     private void Advance(float time)
     {
-        _stage?.Animate(time);
+        if (_stage != null)
+        {
+            _stage.Animate(time);
+            _engine = _stage.Plan.EngineAt(time);
+            UpdateEngineSound();
+            // 点火の瞬間に爆発音を重ねる
+            if (!_ignited && time >= _stage.Plan.IgnitionTime)
+            {
+                _ignited = true;
+                IgnitionSound.Play();
+            }
+        }
         // 帯と文字は初めに現れ、上昇に入ると消える（最後はバトルの画面と同じ眺めにする）
         float shown = Mathf.Min(time / CaptionFade, (LaunchPlan.ASCENT_START + CaptionFade - time) / CaptionFade);
         shown = Mathf.Clamp(shown, 0f, 1f);
         Captions.Modulate = new Color(1f, 1f, 1f, shown);
         TopBand.Position = new Vector2(0f, Mathf.Round((shown - 1f) * TopBand.Size.Y / 2f) * 2f);
         BottomBand.Position = new Vector2(0f, Size.Y - Mathf.Round(shown * BottomBand.Size.Y / 2f) * 2f);
+    }
+
+    /// <summary>
+    /// 噴射が強いほど、大きく高くうならせる
+    /// </summary>
+    private void UpdateEngineSound()
+    {
+        EngineSound.VolumeDb = EngineVolumeDb + Mathf.LinearToDb(Mathf.Max(0.001f, _engine * _opacity));
+        EngineSound.PitchScale = 0.85f + 0.2f * _engine;
     }
 
     private void Close()

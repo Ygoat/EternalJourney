@@ -98,6 +98,17 @@ public class LaunchMovieLogicTest : TestClass
     }
 
     [Test]
+    public void EngineRoarsWithThrustAndFadesAsShipLeaves()
+    {
+        foreach (LaunchPlan plan in LaunchScenePicker.All.Select(LaunchPlan.Of))
+        {
+            plan.EngineAt(LaunchPlan.LEAVE_START).ShouldBe(1f, 0.01f);
+            plan.EngineAt(LaunchPlan.DURATION).ShouldBe(0.35f, 0.01f);
+        }
+        LaunchPlan.Of(LaunchScene.PlateauSunset).EngineAt(0f).ShouldBe(0.2f, 0.01f);
+    }
+
+    [Test]
     public void TrackDoesNotOvershoot()
     {
         var track = new LaunchTrack((0f, new Vector3(1f, 0f, 0f)), (1f, new Vector3(1f, 0f, 0f)), (2f, new Vector3(5f, 0f, 0f)), (3f, new Vector3(5f, 0f, 0f)));

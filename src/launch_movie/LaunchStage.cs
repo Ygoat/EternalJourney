@@ -46,6 +46,11 @@ public partial class LaunchStage : Node3D
     private bool _splashed;
 
     /// <summary>
+    /// 動きの予定（音を合わせるのに使う）
+    /// </summary>
+    public LaunchPlan Plan => _plan;
+
+    /// <summary>
     /// 景色の色と場所の名前
     /// </summary>
     public LaunchLook Look => _look;

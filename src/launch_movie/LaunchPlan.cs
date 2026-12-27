@@ -58,6 +58,16 @@ public sealed record LaunchPlan(
     }
 
     /// <summary>
+    /// その時刻のエンジン音の強さ（0〜1）。点火の前は低くうなり、噴射に合わせて強まり、飛び去ると遠のく
+    /// </summary>
+    public float EngineAt(float time)
+    {
+        Vector3 thrust = Thrust.At(time);
+        float power = Mathf.Lerp(0.2f, 1f, Mathf.Clamp(Mathf.Max(thrust.X, thrust.Y) / 1.6f, 0f, 1f));
+        return power * Mathf.Lerp(1f, 0.35f, LeadAt(time) / LEAVE_DISTANCE);
+    }
+
+    /// <summary>
     /// その時刻のカットの番号
     /// </summary>
     public int ShotIndexAt(float time)

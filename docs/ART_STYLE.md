@@ -73,6 +73,12 @@
 - `DirectionalLight2D`: `range_item_cull_mask` が効かず、UI まで照らされる
 - `CameraAttributes` の被写界深度: この構成では効かない。代わりに `src/space_backdrop/depth_blur.gdshader` を使う
 
+## 音
+
+- 出撃ムービーの轟音と射撃音は `tools/sound/synth.py` で合成する（`assets/sounds/synth/`）。`python tools/sound/synth.py` で作り直せる
+- 射撃は「ドッ」という打撃・破裂音・短い爆風を重ねる。高さが滑り落ちる「ピュン」という音は使わない
+- 小さなスピーカーでも聞こえるよう、低音だけに寄せず 250Hz 以上も鳴らす
+
 ## 作り直し方
 
 ```bash
