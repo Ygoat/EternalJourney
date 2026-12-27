@@ -1,10 +1,10 @@
 [gd_resource type="AudioStreamRandomizer" load_steps=6 format=3]
 
-[ext_resource type="AudioStream" path="res://assets/sounds/impact/impactMetal_light_000.ogg" id="1_s"]
-[ext_resource type="AudioStream" path="res://assets/sounds/impact/impactMetal_light_001.ogg" id="2_s"]
-[ext_resource type="AudioStream" path="res://assets/sounds/impact/impactMetal_light_002.ogg" id="3_s"]
-[ext_resource type="AudioStream" path="res://assets/sounds/impact/impactMetal_light_003.ogg" id="4_s"]
-[ext_resource type="AudioStream" path="res://assets/sounds/impact/impactMetal_light_004.ogg" id="5_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/impact/footstep_snow_000.ogg" id="1_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/impact/footstep_snow_001.ogg" id="2_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/impact/footstep_snow_002.ogg" id="3_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/impact/footstep_snow_003.ogg" id="4_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/impact/footstep_snow_004.ogg" id="5_s"]
 
 [resource]
 random_pitch = 1.12
