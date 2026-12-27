@@ -6,6 +6,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Pooling;
 using EternalJourney.MagnetPulse;
@@ -144,6 +145,12 @@ public partial class Scrap : Area2D, IScrap, IPoolable
             .OnOutput((in ScrapLogic.Output.Move output) =>
             {
                 GlobalPosition += output.PositionDelta;
+            })
+            .OnOutput((in ScrapLogic.Output.Collected _) =>
+            {
+                // 回収のきらめき
+                SparkBurst.Spawn(GetViewport(), GlobalPosition, new Color(1f, 0.85f, 0.35f),
+                    count: 7, speed: 150f, lifetime: 0.3f, width: 1.8f, flashRadius: 10f);
             })
             .OnOutput((in ScrapLogic.Output.RemoveSelf _) =>
             {

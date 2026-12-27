@@ -69,6 +69,10 @@ public static class ExplosionFx
         tween.TweenProperty(flash, "modulate:a", 0f, 0.25);
         tween.Chain().TweenCallback(Callable.From(flash.QueueFree));
 
+        // 破片: 細い光の筋が勢いよく飛び散る
+        SparkBurst.Spawn(parent, globalPosition, new Color(1f, 0.7f, 0.3f),
+            count: 8 + (int)(6 * size), speed: 320f * size, lifetime: 0.45f, width: 2.5f, flashRadius: 18f * size);
+
         // 一時停止中は止まり、再開後に消える
         parent.GetTree().CreateTimer(1.0, processAlways: false).Timeout += sparks.QueueFree;
     }

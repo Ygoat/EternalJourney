@@ -290,6 +290,35 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         Tween tween = CreateTween();
         tween.TweenProperty(MuzzleFlash, "modulate:a", 0f, 0.08);
         tween.TweenCallback(Callable.From(() => MuzzleFlash.Visible = false));
+        PlayRecoil();
+    }
+
+    /// <summary>
+    /// 反動で砲身が下がる距離（px）
+    /// </summary>
+    private const float RECOIL_DISTANCE = 4f;
+
+    /// <summary>
+    /// 砲身の元の位置（最初の発射時に覚える）
+    /// </summary>
+    private Vector2? _gunHome;
+
+    private Tween? _recoilTween;
+
+    /// <summary>
+    /// 撃った反動で砲身が一瞬後ろへ下がって戻る
+    /// </summary>
+    private void PlayRecoil()
+    {
+        if (GetNodeOrNull<Sprite2D>("Sprite2D") is not Sprite2D gun)
+        {
+            return;
+        }
+        _gunHome ??= gun.Position;
+        _recoilTween?.Kill();
+        gun.Position = _gunHome.Value + new Vector2(-RECOIL_DISTANCE, 0f);
+        _recoilTween = CreateTween();
+        _recoilTween.TweenProperty(gun, "position", _gunHome.Value, 0.12f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
     }
 
     /// <summary>

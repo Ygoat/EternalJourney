@@ -276,7 +276,32 @@ public partial class BattleUI : Control, IBattleUI
     public void SetScrapLabel(int scrap)
     {
         ScrapLabel.Text = $"Scrap: {scrap}";
+        Pulse(GetNodeOrNull<Label>("%ScrapLabel"), new Color(1.6f, 1.4f, 0.6f));
     }
+
+    /// <summary>
+    /// 数値が変わった表示を一瞬光らせて少し大きくする（左端を軸にする）
+    /// </summary>
+    private static void Pulse(Label? label, Color flash)
+    {
+        if (label == null)
+        {
+            return;
+        }
+        if (label.HasMeta(PULSE_META) && label.GetMeta(PULSE_META).AsGodotObject() is Tween running && running.IsValid())
+        {
+            running.Kill();
+        }
+        label.PivotOffset = new Vector2(0f, label.Size.Y / 2f);
+        label.Modulate = flash;
+        label.Scale = Vector2.One * 1.12f;
+        Tween tween = label.CreateTween().SetParallel();
+        tween.TweenProperty(label, "modulate", Colors.White, 0.25f);
+        tween.TweenProperty(label, "scale", Vector2.One, 0.2f).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+        label.SetMeta(PULSE_META, tween);
+    }
+
+    private static readonly StringName PULSE_META = "pulse_tween";
 
     /// <summary>
     /// 取得済み研究カード一覧を作り直す
@@ -304,6 +329,7 @@ public partial class BattleUI : Control, IBattleUI
     public void SetScoreLabel(int score)
     {
         ScoreLabel.Text = $"Score: {score}";
+        Pulse(GetNodeOrNull<Label>("%ScoreLabel"), new Color(1.5f, 1.5f, 1.5f));
     }
 
     /// <summary>

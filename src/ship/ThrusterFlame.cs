@@ -33,6 +33,18 @@ public partial class ThrusterFlame : Node2D
     [Export]
     public float LengthJitter { get; set; } = 0.25f;
 
+    /// <summary>
+    /// ゆっくりした噴射の強弱の大きさ（炎の長さに対する割合）
+    /// </summary>
+    [Export]
+    public float SurgeAmount { get; set; } = 0.3f;
+
+    /// <summary>
+    /// 噴射の粒を出すか（数の多い敵船では出さず、自機だけで出す）
+    /// </summary>
+    [Export]
+    public bool ExhaustEnabled { get; set; }
+
     private Vector2 _outerScale;
     private Vector2 _coreScale;
     private float _time;
@@ -42,6 +54,10 @@ public partial class ThrusterFlame : Node2D
     {
         _outerScale = Outer?.Scale ?? Vector2.One;
         _coreScale = Core?.Scale ?? Vector2.One;
+        if (GetNodeOrNull<CpuParticles2D>("Exhaust") is CpuParticles2D exhaust)
+        {
+            exhaust.Emitting = ExhaustEnabled;
+        }
         // スラスターごとに揺れのタイミングをずらす
         _phase = (float)new Random(GetInstanceId().GetHashCode()).NextDouble() * 10f;
     }
@@ -52,7 +68,9 @@ public partial class ThrusterFlame : Node2D
         float t = (_time + _phase) * FlickerSpeed;
         // 速い揺れと遅い揺れを重ねて、不規則に見せる
         float wave = 0.6f * Mathf.Sin(t) + 0.4f * Mathf.Sin(t * 2.3f + 1.7f);
-        float length = 1f + LengthJitter * wave;
+        // ゆっくりした噴射の強弱（加速しているように見せる）
+        float surge = SurgeAmount * Mathf.Sin((_time + _phase) * 0.9f) * Mathf.Sin((_time + _phase) * 0.37f + 0.6f);
+        float length = 1f + LengthJitter * wave + surge;
         float width = 1f - 0.08f * wave;
         if (Outer != null)
         {

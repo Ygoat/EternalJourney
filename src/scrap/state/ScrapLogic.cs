@@ -68,6 +68,11 @@ public partial class ScrapLogic : LogicBlock, IScrapLogic
         public readonly record struct Move(Vector2 PositionDelta);
 
         /// <summary>
+        /// 船に回収された（きらめきの演出用）
+        /// </summary>
+        public readonly record struct Collected;
+
+        /// <summary>
         /// 除去（プールへ返却する）
         /// </summary>
         public readonly record struct RemoveSelf;
@@ -162,6 +167,7 @@ public abstract partial record ScrapState : LogicBlockState
     protected Type Collect()
     {
         Get<IBattleRepo>().AddScrap(Get<IScrap>().Value);
+        Output(new ScrapLogic.Output.Collected());
         Output(new ScrapLogic.Output.RemoveSelf());
         return To<Idle>();
     }

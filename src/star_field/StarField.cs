@@ -46,7 +46,26 @@ public partial class StarField : Control
     [Export]
     public float StreakFactor { get; set; } = 0.04f;
 
+    /// <summary>
+    /// 高速で流れる光の筋（ワープ線）の1秒あたりの出現数
+    /// </summary>
+    [Export]
+    public float SpeedLineRate { get; set; } = 2.2f;
+
+    /// <summary>
+    /// 光の筋の速さ（px/秒）
+    /// </summary>
+    [Export]
+    public float SpeedLineSpeed { get; set; } = 1500f;
+
     private readonly Random _random = new();
+
+    /// <summary>
+    /// 光の筋（位置・長さ・明るさ）
+    /// </summary>
+    private readonly List<(Vector2 Position, float Length, float Alpha)> _speedLines = new();
+
+    private float _speedLineTimer;
     private readonly List<Star>[] _layers = { new(), new(), new() };
 
     /// <summary>
@@ -94,7 +113,34 @@ public partial class StarField : Control
                 stars[i] = star;
             }
         }
+        UpdateSpeedLines((float)delta, size);
         QueueRedraw();
+    }
+
+    /// <summary>
+    /// 光の筋を流す（ときどき上から現れ、すばやく下へ抜ける）
+    /// </summary>
+    private void UpdateSpeedLines(float delta, Vector2 size)
+    {
+        _speedLineTimer -= delta;
+        if (SpeedLineRate > 0f && _speedLineTimer <= 0f)
+        {
+            // 間隔にばらつきを持たせる
+            _speedLineTimer = (0.4f + 1.2f * (float)_random.NextDouble()) / SpeedLineRate;
+            float length = 90f + 160f * (float)_random.NextDouble();
+            _speedLines.Add((new Vector2((float)_random.NextDouble() * size.X, -length), length, 0.25f + 0.35f * (float)_random.NextDouble()));
+        }
+        for (int i = _speedLines.Count - 1; i >= 0; i--)
+        {
+            var line = _speedLines[i];
+            line.Position.Y += SpeedLineSpeed * delta * (0.7f + line.Length / 500f);
+            if (line.Position.Y - line.Length > size.Y)
+            {
+                _speedLines.RemoveAt(i);
+                continue;
+            }
+            _speedLines[i] = line;
+        }
     }
 
     public override void _Draw()
@@ -113,6 +159,16 @@ public partial class StarField : Control
                 }
                 DrawCircle(star.Position, radius, star.Color);
             }
+        }
+        foreach (var line in _speedLines)
+        {
+            // 先頭が明るく、後ろへ行くほど薄れる筋
+            Vector2 head = line.Position;
+            Vector2 mid = head - new Vector2(0f, line.Length * 0.35f);
+            Vector2 tail = head - new Vector2(0f, line.Length);
+            var bright = new Color(0.75f, 0.9f, 1f, line.Alpha);
+            DrawLine(mid, head, bright, 1.6f);
+            DrawLine(tail, mid, new Color(bright, line.Alpha * 0.35f), 1.2f);
         }
     }
 

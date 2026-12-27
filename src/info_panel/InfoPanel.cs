@@ -69,8 +69,16 @@ public partial class InfoPanel : PanelContainer, IInfoPanel
     public IVBoxContainer Entries { get; set; } = default!;
     #endregion Nodes
 
+    /// <summary>
+    /// 内容が切り替わったときに走る光の帯（最初の表示時に作る）
+    /// </summary>
+    private InfoScanFx? _scan;
+
+    private Tween? _flashTween;
+
     public void SetEntries(IReadOnlyList<InfoEntry> entries)
     {
+        PlayRefresh();
         foreach (Node child in Entries.GetChildren())
         {
             Entries.RemoveChild(child);
@@ -88,7 +96,26 @@ public partial class InfoPanel : PanelContainer, IInfoPanel
             view.Apply(entries[i], compact);
             Entries.AddChild(view);
             PlayAppear(view, i);
+            view.PlayReveal(i * StaggerDelay);
         }
+    }
+
+    /// <summary>
+    /// パネルの枠を一瞬明るくし、光の帯を走らせる
+    /// </summary>
+    private void PlayRefresh()
+    {
+        if (_scan == null)
+        {
+            _scan = new InfoScanFx();
+            AddChild(_scan);
+        }
+        _scan.Play();
+        // 枠と背景だけを光らせる（中の文字は SelfModulate の影響を受けない）
+        _flashTween?.Kill();
+        SelfModulate = new Color(1.8f, 1.8f, 1.8f);
+        _flashTween = CreateTween();
+        _flashTween.TweenProperty(this, "self_modulate", Colors.White, 0.35f).SetEase(Tween.EaseType.Out);
     }
 
     private HSeparator CreateSeparator()

@@ -8,6 +8,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Standard.State;
 using EternalJourney.Bullet.Strategies.Collision;
+using EternalJourney.Common.Effects;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -328,6 +329,11 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         {
             return;
         }
+        // 弾本体が当たったときは火花を散らす（爆風の当たり判定では出さない）
+        if (BulletSprite2D.Visible)
+        {
+            SpawnHitSparks();
+        }
         if (area is IBaseEnemy baseEnemy)
         {
             BulletLogic.Input(new BulletLogic.Input.EnemyHit(baseEnemy));
@@ -337,6 +343,25 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             // Enemy以外のターゲット（Shipなど）に命中した場合
             BulletLogic.Input(new BulletLogic.Input.TargetHit());
         }
+    }
+
+    /// <summary>
+    /// 命中の火花（飛んできた向きへ跳ね返るように散る）
+    /// </summary>
+    private void SpawnHitSparks()
+    {
+        Color color = IsPlayerOwned ? new Color(0.55f, 0.9f, 1f) : new Color(1f, 0.55f, 0.3f);
+        SparkBurst.Spawn(
+            GetViewport(),
+            GlobalPosition,
+            color,
+            count: IsPlayerOwned ? 6 : 4,
+            speed: 230f,
+            lifetime: 0.22f,
+            direction: -Direction,
+            spreadDeg: 140f,
+            width: 2f,
+            flashRadius: (IsPlayerOwned ? 8f : 5f) * Mathf.Max(1f, Scale.X));
     }
 
     /// <summary>

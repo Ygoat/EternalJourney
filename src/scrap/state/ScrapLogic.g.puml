@@ -11,7 +11,7 @@ EternalJourney_Scrap_State_ScrapState_Drifting --> EternalJourney_Scrap_State_Sc
 EternalJourney_Scrap_State_ScrapState_Drifting --> EternalJourney_Scrap_State_ScrapState_Idle : PhysicsProcess
 EternalJourney_Scrap_State_ScrapState_Idle --> EternalJourney_Scrap_State_ScrapState_Drifting : Drop
 
-EternalJourney_Scrap_State_ScrapState : Collect() → RemoveSelf
+EternalJourney_Scrap_State_ScrapState : Collect() → Collected, RemoveSelf
 EternalJourney_Scrap_State_ScrapState_Attracted : OnPhysicsProcess → Move
 EternalJourney_Scrap_State_ScrapState_Drifting : OnPhysicsProcess → Move, RemoveSelf
 EternalJourney_Scrap_State_ScrapState_Idle : OnDrop → Place

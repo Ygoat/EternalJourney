@@ -59,16 +59,69 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     /// </summary>
     [Node]
     public CollisionShape2D BeamShape { get; set; } = default!;
+
+    /// <summary>
+    /// ビームの外側の光（太く淡いにじみ）
+    /// </summary>
+    [Node]
+    public Line2D BeamGlow { get; set; } = default!;
+
+    /// <summary>
+    /// ビームのまわりに漂う光の粒
+    /// </summary>
+    [Node]
+    public CpuParticles2D BeamParticles { get; set; } = default!;
+
+    /// <summary>
+    /// ビームのまわりで瞬く火花
+    /// </summary>
+    [Node]
+    public CpuParticles2D SparkleParticles { get; set; } = default!;
+
+    /// <summary>
+    /// 当たっている所から飛び散る火花
+    /// </summary>
+    [Node]
+    public CpuParticles2D ImpactParticles { get; set; } = default!;
+
+    /// <summary>
+    /// 当たっている所の閃光
+    /// </summary>
+    [Node]
+    public Sprite2D ImpactGlow { get; set; } = default!;
+
+    /// <summary>
+    /// 銃口の光
+    /// </summary>
+    [Node]
+    public Sprite2D MuzzleGlow { get; set; } = default!;
     #endregion Nodes
+
+    /// <summary>
+    /// 直近に調べた、最初の敵までの距離（当たっていなければ無限大）
+    /// </summary>
+    private float _obstruction = float.PositiveInfinity;
 
     public override void OnResolved()
     {
         base.OnResolved();
 
-        // 見た目
-        Beam.Width = Thickness;
-        Beam.DefaultColor = BeamColor;
+        // 見た目: 白に近い明るい芯と、ビームの色の太いにじみを重ねる
+        Beam.Width = Thickness * 0.7f;
+        Beam.DefaultColor = BeamColor.Lerp(Colors.White, 0.55f);
         Beam.Visible = false;
+        BeamGlow.Width = Thickness * 3.2f;
+        BeamGlow.DefaultColor = new Color(BeamColor, 0.4f);
+        BeamGlow.Visible = false;
+        foreach (CpuParticles2D particles in new[] { BeamParticles, SparkleParticles, ImpactParticles })
+        {
+            particles.Color = BeamColor.Lerp(Colors.White, 0.3f);
+            particles.Emitting = false;
+        }
+        ImpactGlow.Modulate = BeamColor.Lerp(Colors.White, 0.4f);
+        ImpactGlow.Visible = false;
+        MuzzleGlow.Modulate = BeamColor.Lerp(Colors.White, 0.3f);
+        MuzzleGlow.Visible = false;
 
         // 当たり判定（共有されないよう実行時に生成する）
         BeamShape.Shape = new RectangleShape2D { Size = new Vector2(0f, Thickness) };
@@ -94,24 +147,53 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         Ray.ForceRaycastUpdate();
         if (!Ray.IsColliding())
         {
-            return float.PositiveInfinity;
+            _obstruction = float.PositiveInfinity;
+            return _obstruction;
         }
 
         // ワールド距離を武器ローカル座標に直す
-        return Ray.GlobalPosition.DistanceTo(Ray.GetCollisionPoint()) / GlobalScale.X;
+        _obstruction = Ray.GlobalPosition.DistanceTo(Ray.GetCollisionPoint()) / GlobalScale.X;
+        return _obstruction;
     }
 
     protected override void OnReachChanged(float reach)
     {
         Beam.Visible = true;
         Beam.SetPointPosition(1, new Vector2(reach, 0f));
+        BeamGlow.Visible = true;
+        BeamGlow.SetPointPosition(1, new Vector2(reach, 0f));
 
         ((RectangleShape2D)BeamShape.Shape).Size = new Vector2(reach, Thickness);
         BeamShape.Position = new Vector2(reach / 2f, 0f);
+
+        // 光の粒はビームの長さ全体から湧き出させる
+        Vector2 center = Beam.Position + new Vector2(reach / 2f, 0f);
+        Vector2 extents = new(Mathf.Max(1f, reach / 2f), Thickness * 0.5f);
+        foreach (CpuParticles2D particles in new[] { BeamParticles, SparkleParticles })
+        {
+            particles.Position = center;
+            particles.EmissionRectExtents = extents;
+            particles.Emitting = true;
+        }
+        MuzzleGlow.Visible = true;
+
+        // 敵に届いているときだけ、当たっている所に火花と閃光を出す
+        bool hitting = !Piercing && reach >= _obstruction - 2f;
+        Vector2 end = Beam.Position + new Vector2(reach, 0f);
+        ImpactParticles.Position = end;
+        ImpactParticles.Emitting = hitting;
+        ImpactGlow.Position = end;
+        ImpactGlow.Visible = hitting;
     }
 
     protected override void OnChannelEnded()
     {
         Beam.Visible = false;
+        BeamGlow.Visible = false;
+        BeamParticles.Emitting = false;
+        SparkleParticles.Emitting = false;
+        ImpactParticles.Emitting = false;
+        ImpactGlow.Visible = false;
+        MuzzleGlow.Visible = false;
     }
 }

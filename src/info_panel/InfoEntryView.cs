@@ -144,4 +144,52 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
         }
         Stats.Visible = entry.Stats.Count > 0;
     }
+
+    /// <summary>
+    /// 1文字あたりの表示時間（秒）
+    /// </summary>
+    private const float SECONDS_PER_CHAR = 0.012f;
+
+    /// <summary>
+    /// 表示の演出: 見出しが光り、アイコンと数値が弾むように出て、本文が1文字ずつ現れる
+    /// </summary>
+    /// <param name="delay">開始までの待ち時間（秒）</param>
+    public void PlayReveal(float delay)
+    {
+        Tween tween = CreateTween().SetParallel();
+
+        // 見出し: 明るく光ってから元の色に戻る
+        Title.Modulate = new Color(2.2f, 2.2f, 2.2f, 1f);
+        tween.TweenProperty(Title, "modulate", Colors.White, 0.4f).SetDelay(delay);
+
+        // アイコン: 小さい状態から弾んで出る（大きさが決まってから中心を軸にする）
+        Icon.Scale = Vector2.One * 0.4f;
+        tween.TweenCallback(Callable.From(() => Icon.PivotOffset = Icon.Size / 2f)).SetDelay(delay);
+        tween.TweenProperty(Icon, "scale", Vector2.One, 0.35f).SetDelay(delay)
+            .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+
+        // 本文: 折り返しが動かないよう、組み終えた文字を順に見せる
+        Body.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
+        Body.VisibleRatio = 0f;
+        float typeTime = Mathf.Clamp(Body.Text.Length * SECONDS_PER_CHAR, 0.15f, 0.6f);
+        tween.TweenProperty(Body, "visible_ratio", 1f, typeTime).SetDelay(delay + 0.08f);
+
+        // 数値: 左から順に弾んで出る
+        int index = 0;
+        foreach (Node child in Stats.GetChildren())
+        {
+            if (child == StatTemplate || child is not Control chip)
+            {
+                continue;
+            }
+            float chipDelay = delay + 0.15f + index * 0.06f;
+            chip.Scale = new Vector2(0.6f, 0.6f);
+            chip.Modulate = new Color(1.6f, 1.6f, 1.6f, 0f);
+            tween.TweenCallback(Callable.From(() => chip.PivotOffset = chip.Size / 2f)).SetDelay(chipDelay);
+            tween.TweenProperty(chip, "scale", Vector2.One, 0.3f).SetDelay(chipDelay)
+                .SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+            tween.TweenProperty(chip, "modulate", Colors.White, 0.3f).SetDelay(chipDelay);
+            index++;
+        }
+    }
 }

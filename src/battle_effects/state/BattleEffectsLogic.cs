@@ -22,6 +22,11 @@ public enum EffectKind
     /// SPスキルの衝撃波
     /// </summary>
     SpBurst,
+
+    /// <summary>
+    /// 船の被弾（画面の縁が赤く光る。Size は強さ 0〜1）
+    /// </summary>
+    ShipDamaged,
 }
 
 /// <summary>
@@ -267,6 +272,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 // 被弾したダメージが大きいほど強く揺らす
                 (float strength, float duration) = BattleEffectsLogic.ShakeFor(previous - current);
                 Output(new BattleEffectsLogic.Output.ScreenShake(strength, duration));
+                Output(new BattleEffectsLogic.Output.PlayEffect(
+                    EffectKind.ShipDamaged, Vector2.Zero, strength / BattleEffectsLogic.SHAKE_MAX));
             }
             _lastHp = current;
         }

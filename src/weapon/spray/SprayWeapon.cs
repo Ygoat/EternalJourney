@@ -42,6 +42,12 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     /// </summary>
     [Export]
     public float ParticleLifetime { get; set; } = 0.45f;
+
+    /// <summary>
+    /// 放射の範囲を照らす光の色（火炎は橙、冷気は青白）
+    /// </summary>
+    [Export]
+    public Color GlowColor { get; set; } = new(1f, 0.5f, 0.12f, 0.75f);
     #endregion Exports
 
     #region Nodes
@@ -80,6 +86,12 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     /// </summary>
     [Node]
     public Sprite2D MuzzleGlow { get; set; } = default!;
+
+    /// <summary>
+    /// 放射の範囲を照らす光（扇形。根元が明るく先へ行くほど薄れる）
+    /// </summary>
+    [Node]
+    public Polygon2D ConeGlow { get; set; } = default!;
     #endregion Nodes
 
     /// <summary>
@@ -104,6 +116,8 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
         }
         ConeParticles.Lifetime = ParticleLifetime;
         MuzzleGlow.Visible = false;
+        ConeGlow.Color = GlowColor;
+        ConeGlow.Visible = false;
     }
 
     protected override void OnReachChanged(float reach)
@@ -115,6 +129,7 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
 
         Vector2[] points = ConeGeometry.Build(reach, SpreadAngle, ArcSegments);
         ConeShape.Polygon = points;
+        UpdateGlow(reach);
         // 粒が層ごとの到達距離まで届く初速にする
         foreach ((CpuParticles2D layer, float reachRatio, _) in Layers)
         {
@@ -133,5 +148,25 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
             layer.Emitting = false;
         }
         MuzzleGlow.Visible = false;
+        ConeGlow.Visible = false;
+    }
+
+    /// <summary>
+    /// 範囲の光を届く距離に合わせる（少し広めの扇にして、炎の外側まで照らす）
+    /// </summary>
+    private void UpdateGlow(float reach)
+    {
+        float glowReach = reach * 1.1f;
+        Vector2[] points = ConeGeometry.Build(glowReach, SpreadAngle * 1.15f, ArcSegments);
+        // 根元（扇の頂点）を中心とする放射状のグラデーションを貼る（距離が遠いほど薄い）
+        Vector2 textureSize = ConeGlow.Texture?.GetSize() ?? Vector2.One;
+        var uv = new Vector2[points.Length];
+        for (int i = 0; i < points.Length; i++)
+        {
+            uv[i] = new Vector2(points[i].X / glowReach * textureSize.X, (0.5f + points[i].Y / (2f * glowReach)) * textureSize.Y);
+        }
+        ConeGlow.Polygon = points;
+        ConeGlow.UV = uv;
+        ConeGlow.Visible = true;
     }
 }

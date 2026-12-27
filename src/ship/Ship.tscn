@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3 uid="uid://brbkk7msm1p13"]
+[gd_scene load_steps=16 format=3 uid="uid://brbkk7msm1p13"]
 
 [ext_resource type="Script" path="res://src/ship/Ship.cs" id="1_78rl6"]
 [ext_resource type="PackedScene" uid="uid://hce48dum5bam" path="res://src/common/base_entity/BaseEntity.tscn" id="1_y0q76"]
@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/particles/circle_05.png" id="12_barrier"]
 [ext_resource type="Texture2D" path="res://assets/particles/circle_03.png" id="13_barrier_rim"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="14_flicker"]
+[ext_resource type="Script" path="res://src/common/effects/SpaceDrift.cs" id="15_drift"]
 
 [sub_resource type="Resource" id="Resource_qo710"]
 script = ExtResource("3_lsy2c")
@@ -35,14 +36,17 @@ text = "
 
 [node name="ThrusterLeft" parent="." instance=ExtResource("11_thruster")]
 z_index = -1
+ExhaustEnabled = true
 position = Vector2(-128, 150)
 
 [node name="ThrusterRight" parent="." instance=ExtResource("11_thruster")]
 z_index = -1
+ExhaustEnabled = true
 position = Vector2(124, 150)
 
 [node name="ThrusterMain" parent="." instance=ExtResource("11_thruster")]
 z_index = -1
+ExhaustEnabled = true
 position = Vector2(0, 178)
 scale = Vector2(1.6, 1.4)
 
@@ -91,3 +95,6 @@ Speed = 10.0
 BrightnessMin = 0.8
 BrightnessMax = 1.3
 ScaleJitter = 0.02
+
+[node name="SpaceDrift" type="Node" parent="."]
+script = ExtResource("15_drift")

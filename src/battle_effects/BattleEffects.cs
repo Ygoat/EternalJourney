@@ -139,6 +139,10 @@ public partial class BattleEffects : Node2D, IBattleEffects
                         break;
                     case EffectKind.SpBurst:
                         SpawnRing(SpBurstOrigin);
+                        SpawnSpFlash(SpBurstOrigin);
+                        break;
+                    case EffectKind.ShipDamaged:
+                        SpawnDamageFlash(output.Size);
                         break;
                     default:
                         break;
@@ -295,6 +299,92 @@ public partial class BattleEffects : Node2D, IBattleEffects
         tween.TweenProperty(ring, "scale", Vector2.One * 4f, 0.8).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(ring, "modulate:a", 0f, 0.8);
         tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
+    }
+
+    /// <summary>
+    /// 被弾で画面の縁を赤く光らせる枠（最初の被弾時に作る）
+    /// </summary>
+    private Sprite2D? _vignette;
+
+    private Tween? _vignetteTween;
+
+    /// <summary>
+    /// 被弾: 画面の縁が赤く光り、船体から火花が散る
+    /// </summary>
+    /// <param name="strength">強さ（0〜1）</param>
+    private void SpawnDamageFlash(float strength)
+    {
+        if (_vignette == null)
+        {
+            var gradient = new Gradient();
+            gradient.SetOffset(0, 0f);
+            gradient.SetColor(0, new Color(1f, 0.1f, 0.05f, 0f));
+            gradient.SetOffset(1, 1f);
+            gradient.SetColor(1, new Color(1f, 0.1f, 0.05f, 0.9f));
+            gradient.AddPoint(0.65f, new Color(1f, 0.1f, 0.05f, 0f));
+            var texture = new GradientTexture2D
+            {
+                Gradient = gradient,
+                Width = 256,
+                Height = 256,
+                Fill = GradientTexture2D.FillEnum.Radial,
+                FillFrom = new Vector2(0.5f, 0.5f),
+                FillTo = new Vector2(1f, 0.5f),
+            };
+            // 揺れで縁が見えないよう、画面より少し大きく覆う
+            Vector2 viewSize = GetViewportRect().Size + new Vector2(60f, 60f);
+            _vignette = new Sprite2D
+            {
+                Texture = texture,
+                Position = GetViewportRect().Size / 2f,
+                Scale = viewSize / 256f,
+                ZIndex = 50,
+                Modulate = new Color(1f, 1f, 1f, 0f),
+            };
+            AddChild(_vignette);
+        }
+        float alpha = Mathf.Clamp(0.1f + 0.6f * strength, 0f, 0.8f);
+        _vignetteTween?.Kill();
+        _vignette.Modulate = new Color(1f, 1f, 1f, alpha);
+        _vignetteTween = _vignette.CreateTween();
+        _vignetteTween.TweenProperty(_vignette, "modulate:a", 0f, 0.45f).SetEase(Tween.EaseType.Out);
+
+        // 船体のどこかから火花が散る
+        var offset = new Vector2((float)GD.RandRange(-90f, 90f), (float)GD.RandRange(-140f, 140f));
+        SparkBurst.Spawn(this, SpBurstOrigin + offset, new Color(1f, 0.55f, 0.2f),
+            count: 10, speed: 260f, lifetime: 0.35f, width: 2.5f, flashRadius: 16f);
+    }
+
+    /// <summary>
+    /// SP発動: 画面が一瞬白く光り、光の粒が全方向へ飛び、2つ目の輪が追いかける
+    /// </summary>
+    private void SpawnSpFlash(Vector2 position)
+    {
+        Vector2 viewSize = GetViewportRect().Size;
+        var flash = new Polygon2D
+        {
+            Polygon = new[]
+            {
+                new Vector2(-40f, -40f), new Vector2(viewSize.X + 40f, -40f),
+                new Vector2(viewSize.X + 40f, viewSize.Y + 40f), new Vector2(-40f, viewSize.Y + 40f),
+            },
+            Color = new Color(0.75f, 0.95f, 1f, 0.55f),
+            ZIndex = 50,
+        };
+        AddChild(flash);
+        Tween tween = flash.CreateTween();
+        tween.TweenProperty(flash, "color:a", 0f, 0.35f).SetEase(Tween.EaseType.Out);
+        tween.TweenCallback(Callable.From(flash.QueueFree));
+
+        SparkBurst.Spawn(this, position, new Color(0.55f, 0.9f, 1f),
+            count: 28, speed: 900f, lifetime: 0.6f, width: 3f, flashRadius: 60f);
+        GetTree().CreateTimer(0.12).Timeout += () =>
+        {
+            if (IsInsideTree())
+            {
+                SpawnRing(position);
+            }
+        };
     }
 
     public void OnExitTree()
