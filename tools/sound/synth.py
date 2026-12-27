@@ -36,29 +36,33 @@ def save(name, signal, peak=0.95):
     print("SOUND", name, f"{len(signal) / RATE:.2f}s")
 
 
+def steady(signal, window=.12, amount=.75):
+    """音の強さの偶然のむらをならす（低い雑音はそのままだと途切れて聞こえる）"""
+    size = int(RATE * window)
+    power = np.convolve(np.pad(signal ** 2, size, mode="wrap"), np.hanning(size) / np.hanning(size).sum(), "same")
+    return level(signal / np.maximum(power[size:-size], 1e-9) ** (amount / 2))
+
+
 def rocket(seconds=9.0, seed=7):
-    """ロケットエンジン: 腹に響く低音が「ゴゴゴ」と脈打ち、燃焼の荒い音と爆ぜる音が乗る"""
+    """ロケットエンジン: 途切れない低い轟音に、燃焼の荒い音と爆ぜる音が乗る。
+    強さを周期的に上下させるとヘリコプターの羽音に聞こえるので、うねりは不規則で浅くする"""
     rng = np.random.default_rng(seed)
     n = int(RATE * seconds)
     t = np.arange(n) / RATE
     noise = lambda: rng.standard_normal(n)
-    # 脈動: 毎秒およそ11回。間隔も強さも揺らして、機械的な繰り返しに聞こえないようにする
-    speed = 11 + 1.6 * level(band(noise(), .2, 1.5))
-    phase = np.cumsum(speed) / RATE
-    beat = (.5 + .5 * np.cos(2 * np.pi * phase)) ** 1.6
-    beat *= 1 + .25 * np.clip(level(band(noise(), .5, 5)), -2, 2)
-    # 低音（小さなスピーカーでも聞こえるよう、歪ませて倍音を足す）
-    low = level(band(noise(), 32, 120))
-    low = np.tanh(low * 1.5) * (.38 + .95 * beat)
-    # 燃焼の荒い音。脈動に合わせてうねらせる
-    body = level(band(noise(), 130, 800)) * (.32 + .95 * beat)
-    hiss = level(band(noise(), 900, 4200)) * (.7 + .3 * beat)
+    # うねり: 決まった周期を持たない、ゆっくりした揺れと細かい震え
+    swell = lambda depth: 1 + depth * np.clip(level(band(noise(), .3, 2)) + .6 * level(band(noise(), 4, 24)), -2, 2)
+    # 低音（小さなスピーカーでも聞こえるよう、歪ませて倍音を足す）。帯を広くとって音のうなりを防ぐ
+    low = np.tanh(steady(band(noise(), 30, 170)) * 1.5) * swell(.13)
+    # 燃焼の荒い音
+    body = steady(band(noise(), 130, 800)) * swell(.15)
+    hiss = level(band(noise(), 900, 4200)) * swell(.10)
     # 爆ぜる音（まばらな強い破裂）
-    hits = (rng.random(n) < 38 / RATE) * rng.exponential(1, n)
+    hits = (rng.random(n) < 70 / RATE) * rng.exponential(1, n)
     decay = np.exp(-np.arange(int(RATE * .03)) / (RATE * .006))
     crackle = np.convolve(hits, decay)[:n] * noise()
     crackle = level(band(crackle, 250, 2600))
-    out = 1.0 * low + .5 * body + .09 * hiss + .17 * crackle
+    out = 1.0 * low + .55 * body + .10 * hiss + .12 * crackle
     out = np.tanh(out * .6)
     out *= np.minimum(1, t / .05) * np.minimum(1, (seconds - t) / .4)
     return out
@@ -87,7 +91,7 @@ def shot(seed, pitch=1.0):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    save("rocket_engine", rocket())
+    save("rocket_engine", rocket(), .78)
     for i, pitch in enumerate((1.0, .94, 1.07, .9)):
         save(f"shot_{i}", shot(40 + i, pitch), .55)
     sys.exit(0)

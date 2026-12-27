@@ -76,6 +76,7 @@
 ## 音
 
 - 出撃ムービーの轟音は `tools/sound/synth.py` で合成する（`assets/sounds/synth/`）。`python tools/sound/synth.py` で作り直せる
+- 轟音は途切れさせない。強さを周期的に上下させるとヘリコプターの羽音に聞こえるので、うねりは不規則で浅くする
 - 射撃は短い打撃音を使う（`assets/sounds/impact/` の `footstep_carpet_002`・`footstep_grass_004`。組み合わせは `assets/sounds/sets/shot.tres`、音量は `BattleEffects` の `ShotGainDb`）。高さが滑り落ちる「ピュン」という音は使わない
 - 弾が敵に当たった音は `assets/sounds/impact/` の `footstep_snow_000`〜`004` からランダムに鳴らす（`assets/sounds/sets/hit.tres`）
 - `synth.py` が作る `shot_0`〜`shot_3.wav` は以前の射撃音で、今は使っていない
