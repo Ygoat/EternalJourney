@@ -64,8 +64,33 @@ texture_filter = 2
 material = ExtResource("90_glowmat")
 texture = ExtResource("92_shipg")
 
-[node name="EnemyTargetMarker" type="Marker2D" parent="." index="2"]
+[node name="TargetMarkers" type="Node2D" parent="." index="2"]
 unique_name_in_owner = true
+visible = false
+
+[node name="TopLeft" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(-84, -146)
+
+[node name="Top" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(0, -160)
+
+[node name="TopRight" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(84, -146)
+
+[node name="Right" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(98, 0)
+
+[node name="BottomRight" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(84, 146)
+
+[node name="Bottom" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(0, 160)
+
+[node name="BottomLeft" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(-84, 146)
+
+[node name="Left" type="Marker2D" parent="TargetMarkers"]
+position = Vector2(-98, 0)
 
 [node name="CenterMarker" type="Marker2D" parent="." index="3"]
 unique_name_in_owner = true
@@ -108,4 +133,5 @@ BrightnessMax = 1.3
 ScaleJitter = 0.02
 
 [node name="SpaceDrift" type="Node" parent="."]
+unique_name_in_owner = true
 script = ExtResource("15_drift")

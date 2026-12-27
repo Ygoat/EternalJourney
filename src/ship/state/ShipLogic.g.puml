@@ -3,10 +3,13 @@ state "ShipState" as EternalJourney_Ship_State_ShipState {
   state "Alive" as EternalJourney_Ship_State_ShipState_Alive
 }
 
+EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Arrived
 EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Damaged
 EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Healed
 
 EternalJourney_Ship_State_ShipState_Alive : ApplyDamage() → Dead, HpChanged
 EternalJourney_Ship_State_ShipState_Alive : ApplyHeal() → HpChanged
+EternalJourney_Ship_State_ShipState_Alive : OnArrived → HpChanged
+EternalJourney_Ship_State_ShipState_Alive : OnBattleStarted() → Enter
 EternalJourney_Ship_State_ShipState_Alive : OnResearchChanged() → HpChanged
 @enduml

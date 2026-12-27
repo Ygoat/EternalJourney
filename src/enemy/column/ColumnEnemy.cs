@@ -258,12 +258,18 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
     }
 
     /// <summary>
-    /// ビーム・予告線を船の中心まで伸ばし、太さを脈打たせる
+    /// ビームで狙っている部位（撃っていない間は null）
+    /// </summary>
+    private Marker2D? _beamTarget;
+
+    /// <summary>
+    /// ビーム・予告線を狙っている部位まで伸ばし、太さを脈打たせる
     /// </summary>
     private void UpdateBeamEnds()
     {
         if (!BeamLine.Visible && !AimLine.Visible)
         {
+            _beamTarget = null;
             return;
         }
         IShip? ship = EntityTable.Get<IShip>(0);
@@ -271,7 +277,9 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
         {
             return;
         }
-        Vector2 end = ToLocal(ship.CenterMarker.GlobalPosition);
+        // 狙いを付けてから撃ち終えるまで、同じ部位を狙い続ける
+        _beamTarget ??= ship.NearestTargetMarker(GlobalPosition);
+        Vector2 end = ToLocal(_beamTarget.GlobalPosition);
         Vector2 start = new(22f, 0f);
         BeamLine.Points = new[] { start, end };
         AimLine.Points = new[] { start, end };

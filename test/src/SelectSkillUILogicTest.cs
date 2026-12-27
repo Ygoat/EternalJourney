@@ -55,4 +55,27 @@ public class SelectSkillUILogicTest : TestClass
         last().Selected.Count(s => s).ShouldBe(SelectSkillUILogic.MAX_SKILLS);
         logic.Dispose();
     }
+
+    [Test]
+    public void CanConfirmOnlyWhileAnySkillIsSelected()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out var last);
+        int confirmed = 0;
+        repo.SkillSelected += () => confirmed++;
+
+        last().CanConfirm.ShouldBeFalse();
+        logic.Input(new SelectSkillUILogic.Input.SelectButtonPressed());
+        confirmed.ShouldBe(0);
+
+        logic.Input(new SelectSkillUILogic.Input.SkillToggled(2, true));
+        last().CanConfirm.ShouldBeTrue();
+        logic.Input(new SelectSkillUILogic.Input.SkillToggled(2, false));
+        last().CanConfirm.ShouldBeFalse();
+
+        logic.Input(new SelectSkillUILogic.Input.SkillToggled(2, true));
+        logic.Input(new SelectSkillUILogic.Input.SelectButtonPressed());
+        confirmed.ShouldBe(1);
+        logic.Dispose();
+    }
 }

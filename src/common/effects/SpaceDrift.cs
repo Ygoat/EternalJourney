@@ -39,6 +39,25 @@ public partial class SpaceDrift : Node
     [Export]
     public float Jitter { get; set; } = 0.6f;
 
+    /// <summary>
+    /// 元の位置からのずれ（px。登場などで親を動かすときに使う。漂う動きはこれに重なる）
+    /// </summary>
+    [Export]
+    public Vector2 Offset
+    {
+        get => _offset;
+        set
+        {
+            if (_target != null)
+            {
+                // 次の更新を待たずに動かす（1フレームだけ元の位置に見えるのを防ぐ）
+                _target.Position += value - _offset;
+            }
+            _offset = value;
+        }
+    }
+
+    private Vector2 _offset;
     private Node2D? _target;
     private Vector2 _basePosition;
     private float _baseRotation;
@@ -74,7 +93,7 @@ public partial class SpaceDrift : Node
         Vector2 jitter = new(
             Jitter * Mathf.Sin(_time * 37f + _phaseX),
             Jitter * Mathf.Sin(_time * 41f + _phaseY));
-        _target.Position = _basePosition + offset + jitter;
+        _target.Position = _basePosition + _offset + offset + jitter;
         _target.Rotation = _baseRotation + tilt;
     }
 

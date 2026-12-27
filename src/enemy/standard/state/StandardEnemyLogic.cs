@@ -137,7 +137,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
         public Type On(in StandardEnemyLogic.Input.Spawn input)
         {
             IShip ship = Get<IShip>();
-            Vector2 dir = input.SpawnGlobalPosition.DirectionTo(ship.EnemyTargetMarker.GlobalPosition);
+            Vector2 dir = input.SpawnGlobalPosition.DirectionTo(ship.AimPointFrom(input.SpawnGlobalPosition));
             Output(new StandardEnemyLogic.Output.StartInvade(input.SpawnGlobalPosition, dir.Angle()));
             return To<Invading>();
         }
@@ -176,7 +176,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
             }
             // 突撃型: 船に届いたら体当たりして自爆する（撃破扱いにはしない）
             if (standardEnemy.RamAtk > 0f && !standardEnemy.IsHacked
-                && standardEnemy.GlobalPosition.DistanceTo(Get<IShip>().CenterMarker.GlobalPosition) <= standardEnemy.RamDistance)
+                && standardEnemy.GlobalPosition.DistanceTo(Get<IShip>().AimPointFrom(standardEnemy.GlobalPosition)) <= standardEnemy.RamDistance)
             {
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 battleRepo.RequestShipDamage(standardEnemy.RamAtk);

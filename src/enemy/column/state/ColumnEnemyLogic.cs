@@ -142,7 +142,7 @@ public abstract partial record ColumnEnemyState : LogicBlockState
     {
         public Type On(in ColumnEnemyLogic.Input.Spawn input)
         {
-            Vector2 dir = input.SpawnGlobalPosition.DirectionTo(Center);
+            Vector2 dir = input.SpawnGlobalPosition.DirectionTo(Get<IShip>().AimPointFrom(input.SpawnGlobalPosition));
             Output(new ColumnEnemyLogic.Output.StartInvade(input.SpawnGlobalPosition, dir.Angle()));
             Output(new ColumnEnemyLogic.Output.Beam(false));
             Output(new ColumnEnemyLogic.Output.Charge(0f));
@@ -194,10 +194,13 @@ public abstract partial record ColumnEnemyState : LogicBlockState
             Output(new ColumnEnemyLogic.Output.DamageStageChanged(EnemyDamage.StageOf(currentDur, maxDur)));
 
         /// <summary>
-        /// 船の方を向く
+        /// 船のいちばん近い部位の方を向く
         /// </summary>
-        protected void FaceShip() =>
-            Output(new ColumnEnemyLogic.Output.Face((Center - Get<IColumnEnemy>().GlobalPosition).Angle()));
+        protected void FaceShip()
+        {
+            Vector2 position = Get<IColumnEnemy>().GlobalPosition;
+            Output(new ColumnEnemyLogic.Output.Face(position.AngleToPoint(Get<IShip>().AimPointFrom(position))));
+        }
     }
 
     /// <summary>

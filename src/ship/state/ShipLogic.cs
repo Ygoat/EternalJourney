@@ -43,6 +43,11 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         /// HP回復
         /// </summary>
         public readonly record struct Healed(float Amount);
+
+        /// <summary>
+        /// 画面の中央に着いた
+        /// </summary>
+        public readonly record struct Arrived;
     }
 
     /// <summary>
@@ -61,6 +66,11 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         public readonly record struct Dead;
 
         /// <summary>
+        /// 画面の下から中央へ入ってくる
+        /// </summary>
+        public readonly record struct Enter;
+
+        /// <summary>
         /// バリアの表示を切り替える
         /// </summary>
         public readonly record struct BarrierChanged(bool Active);
@@ -77,7 +87,7 @@ public abstract partial record ShipState : LogicBlockState
     /// <summary>
     /// 生存状態
     /// </summary>
-    public record Alive : ShipState, IGet<ShipLogic.Input.Damaged>, IGet<ShipLogic.Input.Healed>
+    public record Alive : ShipState, IGet<ShipLogic.Input.Damaged>, IGet<ShipLogic.Input.Healed>, IGet<ShipLogic.Input.Arrived>
     {
         /// <summary>
         /// 研究効果の購読用バインディング
@@ -108,6 +118,7 @@ public abstract partial record ShipState : LogicBlockState
                 _appliedMaxHpBonus = 0f;
                 _researchDef = 0f;
                 ship.AreaEntered += OnAreaEntered;
+                battleRepo.BattleStarted += OnBattleStarted;
                 battleRepo.EnemyDestroyed += OnEnemyDestroyed;
                 battleRepo.ShipHealRequested += OnHealRequested;
                 battleRepo.ShipDamageRequested += OnDamageRequested;
@@ -122,6 +133,7 @@ public abstract partial record ShipState : LogicBlockState
                 IShip ship = Get<IShip>();
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 ship.AreaEntered -= OnAreaEntered;
+                battleRepo.BattleStarted -= OnBattleStarted;
                 battleRepo.EnemyDestroyed -= OnEnemyDestroyed;
                 battleRepo.ShipHealRequested -= OnHealRequested;
                 battleRepo.ShipDamageRequested -= OnDamageRequested;
@@ -148,6 +160,19 @@ public abstract partial record ShipState : LogicBlockState
             ship.Status.MaxDur += diff;
             ship.Status.CurrentDur += diff;
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
+        }
+
+        private void OnBattleStarted() => Output(new ShipLogic.Output.Enter());
+
+        /// <summary>
+        /// 中央に着いた：HPの表示を出し、始まりの演出を進める
+        /// </summary>
+        public Type On(in ShipLogic.Input.Arrived input)
+        {
+            IShip ship = Get<IShip>();
+            Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
+            Get<IBattleRepo>().NotifyShipArrived();
+            return ToSelf();
         }
 
         public Type On(in ShipLogic.Input.Damaged input)

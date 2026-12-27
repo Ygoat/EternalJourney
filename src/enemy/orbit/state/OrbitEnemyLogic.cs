@@ -111,7 +111,7 @@ public abstract partial record OrbitEnemyState : LogicBlockState
     {
         public Type On(in OrbitEnemyLogic.Input.Spawn input)
         {
-            Vector2 dir = input.SpawnGlobalPosition.DirectionTo(Get<IShip>().EnemyTargetMarker.GlobalPosition);
+            Vector2 dir = input.SpawnGlobalPosition.DirectionTo(Get<IShip>().AimPointFrom(input.SpawnGlobalPosition));
             Output(new OrbitEnemyLogic.Output.StartInvade(input.SpawnGlobalPosition, dir.Angle()));
             return To<Approaching>();
         }

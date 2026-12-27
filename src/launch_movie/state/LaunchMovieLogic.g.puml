@@ -1,0 +1,18 @@
+@startuml LaunchMovieState
+state "LaunchMovieState" as EternalJourney_LaunchMovie_State_LaunchMovieState {
+  state "Dissolving" as EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving
+  state "Idle" as EternalJourney_LaunchMovie_State_LaunchMovieState_Idle
+  state "Playing" as EternalJourney_LaunchMovie_State_LaunchMovieState_Playing
+}
+
+EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving --> EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving : Process
+EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving --> EternalJourney_LaunchMovie_State_LaunchMovieState_Idle : Process
+EternalJourney_LaunchMovie_State_LaunchMovieState_Idle --> EternalJourney_LaunchMovie_State_LaunchMovieState_Playing : Play
+EternalJourney_LaunchMovie_State_LaunchMovieState_Playing --> EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving : Process
+EternalJourney_LaunchMovie_State_LaunchMovieState_Playing --> EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving : Skip
+EternalJourney_LaunchMovie_State_LaunchMovieState_Playing --> EternalJourney_LaunchMovie_State_LaunchMovieState_Playing : Process
+
+EternalJourney_LaunchMovie_State_LaunchMovieState_Dissolving : OnProcess → Closed, OpacityChanged
+EternalJourney_LaunchMovie_State_LaunchMovieState_Playing : OnEnter → Advanced, OpacityChanged, Opened
+EternalJourney_LaunchMovie_State_LaunchMovieState_Playing : OnProcess → Advanced
+@enduml

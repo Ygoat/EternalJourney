@@ -1,5 +1,6 @@
 namespace EternalJourney.Ship;
 
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Collections;
@@ -7,6 +8,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.BaseEntity;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Ship.State;
 using Godot;
@@ -17,9 +19,9 @@ using Godot;
 public interface IShip : IBaseEntity
 {
     /// <summary>
-    /// 敵ターゲットマーカ―
+    /// from からいちばん近いターゲットマーカー（敵が狙う部位）
     /// </summary>
-    public IMarker2D EnemyTargetMarker { get; set; }
+    public Marker2D NearestTargetMarker(Vector2 from);
 
     /// <summary>
     /// 宇宙船の中心マーカー
@@ -47,12 +49,38 @@ public partial class Ship : BaseEntity, IShip
     public LogicBlock.Binding ShipBinding { get; set; } = default!;
     #endregion State
 
+    #region Exports
+    /// <summary>
+    /// 登場するとき、中央からどれだけ下から入ってくるか（px。画面の外になる距離）
+    /// </summary>
+    [Export]
+    public float EntryDistance { get; set; } = 880f;
+
+    /// <summary>
+    /// 登場を始めるまでの時間（秒。ムービーが溶けて消えるのを待つ）
+    /// </summary>
+    [Export]
+    public float EntryDelay { get; set; } = 0.5f;
+
+    /// <summary>
+    /// 下から中央に着くまでの時間（秒）
+    /// </summary>
+    [Export]
+    public float EntryDuration { get; set; } = 2.2f;
+    #endregion Exports
+
     #region Nodes
     /// <summary>
-    /// <inheritdoc/>
+    /// 船を漂わせる演出（船の位置はこれが決める）
     /// </summary>
     [Node]
-    public IMarker2D EnemyTargetMarker { get; set; } = default!;
+    public SpaceDrift SpaceDrift { get; set; } = default!;
+
+    /// <summary>
+    /// 敵が狙う8か所のマーカーの親（プレイヤーには見せない）
+    /// </summary>
+    [Node]
+    public Node2D TargetMarkers { get; set; } = default!;
 
     /// <summary>
     /// <inheritdoc/>
@@ -118,9 +146,40 @@ public partial class Ship : BaseEntity, IShip
             {
                 BattleRepo.NotifyGameOver();
             })
+            .OnOutput((in ShipLogic.Output.Enter _) => EnterFromBelow())
             .OnOutput((in ShipLogic.Output.BarrierChanged o) => SetBarrierVisible(o.Active));
 
         ShipLogic.Start<ShipState.Alive>();
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Marker2D NearestTargetMarker(Vector2 from)
+    {
+        // 敵ごとに毎フレーム呼ばれるので、ノードの一覧は一度だけ作る
+        _targetMarkers ??= TargetMarkers.GetChildren().OfType<Marker2D>().ToArray();
+        return _targetMarkers[TargetPick.NearestIndex(from, _targetMarkers.Select(marker => marker.GlobalPosition).ToArray())];
+    }
+
+    private Marker2D[]? _targetMarkers;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public override Vector2 AimPointFrom(Vector2 from) => NearestTargetMarker(from).GlobalPosition;
+
+    /// <summary>
+    /// 画面の下から中央へ、減速しながら入ってくる
+    /// </summary>
+    private void EnterFromBelow()
+    {
+        SpaceDrift.Offset = new Vector2(0f, EntryDistance);
+        Tween tween = CreateTween();
+        tween.TweenInterval(EntryDelay);
+        tween.TweenProperty(SpaceDrift, "Offset", Vector2.Zero, EntryDuration).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        // Input の戻り値は Godot の型に変換できないので、値を返さない形で渡す
+        tween.TweenCallback(Callable.From(() => { ShipLogic.Input(new ShipLogic.Input.Arrived()); }));
     }
 
     /// <summary>

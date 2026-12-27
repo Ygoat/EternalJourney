@@ -140,6 +140,16 @@ public interface IGameRepo : IDisposable
     void NotifyBattleInitialized();
 
     /// <summary>
+    /// 出撃ムービー終了イベント
+    /// </summary>
+    event Action? LaunchFinished;
+
+    /// <summary>
+    /// 出撃ムービーの終了を通知する
+    /// </summary>
+    void NotifyLaunchFinished();
+
+    /// <summary>
     /// ゲームオーバーイベント
     /// </summary>
     event Action? GameOver;
@@ -317,6 +327,16 @@ public class GameRepo : IGameRepo
     /// <inheritdoc/>
     /// </summary>
     public void NotifyBattleInitialized() => BattleInitialized?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? LaunchFinished;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyLaunchFinished() => LaunchFinished?.Invoke();
 
     /// <summary>
     /// <inheritdoc/>

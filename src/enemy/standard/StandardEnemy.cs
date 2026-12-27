@@ -32,7 +32,7 @@ public interface IStandardEnemy : IBaseEnemy
     float RamAtk { get; }
 
     /// <summary>
-    /// 船の中心からこの距離まで近づいたら体当たりする（px）
+    /// 狙った部位からこの距離まで近づいたら体当たりする（px）
     /// </summary>
     float RamDistance { get; }
 }
@@ -83,10 +83,10 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     public float RamAtk { get; set; }
 
     /// <summary>
-    /// 船の中心からこの距離まで近づいたら体当たりする（px）
+    /// 狙った部位からこの距離まで近づいたら体当たりする（px）
     /// </summary>
     [Export]
-    public float RamDistance { get; set; } = 90f;
+    public float RamDistance { get; set; } = 36f;
 
     /// <summary>
     /// 搭載武器一覧（子ノードから動的に検出する。名前・数は自由）
@@ -164,8 +164,6 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
         // DI解決後に依存を設定
         StandardEnemyLogic.Set(BattleRepo);
         StandardEnemyLogic.Set(EntityTable.Get<IShip>(0)!);
-        // ターゲット位置を設定（Configure呼び出し時点でShipは登録済み）
-        TargetPosition = EntityTable.Get<IShip>(0)!.EnemyTargetMarker.GlobalPosition;
         // 子ノードから武器を動的検出（名前・数は自由）
         _weapons = GetChildren().OfType<IStandardWeapon>().ToList();
         foreach (var weapon in _weapons)
@@ -182,6 +180,8 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
                 // スポーン時の位置を設定
                 GlobalPosition = output.SpawnGlobalPosition;
                 // 隊形を崩さないよう、目標も先頭からのずれと同じだけずらす（全員が平行に進む）
+                // （先頭から見ていちばん近い部位を、隊の全員が共有する）
+                TargetPosition = EntityTable.Get<IShip>(0)!.AimPointFrom(GlobalPosition - FormationOffset);
                 Vector2 target = TargetPosition + FormationOffset;
                 Direction = target - GlobalPosition;
                 // 目標が決まってから移動戦略を初期化する（初回はプールから出た時点で目標が未設定のため）
@@ -243,11 +243,11 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
         // 経過時間を更新
         _elapsedTime += (float)delta;
 
-        // 船体をShipのEnemyTargetMarkerに向けて回転
+        // 船体を、いちばん近いターゲットマーカーに向けて回転
         IShip? ship = EntityTable.Get<IShip>(0);
         if (ship != null)
         {
-            Vector2 dir = GlobalPosition.DirectionTo(ship.EnemyTargetMarker.GlobalPosition);
+            Vector2 dir = GlobalPosition.DirectionTo(ship.AimPointFrom(GlobalPosition));
             GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BodyRotationSpeed);
         }
 

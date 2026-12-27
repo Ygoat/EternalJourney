@@ -11,6 +11,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Repositories;
 using EternalJourney.Game.Domain;
 using EternalJourney.Game.State;
+using EternalJourney.LaunchMovie;
 using EternalJourney.Result;
 using EternalJourney.SelectSkill;
 using EternalJourney.SelectUI;
@@ -82,6 +83,12 @@ public partial class Game : Node2D, IGame
     public IBattle Battle { get; set; } = default!;
 
     /// <summary>
+    /// 出撃ムービー
+    /// </summary>
+    [Node]
+    public ILaunchMovie LaunchMovie { get; set; } = default!;
+
+    /// <summary>
     /// リザルト
     /// </summary>
     [Node]
@@ -143,13 +150,19 @@ public partial class Game : Node2D, IGame
                 Battle.Initialize();
                 GameRepo.NotifyBattleInitialized();
             })
-            .OnOutput((in GameLogic.Output.StartBattle _) =>
+            .OnOutput((in GameLogic.Output.PlayLaunchMovie output) =>
             {
-                Battle.ProcessMode = ProcessModeEnum.Inherit;
+                Battle.ProcessMode = ProcessModeEnum.Disabled;
+                Battle.Hide();
                 SelectSkill.Hide();
                 SelectSpSkill.Hide();
                 SelectWeapon.Hide();
                 SelectCrew.Hide();
+                LaunchMovie.Play(output.Scene);
+            })
+            .OnOutput((in GameLogic.Output.StartBattle _) =>
+            {
+                Battle.ProcessMode = ProcessModeEnum.Inherit;
                 Battle.Show();
                 Battle.StartBattle();
             })

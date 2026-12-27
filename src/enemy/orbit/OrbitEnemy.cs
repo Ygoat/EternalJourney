@@ -238,11 +238,11 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
     {
         base.OnPhysicsProcess(delta);
 
-        // 船体をShipの方へ向ける
+        // 船体を、いちばん近いターゲットマーカーへ向ける
         IShip? ship = EntityTable.Get<IShip>(0);
         if (ship != null)
         {
-            Vector2 dir = GlobalPosition.DirectionTo(ship.EnemyTargetMarker.GlobalPosition);
+            Vector2 dir = GlobalPosition.DirectionTo(ship.AimPointFrom(GlobalPosition));
             GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BODY_ROTATION_SPEED);
         }
 

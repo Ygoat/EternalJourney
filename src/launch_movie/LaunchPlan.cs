@@ -1,0 +1,179 @@
+namespace EternalJourney.LaunchMovie;
+
+using System.Collections.Generic;
+using EternalJourney.Cores.Models.Launch;
+using Godot;
+
+/// <summary>
+/// カメラの1カット
+/// </summary>
+/// <param name="Start">始まる時刻（秒）</param>
+/// <param name="Position">カメラの位置</param>
+/// <param name="Target">見る先</param>
+/// <param name="Follow">位置を船からの相対にするか（見る先は、いつも船からの相対なら LookAtShip）</param>
+/// <param name="LookAtShip">見る先を船からの相対にするか</param>
+/// <param name="Fov">画角（度）</param>
+/// <param name="Focus">ピントの距離</param>
+public sealed record LaunchShot(
+    float Start, LaunchTrack Position, LaunchTrack Target, bool Follow = false, bool LookAtShip = true, float Fov = 50f, float Focus = 14f);
+
+/// <summary>
+/// ムービー1本分の動き。最後のカットはどれも、船を真上から見る「上昇」で、飛び去った船がバトルの画面の下から入ってくる
+/// </summary>
+/// <param name="Ship">船の位置</param>
+/// <param name="Turn">船の向き（x = 機首上げ、y = 方位、z = 傾き。度）</param>
+/// <param name="Thrust">噴射の強さ（x = 後ろ、y = 下）</param>
+/// <param name="Shots">カット（始まる順）</param>
+/// <param name="IgnitionTime">点火する時刻（秒）</param>
+public sealed record LaunchPlan(
+    LaunchTrack Ship, LaunchTrack Turn, LaunchTrack Thrust, IReadOnlyList<LaunchShot> Shots, float IgnitionTime)
+{
+    /// <summary>
+    /// ムービーの長さ（秒）
+    /// </summary>
+    public const float DURATION = 6.9f;
+
+    /// <summary>
+    /// 最後のカット（上昇）が始まる時刻（秒）
+    /// </summary>
+    public const float ASCENT_START = 4.5f;
+
+    /// <summary>
+    /// 船がカメラを置いて、画面の上へ飛び去り始める時刻（秒）
+    /// </summary>
+    public const float LEAVE_START = 6.25f;
+
+    /// <summary>
+    /// 飛び去るときに進む距離（最後の眺めで、噴射まで画面の外に出る長さ）
+    /// </summary>
+    public const float LEAVE_DISTANCE = 21f;
+
+    /// <summary>
+    /// その時刻に、船がカメラよりどれだけ前へ進んでいるか
+    /// </summary>
+    public static float LeadAt(float time)
+    {
+        float t = Mathf.Clamp((time - LEAVE_START) / (DURATION - LEAVE_START), 0f, 1f);
+        return LEAVE_DISTANCE * t * t;
+    }
+
+    /// <summary>
+    /// その時刻のカットの番号
+    /// </summary>
+    public int ShotIndexAt(float time)
+    {
+        int index = 0;
+        for (int i = 1; i < Shots.Count; i++)
+        {
+            if (time >= Shots[i].Start)
+            {
+                index = i;
+            }
+        }
+        return index;
+    }
+
+    /// <summary>
+    /// 上昇のカット。後ろ上から回り込み、最後はバトルと同じ真上からの眺めで、船が画面の上へ飛び去る（位置は船の方位に合わせて回す）
+    /// </summary>
+    private static readonly LaunchShot Ascent = new(ASCENT_START,
+        new LaunchTrack((ASCENT_START, new(0f, 9f, 11f)), (5.5f, new(0f, 16f, 7f)), (6.5f, new(0f, 22.4f, 0.02f)), (DURATION, new(0f, 22.4f, 0.02f))),
+        LaunchTrack.Fixed(0f, 0f, 0.1f), Follow: true, Focus: 20f);
+
+    private static Vector3 V(float x, float y, float z) => new(x, y, z);
+
+    /// <summary>
+    /// 種類ごとの動き
+    /// </summary>
+    public static LaunchPlan Of(LaunchScene scene) => scene switch
+    {
+        // 台地の上で点火し、夕陽へ向かって谷を渡る
+        LaunchScene.PlateauSunset => new(
+            new LaunchTrack((0f, V(0f, 1f, 0f)), (0.9f, V(0f, 1f, 0f)), (2.2f, V(0f, 4.5f, -1f)), (3.2f, V(1f, 8f, -14f)), (4.5f, V(0f, 17f, -40f)), (6.8f, V(0f, 125f, -70f))),
+            new LaunchTrack((1.2f, V(0f, 0f, 0f)), (2.2f, V(4f, 0f, 0f)), (3.2f, V(14f, 0f, -12f)), (4.5f, V(30f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0.5f, V(0f, 0f, 0f)), (0.9f, V(0.35f, 1f, 0f)), (2.2f, V(0.8f, 1.2f, 0f)), (3f, V(1.5f, 0.3f, 0f)), (5f, V(1.8f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(6f, 1.3f, 10f)), (2.2f, V(7.4f, 1.7f, 8.8f))), new LaunchTrack((0f, V(-0.6f, 0.9f, 0f)), (2.2f, V(-0.4f, 0.2f, 0f))), Fov: 58f, Focus: 9f),
+                new(2.2f, new LaunchTrack((2.2f, V(-3.5f, 5.5f, 9f)), (4.5f, V(-2.4f, 9f, 3f))), LaunchTrack.Fixed(0f, 0f, -2f), Fov: 52f, Focus: 26f),
+                Ascent,
+            }, 0.6f),
+        // 誘導灯の間を加速し、崖の先で月へ向かって跳ぶ
+        LaunchScene.PlateauNight => new(
+            new LaunchTrack((0f, V(0f, 1.1f, 13f)), (0.8f, V(0f, 1.3f, 12f)), (2f, V(0f, 1.7f, -14f)), (3.1f, V(0f, 5f, -44f)), (4.5f, V(0f, 19f, -72f)), (6.8f, V(0f, 130f, -96f))),
+            new LaunchTrack((1.6f, V(0f, 0f, 0f)), (2.6f, V(12f, 0f, 0f)), (3.4f, V(24f, 0f, 16f)), (4.5f, V(32f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0.2f, V(0f, 0.3f, 0f)), (0.7f, V(1.4f, 0.4f, 0f)), (2f, V(1.9f, 0.3f, 0f)), (6f, V(1.9f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(3.5f, 1.1f, -5.5f)), (2f, V(3.7f, 1.3f, -7f))), new LaunchTrack((0f, V(-0.3f, 0.6f, 0f)), (2f, V(0f, 0f, 0f))), Fov: 60f, Focus: 13f),
+                new(1.95f, new LaunchTrack((1.95f, V(3f, 4.6f, 3f)), (4.5f, V(1.4f, 9f, -26f))), LaunchTrack.Fixed(0f, 0.8f, -3f), Fov: 54f, Focus: 24f),
+                Ascent,
+            }, 0.35f),
+        // 広場から、崩れた塔の間を真上へ
+        LaunchScene.WastelandRuins => new(
+            new LaunchTrack((0f, V(0f, 1f, 0f)), (0.9f, V(0f, 1f, 0f)), (2.2f, V(0f, 6f, -1f)), (4.5f, V(0f, 31f, -12f)), (6.8f, V(0f, 135f, -40f))),
+            new LaunchTrack((1f, V(0f, 0f, 0f)), (2.2f, V(8f, 8f, 0f)), (3.4f, V(26f, -6f, 8f)), (4.5f, V(34f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0.5f, V(0f, 0f, 0f)), (0.9f, V(0.3f, 1.1f, 0f)), (2.2f, V(0.8f, 1.3f, 0f)), (3f, V(1.6f, 0.6f, 0f)), (5f, V(1.8f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(-4.8f, 1f, 11f)), (2.2f, V(-6f, 1.4f, 9.6f))), new LaunchTrack((0f, V(0.5f, 1.6f, 0f)), (2.2f, V(0.4f, 0.4f, 0f))), Fov: 62f, Focus: 10f),
+                new(2.2f, new LaunchTrack((2.2f, V(9f, 19f, 13f)), (4.5f, V(5f, 27f, 12f))), LaunchTrack.Fixed(0f, 0f, -1f), Fov: 54f, Focus: 18f),
+                Ascent,
+            }, 0.6f),
+        // 遠くから低空で迫り、頭上を抜けて火山へ
+        LaunchScene.WastelandLava => new(
+            new LaunchTrack((0f, V(-3f, 2.4f, -48f)), (1.2f, V(0f, 2f, -20f)), (2.1f, V(0.4f, 3.4f, 7f)), (3.2f, V(3f, 8f, 32f)), (4.5f, V(0f, 21f, 52f)), (6.8f, V(0f, 132f, 80f))),
+            new LaunchTrack((0f, V(0f, 180f, -18f)), (1.2f, V(2f, 180f, 10f)), (2.1f, V(8f, 180f, 0f)), (3.2f, V(18f, 180f, -20f)), (4.5f, V(32f, 180f, 0f)), (6.3f, V(0f, 180f, 0f))),
+            new LaunchTrack((0f, V(1.3f, 0.2f, 0f)), (2f, V(1.8f, 0.2f, 0f)), (6f, V(1.9f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(2.6f, 1.5f, 7f)), (2.05f, V(2.2f, 1.1f, 8.5f))), new LaunchTrack((0f, V(0f, 0.6f, 4f)), (1.4f, V(0f, 0f, 0f))), Fov: 56f, Focus: 16f),
+                new(2.05f, new LaunchTrack((2.05f, V(-2f, 4.6f, -8f)), (4.5f, V(-1.5f, 11f, 26f))), LaunchTrack.Fixed(0f, 0.5f, 2f), Fov: 54f, Focus: 24f),
+                Ascent,
+            }, 0f),
+        // 海面が泡立ち、水柱とともに飛び出す
+        LaunchScene.OceanBurst => new(
+            new LaunchTrack((0f, V(0f, -9f, 5f)), (0.9f, V(0f, -6f, 4f)), (1.7f, V(0f, 5f, 0f)), (2.5f, V(0f, 8.5f, -4f)), (3.4f, V(0f, 11f, -16f)), (4.5f, V(0f, 22f, -36f)), (6.8f, V(0f, 130f, -64f))),
+            new LaunchTrack((0.9f, V(52f, 0f, 0f)), (1.7f, V(44f, 0f, 14f)), (2.5f, V(6f, 0f, -8f)), (3.4f, V(16f, 0f, 14f)), (4.5f, V(32f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0f, V(1f, 0.6f, 0f)), (1.6f, V(1.8f, 1.2f, 0f)), (2.6f, V(0.9f, 1f, 0f)), (3.2f, V(1.8f, 0.2f, 0f)), (6f, V(1.9f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(6.5f, 3f, 17f)), (2.5f, V(7.5f, 2.2f, 15f))), new LaunchTrack((0f, V(0f, 1.4f, 0f)), (0.9f, V(0f, 1.6f, 0f)), (1.7f, V(0f, 4.4f, 0f)), (2.5f, V(0f, 7.6f, -3f))), LookAtShip: false, Fov: 54f, Focus: 17f),
+                new(2.5f, new LaunchTrack((2.5f, V(-6f, 5.4f, 6f)), (4.5f, V(-4f, 11f, -6f))), LaunchTrack.Fixed(0f, 0f, -2f), Fov: 54f, Focus: 20f),
+                Ascent,
+            }, 0.5f),
+        // 海面すれすれを航跡を引いて飛び、入道雲へ
+        LaunchScene.OceanSkim => new(
+            new LaunchTrack((0f, V(0f, 1.7f, 0f)), (2.2f, V(0f, 1.5f, -52f)), (3.3f, V(0f, 4f, -80f)), (4.5f, V(0f, 19f, -108f)), (6.8f, V(0f, 130f, -140f))),
+            new LaunchTrack((0f, V(1f, 0f, 9f)), (1.1f, V(2f, 0f, -9f)), (2.2f, V(3f, 0f, 0f)), (3.3f, V(20f, 0f, 14f)), (4.5f, V(34f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0f, V(1.3f, 0.3f, 0f)), (2.2f, V(1.5f, 0.3f, 0f)), (3f, V(1.9f, 0.1f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(-8.5f, 0.9f, -13f)), (2.2f, V(-11.5f, 2.4f, 1f))), new LaunchTrack((0f, V(0f, 0.8f, 0f)), (2.2f, V(0f, 0.6f, -1f))), Follow: true, Fov: 58f, Focus: 10f),
+                new(2.2f, new LaunchTrack((2.2f, V(1.5f, 5f, 13f)), (4.5f, V(0f, 1.5f, 13.5f))), new LaunchTrack((2.2f, V(0f, 1f, -6f)), (4.5f, V(0f, 1f, -2f))), Follow: true, Fov: 56f, Focus: 15f),
+                Ascent,
+            }, 0f),
+        // 樹海の空き地から木の葉を巻き上げて昇り、梢の上を渡る
+        LaunchScene.ForestCanopy => new(
+            new LaunchTrack((0f, V(0f, 1f, 0f)), (0.8f, V(0f, 1f, 0f)), (2.2f, V(0f, 9.5f, 0f)), (3.3f, V(2f, 13f, -16f)), (4.5f, V(0f, 24f, -36f)), (6.8f, V(0f, 130f, -64f))),
+            new LaunchTrack((1f, V(0f, 24f, 0f)), (2.2f, V(4f, 6f, 0f)), (3.3f, V(16f, 0f, -14f)), (4.5f, V(32f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0.4f, V(0f, 0f, 0f)), (0.8f, V(0.3f, 1.1f, 0f)), (2.2f, V(0.7f, 1.3f, 0f)), (3f, V(1.7f, 0.3f, 0f)), (5f, V(1.9f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(-7f, 17f, 13f)), (2.2f, V(-9f, 14f, 13f))), new LaunchTrack((0f, V(0f, 0f, 0f)), (2.2f, V(0f, 0f, 0f))), Fov: 54f, Focus: 19f),
+                new(2.2f, new LaunchTrack((2.2f, V(4f, 9.5f, 12f)), (4.5f, V(2f, 16f, -8f))), LaunchTrack.Fixed(0f, 0f, -2f), Fov: 54f, Focus: 20f),
+                Ascent,
+            }, 0.5f),
+        // 霧の川を木々の間から抜け出し、光の差す空へ
+        _ => new(
+            new LaunchTrack((0f, V(0f, 2.2f, -44f)), (1.3f, V(0.6f, 2.4f, -20f)), (2.2f, V(0f, 4f, 6f)), (3.3f, V(0f, 11f, 26f)), (4.5f, V(0f, 25f, 42f)), (6.8f, V(0f, 132f, 70f))),
+            new LaunchTrack((0f, V(0f, 180f, 8f)), (1.3f, V(3f, 180f, -10f)), (2.2f, V(10f, 180f, 0f)), (3.3f, V(26f, 180f, 10f)), (4.5f, V(34f, 180f, 0f)), (6.3f, V(0f, 180f, 0f))),
+            new LaunchTrack((0f, V(0.9f, 0.4f, 0f)), (2.2f, V(1.5f, 0.3f, 0f)), (3.2f, V(1.9f, 0f, 0f))),
+            new LaunchShot[]
+            {
+                new(0f, new LaunchTrack((0f, V(-1.8f, 1.3f, 5f)), (2.15f, V(-1.4f, 1.1f, 7.6f))), new LaunchTrack((0f, V(0f, 1f, 0f)), (2.15f, V(0f, 0f, 0f))), Fov: 58f, Focus: 16f),
+                new(2.15f, new LaunchTrack((2.15f, V(1.2f, 2.4f, -7f)), (4.5f, V(0.6f, 10f, 14f))), LaunchTrack.Fixed(0f, 0.5f, 1f), Fov: 56f, Focus: 22f),
+                Ascent,
+            }, 0f),
+    };
+}

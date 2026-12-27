@@ -6,6 +6,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.Common.BaseEntity;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Crew.Domain;
@@ -238,7 +239,8 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
         Area2D? enemy = Radar.OnAreaEnemies.FirstOrDefault();
         if (enemy != null)
         {
-            TargetDirection = CenterMarker.GlobalPosition.DirectionTo(enemy.GlobalPosition);
+            TargetDirection = CenterMarker.GlobalPosition.DirectionTo(
+                enemy is IBaseEntity entity ? entity.AimPointFrom(CenterMarker.GlobalPosition) : enemy.GlobalPosition);
             GlobalRotation = Mathf.LerpAngle(GlobalRotation, TargetDirection.Angle(), RotationSpeed);
         }
 

@@ -1,0 +1,86 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/battle_opening/BattleOpening.cs" id="1_opening"]
+
+[sub_resource type="LabelSettings" id="Label_title"]
+font_size = 64
+font_color = Color(0.92, 0.99, 1, 1)
+outline_size = 12
+outline_color = Color(0.03, 0.1, 0.3, 1)
+
+[sub_resource type="Gradient" id="Gradient_back"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(0.03, 0.12, 0.36, 0, 0.03, 0.12, 0.36, 0.85, 0.03, 0.12, 0.36, 0.85, 0.03, 0.12, 0.36, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_back"]
+gradient = SubResource("Gradient_back")
+width = 360
+height = 1
+
+[sub_resource type="Gradient" id="Gradient_line"]
+offsets = PackedFloat32Array(0, 0.22, 0.78, 1)
+colors = PackedColorArray(0.4, 0.9, 1, 0, 0.6, 0.95, 1, 1, 0.6, 0.95, 1, 1, 0.4, 0.9, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_line"]
+gradient = SubResource("Gradient_line")
+width = 360
+height = 1
+
+[node name="BattleOpening" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 720.0
+offset_bottom = 1280.0
+mouse_filter = 2
+script = ExtResource("1_opening")
+
+[node name="TitleBand" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_top = 290.0
+offset_right = 720.0
+offset_bottom = 410.0
+mouse_filter = 2
+
+[node name="TitleBack" type="Control" parent="TitleBand"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 720.0
+offset_bottom = 120.0
+mouse_filter = 2
+
+[node name="Back" type="TextureRect" parent="TitleBand/TitleBack"]
+layout_mode = 0
+offset_right = 720.0
+offset_bottom = 120.0
+mouse_filter = 2
+texture = SubResource("Texture_back")
+expand_mode = 1
+
+[node name="TopLine" type="TextureRect" parent="TitleBand/TitleBack"]
+layout_mode = 0
+offset_right = 720.0
+offset_bottom = 4.0
+mouse_filter = 2
+texture = SubResource("Texture_line")
+expand_mode = 1
+
+[node name="BottomLine" type="TextureRect" parent="TitleBand/TitleBack"]
+layout_mode = 0
+offset_top = 116.0
+offset_right = 720.0
+offset_bottom = 120.0
+mouse_filter = 2
+texture = SubResource("Texture_line")
+expand_mode = 1
+
+[node name="TitleLabel" type="Label" parent="TitleBand"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_right = 720.0
+offset_bottom = 120.0
+text = "Start A Journey"
+label_settings = SubResource("Label_title")
+horizontal_alignment = 1
+vertical_alignment = 1

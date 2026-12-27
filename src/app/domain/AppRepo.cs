@@ -3,6 +3,7 @@ namespace EternalJourney.App.Domain;
 using System;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Launch;
 
 /// <summary>
 /// ゲームの始め方
@@ -125,11 +126,29 @@ public interface IAppRepo : IDisposable
     /// タイトルへ戻らずにゲームをやり直すよう要求する
     /// </summary>
     void RequestRestartGame(GameEntry entry);
+
+    /// <summary>
+    /// 次に流す出撃ムービーをランダムに決める（直前と同じものは選ばない）
+    /// </summary>
+    LaunchScene NextLaunchScene();
 }
 
 
 public class AppRepo : IAppRepo
 {
+    private readonly Random _random = new();
+    private LaunchScene? _lastLaunchScene;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public LaunchScene NextLaunchScene()
+    {
+        LaunchScene next = LaunchScenePicker.Pick(_random, _lastLaunchScene);
+        _lastLaunchScene = next;
+        return next;
+    }
+
     /// <summary>
     /// <inheritdoc/>
     /// </summary>

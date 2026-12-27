@@ -92,7 +92,8 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         /// </summary>
         /// <param name="Selected">スキルごとの選択状態</param>
         /// <param name="Info">説明パネルの表示内容</param>
-        public readonly record struct SelectionChanged(IReadOnlyList<bool> Selected, IReadOnlyList<InfoEntry> Info);
+        /// <param name="CanConfirm">決定できるか（1つ以上選んでいる）</param>
+        public readonly record struct SelectionChanged(IReadOnlyList<bool> Selected, IReadOnlyList<InfoEntry> Info, bool CanConfirm);
     }
 }
 
@@ -167,6 +168,10 @@ public abstract partial record SelectSkillUIState : LogicBlockState
 
         public Type On(in SelectSkillUILogic.Input.SelectButtonPressed input)
         {
+            if (_selected.Count == 0)
+            {
+                return ToSelf();
+            }
             IGameRepo gameRepo = Get<IGameRepo>();
             gameRepo.SetSelectedSkills(_selected.Select(i => SkillRegistry.SelectableSkills[i]).ToList());
             gameRepo.NotifySkillSelected();
@@ -182,7 +187,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         private void NotifySelection()
         {
             bool[] selected = Enumerable.Range(0, SkillRegistry.SelectableSkills.Length).Select(_selected.Contains).ToArray();
-            Output(new SelectSkillUILogic.Output.SelectionChanged(selected, _info));
+            Output(new SelectSkillUILogic.Output.SelectionChanged(selected, _info, _selected.Count > 0));
         }
     }
 }

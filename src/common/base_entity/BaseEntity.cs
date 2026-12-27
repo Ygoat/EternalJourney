@@ -24,6 +24,11 @@ public interface IBaseEntity : IArea2D
     /// 指定スキルターゲットのスキル効果を適用すべきか判定する
     /// </summary>
     public bool ShouldApplySkillEffect(SkillTarget activeTarget, SkillTarget requiredTarget);
+
+    /// <summary>
+    /// from から狙うときの位置（グローバル座標）。大きな船は、いちばん近い部位を返す
+    /// </summary>
+    public Vector2 AimPointFrom(Vector2 from);
 }
 
 /// <summary>
@@ -50,6 +55,11 @@ public partial class BaseEntity : Area2D, IBaseEntity
     /// </summary>
     public bool ShouldApplySkillEffect(SkillTarget activeTarget, SkillTarget requiredTarget) =>
         IsPlayerOwned && activeTarget.HasFlag(requiredTarget);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public virtual Vector2 AimPointFrom(Vector2 from) => GlobalPosition;
 
     /// <summary>
     /// デバッグ情報表示用のラベル

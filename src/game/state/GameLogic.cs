@@ -5,6 +5,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Game.Domain;
 
@@ -28,6 +29,7 @@ public partial class GameLogic : LogicBlock, IGameLogic
         Set(new GameState.SelectWeaponPhase());
         Set(new GameState.SelectCrewPhase());
         Set(new GameState.BattleInitPhase());
+        Set(new GameState.LaunchPhase());
         Set(new GameState.BattleRunningPhase());
         Set(new GameState.BattleEndingPhase());
         Set(new GameState.ResultPhase());
@@ -65,6 +67,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// バトル初期化完了
         /// </summary>
         public readonly record struct BattleInitialized;
+
+        /// <summary>
+        /// 出撃ムービー終了
+        /// </summary>
+        public readonly record struct LaunchFinished;
 
         /// <summary>
         /// ゲームオーバー
@@ -108,6 +115,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// バトル初期化
         /// </summary>
         public readonly record struct InitializeBattle;
+
+        /// <summary>
+        /// 出撃ムービーを流す
+        /// </summary>
+        public readonly record struct PlayLaunchMovie(LaunchScene Scene);
 
         /// <summary>
         /// バトル開始
@@ -275,7 +287,29 @@ public abstract partial record GameState : LogicBlockState
 
         private void OnBattleInitialized() => Input(new GameLogic.Input.BattleInitialized());
 
-        public Type On(in GameLogic.Input.BattleInitialized input) => To<BattleRunningPhase>();
+        public Type On(in GameLogic.Input.BattleInitialized input) => To<LaunchPhase>();
+    }
+
+    /// <summary>
+    /// 出撃ムービーを流すフェーズ（どのムービーかはランダム）
+    /// </summary>
+    public record LaunchPhase : GameState, IGet<GameLogic.Input.LaunchFinished>
+    {
+        public LaunchPhase()
+        {
+            this.OnEnter(() => Get<IGameRepo>().LaunchFinished += OnLaunchFinished);
+            this.OnEnter(() =>
+            {
+                IAppRepo appRepo = Get<IAppRepo>();
+                appRepo.PlayBgm(BgmTrack.Battle);
+                Output(new GameLogic.Output.PlayLaunchMovie(appRepo.NextLaunchScene()));
+            });
+            this.OnExit(() => Get<IGameRepo>().LaunchFinished -= OnLaunchFinished);
+        }
+
+        private void OnLaunchFinished() => Input(new GameLogic.Input.LaunchFinished());
+
+        public Type On(in GameLogic.Input.LaunchFinished input) => To<BattleRunningPhase>();
     }
 
     /// <summary>

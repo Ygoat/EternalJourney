@@ -8,6 +8,7 @@ using Chickensoft.Introspection;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleUI.State;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.ResearchUI;
 using EternalJourney.Game.Domain;
@@ -97,6 +98,18 @@ public partial class BattleUI : Control, IBattleUI
     /// </summary>
     [Node]
     public IButton SPButton { get; set; } = default!;
+
+    /// <summary>
+    /// SP が満タンの間、ゲージに重ねる輝き
+    /// </summary>
+    [Node]
+    public ShineFx SPBarShine { get; set; } = default!;
+
+    /// <summary>
+    /// SP が満タンの間、SPボタンに重ねる輝き
+    /// </summary>
+    [Node]
+    public ShineFx SPButtonShine { get; set; } = default!;
 
     /// <summary>
     /// Auto / Manual 切り替えトグル
@@ -240,7 +253,7 @@ public partial class BattleUI : Control, IBattleUI
                 SPBar.Value = output.Ratio;
                 SPLabel.Text = output.Text;
                 SPButton.Disabled = !output.Ready;
-                SetSpReadyPulse(output.Ready);
+                SetSpShine(output.Ready);
             })
             .OnOutput((in BattleUILogic.Output.SkillCooldownChanged output) =>
             {
@@ -329,49 +342,13 @@ public partial class BattleUI : Control, IBattleUI
     }
 
     /// <summary>
-    /// SP が満タンの間、SP ゲージとボタンをゆっくり点滅させて知らせる
+    /// SP が満タンの間、SP ゲージとボタンを輝かせて知らせる
     /// </summary>
-    private void SetSpReadyPulse(bool ready)
+    private void SetSpShine(bool ready)
     {
-        if (ready == (_spPulse != null))
-        {
-            return;
-        }
-        if (!ready)
-        {
-            _spPulse?.Kill();
-            _spPulse = null;
-            SPBar.SelfModulate = Colors.White;
-            SPButton.SelfModulate = Colors.White;
-            return;
-        }
-        _spPulse = CreateTween().SetLoops();
-        _spPulse.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        _spPulse.TweenMethod(Callable.From<float>(SetSpGlow), 1f, 0f, SP_PULSE_HALF);
-        _spPulse.TweenMethod(Callable.From<float>(SetSpGlow), 0f, 1f, SP_PULSE_HALF);
+        SPBarShine.SetActive(ready);
+        SPButtonShine.SetActive(ready);
     }
-
-    /// <summary>
-    /// SP ゲージとボタンの明るさをそろえて変える（ゲージの文字は読めるように暗くしない）
-    /// </summary>
-    /// <param name="glow">0 = 暗い、1 = 明るい</param>
-    private void SetSpGlow(float glow)
-    {
-        float bar = Mathf.Lerp(0.5f, 1.1f, glow);
-        float button = Mathf.Lerp(0.65f, 1.25f, glow);
-        SPBar.SelfModulate = new Color(bar, bar, bar);
-        SPButton.SelfModulate = new Color(button, button, button);
-    }
-
-    /// <summary>
-    /// SP 満タンの点滅で、明るい状態から暗い状態になるまでの時間（秒）。往復で1回の点滅になる
-    /// </summary>
-    private const float SP_PULSE_HALF = 1f;
-
-    /// <summary>
-    /// SP 満タンの点滅（満タンでない間は null）
-    /// </summary>
-    private Tween? _spPulse;
 
     private void OnSPButtonPressed() =>
         BattleUILogic.Input(new BattleUILogic.Input.SPButtonPressed());

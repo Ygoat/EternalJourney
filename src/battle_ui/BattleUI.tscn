@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://bs5x55xlyif41" path="res://src/skill_button/SkillButton.tscn" id="1_xs630"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="13_menu"]
 [ext_resource type="AudioStream" path="res://assets/sounds/digital/lowThreeTone.ogg" id="15_alarm"]
+[ext_resource type="Script" path="res://src/common/effects/ShineFx.cs" id="16_shine"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_back.png" id="px_bar_back"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_green.png" id="px_bar_green"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/bar_yellow.png" id="px_bar_yellow"]
@@ -216,6 +217,17 @@ stretch_margin_bottom = 8
 texture_under = ExtResource("px_bar_back")
 texture_progress = ExtResource("px_bar_yellow")
 
+[node name="SPBarShine" type="Control" parent="MarginContainer/VBoxContainer5/VBoxContainer/SPRow/SPBar"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("16_shine")
+
 [node name="SPLabel" type="Label" parent="MarginContainer/VBoxContainer5/VBoxContainer/SPRow/SPBar"]
 unique_name_in_owner = true
 layout_mode = 1
@@ -240,6 +252,19 @@ custom_minimum_size = Vector2(200, 36)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "SP"
+
+[node name="SPButtonShine" type="Control" parent="MarginContainer/VBoxContainer5/VBoxContainer/SPRow/SPButton"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("16_shine")
+StarCount = 4
+SweepInterval = 2.2
 
 [node name="MenuButton" type="Button" parent="."]
 unique_name_in_owner = true

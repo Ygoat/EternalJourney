@@ -383,6 +383,11 @@ public abstract partial record BattleUIState : LogicBlockState
 
         public Type On(in BattleUILogic.Input.PhysicsProcess input)
         {
+            // 始まりの演出の間は、時間を数えず、Auto のスキルも温存する
+            if (!Get<IBattleRepo>().Engaged.Value)
+            {
+                return ToSelf();
+            }
             _elapsed += input.Delta;
             UpdateTime();
             if (Get<IBattleRepo>().AutoMode.Value)

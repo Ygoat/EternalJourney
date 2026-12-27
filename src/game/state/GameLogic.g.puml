@@ -4,6 +4,7 @@ state "GameState" as EternalJourney_Game_State_GameState {
   state "BattleInitPhase" as EternalJourney_Game_State_GameState_BattleInitPhase
   state "BattleRunningPhase" as EternalJourney_Game_State_GameState_BattleRunningPhase
   state "Booting" as EternalJourney_Game_State_GameState_Booting
+  state "LaunchPhase" as EternalJourney_Game_State_GameState_LaunchPhase
   state "ResultPhase" as EternalJourney_Game_State_GameState_ResultPhase
   state "SelectCrewPhase" as EternalJourney_Game_State_GameState_SelectCrewPhase
   state "SelectSkillPhase" as EternalJourney_Game_State_GameState_SelectSkillPhase
@@ -12,10 +13,11 @@ state "GameState" as EternalJourney_Game_State_GameState {
 }
 
 EternalJourney_Game_State_GameState_BattleEndingPhase --> EternalJourney_Game_State_GameState_ResultPhase : BattleEnded
-EternalJourney_Game_State_GameState_BattleInitPhase --> EternalJourney_Game_State_GameState_BattleRunningPhase : BattleInitialized
+EternalJourney_Game_State_GameState_BattleInitPhase --> EternalJourney_Game_State_GameState_LaunchPhase : BattleInitialized
 EternalJourney_Game_State_GameState_BattleRunningPhase --> EternalJourney_Game_State_GameState_BattleEndingPhase : GameOver
 EternalJourney_Game_State_GameState_Booting --> EternalJourney_Game_State_GameState_BattleInitPhase : Begin
 EternalJourney_Game_State_GameState_Booting --> EternalJourney_Game_State_GameState_SelectSkillPhase : Begin
+EternalJourney_Game_State_GameState_LaunchPhase --> EternalJourney_Game_State_GameState_BattleRunningPhase : LaunchFinished
 EternalJourney_Game_State_GameState_SelectCrewPhase --> EternalJourney_Game_State_GameState_BattleInitPhase : CrewSelected
 EternalJourney_Game_State_GameState_SelectCrewPhase --> EternalJourney_Game_State_GameState_SelectWeaponPhase : Back
 EternalJourney_Game_State_GameState_SelectSkillPhase --> EternalJourney_Game_State_GameState_SelectSkillPhase : Back
@@ -28,6 +30,7 @@ EternalJourney_Game_State_GameState_SelectWeaponPhase --> EternalJourney_Game_St
 EternalJourney_Game_State_GameState_BattleEndingPhase : OnEnter → EndBattle
 EternalJourney_Game_State_GameState_BattleInitPhase : OnEnter → InitializeBattle
 EternalJourney_Game_State_GameState_BattleRunningPhase : OnEnter → StartBattle
+EternalJourney_Game_State_GameState_LaunchPhase : OnEnter → PlayLaunchMovie
 EternalJourney_Game_State_GameState_ResultPhase : OnEnter → ShowResult
 EternalJourney_Game_State_GameState_SelectCrewPhase : OnEnter → ShowSelectCrew
 EternalJourney_Game_State_GameState_SelectSkillPhase : OnEnter → ShowSelectSkill

@@ -110,7 +110,7 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         Binding
             .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy output) => FactoryOf(output.Kind).SpawnGroup(output.Buff, output.Offsets))
             .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss output) => BossEnemyFactory.SpawnEnemy(output.Buff));
-        Logic.Start<EnemySpawnerState.Running>();
+        Logic.Start<EnemySpawnerState.Standby>();
         SetPhysicsProcess(true);
     }
 

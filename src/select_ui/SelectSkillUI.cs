@@ -110,6 +110,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
                     buttons[i].SetPressedNoSignal(output.Selected[i]);
                 }
                 InfoPanel.SetEntries(output.Info);
+                SelectButton.Disabled = !output.CanConfirm;
             });
 
         IButton[] targets = Buttons;

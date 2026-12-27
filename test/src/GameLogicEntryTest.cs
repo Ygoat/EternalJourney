@@ -85,6 +85,9 @@ public class GameLogicEntryTest : TestClass
             GameLogic logic = Create(gameRepo, appRepo, saveRepo);
             SelectAll(gameRepo);
             gameRepo.NotifyBattleInitialized();
+            logic.State.ShouldBeOfType<GameState.LaunchPhase>();
+            gameRepo.NotifyLaunchFinished();
+            logic.State.ShouldBeOfType<GameState.BattleRunningPhase>();
             appRepo.Bgm.Value.ShouldBe(BgmTrack.Battle);
             gameRepo.SaveResult(new BattleResult(100, 10f, 1, 0, 1));
             gameRepo.NotifyGameOver();

@@ -23,6 +23,7 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
     public EnemySpawnerLogic()
     {
         // ステートを事前確保
+        Set(new EnemySpawnerState.Standby());
         Set(new EnemySpawnerState.Running());
         Set(new EnemySpawnerState.Warning());
         Set(new EnemySpawnerState.BossFight());
@@ -128,6 +129,23 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         Random random = Get<Random>();
         EnemyKind kind = EnemyWave.PickKind(level, random);
         Output(new EnemySpawnerLogic.Output.SpawnEnemy(kind, EnemyWave.RollBuff(level, random), EnemyWave.FormationOffsets(kind)));
+    }
+
+    /// <summary>
+    /// 交戦が始まるのを待つ（時間も進めない）
+    /// </summary>
+    public record Standby : EnemySpawnerState, IGet<EnemySpawnerLogic.Input.PhysicsProcess>
+    {
+        public Type On(in EnemySpawnerLogic.Input.PhysicsProcess input)
+        {
+            if (!Get<IBattleRepo>().Engaged.Value)
+            {
+                return ToSelf();
+            }
+            // 交戦が始まったら、最初の敵はすぐに出す
+            Get<EnemySpawnerLogic.Clock>().SinceSpawn = EnemyWave.SpawnInterval(0);
+            return To<Running>();
+        }
     }
 
     /// <summary>

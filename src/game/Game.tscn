@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://cywpu6lxdjhuu"]
+[gd_scene load_steps=10 format=3 uid="uid://cywpu6lxdjhuu"]
 
 [ext_resource type="Script" path="res://src/game/Game.cs" id="1_u8fpt"]
 [ext_resource type="PackedScene" uid="uid://12oabl20kkm1" path="res://src/select/SelectSkill.tscn" id="2_pkk6q"]
@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://src/select_ui/SelectSpSkillUI.tscn" id="5_spsel"]
 [ext_resource type="PackedScene" path="res://src/select_ui/SelectCrewUI.tscn" id="6_crewsel"]
 [ext_resource type="PackedScene" path="res://src/select_ui/SelectWeaponUI.tscn" id="7_weaponsel"]
+[ext_resource type="PackedScene" path="res://src/launch_movie/LaunchMovie.tscn" id="9_launch"]
 
 [node name="Game" type="Node2D"]
 script = ExtResource("1_u8fpt")
@@ -29,6 +30,9 @@ unique_name_in_owner = true
 visible = false
 
 [node name="Battle" parent="." instance=ExtResource("2_yxavj")]
+unique_name_in_owner = true
+
+[node name="LaunchMovie" parent="." instance=ExtResource("9_launch")]
 unique_name_in_owner = true
 
 [node name="Result" parent="." instance=ExtResource("3_1utn0")]

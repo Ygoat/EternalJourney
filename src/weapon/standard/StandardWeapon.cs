@@ -6,6 +6,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.Effects;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BulletFactory.Standard;
@@ -370,7 +371,8 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         if (enemy != null)
         {
             // 敵の方向を取得
-            TargetDirection = CenterMarker.GlobalPosition.DirectionTo(enemy.GlobalPosition);
+            TargetDirection = CenterMarker.GlobalPosition.DirectionTo(
+                enemy is IBaseEntity entity ? entity.AimPointFrom(CenterMarker.GlobalPosition) : enemy.GlobalPosition);
             // LerpAngleで最短経路を補間（微振動なし）
             GlobalRotation = Mathf.LerpAngle(GlobalRotation, TargetDirection.Angle(), RotationSpeed);
         }

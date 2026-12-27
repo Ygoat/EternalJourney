@@ -16,6 +16,16 @@
 - 画像は `assets/pixel/fx/`。512px の平らな形で描き、材質 `fx_mix.tres`（通常）／`fx_add.tres`（加算）のシェーダーが、**表示の倍率に関係なく 2px のドットに揃える**
 - コードで線や円を描くときは `PixelFx`（`src/common/effects/PixelFx.cs`）の `DrawDot`・`DrawDisc`・`DrawRing` を使う。`DrawCircle`・`DrawArc` は使わない
 
+- SP が満タンの知らせは `ShineFx`（`src/common/effects/ShineFx.cs`）を重ねて輝かせる。点滅はさせない
+
+## 出撃ムービー
+
+- `src/launch_movie/`。360×640 の `SubViewport` に 3D で描き、Nearest で2倍に拡大する（ほかの絵と同じ 1ドット = 2px）
+- 光の強さを `assets/launch/ramps.png` の5色に落とし、境目を市松で混ぜる。行番号は `LaunchLook.cs` の `LaunchRow` と揃える
+- 半透明は使わない。画面全体のぼかしが半透明より先に描かれ、上書きされるため。薄くするときは市松で抜く
+- **ムービーの船には天井を付ける**。バトル中は中が見えるように外して見せているだけ
+- 景色を足すときは `LaunchScene`（種類）・`LaunchLook`（色）・`LaunchPlan`（動きとカメラ）に1つずつ足す。最後のカットは共通で、真上からの眺めで船が画面の上へ飛び去る。続くバトルでは、船が画面の下から入ってくる（`src/battle_opening/`）
+
 ## UI
 
 - 枠・ゲージ・アイコンは等倍で表示される。2倍に拡大済みの画像（1ドット = 2px）を `assets/pixel/ui/` に置く。`expand_icon` は拡大率が半端になるので使わない
@@ -78,5 +88,7 @@ tools/art/build.sh ship         # 指定した絵だけ
 | `crew.py` | クルー |
 | `ui.py` | 枠・ゲージ・アイコン・ロゴ |
 | `buttons.py` | ボタンと研究カードの枠（`ui.py` から呼ばれる） |
+| `launch.py` | 出撃ムービーの色の表・煙・雲（`assets/launch/`） |
+| `launch_ship.py` | 出撃ムービーの船の立体モデル。`models.py` の船に天井と船底を足す |
 
 `fx.py`・`crew.py`・`ui.py` は、名前を指定したときも毎回すべて作り直す。

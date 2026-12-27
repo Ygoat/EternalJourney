@@ -316,6 +316,26 @@ public interface IBattleRepo : IDisposable
     public void NotifyBattleStarted();
 
     /// <summary>
+    /// 船が画面の中央に着いたイベント
+    /// </summary>
+    public event Action? ShipArrived;
+
+    /// <summary>
+    /// 船が画面の中央に着いたことを通知する
+    /// </summary>
+    public void NotifyShipArrived();
+
+    /// <summary>
+    /// 敵との交戦が始まっているか（始まりの演出の間は false。敵の出現・戦闘時間・Auto のスキル発動はこれを待つ）
+    /// </summary>
+    public IAutoValue<bool> Engaged { get; }
+
+    /// <summary>
+    /// 敵との交戦を始める
+    /// </summary>
+    public void StartEngagement();
+
+    /// <summary>
     /// スコアカウントアップ
     /// </summary>
     public void ScoreCountUp(int score);
@@ -686,6 +706,28 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public void NotifyBattleStarted() => BattleStarted?.Invoke();
 
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? ShipArrived;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyShipArrived() => ShipArrived?.Invoke();
+
+    private readonly AutoValue<bool> _engaged = new(false);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public IAutoValue<bool> Engaged => _engaged;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void StartEngagement() => _engaged.Value = true;
+
     private bool _disposedValue;
 
     /// <summary>
@@ -943,6 +985,7 @@ public class BattleRepo : IBattleRepo
                 _paused.Dispose();
                 _threatLevel.Dispose();
                 _shipBarrier.Dispose();
+                _engaged.Dispose();
                 _research.Dispose();
                 _acquiredCards.Dispose();
             }

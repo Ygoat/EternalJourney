@@ -13,7 +13,7 @@
 
 [sub_resource type="Resource" id="Resource_boss_move"]
 script = ExtResource("3_move")
-HoverDistance = 270.0
+HoverDistance = 150.0
 SwaySpeed = 1.4
 SwayFrequency = 0.7
 

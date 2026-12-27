@@ -19,7 +19,7 @@ public class EnemySpawnerLogicTest : TestClass
         public readonly List<EnemySpawnerLogic.Output.SpawnBoss> Bosses = new();
     }
 
-    private static EnemySpawnerLogic Create(BattleRepo repo, Recorder rec)
+    private static EnemySpawnerLogic Create(BattleRepo repo, Recorder rec, bool engaged = true)
     {
         var logic = new EnemySpawnerLogic();
         logic.Set<IBattleRepo>(repo);
@@ -28,7 +28,14 @@ public class EnemySpawnerLogicTest : TestClass
         binding
             .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy o) => rec.Spawned.Add(o))
             .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss o) => rec.Bosses.Add(o));
-        logic.Start<EnemySpawnerState.Running>();
+        if (engaged)
+        {
+            logic.Start<EnemySpawnerState.Running>();
+        }
+        else
+        {
+            logic.Start<EnemySpawnerState.Standby>();
+        }
         return logic;
     }
 
@@ -39,6 +46,23 @@ public class EnemySpawnerLogicTest : TestClass
         {
             logic.Input(new EnemySpawnerLogic.Input.PhysicsProcess(step));
         }
+    }
+
+    [Test]
+    public void WaitsForEngagementThenSpawnsAtOnce()
+    {
+        using var repo = new BattleRepo();
+        var rec = new Recorder();
+        var logic = Create(repo, rec, engaged: false);
+
+        Run(logic, 30f);
+        rec.Spawned.ShouldBeEmpty();
+        repo.StartEngagement();
+        Run(logic, 0.2f);
+        rec.Spawned.Count.ShouldBe(1);
+        // 待っていた時間は経過時間に入らない
+        logic.Get<EnemySpawnerLogic.Clock>().Elapsed.ShouldBeLessThan(0.3f);
+        logic.Dispose();
     }
 
     [Test]
