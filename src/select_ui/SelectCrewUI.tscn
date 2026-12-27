@@ -74,6 +74,7 @@ size_flags_horizontal = 4
 text = "Random"
 
 [node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2

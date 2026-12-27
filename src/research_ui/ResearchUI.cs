@@ -522,6 +522,11 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         }
     }
 
+    /// <summary>
+    /// カードの枠の絵で、角として伸ばさない幅（px）
+    /// </summary>
+    private const int CARD_FRAME_MARGIN = 28;
+
     private Button CreateCardButton(ResearchUILogic.CardView view)
     {
         Color color = ResearchCardStyle.RarityColor(view.Rarity);
@@ -548,9 +553,32 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         button.AddThemeStyleboxOverride("normal", CreateCardStyle(color, view.Rarity, 0.92f));
         button.AddThemeStyleboxOverride("hover", CreateCardStyle(color, view.Rarity, 1f));
         button.AddThemeStyleboxOverride("pressed", CreateCardStyle(color, view.Rarity, 1f));
+        button.AddChild(CreateCardFrame(color, view.Rarity));
         button.MouseEntered += () => HoverCard(button, true);
         button.MouseExited += () => HoverCard(button, false);
         return button;
+    }
+
+    /// <summary>
+    /// カードに重ねる枠の飾り（白黒の絵にレアリティの色を掛ける）
+    /// </summary>
+    private static NinePatchRect CreateCardFrame(Color color, ResearchRarity rarity)
+    {
+        var frame = new NinePatchRect
+        {
+            Texture = GD.Load<Texture2D>(ResearchCardStyle.FramePath(rarity)),
+            Modulate = color,
+            DrawCenter = false,
+            PatchMarginLeft = CARD_FRAME_MARGIN,
+            PatchMarginTop = CARD_FRAME_MARGIN,
+            PatchMarginRight = CARD_FRAME_MARGIN,
+            PatchMarginBottom = CARD_FRAME_MARGIN,
+            AxisStretchHorizontal = NinePatchRect.AxisStretchMode.Tile,
+            AxisStretchVertical = NinePatchRect.AxisStretchMode.Tile,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        return frame;
     }
 
     /// <summary>
@@ -586,7 +614,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         };
         style.SetBorderWidthAll(CardBorderWidth);
         // 丸めず、角を1段落とした形にする
-        style.SetCornerRadiusAll(6);
+        style.SetCornerRadiusAll(8);
         style.CornerDetail = 1;
         style.AntiAliasing = false;
         return style;

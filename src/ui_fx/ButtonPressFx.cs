@@ -21,6 +21,11 @@ public partial class ButtonPressFx : Control
     private const float FLASH_TIME = 0.16f;
     private const int SPARK_COUNT = 9;
 
+    /// <summary>
+    /// 絵の枠を使うボタンの、斜めに落とした角の大きさ（px）
+    /// </summary>
+    private const int TEXTURE_CORNER = 10;
+
     private Vector2 _origin;
     private Color _color;
     private bool _strong;
@@ -62,7 +67,7 @@ public partial class ButtonPressFx : Control
     }
 
     /// <summary>
-    /// 閃光をボタンの形（角の丸み）に合わせるための箱
+    /// 閃光をボタンの形（角の落とし方）に合わせるための箱
     /// </summary>
     private static StyleBoxFlat ShapeOf(Control button)
     {
@@ -73,6 +78,13 @@ public partial class ButtonPressFx : Control
             shape.CornerRadiusTopRight = normal.CornerRadiusTopRight;
             shape.CornerRadiusBottomLeft = normal.CornerRadiusBottomLeft;
             shape.CornerRadiusBottomRight = normal.CornerRadiusBottomRight;
+        }
+        else
+        {
+            // 絵の枠は角を斜めに落としているので、閃光も同じ形にする
+            shape.SetCornerRadiusAll(TEXTURE_CORNER);
+            shape.CornerDetail = 1;
+            shape.AntiAliasing = false;
         }
         return shape;
     }

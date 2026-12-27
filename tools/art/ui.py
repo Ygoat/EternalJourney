@@ -4,6 +4,7 @@ import math
 import os
 import sys
 from PIL import Image, ImageDraw
+import buttons
 
 DOT = 2
 W, G = (255, 255, 255, 255), (176, 186, 208, 255)   # アイコンの明部と影（テーマの文字色を掛ける）
@@ -16,28 +17,6 @@ def save(im, path):
     im.resize((im.width * DOT, im.height * DOT), Image.NEAREST).save(path)
 
 # ---- 9分割の枠 ----
-
-def plate(size, line, light, body, dark, lip, pressed=False, rivet=None):
-    """角を落とした金属板。下端の厚み（lip）は押すと消える"""
-    im = Image.new("RGBA", (size, size))
-    d = ImageDraw.Draw(im)
-    s, top = size - 1, 3 if pressed else 0
-    d.rectangle((0, top, s, s), fill=rgb(line))
-    base = s - 1 if pressed else s - 4
-    d.rectangle((1, top + 1, s - 1, s - 1), fill=rgb(lip))
-    d.rectangle((1, top + 1, s - 1, base), fill=rgb(body))
-    d.rectangle((1, base - 1, s - 1, base), fill=rgb(dark))
-    d.line((1, top + 1, s - 1, top + 1), fill=rgb(light))
-    d.line((1, top + 1, 1, base - 2), fill=rgb(light))
-    d.line((s - 1, top + 2, s - 1, base), fill=rgb(dark))
-    if rivet:
-        for x in (3, s - 3):
-            d.point((x, top + 3), fill=rgb(rivet))
-    for x, y in ((0, top), (s, top), (0, s), (s, s)):
-        im.putpixel((x, y), N)
-    for x, y in ((1, top + 1), (s - 1, top + 1), (1, s - 1), (s - 1, s - 1)):
-        im.putpixel((x, y), rgb(line))
-    return im
 
 def panel(size=24):
     im = Image.new("RGBA", (size, size), rgb("101a3c", 236))
@@ -193,11 +172,7 @@ if __name__ == "__main__":
     root = sys.argv[1]                         # リポジトリの場所
     ui = f"{root}/assets/pixel/ui"
     os.makedirs(ui, exist_ok=True)
-    P = lambda *c, **k: plate(20, *c, **k)
-    save(P("0a1030", "8adcff", "1d6fd0", "16408c", "12204e", rivet="38a4f5"), f"{ui}/button_normal.png")
-    save(P("0a1030", "d0f4ff", "38a4f5", "1d6fd0", "16408c", rivet="8adcff"), f"{ui}/button_hover.png")
-    save(P("5a2c14", "fff09a", "dc9420", "9a5618", "9a5618", pressed=True, rivet="ffc93c"), f"{ui}/button_pressed.png")
-    save(P("1a1c30", "737d9c", "4c5374", "2f3350", "1a1c30", rivet="737d9c"), f"{ui}/button_disabled.png")
+    buttons.build(ui, save)
     save(panel(), f"{ui}/panel.png")
     save(bar(12, "0a1030", "0a1030", "1a2448", "24305c"), f"{ui}/bar_back.png")
     for n, c in {"blue": ("8adcff", "38a4f5", "1d6fd0"), "green": ("c0ec7c", "62bc4c", "2c8444"), "yellow": ("fff09a", "ffc93c", "dc9420"), "red": ("ffa080", "e85048", "b0283a")}.items():

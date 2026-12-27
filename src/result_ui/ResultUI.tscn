@@ -91,6 +91,7 @@ text = ""
 horizontal_alignment = 1
 
 [node name="RetryButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 84)
 layout_mode = 2
@@ -98,6 +99,7 @@ text = "Redeploy"
 icon = ExtResource("2_retry")
 
 [node name="LoadoutButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 72)
 layout_mode = 2
@@ -105,6 +107,7 @@ text = "Change Loadout"
 icon = ExtResource("3_loadout")
 
 [node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 72)
 layout_mode = 2

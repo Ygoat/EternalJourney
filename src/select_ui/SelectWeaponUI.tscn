@@ -62,6 +62,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Slot0" type="Button" parent="MarginContainer/VBoxContainer/SlotArea/LeftSlots"]
+theme_type_variation = &"TileButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 96)
 layout_mode = 2
@@ -71,6 +72,7 @@ text = "Slot0"
 icon_alignment = 0
 
 [node name="Slot1" type="Button" parent="MarginContainer/VBoxContainer/SlotArea/LeftSlots"]
+theme_type_variation = &"TileButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 96)
 layout_mode = 2
@@ -93,6 +95,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Slot2" type="Button" parent="MarginContainer/VBoxContainer/SlotArea/RightSlots"]
+theme_type_variation = &"TileButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 96)
 layout_mode = 2
@@ -102,6 +105,7 @@ text = "Slot2"
 icon_alignment = 0
 
 [node name="Slot3" type="Button" parent="MarginContainer/VBoxContainer/SlotArea/RightSlots"]
+theme_type_variation = &"TileButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 96)
 layout_mode = 2
@@ -122,6 +126,7 @@ layout_mode = 2
 text = "Random"
 
 [node name="ConfirmButton" type="Button" parent="MarginContainer/VBoxContainer/Buttons"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2

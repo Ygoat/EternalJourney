@@ -244,6 +244,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="SPButton" type="Button" parent="MarginContainer/VBoxContainer5/VBoxContainer/GridContainer"]
+theme_type_variation = &"TileButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(96, 84)
 layout_mode = 2

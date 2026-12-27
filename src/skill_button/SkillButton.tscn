@@ -12,6 +12,7 @@ size_flags_vertical = 4
 script = ExtResource("1_v8v8s")
 
 [node name="Button" type="Button" parent="."]
+theme_type_variation = &"TileButton"
 unique_name_in_owner = true
 layout_mode = 2
 anchor_left = 0.5

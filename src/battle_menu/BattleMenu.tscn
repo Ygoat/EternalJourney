@@ -110,6 +110,7 @@ label_settings = SubResource("LabelSettings_title")
 horizontal_alignment = 1
 
 [node name="ResumeButton" type="Button" parent="Overlay/Center/Panel/VBox"]
+theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
@@ -117,6 +118,7 @@ text = "Resume"
 icon = ExtResource("3_resume")
 
 [node name="ResultButton" type="Button" parent="Overlay/Center/Panel/VBox"]
+theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
@@ -124,6 +126,7 @@ text = "End & Result"
 icon = ExtResource("5_result")
 
 [node name="TitleButton" type="Button" parent="Overlay/Center/Panel/VBox"]
+theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2

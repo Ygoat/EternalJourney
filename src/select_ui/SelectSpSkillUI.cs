@@ -123,6 +123,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
                 Icon = i < icons.Count ? GD.Load<Texture2D>(icons[i]) : null,
                 ToggleMode = true,
                 CustomMinimumSize = ButtonSize,
+                ThemeTypeVariation = "TileButton",
                 IconAlignment = HorizontalAlignment.Center,
                 VerticalIconAlignment = VerticalAlignment.Top,
                 AutowrapMode = TextServer.AutowrapMode.WordSmart,

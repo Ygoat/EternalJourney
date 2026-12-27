@@ -156,6 +156,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
                 Icon = GD.Load<Texture2D>(icons[i]),
                 ToggleMode = true,
                 CustomMinimumSize = WeaponButtonSize,
+                ThemeTypeVariation = "TileButton",
                 IconAlignment = HorizontalAlignment.Center,
                 VerticalIconAlignment = VerticalAlignment.Top,
                 AutowrapMode = TextServer.AutowrapMode.Arbitrary,

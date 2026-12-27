@@ -19,4 +19,14 @@ public static class ResearchCardStyle
         ResearchRarity.Legendary => new Color(1f, 0.75f, 0.2f),
         _ => Colors.White,
     };
+
+    /// <summary>
+    /// 枠の絵。レアリティが高いほど角の飾りが増える
+    /// </summary>
+    public static string FramePath(ResearchRarity rarity) => rarity switch
+    {
+        ResearchRarity.Legendary => "res://assets/pixel/ui/card_2.png",
+        ResearchRarity.Epic or ResearchRarity.Rare => "res://assets/pixel/ui/card_1.png",
+        _ => "res://assets/pixel/ui/card_0.png",
+    };
 }
