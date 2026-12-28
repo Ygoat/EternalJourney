@@ -1,0 +1,13 @@
+@startuml CitadelPartState
+state "CitadelPartState" as EternalJourney_Enemy_Citadel_State_CitadelPartState {
+  state "Broken" as EternalJourney_Enemy_Citadel_State_CitadelPartState_Broken
+  state "Intact" as EternalJourney_Enemy_Citadel_State_CitadelPartState_Intact
+}
+
+EternalJourney_Enemy_Citadel_State_CitadelPartState_Broken --> EternalJourney_Enemy_Citadel_State_CitadelPartState_Intact : Restored
+
+EternalJourney_Enemy_Citadel_State_CitadelPartState_Broken : OnEnter → BrokenChanged
+EternalJourney_Enemy_Citadel_State_CitadelPartState_Intact : Check() → DamageStageChanged
+EternalJourney_Enemy_Citadel_State_CitadelPartState_Intact : OnBulletHit → CurrentDurChange
+EternalJourney_Enemy_Citadel_State_CitadelPartState_Intact : OnEnter → BrokenChanged
+@enduml

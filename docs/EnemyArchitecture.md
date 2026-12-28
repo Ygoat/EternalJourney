@@ -3,9 +3,10 @@
 ## 目次
 1. [設計思想](#設計思想)
 2. [アーキテクチャ図](#アーキテクチャ図)
-3. [関連ファイル一覧](#関連ファイル一覧)
-4. [エネミーの設定方法](#エネミーの設定方法)
-5. [実装・改修ガイド](#実装改修ガイド)
+3. [ステージとボス](#ステージとボス)
+4. [関連ファイル一覧](#関連ファイル一覧)
+5. [エネミーの設定方法](#エネミーの設定方法)
+6. [実装・改修ガイド](#実装改修ガイド)
 
 ---
 
@@ -104,12 +105,20 @@ class StandardEnemy {
     + OnPhysicsProcess()
 }
 
-class BossEnemy {
-    ボスエネミー（将来実装）
+class BarrageEnemy {
+    弾幕型ボス
 }
 
-class MiniBossEnemy {
-    ミニボスエネミー（将来実装）
+class SummonerEnemy {
+    召喚型ボス
+}
+
+class CitadelEnemy {
+    部位破壊型ボス
+}
+
+class CitadelPart {
+    部位破壊型ボスの砲台
 }
 
 interface IPoolable {
@@ -127,8 +136,11 @@ interface IStandardEnemy {
 
 BaseEntity <|-- BaseEnemy
 BaseEnemy <|-- StandardEnemy
-StandardEnemy <|-- BossEnemy
-StandardEnemy <|-- MiniBossEnemy
+StandardEnemy <|-- BarrageEnemy
+StandardEnemy <|-- SummonerEnemy
+StandardEnemy <|-- CitadelEnemy
+BaseEnemy <|-- CitadelPart
+CitadelEnemy "1" *-- "2" CitadelPart
 
 BaseEnemy ..|> IPoolable
 BaseEnemy ..|> IStatusEffectTarget
@@ -216,6 +228,34 @@ IMovementStrategy <|.. StopAndGoMovementStrategy
 MovementStrategyFactory ..> IMovementStrategy : 生成
 @enduml
 ```
+
+---
+
+## ステージとボス
+
+ステージは `src/cores/models/stage/StageCatalog.cs` の1行にまとめてある（よく出る敵・ボス・曲・強さ・コアの倍率）。`EnemyWave` は、出現割合と強さをこの行から受け取る。
+
+| ステージ | ボス | シーン | 決まり |
+| --- | --- | --- | --- |
+| 小惑星帯 | 旗艦 | `06_BossEnemy.tscn` | 撃ち続ける（`StandardEnemy` のまま） |
+| 星雲 | 弾幕機 | `11_BarrageBoss.tscn` | 溜め → 輪状の弾を回しながら撃つ、を繰り返す。耐久が半分を切ると、逆回りの輪が1つ増える |
+| 廃船の墓場 | 母艦 | `12_SummonerBoss.tscn` | 盾を張って撃つ（ダメージ半減）→ 盾を下ろして増援を呼ぶ（ダメージ増）、を繰り返す |
+| 敵要塞 | 要塞砲台 | `13_CitadelBoss.tscn` | 左右の砲台が残っている間、本体にはほとんど効かない。すべて壊すと炉心がむき出しになり、本体の砲が撃ち始める |
+
+### 作りの決まり
+
+- 移動と被弾は `StandardEnemyLogic` に任せ、**攻撃の時間割だけ**を `src/enemy/{型}/state/{型}EnemyLogic.cs` に書く。`Idle`（出現待ち）を必ず持ち、`Spawned` で始まり `Removed` で戻る（プールで使い回すため）
+- 硬さを変えるときは `BaseEnemy.DamageTakenScale` を使う。弾・毒・SP のどれにも掛かる
+- 増援は `IBattleRepo.RequestReinforcement` で頼む。`EnemySpawner` はボス戦の間だけ受け付ける
+- ボスのゲージは「本体の耐久 ＋ `PartsDur`」。本体が倒れたら、部位が残っていても空にする
+- 壊れた部位は消さずに残骸へ差し替え、当たり判定の層を 0、`DamageTakenScale` も 0 にする（狙われ続けたり、残った毒で減り続けたりしない）
+
+### ステージを足す手順
+
+1. `StageId` と `StageCatalog.All` に1行足す（`StageId` は名前でセーブされる。後から名前を変えない）
+2. ボスを足すなら、`BossKind`・シーン・`EnemySpawner` の工場を足す
+3. `BgmTrack` と `BgmPlayer` に曲を、`SpaceBackdrop.tscn` の `Themes` に背景を足す（`StageId` と同じ順）
+4. 選択画面の絵を `tools/art/stage_thumbs.py` で作る
 
 ---
 

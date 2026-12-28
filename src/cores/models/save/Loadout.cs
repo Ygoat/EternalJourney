@@ -5,13 +5,19 @@ using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
-/// 出撃の構成（スキル・SPスキル・武器・クルー）。クルーは ID で持つ
+/// 出撃の構成（ステージ・スキル・SPスキル・武器・クルー）。クルーは ID で持つ
 /// </summary>
 public sealed record Loadout
 {
+    /// <summary>
+    /// ステージ（ステージがなかった頃のセーブでは最初のステージになる）
+    /// </summary>
+    public StageId Stage { get; init; }
+
     /// <summary>
     /// スキル
     /// </summary>
@@ -43,6 +49,7 @@ public sealed record Loadout
     public bool IsValid() =>
         Skills is not null && Weapons is not null && WorkerIds is not null
         && Skills.All(Enum.IsDefined)
+        && Enum.IsDefined(Stage)
         && Enum.IsDefined(SpSkill)
         && Weapons.Count == WeaponCatalog.SLOT_COUNT && Weapons.All(Enum.IsDefined)
         && CrewCatalog.Commanders.Any(c => c.Id == CommanderId)
@@ -51,8 +58,8 @@ public sealed record Loadout
         && WorkerIds.All(id => CrewCatalog.Workers.Any(c => c.Id == id));
 
     /// <summary>
-    /// 構成の要約（例: 火炎 / 冷気 / 火炎 / 冷気 ・ Stun Wave）
+    /// 構成の要約（例: 星雲 ・ 火炎 / 冷気 / 火炎 / 冷気 ・ Stun Wave）
     /// </summary>
     public string Summary() =>
-        $"{string.Join(" / ", Weapons.Select(w => WeaponCatalog.Get(w).Name))}\n{SpSkillCatalog.Get(SpSkill).Name}";
+        $"{StageCatalog.Get(Stage).Name}\n{string.Join(" / ", Weapons.Select(w => WeaponCatalog.Get(w).Name))}\n{SpSkillCatalog.Get(SpSkill).Name}";
 }

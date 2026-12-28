@@ -199,7 +199,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
             IStandardEnemy standardEnemy = Get<IStandardEnemy>();
             float currentDur = battleRepo.ReduceEnemyDurability(
                 standardEnemy.Status.CurrentDur,
-                input.BaseBullet.Status.Atk * input.BaseBullet.DamageMultiplier,
+                input.BaseBullet.Status.Atk * input.BaseBullet.DamageMultiplier * standardEnemy.DamageTakenScale,
                 input.BaseBullet.Status.Def,
                 standardEnemy.Status.Def
             );
@@ -233,11 +233,17 @@ public abstract partial record StandardEnemyState : LogicBlockState
             // 耐久に応じた損傷段階（ヒビ・黒煙）を表示に伝える
             Output(new StandardEnemyLogic.Output.DamageStageChanged(EnemyDamage.StageOf(currentDur, maxDur)));
             // ボスなら耐久ゲージ用に通知する（SP によるダメージもここで拾う）
-            float hp = Math.Max(0f, currentDur);
-            if (Get<IStandardEnemy>().IsBoss && !Mathf.IsEqualApprox(hp, _reportedBossHp))
+            IStandardEnemy enemy = Get<IStandardEnemy>();
+            if (!enemy.IsBoss)
+            {
+                return;
+            }
+            // 倒れたら、部位が残っていてもゲージは空にする
+            float hp = currentDur <= 0f ? 0f : currentDur + enemy.PartsDur;
+            if (!Mathf.IsEqualApprox(hp, _reportedBossHp))
             {
                 _reportedBossHp = hp;
-                Get<IBattleRepo>().NotifyBossHpChanged(hp, maxDur);
+                Get<IBattleRepo>().NotifyBossHpChanged(hp, maxDur + enemy.PartsMaxDur);
             }
         }
     }

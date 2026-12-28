@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Enemy;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
 /// 出現する敵の種類（解放される順）
@@ -56,6 +57,32 @@ public enum EnemyKind
 }
 
 /// <summary>
+/// ボスの種類
+/// </summary>
+public enum BossKind
+{
+    /// <summary>
+    /// 旗艦（4門の砲で撃ち続ける）
+    /// </summary>
+    Flagship,
+
+    /// <summary>
+    /// 弾幕型（回りながら輪状に弾をばらまく。撃たない間がある）
+    /// </summary>
+    Barrage,
+
+    /// <summary>
+    /// 召喚型（増援を呼ぶ。呼ぶ間は無防備）
+    /// </summary>
+    Summoner,
+
+    /// <summary>
+    /// 部位破壊型（左右の砲台を壊すまで本体にほとんど効かない）
+    /// </summary>
+    Citadel,
+}
+
+/// <summary>
 /// 出現時に敵へ掛ける強化
 /// </summary>
 /// <param name="HpMultiplier">耐久の倍率</param>
@@ -75,7 +102,8 @@ public readonly record struct EnemyBuff(float HpMultiplier, float SpdMultiplier,
 }
 
 /// <summary>
-/// 経過時間に応じた敵の出現ルール（脅威レベル・解放される敵・出現間隔・強化・ボスの周期）
+/// 経過時間に応じた敵の出現ルール（脅威レベル・解放される敵・出現間隔・強化・ボスの周期）。
+/// ステージを渡すと、よく出る敵と強さの倍率が反映される（省くと最初のステージと同じ）
 /// </summary>
 public static class EnemyWave
 {
@@ -124,6 +152,25 @@ public static class EnemyWave
     /// ボス戦中の雑魚の出現頻度（通常時に対する割合）
     /// </summary>
     public const float BOSS_FIGHT_SPAWN_RATE = 0.35f;
+
+    /// <summary>
+    /// ステージでよく出る敵の、出現の重みの倍率
+    /// </summary>
+    public const float FEATURED_WEIGHT = 3f;
+
+    /// <summary>
+    /// そのステージでの解放レベル（よく出る敵は半分のレベルから出る）
+    /// </summary>
+    public static int UnlockLevel(EnemyKind kind, StageDefinition? stage) =>
+        IsFeatured(kind, stage) ? UnlockLevel(kind) / 2 : UnlockLevel(kind);
+
+    /// <summary>
+    /// そのステージでの出現の重み
+    /// </summary>
+    public static float Weight(EnemyKind kind, StageDefinition? stage) =>
+        Weight(kind) * (IsFeatured(kind, stage) ? FEATURED_WEIGHT : 1f);
+
+    private static bool IsFeatured(EnemyKind kind, StageDefinition? stage) => stage?.Featured.Contains(kind) == true;
 
     /// <summary>
     /// 敵の種類ごとの解放レベル
@@ -192,16 +239,35 @@ public static class EnemyWave
     }
 
     /// <summary>
+    /// 増援の数（集団で出る敵は隊形のとおり）
+    /// </summary>
+    public const int REINFORCEMENT_COUNT = 3;
+
+    /// <summary>
+    /// 増援の間隔（px）
+    /// </summary>
+    private const float REINFORCEMENT_SPACING = 70f;
+
+    /// <summary>
+    /// ボスが呼ぶ増援の隊形
+    /// </summary>
+    public static IReadOnlyList<Godot.Vector2> ReinforcementOffsets(EnemyKind kind) => GroupSize(kind) > 1
+        ? FormationOffsets(kind)
+        : Enumerable.Range(0, REINFORCEMENT_COUNT)
+            .Select(i => new Godot.Vector2((i - (REINFORCEMENT_COUNT - 1) / 2f) * REINFORCEMENT_SPACING, 0f))
+            .ToArray();
+
+    /// <summary>
     /// そのレベルで出す敵の種類を、重みに従って選ぶ
     /// </summary>
-    public static EnemyKind PickKind(int level, Random random)
+    public static EnemyKind PickKind(int level, Random random, StageDefinition? stage = null)
     {
-        IReadOnlyList<EnemyKind> kinds = Unlocked(level);
-        float total = kinds.Sum(Weight);
+        IReadOnlyList<EnemyKind> kinds = Unlocked(level, stage);
+        float total = kinds.Sum(kind => Weight(kind, stage));
         double roll = random.NextDouble() * total;
         foreach (EnemyKind kind in kinds)
         {
-            roll -= Weight(kind);
+            roll -= Weight(kind, stage);
             if (roll < 0)
             {
                 return kind;
@@ -219,8 +285,8 @@ public static class EnemyWave
     /// <summary>
     /// そのレベルで出現する敵の種類
     /// </summary>
-    public static IReadOnlyList<EnemyKind> Unlocked(int level) =>
-        Enum.GetValues<EnemyKind>().Where(kind => UnlockLevel(kind) <= level).ToArray();
+    public static IReadOnlyList<EnemyKind> Unlocked(int level, StageDefinition? stage = null) =>
+        Enum.GetValues<EnemyKind>().Where(kind => UnlockLevel(kind, stage) <= level).ToArray();
 
     /// <summary>
     /// 雑魚の出現間隔（秒）。レベルが上がるほど短い
@@ -240,7 +306,8 @@ public static class EnemyWave
     /// <summary>
     /// 敵の攻撃力の倍率（敵の弾すべてに掛かる）
     /// </summary>
-    public static float AtkMultiplier(int level) => (1f + 0.12f * level) * Endless(level);
+    public static float AtkMultiplier(int level, StageDefinition? stage = null) =>
+        (1f + 0.12f * level) * Endless(level) * (stage?.AtkMultiplier ?? 1f);
 
     /// <summary>
     /// 機銃が2門になる確率（レベル3から少しずつ増える）
@@ -250,16 +317,17 @@ public static class EnemyWave
     /// <summary>
     /// 雑魚1体ぶんの強化を決める
     /// </summary>
-    public static EnemyBuff RollBuff(int level, Random random) =>
-        new(HpMultiplier(level), SpdMultiplier(level), random.NextDouble() < TwinGunChance(level) ? 2 : 1);
+    public static EnemyBuff RollBuff(int level, Random random, StageDefinition? stage = null) =>
+        new(HpMultiplier(level) * (stage?.HpMultiplier ?? 1f), SpdMultiplier(level), random.NextDouble() < TwinGunChance(level) ? 2 : 1);
 
     /// <summary>
     /// ボスの強化（倒すたびに耐久が上がる。武器はすべて使う）
     /// </summary>
     /// <param name="bossCount">これまでに出たボスの数</param>
     /// <param name="level">現在の脅威レベル</param>
-    public static EnemyBuff BossBuff(int bossCount, int level) =>
-        new((1f + 0.6f * bossCount) * (1f + 0.1f * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
+    /// <param name="stage">ステージ</param>
+    public static EnemyBuff BossBuff(int bossCount, int level, StageDefinition? stage = null) =>
+        new((stage?.HpMultiplier ?? 1f) * (1f + 0.6f * bossCount) * (1f + 0.1f * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
 
     /// <summary>
     /// 終盤の強化の倍率（ENDLESS_LEVEL までは1）

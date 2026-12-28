@@ -49,6 +49,11 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     public bool IsBoss { get; }
 
     /// <summary>
+    /// 受けるダメージの倍率（守りを固めている・無防備になっているボスで変わる。通常は 1）
+    /// </summary>
+    public float DamageTakenScale { get; }
+
+    /// <summary>
     /// 撃破時の爆発の半径（px。0 なら周囲に被害なし）
     /// </summary>
     public float ExplosionRadius { get; }
@@ -128,6 +133,8 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     [Export]
     public bool IsBoss { get; set; }
+
+    public float DamageTakenScale { get; protected set; } = 1f;
 
     /// <summary>
     /// 撃破時の爆発の半径（px）
@@ -367,7 +374,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
         throw new NotImplementedException();
     }
 
-    public void ApplyBuff(EnemyBuff buff)
+    public virtual void ApplyBuff(EnemyBuff buff)
     {
         if (_baseMaxDur < 0f)
         {

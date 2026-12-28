@@ -6,6 +6,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Enemy;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Enemy.Base;
 
 /// <summary>
@@ -75,6 +76,11 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// ボスを倒した
         /// </summary>
         public readonly record struct BossDefeated;
+
+        /// <summary>
+        /// ボスが増援を呼んだ
+        /// </summary>
+        public readonly record struct Reinforce(EnemyKind Kind);
     }
 
     /// <summary>
@@ -93,7 +99,7 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// <summary>
         /// ボスを出す
         /// </summary>
-        public readonly record struct SpawnBoss(EnemyBuff Buff);
+        public readonly record struct SpawnBoss(BossKind Kind, EnemyBuff Buff);
     }
 }
 
@@ -127,8 +133,9 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         }
         clock.SinceSpawn = 0f;
         Random random = Get<Random>();
-        EnemyKind kind = EnemyWave.PickKind(level, random);
-        Output(new EnemySpawnerLogic.Output.SpawnEnemy(kind, EnemyWave.RollBuff(level, random), EnemyWave.FormationOffsets(kind)));
+        StageDefinition stage = Get<IBattleRepo>().Stage;
+        EnemyKind kind = EnemyWave.PickKind(level, random, stage);
+        Output(new EnemySpawnerLogic.Output.SpawnEnemy(kind, EnemyWave.RollBuff(level, random, stage), EnemyWave.FormationOffsets(kind)));
     }
 
     /// <summary>
@@ -186,7 +193,8 @@ public abstract partial record EnemySpawnerState : LogicBlockState
                 return ToSelf();
             }
             EnemySpawnerLogic.Clock clock = Get<EnemySpawnerLogic.Clock>();
-            Output(new EnemySpawnerLogic.Output.SpawnBoss(EnemyWave.BossBuff(clock.BossCount, clock.Level)));
+            StageDefinition stage = Get<IBattleRepo>().Stage;
+            Output(new EnemySpawnerLogic.Output.SpawnBoss(stage.Boss, EnemyWave.BossBuff(clock.BossCount, clock.Level, stage)));
             clock.BossCount++;
             // 耐久ゲージを満タンで出す
             Get<IBattleRepo>().NotifyBossHpChanged(1f, 1f);
@@ -199,11 +207,14 @@ public abstract partial record EnemySpawnerState : LogicBlockState
     /// </summary>
     public record BossFight : EnemySpawnerState,
         IGet<EnemySpawnerLogic.Input.PhysicsProcess>,
+        IGet<EnemySpawnerLogic.Input.Reinforce>,
         IGet<EnemySpawnerLogic.Input.BossDefeated>
     {
         public BossFight()
         {
             this.OnEnter(() => Get<IBattleRepo>().EnemyDestroyed += OnEnemyDestroyed);
+            this.OnEnter(() => Get<IBattleRepo>().ReinforcementRequested += OnReinforcementRequested);
+            this.OnExit(() => Get<IBattleRepo>().ReinforcementRequested -= OnReinforcementRequested);
             this.OnExit(() => Get<IBattleRepo>().EnemyDestroyed -= OnEnemyDestroyed);
         }
 
@@ -218,6 +229,17 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         public Type On(in EnemySpawnerLogic.Input.PhysicsProcess input)
         {
             Advance(input.Delta, EnemyWave.BOSS_FIGHT_SPAWN_RATE);
+            return ToSelf();
+        }
+
+        private void OnReinforcementRequested(EnemyKind kind) => Input(new EnemySpawnerLogic.Input.Reinforce(kind));
+
+        public Type On(in EnemySpawnerLogic.Input.Reinforce input)
+        {
+            Output(new EnemySpawnerLogic.Output.SpawnEnemy(
+                input.Kind,
+                EnemyWave.RollBuff(Get<EnemySpawnerLogic.Clock>().Level, Get<Random>(), Get<IBattleRepo>().Stage),
+                EnemyWave.ReinforcementOffsets(input.Kind)));
             return ToSelf();
         }
 

@@ -117,7 +117,7 @@ public abstract partial record BaseEnemyState : LogicBlockState
         {
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IBaseEnemy baseEnemy = Get<IBaseEnemy>();
-            float reducedDurability = battleRepo.ReduceEnemyDurability(baseEnemy.Status.CurrentDur, input.Damage, 0f, 0f);
+            float reducedDurability = battleRepo.ReduceEnemyDurability(baseEnemy.Status.CurrentDur, input.Damage * baseEnemy.DamageTakenScale, 0f, 0f);
             Output(new BaseEnemyLogic.Output.ReduceDurability(reducedDurability));
             return ToSelf();
         }
@@ -152,7 +152,7 @@ public abstract partial record BaseEnemyState : LogicBlockState
         {
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IBaseEnemy baseEnemy = Get<IBaseEnemy>();
-            float reduced = battleRepo.ReduceEnemyDurability(baseEnemy.Status.CurrentDur, input.Damage, 0f, 0f);
+            float reduced = battleRepo.ReduceEnemyDurability(baseEnemy.Status.CurrentDur, input.Damage * baseEnemy.DamageTakenScale, 0f, 0f);
             Output(new BaseEnemyLogic.Output.ReduceDurability(reduced));
             return ToSelf();
         }

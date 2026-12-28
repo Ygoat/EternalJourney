@@ -1,0 +1,20 @@
+@startuml SummonerEnemyState
+state "SummonerEnemyState" as EternalJourney_Enemy_Summoner_State_SummonerEnemyState {
+  state "Active" as EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Active {
+    state "Guarding" as EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding
+    state "Summoning" as EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning
+  }
+  state "Idle" as EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Idle
+}
+
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Active --> EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Idle : Removed
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding --> EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding : PhysicsProcess
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding --> EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning : PhysicsProcess
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Idle --> EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding : Spawned
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning --> EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding : PhysicsProcess
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning --> EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning : PhysicsProcess
+
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Guarding : OnEnter → StanceChanged
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning : OnEnter → StanceChanged
+EternalJourney_Enemy_Summoner_State_SummonerEnemyState_Summoning : OnPhysicsProcess → Called
+@enduml

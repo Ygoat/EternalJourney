@@ -5,6 +5,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
 /// アプリケーションロジックインターフェース
@@ -167,6 +168,8 @@ public abstract partial record AppState : LogicBlockState
 
                     Get<IAppRepo>().OnMainMenuEntered();
                     Get<IAppRepo>().PlayBgm(BgmTrack.Title);
+                    // タイトルの背景は、最後に出撃したステージにする
+                    Get<IAppRepo>().SetStage(Get<ISaveRepo>().Loadout?.Stage ?? StageId.Asteroid);
                     // バトル中に変えた設定と、遊んでいた時刻をここで書き込む
                     Get<IProgressRepo>().Touch();
                     Get<ISaveRepo>().Flush();

@@ -4,6 +4,7 @@ using System;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Repositories;
 
 /// <summary>
@@ -145,6 +146,12 @@ public class SaveRepo : ISaveRepo
         ProgressData progress = data.Version < SaveData.PROGRESS_VERSION
             ? ProgressData.FromOldSave(records, loadout)
             : data.Progress ?? new ProgressData();
+        progress = progress.Sanitize();
+        if (records.TotalBosses > 0)
+        {
+            // ステージがなかった頃のボスは、最初のステージのボスとして数える
+            progress = progress.Clear(StageId.Asteroid);
+        }
         return data with
         {
             Version = SaveData.CURRENT_VERSION,
@@ -156,7 +163,7 @@ public class SaveRepo : ISaveRepo
             },
             Records = records,
             Loadout = loadout,
-            Progress = progress.Sanitize(),
+            Progress = progress,
         };
     }
 }

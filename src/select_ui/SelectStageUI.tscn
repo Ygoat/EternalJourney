@@ -1,0 +1,62 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/select_ui/SelectStageUI.cs" id="1_stage"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="2_info"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="3_back"]
+
+[node name="SelectStageUI" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 720.0
+offset_bottom = 1280.0
+script = ExtResource("1_stage")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 72.0
+offset_right = 660.0
+offset_bottom = 1130.0
+theme_override_constants/separation = 26
+
+[node name="Label" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+text = "Select Stage"
+horizontal_alignment = 1
+
+[node name="StageList" type="GridContainer" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 18
+columns = 2
+
+[node name="InfoPanel" parent="VBoxContainer" instance=ExtResource("2_info")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 300)
+layout_mode = 2
+
+[node name="ConfirmButton" type="Button" parent="."]
+theme_type_variation = &"PrimaryButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 64)
+layout_mode = 0
+offset_left = 210.0
+offset_top = 1155.0
+offset_right = 510.0
+offset_bottom = 1219.0
+text = "Select"
+
+[node name="BackButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 132.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 20
+text = "Back"
+icon = ExtResource("3_back")

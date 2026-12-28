@@ -1,9 +1,12 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/bgm/BgmPlayer.cs" id="1_bgm"]
 [ext_resource type="AudioStream" path="res://assets/bgm/title.ogg" id="2_title"]
 [ext_resource type="AudioStream" path="res://assets/bgm/battle.ogg" id="3_battle"]
 [ext_resource type="AudioStream" path="res://assets/bgm/boss.ogg" id="4_boss"]
+[ext_resource type="AudioStream" path="res://assets/bgm/nebula.ogg" id="5_nebula"]
+[ext_resource type="AudioStream" path="res://assets/bgm/graveyard.ogg" id="6_graveyard"]
+[ext_resource type="AudioStream" path="res://assets/bgm/fortress.ogg" id="7_fortress"]
 
 [node name="BgmPlayer" type="Node"]
 process_mode = 3
@@ -11,6 +14,9 @@ script = ExtResource("1_bgm")
 TitleTrack = ExtResource("2_title")
 BattleTrack = ExtResource("3_battle")
 BossTrack = ExtResource("4_boss")
+NebulaTrack = ExtResource("5_nebula")
+GraveyardTrack = ExtResource("6_graveyard")
+FortressTrack = ExtResource("7_fortress")
 
 [node name="PlayerA" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true

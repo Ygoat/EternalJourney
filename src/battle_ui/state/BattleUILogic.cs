@@ -141,7 +141,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// ボス接近の警告を出す
         /// </summary>
-        public readonly record struct BossWarning(string Title, string Subtitle);
+        public readonly record struct BossWarning(string Title, string Subtitle, string BossName);
 
         /// <summary>
         /// ボスの耐久ゲージ
@@ -344,7 +344,8 @@ public abstract partial record BattleUIState : LogicBlockState
         }
 
         private void OnBossWarning() =>
-            Output(new BattleUILogic.Output.BossWarning(BattleUILogic.WARNING_TITLE, BattleUILogic.WARNING_SUBTITLE));
+            Output(new BattleUILogic.Output.BossWarning(
+                BattleUILogic.WARNING_TITLE, BattleUILogic.WARNING_SUBTITLE, Get<IBattleRepo>().Stage.BossName));
 
         private void OnBossHpChanged(float current, float max) =>
             Output(new BattleUILogic.Output.BossHpChanged(max > 0f ? Math.Clamp(current / max, 0f, 1f) : 0f));
@@ -376,7 +377,8 @@ public abstract partial record BattleUIState : LogicBlockState
                 (float)_elapsed,
                 battleRepo.NumEnemyDestroyed.Value,
                 battleRepo.BossDefeatedCount,
-                battleRepo.ThreatLevel.Value + 1));
+                battleRepo.ThreatLevel.Value + 1,
+                battleRepo.Stage.Id));
             Get<IGameRepo>().NotifyGameOver();
             Output(new BattleUILogic.Output.GameOver());
         }

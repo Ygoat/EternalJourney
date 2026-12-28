@@ -6,6 +6,7 @@ using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Enemy;
+using EternalJourney.Cores.Models.Stages;
 using Godot;
 using Shouldly;
 
@@ -146,6 +147,26 @@ public class EnemySpawnerLogicTest : TestClass
         Run(logic, EnemyWave.WARNING_DURATION);
         rec.Bosses.Count.ShouldBe(2);
         rec.Bosses[1].Buff.HpMultiplier.ShouldBeGreaterThan(rec.Bosses[0].Buff.HpMultiplier);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void BossOfTheStageCallsReinforcements()
+    {
+        using var repo = new BattleRepo();
+        repo.SetStage(StageCatalog.Get(StageId.Graveyard));
+        var rec = new Recorder();
+        var logic = Create(repo, rec);
+        // ボスがいない間の要求は無視する
+        repo.RequestReinforcement(EnemyKind.Swarm);
+        rec.Spawned.ShouldBeEmpty();
+
+        Run(logic, EnemyWave.FIRST_BOSS_TIME + EnemyWave.WARNING_DURATION + 0.3f);
+        rec.Bosses.ShouldHaveSingleItem().Kind.ShouldBe(BossKind.Summoner);
+        rec.Spawned.Clear();
+        repo.RequestReinforcement(EnemyKind.Kamikaze);
+        rec.Spawned.ShouldNotBeEmpty();
+        rec.Spawned.ShouldAllBe(s => s.Kind == EnemyKind.Kamikaze);
         logic.Dispose();
     }
 }

@@ -16,7 +16,7 @@ public enum BgmTrack
     Title,
 
     /// <summary>
-    /// 通常のバトル
+    /// 小惑星帯のバトル
     /// </summary>
     Battle,
 
@@ -24,4 +24,19 @@ public enum BgmTrack
     /// ボス戦
     /// </summary>
     Boss,
+
+    /// <summary>
+    /// 星雲のバトル
+    /// </summary>
+    Nebula,
+
+    /// <summary>
+    /// 廃船の墓場のバトル
+    /// </summary>
+    Graveyard,
+
+    /// <summary>
+    /// 敵要塞のバトル
+    /// </summary>
+    Fortress,
 }

@@ -7,6 +7,7 @@ using Chickensoft.Introspection;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleUI;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Crew.Domain;
 using EternalJourney.SpSkillEffectArea;
 using Godot;
@@ -26,9 +27,9 @@ public interface IBattle : INode2D, IProvide<IBattleRepo>, IProvide<EntityTable>
     ISpSkillEffectArea SPSkillEffectArea { get; }
 
     /// <summary>
-    /// バトルを初期化し完了を通知する
+    /// 戦うステージを決めて、バトルを初期化する
     /// </summary>
-    void Initialize();
+    void Initialize(StageDefinition stage);
 
     /// <summary>
     /// バトルを開始する（タイマー・物理プロセス開始）
@@ -133,7 +134,7 @@ public partial class Battle : Node2D, IBattle
         });
     }
 
-    public void Initialize() { }
+    public void Initialize(StageDefinition stage) => BattleRepo.SetStage(stage);
 
     public void StartBattle()
     {

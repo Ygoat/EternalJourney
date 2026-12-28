@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -115,6 +116,13 @@ public class ResultUILogicTest : TestClass
         ResultUILogic.ToCores(35, 1250, debug: false).ShouldBe(
             new ResultUILogic.Output.CoresChanged("コア +35（所持 1,250）", true));
         ResultUILogic.ToCores(0, 1250, debug: true).CanOpenHangar.ShouldBeFalse();
+    }
+
+    [Test]
+    public void NewStageIsAnnounced()
+    {
+        ResultUILogic.StageOpenedText(null).ShouldBeEmpty();
+        ResultUILogic.StageOpenedText(StageCatalog.Get(StageId.Nebula)).ShouldContain("星雲");
     }
 
     [Test]

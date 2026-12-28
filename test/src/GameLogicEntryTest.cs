@@ -30,6 +30,7 @@ public class GameLogicEntryTest : TestClass
 
     private static void SelectAll(GameRepo repo)
     {
+        repo.NotifyStageSelected();
         repo.SetSelectedWeapons(Weapons);
         repo.NotifySkillSelected();
         repo.NotifySpSkillSelected();
@@ -45,7 +46,7 @@ public class GameLogicEntryTest : TestClass
         using (var first = new GameRepo())
         {
             GameLogic logic = Create(first, appRepo, saveRepo);
-            logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+            logic.State.ShouldBeOfType<GameState.SelectStagePhase>();
             SelectAll(first);
             logic.Dispose();
         }
@@ -67,7 +68,7 @@ public class GameLogicEntryTest : TestClass
         using var appRepo = new AppRepo();
         appRepo.SetEntry(GameEntry.LastLoadout);
         GameLogic logic = Create(gameRepo, appRepo, new SaveRepo());
-        logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+        logic.State.ShouldBeOfType<GameState.SelectStagePhase>();
         logic.Dispose();
     }
 
@@ -120,7 +121,7 @@ public class GameLogicEntryTest : TestClass
 
             saveRepo.Records.TotalBattles.ShouldBe(debug ? 0 : 1);
             gameRepo.Outcome.IsBestScore.ShouldBe(!debug);
-            gameRepo.EarnedCores.ShouldBe(debug ? 0 : 3);
+            gameRepo.Reward.Cores.ShouldBe(debug ? 0 : 3);
             saveRepo.Progress.Cores.ShouldBe(debug ? 0 : 3);
             logic.Dispose();
         }

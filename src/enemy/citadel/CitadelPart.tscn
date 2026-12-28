@@ -1,0 +1,71 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="PackedScene" uid="uid://dtymbdwgg4tmh" path="res://src/enemy/base/BaseEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/enemy/citadel/CitadelPart.cs" id="2_part"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_status"]
+[ext_resource type="Texture2D" path="res://assets/pixel/citadel_turret.tres" id="4_turret"]
+[ext_resource type="Texture2D" path="res://assets/pixel/citadel_turret_g.png" id="5_glow"]
+[ext_resource type="Texture2D" path="res://assets/pixel/citadel_turret_wreck.tres" id="6_wreck"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="7_glowmat"]
+[ext_resource type="PackedScene" path="res://src/enemy/base/EnemyDamageVisual.tscn" id="8_damage"]
+[ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="9_normal"]
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("3_status")
+MaxDur = 150.0
+CurrentDur = 150.0
+Atk = 3.0
+Spd = 1.0
+Def = 3.0
+Size = 2.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(64, 56)
+
+[node name="CitadelPart" instance=ExtResource("1_base")]
+script = ExtResource("2_part")
+IntactTexture = ExtResource("4_turret")
+WreckTexture = ExtResource("6_wreck")
+ExplosionRadius = 90.0
+ExplosionDamage = 20.0
+ArrangeGuns = false
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+light_mask = 2
+texture_filter = 1
+rotation = -1.57079
+scale = Vector2(2, 2)
+texture = ExtResource("4_turret")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+unique_name_in_owner = true
+texture_filter = 2
+material = ExtResource("7_glowmat")
+texture = ExtResource("5_glow")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" instance=ExtResource("8_damage")]
+unique_name_in_owner = true
+scale = Vector2(0.3, 0.3)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Shape_body")
+
+[node name="Gun0" parent="." instance=ExtResource("9_normal")]
+position = Vector2(22, -8)
+BulletScale = 1.6
+
+[node name="Sprite2D" parent="Gun0"]
+visible = false
+
+[node name="Gun1" parent="." instance=ExtResource("9_normal")]
+position = Vector2(22, 8)
+BulletScale = 1.6
+
+[node name="Sprite2D" parent="Gun1"]
+visible = false
+
+[editable path="Gun0"]
+[editable path="Gun1"]

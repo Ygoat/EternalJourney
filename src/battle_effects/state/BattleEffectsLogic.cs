@@ -297,7 +297,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
 
         private void OnBossWarning() => Get<IAppRepo>().PlayBgm(BgmTrack.Boss);
 
-        private void OnBossDefeated() => Get<IAppRepo>().PlayBgm(BgmTrack.Battle);
+        private void OnBossDefeated() => Get<IAppRepo>().PlayBgm(Get<IBattleRepo>().Stage.Track);
 
         private void OnPlayerWeaponFired() => Play(SoundKind.Shot);
 

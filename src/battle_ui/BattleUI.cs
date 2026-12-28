@@ -139,6 +139,12 @@ public partial class BattleUI : Control, IBattleUI
     public TextureProgressBar BossHPBar { get; set; } = default!;
 
     /// <summary>
+    /// ボスの名前
+    /// </summary>
+    [Node]
+    public ILabel BossLabel { get; set; } = default!;
+
+    /// <summary>
     /// ボス接近の警告
     /// </summary>
     [Node]
@@ -267,7 +273,11 @@ public partial class BattleUI : Control, IBattleUI
                 SetAcquiredCards(output.Rows);
             })
             .OnOutput((in BattleUILogic.Output.ThreatChanged output) => ShowThreat(output.Text, output.Raised))
-            .OnOutput((in BattleUILogic.Output.BossWarning output) => PlayWarning(output.Title, output.Subtitle))
+            .OnOutput((in BattleUILogic.Output.BossWarning output) =>
+            {
+                BossLabel.Text = output.BossName;
+                PlayWarning(output.Title, output.Subtitle);
+            })
             .OnOutput((in BattleUILogic.Output.BossHpChanged output) => ShowBossHp(output.Ratio))
             .OnOutput((in BattleUILogic.Output.BossCleared _) => HideBossBar());
         SPButton.Pressed += OnSPButtonPressed;

@@ -66,6 +66,15 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
     /// </summary>
     [Node]
     public IEnemyFactory BossEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory BarrageBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory SummonerBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory CitadelBossFactory { get; set; } = default!;
     #endregion  Nodes
 
     #region State
@@ -109,7 +118,7 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         Logic.Set(new Random());
         Binding
             .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy output) => FactoryOf(output.Kind).SpawnGroup(output.Buff, output.Offsets))
-            .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss output) => BossEnemyFactory.SpawnEnemy(output.Buff));
+            .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss output) => BossFactoryOf(output.Kind).SpawnEnemy(output.Buff));
         Logic.Start<EnemySpawnerState.Standby>();
         SetPhysicsProcess(true);
     }
@@ -132,6 +141,14 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         EnemyKind.Heavy => HeavyEnemyFactory,
         EnemyKind.Column => ColumnEnemyFactory,
         _ => NormalEnemyFactory,
+    };
+
+    private IEnemyFactory BossFactoryOf(BossKind kind) => kind switch
+    {
+        BossKind.Barrage => BarrageBossFactory,
+        BossKind.Summoner => SummonerBossFactory,
+        BossKind.Citadel => CitadelBossFactory,
+        _ => BossEnemyFactory,
     };
 
     public void OnExitTree()

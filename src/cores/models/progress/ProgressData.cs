@@ -6,6 +6,7 @@ using System.Linq;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ships;
+using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
 /// 試合をまたいで積み上がる進み具合（コア・解放・強化）
@@ -33,6 +34,11 @@ public sealed record ProgressData
     public ShipType Ship { get; init; }
 
     /// <summary>
+    /// ボスを倒したステージ
+    /// </summary>
+    public IReadOnlyList<StageId> ClearedStages { get; init; } = Array.Empty<StageId>();
+
+    /// <summary>
     /// 普段の稼ぎ（1分あたりのコア。最近の試合ほど重く見る）
     /// </summary>
     public float EarnRate { get; init; }
@@ -46,6 +52,18 @@ public sealed record ProgressData
     /// 持っているか（最初から使えるものも含む）
     /// </summary>
     public bool IsUnlocked(string id) => ProgressCatalog.Find(id)?.UnlockPrice == 0 || Unlocked.Contains(id);
+
+    /// <summary>
+    /// 出撃できるステージか（最初のステージと、1つ前のボスを倒したステージ）
+    /// </summary>
+    public bool IsOpen(StageId stage) =>
+        StageCatalog.Previous(stage) is not StageDefinition previous || ClearedStages.Contains(previous.Id);
+
+    /// <summary>
+    /// ステージのボスを倒した後の進み具合
+    /// </summary>
+    public ProgressData Clear(StageId stage) =>
+        ClearedStages.Contains(stage) ? this : this with { ClearedStages = ClearedStages.Append(stage).ToArray() };
 
     public int LevelOf(string id) => Levels.GetValueOrDefault(id);
 
@@ -103,6 +121,7 @@ public sealed record ProgressData
             Levels = (Levels ?? new Dictionary<string, int>())
                 .Where(pair => ProgressCatalog.Find(pair.Key)?.Upgrade is not null && pair.Value > 0)
                 .ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, ProgressCatalog.Find(pair.Key)!.Upgrade!.MaxLevel)),
+            ClearedStages = (ClearedStages ?? Array.Empty<StageId>()).Where(Enum.IsDefined).Distinct().ToArray(),
             EarnRate = float.IsFinite(EarnRate) ? Math.Max(0f, EarnRate) : 0f,
         };
         return Enum.IsDefined(clean.Ship) && clean.IsUnlocked(ProgressCatalog.IdOf(clean.Ship))
