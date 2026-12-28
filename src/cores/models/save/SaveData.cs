@@ -1,5 +1,6 @@
 namespace EternalJourney.Cores.Models.Save;
 
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 
 /// <summary>
@@ -8,9 +9,14 @@ using EternalJourney.Cores.Models.Research;
 public sealed record SaveData
 {
     /// <summary>
-    /// 形式の版（項目の意味を変えるときに上げる）
+    /// 形式の版（項目の意味を変えるときに上げる）。2: 進み具合（コア・解放・強化）を追加
     /// </summary>
-    public const int CURRENT_VERSION = 1;
+    public const int CURRENT_VERSION = 2;
+
+    /// <summary>
+    /// 進み具合が入った版
+    /// </summary>
+    public const int PROGRESS_VERSION = 2;
 
     public int Version { get; init; } = CURRENT_VERSION;
 
@@ -28,6 +34,11 @@ public sealed record SaveData
     /// 記録
     /// </summary>
     public PlayRecords Records { get; init; } = new();
+
+    /// <summary>
+    /// 進み具合
+    /// </summary>
+    public ProgressData Progress { get; init; } = new();
 }
 
 /// <summary>

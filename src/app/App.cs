@@ -13,7 +13,7 @@ using EternalJourney.Game;
 using EternalJourney.Menu;
 using Godot;
 
-public interface IApp : ICanvasLayer, IProvide<IAppRepo>, IProvide<ISaveRepo>, IProvide<ICrewCsvReader>, IProvide<IInstantiator>;
+public interface IApp : ICanvasLayer, IProvide<IAppRepo>, IProvide<ISaveRepo>, IProvide<IProgressRepo>, IProvide<ICrewCsvReader>, IProvide<IInstantiator>;
 
 [Meta(typeof(IAutoNode))]
 public partial class App : CanvasLayer, IApp
@@ -71,6 +71,13 @@ public partial class App : CanvasLayer, IApp
     public ISaveRepo SaveRepo { get; set; } = default!;
 
     ISaveRepo IProvide<ISaveRepo>.Value() => SaveRepo;
+
+    /// <summary>
+    /// 進み具合レポジトリ
+    /// </summary>
+    public IProgressRepo ProgressRepo { get; set; } = default!;
+
+    IProgressRepo IProvide<IProgressRepo>.Value() => ProgressRepo;
 
     /// <summary>
     /// クルーCSVリーダ
@@ -139,6 +146,7 @@ public partial class App : CanvasLayer, IApp
         // アプリケーションレポジトリインスタンス化
         AppRepo = new AppRepo();
         SaveRepo = new SaveRepo(new SaveStore());
+        ProgressRepo = new ProgressRepo(SaveRepo, AppRepo);
         AppRepo.SetMasterVolume(SaveRepo.Settings.MasterVolume);
         AppRepo.SetBgmVolume(SaveRepo.Settings.BgmVolume);
 
@@ -148,6 +156,7 @@ public partial class App : CanvasLayer, IApp
         // アプリケーションレポジトリをアプリケーションロジックに注入
         AppLogic.Set(AppRepo);
         AppLogic.Set(SaveRepo);
+        AppLogic.Set(ProgressRepo);
 
         // 依存性解決
         this.Provide();
@@ -264,7 +273,8 @@ public partial class App : CanvasLayer, IApp
     /// </summary>
     public void OnExitTree()
     {
-        // 終了時に、まだ書き込んでいない設定を保存する
+        // 終了時に、まだ書き込んでいない設定と、終えた時刻（留守中の報酬に使う）を保存する
+        ProgressRepo.Touch();
         SaveRepo.Flush();
         Menu.StartGame -= OnStartGame;
         Menu.QuickStart -= OnQuickStart;
@@ -273,6 +283,7 @@ public partial class App : CanvasLayer, IApp
         _bgmVolumeBinding?.Dispose();
         AppBinding.Dispose();
         ((System.IDisposable)AppLogic).Dispose();
+        ProgressRepo.Dispose();
         AppRepo.Dispose();
         // 次の出撃用に作っておいた画面は、まだツリーに入っていないので自分で解放する
         // （残したまま終了すると、描画の後片付けで強制終了することがある）

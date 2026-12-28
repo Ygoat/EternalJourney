@@ -167,7 +167,8 @@ public abstract partial record AppState : LogicBlockState
 
                     Get<IAppRepo>().OnMainMenuEntered();
                     Get<IAppRepo>().PlayBgm(BgmTrack.Title);
-                    // バトル中に変えた設定をここで書き込む
+                    // バトル中に変えた設定と、遊んでいた時刻をここで書き込む
+                    Get<IProgressRepo>().Touch();
                     Get<ISaveRepo>().Flush();
 
                     Output(new AppLogic.Output.ShowMainMenu());

@@ -11,5 +11,6 @@ EternalJourney_Ship_State_ShipState_Alive : ApplyDamage() → Dead, HpChanged
 EternalJourney_Ship_State_ShipState_Alive : ApplyHeal() → HpChanged
 EternalJourney_Ship_State_ShipState_Alive : OnArrived → HpChanged
 EternalJourney_Ship_State_ShipState_Alive : OnBattleStarted() → Enter
+EternalJourney_Ship_State_ShipState_Alive : OnEnter → SkinChanged
 EternalJourney_Ship_State_ShipState_Alive : OnResearchChanged() → HpChanged
 @enduml

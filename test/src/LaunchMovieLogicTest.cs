@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Launch;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -19,6 +20,7 @@ public class LaunchMovieLogicTest : TestClass
         using var repo = new GameRepo();
         var logic = new LaunchMovieLogic();
         logic.Set<IGameRepo>(repo);
+        logic.Set<IProgressRepo>(TestProgress.Fresh());
         int finished = 0;
         int closed = 0;
         LaunchScene? opened = null;
@@ -52,6 +54,7 @@ public class LaunchMovieLogicTest : TestClass
         using var repo = new GameRepo();
         var logic = new LaunchMovieLogic();
         logic.Set<IGameRepo>(repo);
+        logic.Set<IProgressRepo>(TestProgress.Fresh());
         int finished = 0;
         repo.LaunchFinished += () => finished++;
         logic.Start<LaunchMovieState.Idle>();

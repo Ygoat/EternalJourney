@@ -6,6 +6,7 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.Collections;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.Effects;
@@ -94,6 +95,17 @@ public partial class Ship : BaseEntity, IShip
     [Node]
     public ICollisionShape2D CollisionShape2D { get; set; } = default!;
 
+    /// <summary>
+    /// 船体の絵（船の種類で差し替える）
+    /// </summary>
+    [Node("Sprite2D")]
+    public ISprite2D Sprite { get; set; } = default!;
+
+    /// <summary>
+    /// 発光部分の絵
+    /// </summary>
+    [Node("Sprite2D/PixelGlow")]
+    public ISprite2D Glow { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -108,6 +120,12 @@ public partial class Ship : BaseEntity, IShip
     /// </summary>
     [Dependency]
     public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     /// <summary>
@@ -139,6 +157,7 @@ public partial class Ship : BaseEntity, IShip
         EntityTable.Set(0, this);
 
         ShipLogic.Set(BattleRepo);
+        ShipLogic.Set(ProgressRepo);
         ShipBinding
             .OnOutput((in ShipLogic.Output.HpChanged o) =>
                 BattleRepo.NotifyShipHpChanged(o.CurrentHp, o.MaxHp))
@@ -147,6 +166,11 @@ public partial class Ship : BaseEntity, IShip
                 BattleRepo.NotifyGameOver();
             })
             .OnOutput((in ShipLogic.Output.Enter _) => EnterFromBelow())
+            .OnOutput((in ShipLogic.Output.SkinChanged o) =>
+            {
+                Sprite.Texture = GD.Load<Texture2D>(o.SpritePath);
+                Glow.Texture = GD.Load<Texture2D>(o.GlowPath);
+            })
             .OnOutput((in ShipLogic.Output.BarrierChanged o) => SetBarrierVisible(o.Active));
 
         ShipLogic.Start<ShipState.Alive>();

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Crew.Domain;
@@ -108,8 +109,10 @@ public abstract partial record CrewDeckState : LogicBlockState
             this.OnEnter(() =>
             {
                 IGameRepo gameRepo = Get<IGameRepo>();
-                CrewDefinition commander = gameRepo.SelectedCommander;
-                IReadOnlyList<CrewDefinition> workers = gameRepo.SelectedWorkers;
+                // 乗船するときに訓練の成果を反映する
+                IProgressRepo progressRepo = Get<IProgressRepo>();
+                CrewDefinition commander = progressRepo.Trained(gameRepo.SelectedCommander);
+                IReadOnlyList<CrewDefinition> workers = gameRepo.SelectedWorkers.Select(progressRepo.Trained).ToArray();
                 _elapsed = 0f;
                 _hpRatio = 1f;
                 // 最初は全員を銃座に置く（銃座より多い作業クルーは修理へ回す）

@@ -1,0 +1,18 @@
+@startuml HangarState
+state "HangarState" as EternalJourney_Hangar_State_HangarState {
+  state "Closed" as EternalJourney_Hangar_State_HangarState_Closed
+  state "Open" as EternalJourney_Hangar_State_HangarState_Open
+}
+
+EternalJourney_Hangar_State_HangarState_Closed --> EternalJourney_Hangar_State_HangarState_Open : Requested
+EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Closed : ClosePressed
+EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Open : ActionPressed
+EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Open : ItemPressed
+EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Open : TabPressed
+
+EternalJourney_Hangar_State_HangarState_Closed : OnEnter → VisibilityChanged
+EternalJourney_Hangar_State_HangarState_Open : NotifySelection() → SelectionChanged
+EternalJourney_Hangar_State_HangarState_Open : OnActionPressed → Succeeded
+EternalJourney_Hangar_State_HangarState_Open : OnEnter → VisibilityChanged
+EternalJourney_Hangar_State_HangarState_Open : Refresh() → CoresChanged, ItemsChanged
+@enduml

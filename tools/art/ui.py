@@ -159,7 +159,38 @@ def icons():
     o["target_skill"] = I().poly((5, 2), (12, 2), (17, 7), (8.5, 17), (0, 7)).poly((9, 7), (15, 7), (9, 15), c=G).line(1, 7, 16, 7, c=N, w=1).line(5, 7, 8, 3, c=N, w=1).line(12, 7, 9, 3, c=N, w=1)
     o["target_sp"] = I().poly(*star_pts(8.5, 9, 9.5, 4, 5)).poly((9, 9), (12, 16), (9, 13), c=G)
     o["volume"] = I().box(1, 6, 4, 11).poly((4, 6), (9, 1), (9, 16), (4, 11)).box(8, 3, 9, 15, G).line(12, 6, 13, 8, 13, 9, 12, 11, w=1).line(14, 3, 16, 7, 16, 10, 14, 14, w=2)
+    o["hangar"] = I().poly((8, 0), (9, 0), (17, 5), (17, 16), (0, 16), (0, 5)).box(3, 7, 14, 16, N).box(5, 9, 12, 10).box(5, 12, 12, 13, G).box(3, 15, 14, 16)
+    o["hull"] = ship(I()).box(7, 7, 10, 12, N).box(8, 7, 9, 12).box(6, 9, 11, 10)
+    o["armor"] = shield(I()).box(8, 4, 9, 13, N).box(5, 7, 12, 8, N)
+    magnet = I().oval(1, 0, 16, 15).oval(5, 4, 12, 11, N).box(1, 8, 16, 17, N)
+    o["magnet"] = magnet.box(1, 7, 5, 13).box(12, 7, 16, 13).box(1, 14, 5, 16, G).box(12, 14, 16, 16, G)
     return o
+
+def lock():
+    """未解放のタイルに重ねる鍵（12×14）"""
+    im = Image.new("RGBA", (12, 14))
+    d = ImageDraw.Draw(im)
+    d.rectangle((1, 5, 10, 13), fill=rgb("0a1030"))
+    d.rectangle((2, 0, 9, 6), fill=rgb("0a1030"))
+    d.rectangle((3, 1, 8, 6), fill=rgb("d5dfea"))
+    d.rectangle((5, 3, 6, 6), fill=rgb("0a1030"))
+    d.rectangle((2, 6, 9, 12), fill=rgb("ffc93c"))
+    d.rectangle((2, 6, 9, 6), fill=rgb("fff09a"))
+    d.rectangle((2, 11, 9, 12), fill=rgb("9a5618"))
+    d.rectangle((5, 8, 6, 10), fill=rgb("5a2c14"))
+    return im
+
+def core():
+    """持ち帰る資源「コア」（金の枠にはまった、青く光る結晶。16×16）"""
+    im = Image.new("RGBA", (16, 16))
+    d = ImageDraw.Draw(im)
+    d.polygon(((7, 0), (8, 0), (15, 7), (15, 8), (8, 15), (7, 15), (0, 8), (0, 7)), fill=rgb("5a2c14"))
+    d.polygon(((7, 1), (8, 1), (14, 7), (14, 8), (8, 14), (7, 14), (1, 8), (1, 7)), fill=rgb("ffc93c"))
+    d.polygon(((7, 1), (1, 7), (3, 7), (7, 3)), fill=rgb("fff09a"))
+    d.polygon(((7, 4), (8, 4), (11, 7), (11, 8), (8, 11), (7, 11), (4, 8), (4, 7)), fill=rgb("1cb4e8"))
+    d.polygon(((7, 4), (4, 7), (7, 7)), fill=rgb("c0fbff"))
+    d.rectangle((7, 6, 8, 8), fill=rgb("7cf0ff"))
+    return im
 
 def logo(src, dst):
     """元のロゴを画面のドット（336×112）に落とし、色数を絞る"""
@@ -178,8 +209,9 @@ if __name__ == "__main__":
     for n, c in {"blue": ("8adcff", "38a4f5", "1d6fd0"), "green": ("c0ec7c", "62bc4c", "2c8444"), "yellow": ("fff09a", "ffc93c", "dc9420"), "red": ("ffa080", "e85048", "b0283a")}.items():
         save(bar(12, "0a1030", *c), f"{ui}/bar_{n}.png")
     save(check(True), f"{ui}/check_on.png"); save(check(False), f"{ui}/check_off.png")
-    sheet = Image.new("RGBA", (18 * 6, 18 * 5))
-    for k, (name, ic) in enumerate(icons().items()):
+    drawn = icons()
+    sheet = Image.new("RGBA", (18 * 6, 18 * math.ceil(len(drawn) / 6)))
+    for k, (name, ic) in enumerate(drawn.items()):
         x, y = k % 6 * 18, k // 6 * 18
         sheet.paste(ic.im, (x, y))
         with open(f"{root}/assets/icons/ui/{name}.tres", "w", encoding="utf-8", newline="\n") as o:
@@ -194,7 +226,10 @@ region = Rect2({x * DOT}, {y * DOT}, {18 * DOT}, {18 * DOT})
     save(sheet, f"{ui}/icons.png")
     for g in ("normal", "penetrate", "explosion", "laser", "piercing", "flame", "cold", "scatter"):
         save(Image.open(f"{root}/assets/pixel/gun_{g}.png").convert("RGBA"), f"{ui}/gun_{g}.png")
-    save(Image.open(f"{root}/assets/pixel/ship_icon.png").convert("RGBA"), f"{ui}/ship.png")
+    for kind in ("", "_heavy", "_assault"):
+        save(Image.open(f"{root}/assets/pixel/ship{kind}_icon.png").convert("RGBA"), f"{ui}/ship{kind}.png")
+    save(lock(), f"{ui}/lock.png")
+    save(core(), f"{ui}/core.png")
     save(Icon().box(4, 1, 13, 16, rgb("0a1030")).box(5, 2, 12, 15).box(5, 13, 12, 15, rgb("a3b3cc")).box(8, 5, 9, 10, rgb("1d6fd0")).im, f"{ui}/knob.png")
     logo(f"{root}/assets/logo/EternalJourney.png", f"{ui}/logo.png")
     print("UI OK", len(icons()))

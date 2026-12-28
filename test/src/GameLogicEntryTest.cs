@@ -22,6 +22,7 @@ public class GameLogicEntryTest : TestClass
         logic.Set<IGameRepo>(gameRepo);
         logic.Set<IAppRepo>(appRepo);
         logic.Set<ISaveRepo>(saveRepo);
+        logic.Set<IProgressRepo>(new ProgressRepo(saveRepo, appRepo));
         logic.Start<GameState.Booting>();
         logic.Input(new GameLogic.Input.Begin());
         return logic;
@@ -71,6 +72,31 @@ public class GameLogicEntryTest : TestClass
     }
 
     [Test]
+    public void DebugLoadoutIsReusedButNotSaved()
+    {
+        using var appRepo = new AppRepo();
+        appRepo.StartDebugMode();
+        var saveRepo = new SaveRepo();
+        using (var first = new GameRepo())
+        {
+            GameLogic logic = Create(first, appRepo, saveRepo);
+            SelectAll(first);
+            logic.Dispose();
+        }
+        saveRepo.Loadout.ShouldBeNull();
+
+        using var second = new GameRepo();
+        appRepo.SetEntry(GameEntry.LastLoadout);
+        GameLogic quick = Create(second, appRepo, saveRepo);
+        quick.State.ShouldBeOfType<GameState.BattleInitPhase>();
+        second.SelectedWeapons.ShouldBe(Weapons);
+        quick.Dispose();
+
+        appRepo.OnMainMenuEntered();
+        appRepo.DebugLoadout.ShouldBeNull();
+    }
+
+    [Test]
     public void ResultIsRecordedExceptInDebugMode()
     {
         foreach (bool debug in new[] { false, true })
@@ -94,6 +120,8 @@ public class GameLogicEntryTest : TestClass
 
             saveRepo.Records.TotalBattles.ShouldBe(debug ? 0 : 1);
             gameRepo.Outcome.IsBestScore.ShouldBe(!debug);
+            gameRepo.EarnedCores.ShouldBe(debug ? 0 : 3);
+            saveRepo.Progress.Cores.ShouldBe(debug ? 0 : 3);
             logic.Dispose();
         }
     }

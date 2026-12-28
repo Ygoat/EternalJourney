@@ -117,6 +117,18 @@ public partial class Menu : Control, IMenu
     public IButton QuickStartButton { get; set; } = default!;
 
     /// <summary>
+    /// 格納庫を開くボタン
+    /// </summary>
+    [Node]
+    public IButton HangarButton { get; set; } = default!;
+
+    /// <summary>
+    /// 持っているコア
+    /// </summary>
+    [Node]
+    public ILabel CoresLabel { get; set; } = default!;
+
+    /// <summary>
     /// 前回の構成の要約
     /// </summary>
     [Node]
@@ -138,6 +150,15 @@ public partial class Menu : Control, IMenu
     #region Dependencies
     [Dependency]
     public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
+
+    [Dependency]
+    public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     /// <summary>
@@ -161,12 +182,15 @@ public partial class Menu : Control, IMenu
         _buttonsHome = Buttons.Position;
         StartGameButton.Pressed += OnStartGamePressed;
         QuickStartButton.Pressed += OnQuickStartPressed;
+        HangarButton.Pressed += OnHangarPressed;
         DebugButton.Pressed += OnDebugButtonPressed;
     }
 
     public void OnResolved()
     {
         Logic.Set(SaveRepo);
+        Logic.Set(AppRepo);
+        Logic.Set(ProgressRepo);
         Binding
             .OnOutput((in MenuLogic.Output.ShowLastPlay output) =>
             {
@@ -175,6 +199,7 @@ public partial class Menu : Control, IMenu
                 LoadoutLabel.Text = output.LoadoutText;
                 RecordLabel.Text = output.RecordText;
             })
+            .OnOutput((in MenuLogic.Output.CoresChanged output) => CoresLabel.Text = output.Text)
             .OnOutput((in MenuLogic.Output.Reset _) =>
             {
                 _tween?.Kill();
@@ -268,6 +293,8 @@ public partial class Menu : Control, IMenu
         EmitSignal(SignalName.QuickStart);
     }
 
+    private void OnHangarPressed() => Logic.Input(new MenuLogic.Input.HangarPressed());
+
     /// <summary>
     /// デバッグボタン押下イベントファンクション
     /// </summary>
@@ -281,6 +308,7 @@ public partial class Menu : Control, IMenu
         VisibilityChanged -= OnVisibilityChanged;
         StartGameButton.Pressed -= OnStartGamePressed;
         QuickStartButton.Pressed -= OnQuickStartPressed;
+        HangarButton.Pressed -= OnHangarPressed;
         DebugButton.Pressed -= OnDebugButtonPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

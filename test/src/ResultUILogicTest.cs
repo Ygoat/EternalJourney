@@ -21,6 +21,7 @@ public class ResultUILogicTest : TestClass
         logic.Set<IGameRepo>(gameRepo);
         logic.Set<IAppRepo>(appRepo);
         logic.Set<ISaveRepo>(saveRepo);
+        logic.Set<IProgressRepo>(new ProgressRepo(saveRepo, appRepo));
         logic.Start<ResultUIState.Waiting>();
         return logic;
     }
@@ -80,6 +81,40 @@ public class ResultUILogicTest : TestClass
         title.ShouldBe(1);
         restarts.ShouldBeEmpty();
         logic.Dispose();
+    }
+
+    [Test]
+    public void HangarStopsCountdownUntilClosed()
+    {
+        using var gameRepo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var restarts = new List<GameEntry>();
+        int opened = 0;
+        appRepo.HangarRequested += () => opened++;
+        ResultUILogic logic = Create(gameRepo, appRepo, auto: true, restarts);
+        gameRepo.NotifyBattleEnded();
+        logic.Input(new ResultUILogic.Input.Tick(ResultUILogic.AUTO_REDEPLOY_DELAY - 1f));
+
+        logic.Input(new ResultUILogic.Input.HangarPressed());
+        opened.ShouldBe(1);
+        logic.Input(new ResultUILogic.Input.Tick(100f));
+        restarts.ShouldBeEmpty();
+
+        // 閉じると、秒読みは最初から
+        appRepo.NotifyHangarClosed();
+        logic.Input(new ResultUILogic.Input.Tick(ResultUILogic.AUTO_REDEPLOY_DELAY - 0.5f));
+        restarts.ShouldBeEmpty();
+        logic.Input(new ResultUILogic.Input.Tick(1f));
+        restarts.ShouldBe(new[] { GameEntry.LastLoadout });
+        logic.Dispose();
+    }
+
+    [Test]
+    public void CoresAreShownExceptInDebugMode()
+    {
+        ResultUILogic.ToCores(35, 1250, debug: false).ShouldBe(
+            new ResultUILogic.Output.CoresChanged("コア +35（所持 1,250）", true));
+        ResultUILogic.ToCores(0, 1250, debug: true).CanOpenHangar.ShouldBeFalse();
     }
 
     [Test]

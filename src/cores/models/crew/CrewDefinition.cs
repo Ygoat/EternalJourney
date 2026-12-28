@@ -114,6 +114,17 @@ public sealed record CrewDefinition(int Id, string Name, CrewRole Role, CrewPers
     public string IconPath => $"res://assets/pixel/crew/{Id:00}_icon.png";
 
     /// <summary>
+    /// 訓練1回でパッシブの効果が伸びる割合（元の効果に対して）
+    /// </summary>
+    public const float TRAINING_RATE = 0.12f;
+
+    /// <summary>
+    /// 訓練した回数だけパッシブの効果を伸ばしたクルー
+    /// </summary>
+    public CrewDefinition Trained(int level) =>
+        level <= 0 ? this : this with { Passive = Passive with { Value = Passive.Value * (1f + TRAINING_RATE * level) } };
+
+    /// <summary>
     /// 選択画面に表示する説明文
     /// </summary>
     public string Description =>
@@ -174,9 +185,9 @@ public static class CrewCatalog
     public static CrewDefinition DefaultCommander => Commanders[0];
 
     /// <summary>
-    /// 未選択時の既定の作業クルー
+    /// 未選択時の既定の作業クルー（最初から使える者だけ）
     /// </summary>
-    public static IReadOnlyList<CrewDefinition> DefaultWorkers => Workers.Take(WORKER_COUNT).ToArray();
+    public static IReadOnlyList<CrewDefinition> DefaultWorkers => new[] { Workers[0], Workers[1], Workers[3], Workers[4] };
 
     /// <summary>
     /// 個性の表示名

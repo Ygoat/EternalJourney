@@ -1,12 +1,13 @@
 namespace EternalJourney.App.Domain;
 
 using System;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Repositories;
 
 /// <summary>
-/// セーブデータレポジトリインターフェース（設定・前回の構成・記録）
+/// セーブデータレポジトリインターフェース（設定・前回の構成・記録・進み具合）
 /// </summary>
 public interface ISaveRepo
 {
@@ -24,6 +25,16 @@ public interface ISaveRepo
     /// 自己ベストと累計の記録
     /// </summary>
     PlayRecords Records { get; }
+
+    /// <summary>
+    /// 進み具合（値段や解放のルールは IProgressRepo が持つ）
+    /// </summary>
+    ProgressData Progress { get; }
+
+    /// <summary>
+    /// 進み具合を保存する
+    /// </summary>
+    void SetProgress(ProgressData progress);
 
     /// <summary>
     /// 設定を変える（ファイルへの書き込みは Flush まで待つ。スライダーを動かすたびに書かないため）
@@ -70,6 +81,14 @@ public class SaveRepo : ISaveRepo
 
     public PlayRecords Records => _data.Records;
 
+    public ProgressData Progress => _data.Progress;
+
+    public void SetProgress(ProgressData progress)
+    {
+        _data = _data with { Progress = progress };
+        Write();
+    }
+
     public void SetSettings(PlaySettings settings)
     {
         if (settings == _data.Settings)
@@ -112,7 +131,7 @@ public class SaveRepo : ISaveRepo
     }
 
     /// <summary>
-    /// 欠けた項目を既定値で補い、使えない構成は捨てる
+    /// 欠けた項目を既定値で補い、使えない構成は捨てる。古い版のセーブには進み具合を作る
     /// </summary>
     private static SaveData Sanitize(SaveData? data)
     {
@@ -121,16 +140,23 @@ public class SaveRepo : ISaveRepo
             return new SaveData();
         }
         PlaySettings settings = data.Settings ?? new PlaySettings();
+        PlayRecords records = data.Records ?? new PlayRecords();
+        Loadout? loadout = data.Loadout?.IsValid() == true ? data.Loadout : null;
+        ProgressData progress = data.Version < SaveData.PROGRESS_VERSION
+            ? ProgressData.FromOldSave(records, loadout)
+            : data.Progress ?? new ProgressData();
         return data with
         {
+            Version = SaveData.CURRENT_VERSION,
             Settings = settings with
             {
                 MasterVolume = Math.Clamp(settings.MasterVolume, 0f, 1f),
                 BgmVolume = Math.Clamp(settings.BgmVolume, 0f, 1f),
                 ResearchPolicy = Enum.IsDefined(settings.ResearchPolicy) ? settings.ResearchPolicy : ResearchPolicy.Balanced,
             },
-            Records = data.Records ?? new PlayRecords(),
-            Loadout = data.Loadout?.IsValid() == true ? data.Loadout : null,
+            Records = records,
+            Loadout = loadout,
+            Progress = progress.Sanitize(),
         };
     }
 }

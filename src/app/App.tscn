@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3 uid="uid://cdan1g0ou7pal"]
+[gd_scene load_steps=13 format=3 uid="uid://cdan1g0ou7pal"]
 
 [ext_resource type="PackedScene" uid="uid://cpx0n2a2oceg5" path="res://src/menu/Menu.tscn" id="1_myadh"]
 [ext_resource type="Script" path="res://src/app/App.cs" id="1_tus4s"]
@@ -8,6 +8,8 @@
 [ext_resource type="Script" path="res://src/ui_fx/UiButtonFx.cs" id="5_uifx"]
 [ext_resource type="PackedScene" path="res://src/bgm/BgmPlayer.tscn" id="6_bgm"]
 [ext_resource type="PackedScene" path="res://src/space_backdrop/SpaceBackdrop.tscn" id="7_backdrop"]
+[ext_resource type="PackedScene" path="res://src/hangar/Hangar.tscn" id="8_hangar"]
+[ext_resource type="PackedScene" path="res://src/offline_reward/OfflineRewardUI.tscn" id="9_offline"]
 [ext_resource type="Shader" path="res://src/space_backdrop/edge_focus.gdshader" id="px_edge_focus"]
 
 [sub_resource type="ShaderMaterial" id="Material_edge_focus"]
@@ -74,6 +76,10 @@ color = Color(0, 0, 0, 1)
 [node name="Menu" parent="." instance=ExtResource("1_myadh")]
 unique_name_in_owner = true
 visible = false
+
+[node name="Hangar" parent="." instance=ExtResource("8_hangar")]
+
+[node name="OfflineRewardUI" parent="." instance=ExtResource("9_offline")]
 
 [node name="Splash" parent="." instance=ExtResource("2_5ai0r")]
 unique_name_in_owner = true

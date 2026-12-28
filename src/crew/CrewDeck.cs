@@ -6,6 +6,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Crew.Domain;
@@ -70,6 +71,12 @@ public partial class CrewDeck : Node2D, ICrewDeck
 
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     private readonly List<ICrewMember> _members = new();
@@ -86,6 +93,7 @@ public partial class CrewDeck : Node2D, ICrewDeck
         Logic.Set(BattleRepo);
         Logic.Set(CrewRepo);
         Logic.Set(GameRepo);
+        Logic.Set(ProgressRepo);
         Logic.Set(new CrewDeckLogic.Settings(CommandInterval));
 
         Binding

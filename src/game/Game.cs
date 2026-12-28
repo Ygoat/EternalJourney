@@ -119,6 +119,12 @@ public partial class Game : Node2D, IGame
     [Dependency]
     public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
 
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
+
     public void Setup()
     {
         GameRepo = new GameRepo();
@@ -134,6 +140,7 @@ public partial class Game : Node2D, IGame
 
         GameLogic.Set(AppRepo);
         GameLogic.Set(SaveRepo);
+        GameLogic.Set(ProgressRepo);
 
         GameBinding
             .OnOutput((in GameLogic.Output.ShowSelectSkill _) =>

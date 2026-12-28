@@ -5,6 +5,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
@@ -60,6 +61,12 @@ public partial class WeaponMount : Node2D, IWeaponMount
 
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     public void Setup()
@@ -72,6 +79,7 @@ public partial class WeaponMount : Node2D, IWeaponMount
     {
         Logic.Set(BattleRepo);
         Logic.Set(GameRepo);
+        Logic.Set(ProgressRepo);
         Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.ScenePath, output.AtkMultiplier));
         Logic.Start<WeaponMountState.Waiting>();
     }

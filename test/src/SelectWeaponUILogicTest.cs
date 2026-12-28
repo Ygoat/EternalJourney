@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Weapon;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -12,10 +13,11 @@ public class SelectWeaponUILogicTest : TestClass
 {
     public SelectWeaponUILogicTest(Node testScene) : base(testScene) { }
 
-    private static SelectWeaponUILogic Create(GameRepo repo, out Func<SelectWeaponUILogic.Output.SelectionChanged> last)
+    private static SelectWeaponUILogic Create(GameRepo repo, out Func<SelectWeaponUILogic.Output.SelectionChanged> last, IProgressRepo? progress = null)
     {
         var logic = new SelectWeaponUILogic();
         logic.Set<IGameRepo>(repo);
+        logic.Set<IProgressRepo>(progress ?? TestProgress.Everything());
         logic.Set(new Random(11));
         SelectWeaponUILogic.Output.SelectionChanged latest = default;
         var binding = logic.Bind();
@@ -97,6 +99,27 @@ public class SelectWeaponUILogicTest : TestClass
         // 空いた右上に次の武器が入る
         logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Explosion)));
         last().Slots[2].Label.ShouldContain("爆発弾");
+        logic.Dispose();
+    }
+
+    [Test]
+    public void LockedWeaponsCannotBeEquippedOrRolled()
+    {
+        using var repo = new GameRepo();
+        using ProgressRepo progress = TestProgress.Fresh();
+        var logic = Create(repo, out var last, progress);
+
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Explosion)));
+        last().Equipped.ShouldAllBe(equipped => !equipped);
+        last().Info.Single().Caption.ShouldContain("LOCKED");
+
+        for (int i = 0; i < 50; i++)
+        {
+            logic.Input(new SelectWeaponUILogic.Input.RandomPressed());
+            last().CanConfirm.ShouldBeTrue();
+            last().Equipped[Index(WeaponType.Explosion)].ShouldBeFalse();
+            last().Equipped[Index(WeaponType.Scatter)].ShouldBeFalse();
+        }
         logic.Dispose();
     }
 

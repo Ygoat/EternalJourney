@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3 uid="uid://dda4wih6v7p3n"]
+[gd_scene load_steps=6 format=3 uid="uid://dda4wih6v7p3n"]
 
 [ext_resource type="Script" path="res://src/result_ui/ResultUI.cs" id="1_jc437"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="2_retry"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/result.tres" id="3_loadout"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/home.tres" id="4_home"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/hangar.tres" id="5_hangar"]
 
 [node name="ResultUI" type="Control"]
 layout_mode = 3
@@ -22,9 +23,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -300.0
-offset_top = -330.0
+offset_top = -390.0
 offset_right = 300.0
-offset_bottom = 330.0
+offset_bottom = 390.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 20
@@ -74,6 +75,13 @@ theme_override_font_sizes/font_size = 22
 text = "Threat LV 1   Kills 0   Boss 0"
 horizontal_alignment = 1
 
+[node name="CoresLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
 [node name="BestLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -105,6 +113,14 @@ custom_minimum_size = Vector2(440, 72)
 layout_mode = 2
 text = "Change Loadout"
 icon = ExtResource("3_loadout")
+
+[node name="HangarButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+theme_type_variation = &"WideButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 72)
+layout_mode = 2
+text = "Hangar"
+icon = ExtResource("5_hangar")
 
 [node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 theme_type_variation = &"WideButton"

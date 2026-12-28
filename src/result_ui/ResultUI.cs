@@ -68,6 +68,18 @@ public partial class ResultUI : Control, IResultUI
     public ILabel NewRecordLabel { get; set; } = default!;
 
     /// <summary>
+    /// 持ち帰ったコアのラベル
+    /// </summary>
+    [Node]
+    public ILabel CoresLabel { get; set; } = default!;
+
+    /// <summary>
+    /// 格納庫を開くボタン
+    /// </summary>
+    [Node]
+    public IButton HangarButton { get; set; } = default!;
+
+    /// <summary>
     /// 自動の再出撃までの秒読み
     /// </summary>
     [Node]
@@ -111,6 +123,11 @@ public partial class ResultUI : Control, IResultUI
     [Dependency]
     public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
 
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     public void Setup()
@@ -125,6 +142,7 @@ public partial class ResultUI : Control, IResultUI
         ResultUILogic.Set(AppRepo);
         ResultUILogic.Set(GameRepo);
         ResultUILogic.Set(SaveRepo);
+        ResultUILogic.Set(ProgressRepo);
         ResultUIBinding
             .OnOutput((in ResultUILogic.Output.UpdateDisplay o) =>
             {
@@ -134,10 +152,16 @@ public partial class ResultUI : Control, IResultUI
                 BestLabel.Text = o.Best;
                 NewRecordLabel.Visible = o.NewRecord;
             })
+            .OnOutput((in ResultUILogic.Output.CoresChanged o) =>
+            {
+                CoresLabel.Text = o.Text;
+                HangarButton.Visible = o.CanOpenHangar;
+            })
             .OnOutput((in ResultUILogic.Output.CountdownChanged o) => CountdownLabel.Text = o.Text);
         RetryButton.Pressed += OnRetryPressed;
         LoadoutButton.Pressed += OnLoadoutPressed;
         TitleButton.Pressed += OnTitlePressed;
+        HangarButton.Pressed += OnHangarPressed;
         ResultUILogic.Start<ResultUIState.Waiting>();
         SetProcess(true);
     }
@@ -150,11 +174,14 @@ public partial class ResultUI : Control, IResultUI
 
     private void OnTitlePressed() => ResultUILogic.Input(new ResultUILogic.Input.TitlePressed());
 
+    private void OnHangarPressed() => ResultUILogic.Input(new ResultUILogic.Input.HangarPressed());
+
     public void OnExitTree()
     {
         RetryButton.Pressed -= OnRetryPressed;
         LoadoutButton.Pressed -= OnLoadoutPressed;
         TitleButton.Pressed -= OnTitlePressed;
+        HangarButton.Pressed -= OnHangarPressed;
         ResultUIBinding.Dispose();
         ((System.IDisposable)ResultUILogic).Dispose();
     }

@@ -149,7 +149,10 @@ public abstract partial record GameState : LogicBlockState
     {
         public Type On(in GameLogic.Input.Begin input)
         {
-            if (Get<IAppRepo>().Entry == GameEntry.LastLoadout && Get<ISaveRepo>().Loadout is Loadout loadout)
+            IAppRepo appRepo = Get<IAppRepo>();
+            // デバッグモードの構成には未解放のものが混ざるので、セーブの構成とは分ける
+            Loadout? last = appRepo.IsDebugMode ? appRepo.DebugLoadout : Get<ISaveRepo>().Loadout;
+            if (appRepo.Entry == GameEntry.LastLoadout && last is Loadout loadout)
             {
                 Get<IGameRepo>().ApplyLoadout(loadout);
                 return To<BattleInitPhase>();
@@ -261,7 +264,16 @@ public abstract partial record GameState : LogicBlockState
         /// </summary>
         public Type On(in GameLogic.Input.CrewSelected input)
         {
-            Get<ISaveRepo>().SetLoadout(Get<IGameRepo>().ToLoadout());
+            Loadout loadout = Get<IGameRepo>().ToLoadout();
+            IAppRepo appRepo = Get<IAppRepo>();
+            if (appRepo.IsDebugMode)
+            {
+                appRepo.SetDebugLoadout(loadout);
+            }
+            else
+            {
+                Get<ISaveRepo>().SetLoadout(loadout);
+            }
             return To<BattleInitPhase>();
         }
 
@@ -342,6 +354,7 @@ public abstract partial record GameState : LogicBlockState
             {
                 gameRepo.SetOutcome(Get<ISaveRepo>().RecordBattle(gameRepo.Result));
             }
+            gameRepo.SetEarnedCores(Get<IProgressRepo>().AddBattle(gameRepo.Result));
             return To<BattleEndingPhase>();
         }
     }

@@ -3,6 +3,7 @@ namespace EternalJourney.Menu.State;
 using System.Collections.Generic;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using Godot;
 using Shouldly;
@@ -17,10 +18,12 @@ public class MenuLogicTest : TestClass
 
     private static readonly string[] Replayed = { "Logo" };
 
-    private static MenuLogic Create(List<string> outputs)
+    private static MenuLogic Create(List<string> outputs, IAppRepo? appRepo = null, IProgressRepo? progress = null)
     {
         var logic = new MenuLogic();
         logic.Set<ISaveRepo>(new SaveRepo());
+        logic.Set<IAppRepo>(appRepo ?? new AppRepo());
+        logic.Set<IProgressRepo>(progress ?? TestProgress.Fresh());
         var binding = logic.Bind();
         binding
             .OnOutput((in MenuLogic.Output.Reset _) => outputs.Add("Reset"))
@@ -74,6 +77,32 @@ public class MenuLogicTest : TestClass
 
         outputs.ShouldBe(SkippedIntro);
         logic.State.ShouldBeOfType<MenuState.Ready>();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void HangarOpensOverTitleAndCoresStayCurrent()
+    {
+        using var appRepo = new AppRepo();
+        using ProgressRepo progress = TestProgress.Fresh(new ProgressData { Cores = 1234 });
+        int requested = 0;
+        appRepo.HangarRequested += () => requested++;
+        var logic = Create(new List<string>(), appRepo, progress);
+        string cores = "";
+        logic.Bind().OnOutput((in MenuLogic.Output.CoresChanged o) => cores = o.Text);
+
+        logic.Input(new MenuLogic.Input.Shown());
+        cores.ShouldBe("1,234");
+        // ロゴが出ている間はボタンがまだない
+        logic.Input(new MenuLogic.Input.HangarPressed());
+        requested.ShouldBe(0);
+        logic.Input(new MenuLogic.Input.LogoShown());
+        logic.Input(new MenuLogic.Input.HangarPressed());
+        requested.ShouldBe(1);
+        logic.State.ShouldBeOfType<MenuState.Ready>();
+
+        progress.TryBuy("Weapon.Scatter").ShouldBeTrue();
+        cores.ShouldBe("1,174");
         logic.Dispose();
     }
 

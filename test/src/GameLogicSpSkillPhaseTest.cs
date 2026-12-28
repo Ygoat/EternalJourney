@@ -14,7 +14,9 @@ public class GameLogicSpSkillPhaseTest : TestClass
     public void SpSkillSelectionComesBetweenSkillSelectionAndBattleInit()
     {
         using var repo = new GameRepo();
+        using var appRepo = new AppRepo();
         var logic = new GameLogic();
+        logic.Set<IAppRepo>(appRepo);
         logic.Set<IGameRepo>(repo);
         logic.Set<ISaveRepo>(new SaveRepo());
         int spScreenShown = 0;

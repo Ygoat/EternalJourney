@@ -87,7 +87,18 @@ public static class EnemyWave
     /// <summary>
     /// 脅威レベルの上限
     /// </summary>
-    public const int MAX_LEVEL = 15;
+    public const int MAX_LEVEL = 99;
+
+    /// <summary>
+    /// 出現間隔と移動速度の強化が止まるレベル。
+    /// ここから先は耐久と攻撃力だけが加速度的に上がり、船をどれだけ強化しても戦闘はいつか終わる
+    /// </summary>
+    public const int ENDLESS_LEVEL = 15;
+
+    /// <summary>
+    /// ENDLESS_LEVEL を超えたとき、1レベルごとに耐久と攻撃力へ掛ける倍率
+    /// </summary>
+    public const float ENDLESS_GROWTH = 1.15f;
 
     /// <summary>
     /// レベル0の出現間隔（秒）
@@ -214,22 +225,22 @@ public static class EnemyWave
     /// <summary>
     /// 雑魚の出現間隔（秒）。レベルが上がるほど短い
     /// </summary>
-    public static float SpawnInterval(int level) => BASE_SPAWN_INTERVAL / (1f + 0.15f * level);
+    public static float SpawnInterval(int level) => BASE_SPAWN_INTERVAL / (1f + 0.15f * Math.Min(level, ENDLESS_LEVEL));
 
     /// <summary>
     /// 敵の耐久の倍率
     /// </summary>
-    public static float HpMultiplier(int level) => 1f + 0.25f * level;
+    public static float HpMultiplier(int level) => (1f + 0.25f * level) * Endless(level);
 
     /// <summary>
     /// 敵の移動速度の倍率
     /// </summary>
-    public static float SpdMultiplier(int level) => 1f + 0.04f * level;
+    public static float SpdMultiplier(int level) => 1f + 0.04f * Math.Min(level, ENDLESS_LEVEL);
 
     /// <summary>
     /// 敵の攻撃力の倍率（敵の弾すべてに掛かる）
     /// </summary>
-    public static float AtkMultiplier(int level) => 1f + 0.12f * level;
+    public static float AtkMultiplier(int level) => (1f + 0.12f * level) * Endless(level);
 
     /// <summary>
     /// 機銃が2門になる確率（レベル3から少しずつ増える）
@@ -248,7 +259,12 @@ public static class EnemyWave
     /// <param name="bossCount">これまでに出たボスの数</param>
     /// <param name="level">現在の脅威レベル</param>
     public static EnemyBuff BossBuff(int bossCount, int level) =>
-        new((1f + 0.6f * bossCount) * (1f + 0.1f * level), 1f, EnemyBuff.ALL_GUNS);
+        new((1f + 0.6f * bossCount) * (1f + 0.1f * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
+
+    /// <summary>
+    /// 終盤の強化の倍率（ENDLESS_LEVEL までは1）
+    /// </summary>
+    private static float Endless(int level) => MathF.Pow(ENDLESS_GROWTH, Math.Max(0, level - ENDLESS_LEVEL));
 
     /// <summary>
     /// 脅威レベルの表示

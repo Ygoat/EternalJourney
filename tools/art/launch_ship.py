@@ -1,7 +1,7 @@
 """出撃ムービー用に、船の立体モデルを glb で書き出す（Blender で実行する）。
 バトル中は中が見えるように天井を外して見せているだけなので、ムービーの船には天井を付ける。
 材質はパレットの行番号として UV の x に入れ、色はゲーム側のシェーダーが ramps.png から引く。
-  blender -b -P launch_ship.py -- <書き出し先の絶対パス.glb>"""
+  blender -b -P launch_ship.py -- <書き出し先の絶対パスのフォルダ>"""
 import math
 import os
 import sys
@@ -113,12 +113,13 @@ def roof():
     cyl(24, 40, 6.5, 19, 21, "hull", 0, n=12, top=1.25)
     cyl(24, 40, 2, 16, 19, "steel", 0, n=8)
 
-def main(path):
+def main(path, build):
     kit.reset()
     finish = kit._finish
     # 低い解像度で描くので、面取りは大きな外板だけに残す
     kit._finish = lambda bm, mat, bevel, segments=2, smooth=False: finish(bm, mat, bevel if bevel >= 1.0 else 0, 1, smooth)
-    models.ship()
+    build()
+    kit._finish = finish
     remove_interior()
     belly()
     trim()
@@ -138,6 +139,8 @@ def main(path):
     ship.scale = (SCALE,) * 3
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=True, export_materials='NONE', export_animations=False)
-    print("RENDERED ship.glb", len(ship.data.polygons), flush=True)
+    print("RENDERED", os.path.basename(path), len(ship.data.polygons), flush=True)
 
-main(os.path.abspath(sys.argv[sys.argv.index("--") + 1]))
+folder = os.path.abspath(sys.argv[sys.argv.index("--") + 1])
+for name, build in (("ship", models.ship), ("ship_heavy", models.ship_heavy), ("ship_assault", models.ship_assault)):
+    main(f"{folder}/{name}.glb", build)

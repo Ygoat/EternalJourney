@@ -642,7 +642,7 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public IAutoValue<ResearchBonus> Research => _research;
 
-    private readonly AutoValue<ResearchBonus> _research = new(new ResearchBonus());
+    private readonly AutoValue<ResearchBonus> _research;
 
     /// <summary>
     /// <inheritdoc/>
@@ -733,8 +733,10 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// コンストラクタ
     /// </summary>
-    public BattleRepo()
+    /// <param name="startingBonus">試合の始めから掛かっている強化（恒久強化・船の種類）</param>
+    public BattleRepo(ResearchBonus startingBonus = default)
     {
+        _research = new AutoValue<ResearchBonus>(startingBonus);
         _numEnemyDestroyed = new AutoValue<int>(0);
         _score = new AutoValue<int>(0);
         _scrap = new AutoValue<int>(0);
@@ -748,6 +750,7 @@ public class BattleRepo : IBattleRepo
       AutoValue<int> score
     )
     {
+        _research = new AutoValue<ResearchBonus>(default);
         _numEnemyDestroyed = numEnemyDestroyed;
         _score = score;
         _scrap = new AutoValue<int>(0);

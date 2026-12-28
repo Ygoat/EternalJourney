@@ -3,6 +3,7 @@ namespace EternalJourney.LaunchMovie.State;
 using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Game.Domain;
 
@@ -61,7 +62,9 @@ public partial class LaunchMovieLogic : LogicBlock, ILaunchMovieLogic
         /// <summary>
         /// 舞台を組み立てて映し始める
         /// </summary>
-        public readonly record struct Opened(LaunchScene Scene);
+        /// <param name="Scene">ムービーの種類</param>
+        /// <param name="ShipModelPath">乗っている船の立体モデル</param>
+        public readonly record struct Opened(LaunchScene Scene, string ShipModelPath);
 
         /// <summary>
         /// 再生位置（秒）
@@ -122,7 +125,7 @@ public abstract partial record LaunchMovieState : LogicBlockState
             this.OnEnter(() =>
             {
                 _time = 0f;
-                Output(new LaunchMovieLogic.Output.Opened(Scene));
+                Output(new LaunchMovieLogic.Output.Opened(Scene, Get<IProgressRepo>().Ship.ModelPath));
                 Output(new LaunchMovieLogic.Output.OpacityChanged(1f));
                 Output(new LaunchMovieLogic.Output.Advanced(0f));
             });

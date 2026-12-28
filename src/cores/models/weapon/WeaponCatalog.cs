@@ -69,11 +69,11 @@ public static class WeaponCatalog
     };
 
     /// <summary>
-    /// 既定の配置（左上・左下・右上・右下）
+    /// 既定の配置（左上・左下・右上・右下。最初から使える武器だけ）
     /// </summary>
     public static readonly IReadOnlyList<WeaponType> DefaultLoadout = new[]
     {
-        WeaponType.Normal, WeaponType.Laser, WeaponType.Explosion, WeaponType.Flame,
+        WeaponType.Normal, WeaponType.Laser, WeaponType.Flame, WeaponType.Normal,
     };
 
     private static readonly Dictionary<WeaponType, WeaponDefinition> _byType = All.ToDictionary(d => d.Type);
