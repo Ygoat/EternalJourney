@@ -188,8 +188,98 @@ def boss(path):
     song.write(path, -20)
 
 
+def nebula(path):
+    """ガスの海を漂う、6拍子の揺れる曲。きらめく粒を多めにする"""
+    song = Song(104, 24)
+    chords = [[57, 61, 64, 68], [54, 57, 61, 64], [50, 57, 61, 66], [52, 59, 62, 68]]
+    roots = [33, 30, 26, 28]
+    for bar in range(24):
+        i, b = (bar // 2) % 4, bar * 4
+        section = bar // 8
+        c = chords[i]
+        if bar % 2 == 0:
+            song.pad(c, b, 8, 0.44, 0.28)
+        # 3つずつの塊で動く低音と粒（4拍を 3+3+2 に割る）
+        for off, length in ((0, 1.5), (1.5, 1.5), (3, 1)):
+            song.bass(roots[i] + (12 if off == 3 else 0), b + off, length, 0.20, 0.45)
+            song.kick(b + off, 0.34)
+        for k, p in enumerate([0, 1, 2, 3, 2, 1, 2, 3]):
+            up = 24 if section == 1 and k % 3 == 0 else 12
+            song.pluck(c[p] + up, b + k * 0.5, 0.08, -0.6 if k % 2 else 0.6, 0.28, 0.34)
+            song.hat(b + k * 0.5, 0.05 if k % 3 else 0.09, 0.3 if k % 2 else -0.3)
+        song.snare(b + 3, 0.12)
+        if section == 2 and bar % 2 == 0:
+            for off, p, up in ((0, 3, 12), (1.5, 2, 12), (3, 1, 12), (4, 2, 12), (6, 0, 12), (7, 1, 12)):
+                song.pluck(c[p] + up, b + off, 0.11, 0.0, 0.7, 0.3)
+    song.write(path, -21)
+
+
+def graveyard(path):
+    """廃船の墓場。遅い足取りと、がらんとした空間に落ちる金属の音"""
+    song = Song(92, 20)
+    chords = [[50, 53, 57], [46, 53, 58], [43, 50, 58], [45, 49, 52]]
+    roots = [26, 34, 31, 33]
+    for bar in range(20):
+        i, b = (bar // 2) % 4, bar * 4
+        c = chords[i]
+        if bar % 2 == 0:
+            song.pad(c, b, 8, 0.46, 0.4)
+        for off in (0, 0.75, 2, 2.5):
+            song.bass(roots[i], b + off, 0.6, 0.24, 0.5)
+        song.kick(b, 0.44)
+        song.kick(b + 1.75, 0.26)
+        song.kick(b + 2.5, 0.36)
+        song.snare(b + 1, 0.10)
+        song.snare(b + 3, 0.17)
+        for k in range(4):
+            song.hat(b + k + 0.5, 0.06, 0.4 if k % 2 else -0.4)
+        # 半音でずれた2音を重ねた、鐘のような響き
+        if bar % 2 == 1:
+            for m, g in ((c[2] + 24, 0.07), (c[2] + 25, 0.03)):
+                song.pluck(m, b + 1.5, g, 0.5 if bar % 4 == 1 else -0.5, 1.1, 0.6)
+        if bar >= 8:
+            for off, p in ((0, 0), (1, 1), (2, 2), (3, 1)):
+                song.pluck(c[p] + 12, b + off, 0.085, -0.3, 0.4, 0.4)
+        if bar >= 12 and bar % 2 == 0:
+            for off, m in ((0, 69), (1.5, 68), (3, 65), (5, 64), (6.5, 62)):
+                song.pluck(m, b + off, 0.10, 0.2, 0.7, 0.35)
+    song.write(path, -21)
+
+
+def fortress(path):
+    """敵要塞。行進のような太鼓と、短く刻む低音で押し込む"""
+    song = Song(126, 24)
+    chords = [[52, 55, 59], [48, 55, 60], [50, 53, 57], [47, 51, 54]]
+    roots = [28, 24, 26, 23]
+    for bar in range(24):
+        i, b = (bar // 2) % 4, bar * 4
+        section = bar // 8
+        c = chords[i]
+        if bar % 2 == 0:
+            song.pad([m + 12 for m in c], b, 8, 0.28, 0.5)
+        for k in range(16):
+            if k % 4 != 1:
+                song.bass(roots[i] + (12 if k in (6, 14) else 0), b + k * 0.25, 0.22, 0.19, 0.6)
+        for off in (0, 1, 2, 3):
+            song.kick(b + off, 0.42)
+        for off, g in ((1, 0.18), (1.75, 0.07), (2.25, 0.07), (3, 0.18), (3.5, 0.09), (3.75, 0.11)):
+            song.snare(b + off, g)
+        for k in range(8):
+            song.hat(b + k * 0.5 + 0.25, 0.06, 0.35 if k % 2 else -0.35)
+        if section >= 1:
+            for k, p in enumerate([0, 2, 1, 2, 0, 2, 1, 0]):
+                song.pluck(c[p] + 12, b + k * 0.5, 0.075, 0.4 if k % 2 else -0.4, 0.15, 0.55)
+        # 低い金管のような主題
+        if section == 2 and bar % 2 == 0:
+            for off, m in ((0, 64), (1, 64), (1.5, 67), (3, 66), (4, 64), (5.5, 62), (6, 59)):
+                song.pluck(m - (2 if i == 3 else 0), b + off, 0.13, 0.0, 0.5, 0.6)
+    song.write(path, -21)
+
+
+SONGS = {'title': title, 'battle': battle, 'boss': boss, 'nebula': nebula, 'graveyard': graveyard, 'fortress': fortress}
+
 if __name__ == '__main__':
     out = sys.argv[1] if len(sys.argv) > 1 else 'assets/bgm'
-    title(f'{out}/title.ogg')
-    battle(f'{out}/battle.ogg')
-    boss(f'{out}/boss.ogg')
+    # 曲名を続けて書くと、その曲だけを作り直す
+    for name in sys.argv[2:] or SONGS:
+        SONGS[name](f'{out}/{name}.ogg')

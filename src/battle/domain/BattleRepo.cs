@@ -7,6 +7,7 @@ using Chickensoft.Sync.Primitives;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Enemy.Base;
 
 /// <summary>
@@ -33,6 +34,26 @@ public enum PauseReason
 /// </summary>
 public interface IBattleRepo : IDisposable
 {
+    /// <summary>
+    /// 戦っているステージ（敵の種類・強さ・ボス・曲が変わる）
+    /// </summary>
+    public StageDefinition Stage { get; }
+
+    /// <summary>
+    /// ステージを決める（バトルの始まる前に呼ぶ）
+    /// </summary>
+    public void SetStage(StageDefinition stage);
+
+    /// <summary>
+    /// 敵の増援の要求イベント
+    /// </summary>
+    public event Action<EnemyKind>? ReinforcementRequested;
+
+    /// <summary>
+    /// 敵の増援を要求する（ボスから。実際に出すのは敵の出現役）
+    /// </summary>
+    public void RequestReinforcement(EnemyKind kind);
+
     /// <summary>
     /// バトルが一時停止中か（理由が1つでも残っていれば true）
     /// </summary>
@@ -427,6 +448,30 @@ public interface IBattleRepo : IDisposable
 public class BattleRepo : IBattleRepo
 {
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public StageDefinition Stage { get; private set; } = StageCatalog.All[0];
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetStage(StageDefinition stage)
+    {
+        Stage = stage;
+        SetThreatLevel(_threatLevel.Value);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<EnemyKind>? ReinforcementRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestReinforcement(EnemyKind kind) => ReinforcementRequested?.Invoke(kind);
+
+    /// <summary>
     /// 毒ダメージ
     /// </summary>
     public float PoisonDamage { get; set; } = 2.5f;
@@ -565,7 +610,7 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public void SetThreatLevel(int level)
     {
-        EnemyThreatAtkMultiplier = EnemyWave.AtkMultiplier(level);
+        EnemyThreatAtkMultiplier = EnemyWave.AtkMultiplier(level, Stage);
         _threatLevel.Value = level;
     }
 

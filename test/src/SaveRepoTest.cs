@@ -7,6 +7,7 @@ using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Repositories;
 using Godot;
@@ -79,7 +80,7 @@ public class SaveRepoTest : TestClass
         var clock = new TestProgress.Clock();
         var repo = new SaveRepo(new SaveStore(PATH));
         repo.SetProgress(new ProgressData { Cores = 5000 }
-            .Buy("Ship.Assault").Buy("Weapon.Normal").Buy("Weapon.Normal") with { Ship = ShipType.Assault, LastSeen = clock.Now, EarnRate = 12.5f });
+            .Buy("Ship.Assault").Buy("Weapon.Normal").Buy("Weapon.Normal") with { Ship = ShipType.Assault, LastSeen = clock.Now, EarnRate = 12.5f, ClearedStages = new[] { StageId.Asteroid, StageId.Nebula } });
 
         ProgressData loaded = new SaveRepo(new SaveStore(PATH)).Progress;
 
@@ -88,6 +89,8 @@ public class SaveRepoTest : TestClass
         loaded.LevelOf("Weapon.Normal").ShouldBe(2);
         loaded.LastSeen.ShouldBe(clock.Now);
         loaded.EarnRate.ShouldBe(12.5f);
+        loaded.IsOpen(StageId.Graveyard).ShouldBeTrue();
+        loaded.IsOpen(StageId.Fortress).ShouldBeFalse();
     }
 
     [Test]
@@ -103,7 +106,10 @@ public class SaveRepoTest : TestClass
         var repo = new SaveRepo(new SaveStore(PATH));
         repo.Records.BestScore.ShouldBe(900);
         repo.Settings.MasterVolume.ShouldBe(0.5f);
-        repo.Loadout.ShouldNotBeNull();
+        repo.Loadout.ShouldNotBeNull().Stage.ShouldBe(StageId.Asteroid);
+        // 前にボスを倒していれば、次のステージは開いている
+        repo.Progress.IsOpen(StageId.Nebula).ShouldBeTrue();
+        repo.Progress.IsOpen(StageId.Graveyard).ShouldBeFalse();
         repo.Progress.Cores.ShouldBe(150);
         repo.Progress.IsUnlocked("Weapon.Cold").ShouldBeTrue();
         repo.Progress.IsUnlocked("SpSkill.Barrier").ShouldBeTrue();
@@ -175,6 +181,7 @@ public class SaveRepoTest : TestClass
         (ValidLoadout() with { WorkerIds = DuplicatedWorkers }).IsValid().ShouldBeFalse();
         (ValidLoadout() with { Weapons = new[] { WeaponType.Flame } }).IsValid().ShouldBeFalse();
         (ValidLoadout() with { SpSkill = (SpSkillType)99 }).IsValid().ShouldBeFalse();
+        (ValidLoadout() with { Stage = (StageId)9 }).IsValid().ShouldBeFalse();
         (ValidLoadout() with { Skills = null! }).IsValid().ShouldBeFalse();
     }
 }

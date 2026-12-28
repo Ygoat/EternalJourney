@@ -6,6 +6,7 @@ using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ships;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -22,6 +23,11 @@ public interface IProgressRepo : IDisposable
     /// 出撃の構成に選べるか（デバッグモードでは何でも選べる）
     /// </summary>
     bool CanUse(string id);
+
+    /// <summary>
+    /// 出撃できるステージか（デバッグモードではどこでも行ける）
+    /// </summary>
+    bool CanEnter(StageId stage);
 
     /// <summary>
     /// 解放または強化を1つ買う（コアが足りない・もう買えないときは何もしない）
@@ -50,10 +56,10 @@ public interface IProgressRepo : IDisposable
     CrewDefinition Trained(CrewDefinition crew);
 
     /// <summary>
-    /// 試合の戦果に応じたコアを加える（デバッグモードでは加えない）
+    /// 試合の戦果に応じたコアを加え、ボスを倒していれば次のステージを開く（デバッグモードでは何も加えない）
     /// </summary>
-    /// <returns>加えたコア</returns>
-    int AddBattle(BattleResult result);
+    /// <returns>加えたもの</returns>
+    BattleReward AddBattle(BattleResult result);
 
     /// <summary>
     /// まだ受け取っていない留守中の報酬（なければ null）
@@ -99,6 +105,8 @@ public class ProgressRepo : IProgressRepo
 
     public bool CanUse(string id) => _appRepo.IsDebugMode || Data.IsUnlocked(id);
 
+    public bool CanEnter(StageId stage) => _appRepo.IsDebugMode || Data.IsOpen(stage);
+
     public bool TryBuy(string id)
     {
         if (!Data.CanBuy(id))
@@ -126,19 +134,22 @@ public class ProgressRepo : IProgressRepo
     public CrewDefinition Trained(CrewDefinition crew) =>
         crew.Trained(Data.LevelOf(ProgressCatalog.IdOfCrew(crew.Id)));
 
-    public int AddBattle(BattleResult result)
+    public BattleReward AddBattle(BattleResult result)
     {
         if (_appRepo.IsDebugMode)
         {
-            return 0;
+            return default;
         }
         int cores = CoreReward.ForBattle(result);
-        Update(Seen(Data) with
+        ProgressData cleared = result.Bosses > 0 ? Data.Clear(result.Stage) : Data;
+        StageDefinition? next = StageCatalog.Next(result.Stage);
+        StageDefinition? opened = next is not null && cleared.IsOpen(next.Id) && !Data.IsOpen(next.Id) ? next : null;
+        Update(Seen(cleared) with
         {
             Cores = Data.Cores + cores,
             EarnRate = CoreReward.NextEarnRate(Data.EarnRate, cores, result.TimeSeconds),
         });
-        return cores;
+        return new BattleReward(cores, opened);
     }
 
     public OfflineReward? PendingOffline { get; private set; }

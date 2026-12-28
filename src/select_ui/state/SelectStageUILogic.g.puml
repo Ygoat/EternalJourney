@@ -1,0 +1,12 @@
+@startuml SelectStageUIState
+state "SelectStageUIState" as EternalJourney_SelectUI_State_SelectStageUIState {
+  state "Idle" as EternalJourney_SelectUI_State_SelectStageUIState_Idle
+}
+
+EternalJourney_SelectUI_State_SelectStageUIState_Idle --> EternalJourney_SelectUI_State_SelectStageUIState_Idle : BackPressed
+EternalJourney_SelectUI_State_SelectStageUIState_Idle --> EternalJourney_SelectUI_State_SelectStageUIState_Idle : ConfirmPressed
+EternalJourney_SelectUI_State_SelectStageUIState_Idle --> EternalJourney_SelectUI_State_SelectStageUIState_Idle : StagePressed
+
+EternalJourney_SelectUI_State_SelectStageUIState_Idle : NotifySelection() → SelectionChanged
+EternalJourney_SelectUI_State_SelectStageUIState_Idle : OnEnter → Initialized
+@enduml

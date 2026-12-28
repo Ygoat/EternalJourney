@@ -74,6 +74,12 @@ public partial class ResultUI : Control, IResultUI
     public ILabel CoresLabel { get; set; } = default!;
 
     /// <summary>
+    /// 新しいステージが開いた知らせ
+    /// </summary>
+    [Node]
+    public ILabel StageLabel { get; set; } = default!;
+
+    /// <summary>
     /// 格納庫を開くボタン
     /// </summary>
     [Node]
@@ -151,6 +157,11 @@ public partial class ResultUI : Control, IResultUI
                 DetailLabel.Text = o.Detail;
                 BestLabel.Text = o.Best;
                 NewRecordLabel.Visible = o.NewRecord;
+            })
+            .OnOutput((in ResultUILogic.Output.StageOpened o) =>
+            {
+                StageLabel.Text = o.Text;
+                StageLabel.Visible = o.Text.Length > 0;
             })
             .OnOutput((in ResultUILogic.Output.CoresChanged o) =>
             {

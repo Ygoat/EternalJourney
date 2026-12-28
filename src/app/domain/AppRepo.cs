@@ -5,6 +5,7 @@ using Chickensoft.Sync.Primitives;
 using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
 /// ゲームの始め方
@@ -107,6 +108,16 @@ public interface IAppRepo : IDisposable
     /// BGM を切り替える（同じ曲なら流し続ける）
     /// </summary>
     void PlayBgm(BgmTrack track);
+
+    /// <summary>
+    /// 背景に出しているステージ
+    /// </summary>
+    IAutoValue<StageId> Stage { get; }
+
+    /// <summary>
+    /// 背景のステージを切り替える
+    /// </summary>
+    void SetStage(StageId stage);
 
     /// <summary>
     /// これから始めるゲームの始め方
@@ -319,6 +330,18 @@ public class AppRepo : IAppRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<StageId> Stage => _stage;
+
+    private readonly AutoValue<StageId> _stage = new(StageId.Asteroid);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetStage(StageId stage) => _stage.Value = stage;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public GameEntry Entry { get; private set; }
 
     /// <summary>
@@ -344,6 +367,7 @@ public class AppRepo : IAppRepo
         _masterVolume.Dispose();
         _bgmVolume.Dispose();
         _bgm.Dispose();
+        _stage.Dispose();
         GC.SuppressFinalize(this);
     }
 }

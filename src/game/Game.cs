@@ -53,6 +53,12 @@ public partial class Game : Node2D, IGame
     IGameRepo IProvide<IGameRepo>.Value() => GameRepo;
 
     /// <summary>
+    /// ステージ選択
+    /// </summary>
+    [Node]
+    public ISelectStageUI SelectStage { get; set; } = default!;
+
+    /// <summary>
     /// スキル選択
     /// </summary>
     [Node]
@@ -143,24 +149,26 @@ public partial class Game : Node2D, IGame
         GameLogic.Set(ProgressRepo);
 
         GameBinding
-            .OnOutput((in GameLogic.Output.ShowSelectSkill _) =>
+            .OnOutput((in GameLogic.Output.ShowSelectStage _) =>
             {
                 Battle.ProcessMode = ProcessModeEnum.Disabled;
                 Battle.Hide();
-                ShowOnlySelect(SelectSkill);
+                ShowOnlySelect(SelectStage);
             })
+            .OnOutput((in GameLogic.Output.ShowSelectSkill _) => ShowOnlySelect(SelectSkill))
             .OnOutput((in GameLogic.Output.ShowSelectSpSkill _) => ShowOnlySelect(SelectSpSkill))
             .OnOutput((in GameLogic.Output.ShowSelectWeapon _) => ShowOnlySelect(SelectWeapon))
             .OnOutput((in GameLogic.Output.ShowSelectCrew _) => ShowOnlySelect(SelectCrew))
-            .OnOutput((in GameLogic.Output.InitializeBattle _) =>
+            .OnOutput((in GameLogic.Output.InitializeBattle output) =>
             {
-                Battle.Initialize();
+                Battle.Initialize(output.Stage);
                 GameRepo.NotifyBattleInitialized();
             })
             .OnOutput((in GameLogic.Output.PlayLaunchMovie output) =>
             {
                 Battle.ProcessMode = ProcessModeEnum.Disabled;
                 Battle.Hide();
+                SelectStage.Hide();
                 SelectSkill.Hide();
                 SelectSpSkill.Hide();
                 SelectWeapon.Hide();
@@ -197,7 +205,7 @@ public partial class Game : Node2D, IGame
     /// </summary>
     private void ShowOnlySelect(ICanvasItem target)
     {
-        foreach (ICanvasItem screen in new ICanvasItem[] { SelectSkill, SelectSpSkill, SelectWeapon, SelectCrew })
+        foreach (ICanvasItem screen in new ICanvasItem[] { SelectStage, SelectSkill, SelectSpSkill, SelectWeapon, SelectCrew })
         {
             screen.Visible = screen == target;
         }

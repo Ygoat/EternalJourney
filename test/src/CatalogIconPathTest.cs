@@ -8,6 +8,7 @@ using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
@@ -26,6 +27,7 @@ public class CatalogIconPathTest : TestClass
             .Concat(CrewCatalog.Commanders.Concat(CrewCatalog.Workers).SelectMany(d => new[] { d.SpritePath, d.IconPath }))
             .Concat(ProgressCatalog.All.Select(d => d.IconPath))
             .Concat(ShipCatalog.All.SelectMany(d => new[] { d.SpritePath, d.GlowPath, d.IconPath, d.ModelPath }))
+            .Concat(StageCatalog.All.Select(d => d.ImagePath))
             .ToArray();
 
         foreach (string path in paths)

@@ -2,6 +2,7 @@ namespace EternalJourney.Cores.Models.Progress;
 
 using System;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
 /// 留守中の報酬
@@ -9,6 +10,13 @@ using EternalJourney.Cores.Models.Save;
 /// <param name="Away">報酬の対象になった時間（上限で切った後）</param>
 /// <param name="Cores">もらえるコア</param>
 public readonly record struct OfflineReward(TimeSpan Away, int Cores);
+
+/// <summary>
+/// 1試合の報酬
+/// </summary>
+/// <param name="Cores">持ち帰ったコア</param>
+/// <param name="OpenedStage">新しく出撃できるようになったステージ（なければ null）</param>
+public readonly record struct BattleReward(int Cores, StageDefinition? OpenedStage);
 
 /// <summary>
 /// 持ち帰るコアの計算
@@ -46,10 +54,11 @@ public static class CoreReward
     public static readonly TimeSpan OfflineMinimum = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// 1試合で持ち帰るコア
+    /// 1試合で持ち帰るコア（先のステージほど多い）
     /// </summary>
     public static int ForBattle(BattleResult result) =>
-        result.Kills / KILLS_PER_CORE + result.Bosses * BOSS_CORES + result.ThreatLevel * THREAT_CORES;
+        (int)((result.Kills / KILLS_PER_CORE + result.Bosses * BOSS_CORES + result.ThreatLevel * THREAT_CORES)
+            * StageCatalog.Get(result.Stage).CoreMultiplier);
 
     /// <summary>
     /// これまでの戦果のぶんのコア（コアがなかった頃のセーブを引き継ぐとき）

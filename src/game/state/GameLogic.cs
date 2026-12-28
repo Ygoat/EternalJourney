@@ -7,6 +7,7 @@ using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -24,6 +25,7 @@ public partial class GameLogic : LogicBlock, IGameLogic
     {
         // ステートを事前確保
         Set(new GameState.Booting());
+        Set(new GameState.SelectStagePhase());
         Set(new GameState.SelectSkillPhase());
         Set(new GameState.SelectSpSkillPhase());
         Set(new GameState.SelectWeaponPhase());
@@ -42,6 +44,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// ゲームを始める
         /// </summary>
         public readonly record struct Begin;
+
+        /// <summary>
+        /// ステージ選択完了
+        /// </summary>
+        public readonly record struct StageSelected;
 
         /// <summary>
         /// スキル選択完了
@@ -92,6 +99,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
     public static class Output
     {
         /// <summary>
+        /// ステージ選択画面表示
+        /// </summary>
+        public readonly record struct ShowSelectStage;
+
+        /// <summary>
         /// スキル選択画面表示
         /// </summary>
         public readonly record struct ShowSelectSkill;
@@ -114,7 +126,7 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// <summary>
         /// バトル初期化
         /// </summary>
-        public readonly record struct InitializeBattle;
+        public readonly record struct InitializeBattle(StageDefinition Stage);
 
         /// <summary>
         /// 出撃ムービーを流す
@@ -143,6 +155,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
 public abstract partial record GameState : LogicBlockState
 {
     /// <summary>
+    /// 選んだステージの曲
+    /// </summary>
+    protected BgmTrack StageTrack => StageCatalog.Get(Get<IGameRepo>().SelectedStage).Track;
+
+    /// <summary>
     /// 開始前。始め方（選択画面から／前回の構成ですぐ出撃）で行き先を分ける
     /// </summary>
     public record Booting : GameState, IGet<GameLogic.Input.Begin>
@@ -154,10 +171,42 @@ public abstract partial record GameState : LogicBlockState
             Loadout? last = appRepo.IsDebugMode ? appRepo.DebugLoadout : Get<ISaveRepo>().Loadout;
             if (appRepo.Entry == GameEntry.LastLoadout && last is Loadout loadout)
             {
-                Get<IGameRepo>().ApplyLoadout(loadout);
+                // 開いていないステージを指すセーブ（手で書き換えられた等）は、最初のステージに直す
+                Get<IGameRepo>().ApplyLoadout(
+                    Get<IProgressRepo>().CanEnter(loadout.Stage) ? loadout : loadout with { Stage = StageId.Asteroid });
                 return To<BattleInitPhase>();
             }
-            return To<SelectSkillPhase>();
+            return To<SelectStagePhase>();
+        }
+    }
+
+    /// <summary>
+    /// ステージ選択フェーズ
+    /// </summary>
+    public record SelectStagePhase : GameState, IGet<GameLogic.Input.StageSelected>, IGet<GameLogic.Input.Back>
+    {
+        public SelectStagePhase()
+        {
+            this.OnEnter(() => Get<IGameRepo>().StageSelected += OnStageSelected);
+            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
+            this.OnEnter(() => Output(new GameLogic.Output.ShowSelectStage()));
+            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
+            this.OnExit(() => Get<IGameRepo>().StageSelected -= OnStageSelected);
+        }
+
+        private void OnStageSelected() => Input(new GameLogic.Input.StageSelected());
+
+        public Type On(in GameLogic.Input.StageSelected input) => To<SelectSkillPhase>();
+
+        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+
+        /// <summary>
+        /// 最初の選択画面から戻るとタイトルへ戻る
+        /// </summary>
+        public Type On(in GameLogic.Input.Back input)
+        {
+            Get<IAppRepo>().RequestGoToMenu();
+            return ToSelf();
         }
     }
 
@@ -182,13 +231,9 @@ public abstract partial record GameState : LogicBlockState
         private void OnBackRequested() => Input(new GameLogic.Input.Back());
 
         /// <summary>
-        /// 最初の選択画面から戻るとタイトルへ戻る
+        /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
         /// </summary>
-        public Type On(in GameLogic.Input.Back input)
-        {
-            Get<IAppRepo>().RequestGoToMenu();
-            return ToSelf();
-        }
+        public Type On(in GameLogic.Input.Back input) => To<SelectStagePhase>();
     }
 
     /// <summary>
@@ -293,7 +338,12 @@ public abstract partial record GameState : LogicBlockState
         public BattleInitPhase()
         {
             this.OnEnter(() => Get<IGameRepo>().BattleInitialized += OnBattleInitialized);
-            this.OnEnter(() => Output(new GameLogic.Output.InitializeBattle()));
+            this.OnEnter(() =>
+            {
+                StageDefinition stage = StageCatalog.Get(Get<IGameRepo>().SelectedStage);
+                Get<IAppRepo>().SetStage(stage.Id);
+                Output(new GameLogic.Output.InitializeBattle(stage));
+            });
             this.OnExit(() => Get<IGameRepo>().BattleInitialized -= OnBattleInitialized);
         }
 
@@ -313,7 +363,7 @@ public abstract partial record GameState : LogicBlockState
             this.OnEnter(() =>
             {
                 IAppRepo appRepo = Get<IAppRepo>();
-                appRepo.PlayBgm(BgmTrack.Battle);
+                appRepo.PlayBgm(StageTrack);
                 Output(new GameLogic.Output.PlayLaunchMovie(appRepo.NextLaunchScene()));
             });
             this.OnExit(() => Get<IGameRepo>().LaunchFinished -= OnLaunchFinished);
@@ -334,7 +384,7 @@ public abstract partial record GameState : LogicBlockState
             this.OnEnter(() => Get<IGameRepo>().GameOver += OnGameOver);
             this.OnEnter(() =>
             {
-                Get<IAppRepo>().PlayBgm(BgmTrack.Battle);
+                Get<IAppRepo>().PlayBgm(StageTrack);
                 Output(new GameLogic.Output.StartBattle());
             });
             this.OnExit(() => Get<IGameRepo>().GameOver -= OnGameOver);
@@ -354,7 +404,7 @@ public abstract partial record GameState : LogicBlockState
             {
                 gameRepo.SetOutcome(Get<ISaveRepo>().RecordBattle(gameRepo.Result));
             }
-            gameRepo.SetEarnedCores(Get<IProgressRepo>().AddBattle(gameRepo.Result));
+            gameRepo.SetReward(Get<IProgressRepo>().AddBattle(gameRepo.Result));
             return To<BattleEndingPhase>();
         }
     }
@@ -386,7 +436,7 @@ public abstract partial record GameState : LogicBlockState
             this.OnEnter(() =>
             {
                 // ボス戦の曲のまま終わっても、結果画面では通常の曲に戻す
-                Get<IAppRepo>().PlayBgm(BgmTrack.Battle);
+                Get<IAppRepo>().PlayBgm(StageTrack);
                 Output(new GameLogic.Output.ShowResult());
             });
         }

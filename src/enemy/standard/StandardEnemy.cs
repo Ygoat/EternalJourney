@@ -35,6 +35,16 @@ public interface IStandardEnemy : IBaseEnemy
     /// 狙った部位からこの距離まで近づいたら体当たりする（px）
     /// </summary>
     float RamDistance { get; }
+
+    /// <summary>
+    /// 部位の残り耐久の合計（部位のない敵は 0。ボスのゲージに足す）
+    /// </summary>
+    float PartsDur { get; }
+
+    /// <summary>
+    /// 部位の最大耐久の合計
+    /// </summary>
+    float PartsMaxDur { get; }
 }
 
 /// <summary>
@@ -87,6 +97,10 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// </summary>
     [Export]
     public float RamDistance { get; set; } = 36f;
+
+    public virtual float PartsDur => 0f;
+
+    public virtual float PartsMaxDur => 0f;
 
     /// <summary>
     /// 搭載武器一覧（子ノードから動的に検出する。名前・数は自由）

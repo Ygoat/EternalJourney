@@ -33,6 +33,21 @@
 - **部屋・砲座・中央の丸い窓の位置は変えない**。クルーの立ち位置・砲の取り付け位置・当たり判定は3種で共通のため
 - 種類を足すときは `ShipCatalog`（性能と絵の場所）と `ProgressCatalog`（値段）に1行ずつ足す
 
+## ステージの背景
+
+背景は `SpaceBackdrop.tscn` の `Themes` で切り替える。ステージごとに**主な色を1つ**に絞り、ひと目で区別できるようにする。
+
+| ステージ | 色 | 大きなもの | 漂うもの |
+| --- | --- | --- | --- |
+| 小惑星帯 | 紺・青 | 青い惑星 | 小惑星 |
+| 星雲 | 紫・桃 | なし（雲を濃く） | 小さな小惑星を少し |
+| 廃船の墓場 | 暗い緑 | 緑がかった死んだ星 | 折れた船体・骨組み・外板 |
+| 敵要塞 | 赤・橙 | 赤い恒星 | 桁・塔・砲座（回さず、画面の端に寄せる） |
+
+- 戦闘が読みにくくなるので、雲は中間より明るくしない。惑星と恒星は `Haze` で沈める
+- 漂うものの形は `src/space_backdrop/DebrisMesh.cs` でコードから作る。金属の面は `Bumps` を小さくする（岩と同じ値だと木目に見える）
+- ボスはステージごとに色を変える: 旗艦 = 赤と骨の色、弾幕機 = 紫、母艦 = 緑、要塞砲台 = 鋼と赤
+
 ## UI
 
 - 枠・ゲージ・アイコンは等倍で表示される。2倍に拡大済みの画像（1ドット = 2px）を `assets/pixel/ui/` に置く。`expand_icon` は拡大率が半端になるので使わない
@@ -85,6 +100,7 @@
 
 - 出撃ムービーの轟音は `tools/sound/synth.py` で合成する（`assets/sounds/synth/`）。`python tools/sound/synth.py` で作り直せる
 - 轟音は途切れさせない。強さを周期的に上下させるとヘリコプターの羽音に聞こえるので、うねりは不規則で浅くする
+- 曲は `tools/bgm/generate_bgm.py` で作る。戦闘曲はステージごとに1つ（`python tools/bgm/generate_bgm.py nebula` のように曲名で選べる）。取り込みの設定で `loop` を有効にする
 - 射撃は短い打撃音を使う（`assets/sounds/impact/` の `footstep_carpet_002`・`footstep_grass_004`。組み合わせは `assets/sounds/sets/shot.tres`、音量は `BattleEffects` の `ShotGainDb`）。高さが滑り落ちる「ピュン」という音は使わない
 - 弾が敵に当たった音は `assets/sounds/impact/` の `footstep_snow_000`〜`004` からランダムに鳴らす（`assets/sounds/sets/hit.tres`）
 - `synth.py` が作る `shot_0`〜`shot_3.wav` は以前の射撃音で、今は使っていない
@@ -101,6 +117,7 @@ tools/art/build.sh ship         # 指定した絵だけ
 | ファイル | 作るもの |
 | --- | --- |
 | `models.py` | 船・敵・砲・弾（Blender で描き出してドットに変換） |
+| `stage_thumbs.py` | ステージ選択画面の絵（背景だけを撮った画像から切り出す） |
 | `fx.py` | 爆発・煙・火花・バリアなどの効果 |
 | `crew.py` | クルー |
 | `ui.py` | 枠・ゲージ・アイコン・ロゴ |

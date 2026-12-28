@@ -1,0 +1,107 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/HoverMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="Script" path="res://src/enemy/citadel/CitadelEnemy.cs" id="4_script"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="5_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_citadel.tres" id="6_hull"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_citadel_g.png" id="7_hullg"]
+[ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="8_normal"]
+[ext_resource type="PackedScene" uid="uid://ckea0f5qnrrrv" path="res://src/weapon/03_ExplosionWeapon.tscn" id="9_explosion"]
+[ext_resource type="PackedScene" path="res://src/enemy/citadel/CitadelPart.tscn" id="10_part"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="11_light"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="12_add"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_boss.tres" id="93_gun"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+HoverDistance = 170.0
+SwaySpeed = 1.4
+SwayFrequency = 0.7
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 300.0
+CurrentDur = 300.0
+Atk = 3.0
+Spd = 1.3
+Def = 3.0
+Size = 3.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(108, 150)
+
+[node name="13_CitadelBoss" instance=ExtResource("1_boss")]
+script = ExtResource("4_script")
+ExplosionRadius = 230.0
+ExplosionDamage = 60.0
+ScoreValue = 500
+MovementStrategyResource = SubResource("Resource_move")
+IsBoss = true
+ArrangeGuns = false
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+texture = ExtResource("6_hull")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.75, 0.75)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -34)
+scale = Vector2(0.88, 0.74)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("5_glowmat")
+texture = ExtResource("7_hullg")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="Gun0" parent="." instance=ExtResource("8_normal")]
+position = Vector2(50, -20)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun0"]
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
+
+[node name="Gun1" parent="." instance=ExtResource("8_normal")]
+position = Vector2(50, 20)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun1"]
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
+
+[node name="Gun2" parent="." instance=ExtResource("9_explosion")]
+position = Vector2(56, 0)
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Gun2"]
+scale = Vector2(2, 2)
+texture = ExtResource("93_gun")
+offset = Vector2(0, 4)
+
+[node name="LeftTurret" parent="." instance=ExtResource("10_part")]
+position = Vector2(14, -108)
+
+[node name="RightTurret" parent="." instance=ExtResource("10_part")]
+position = Vector2(14, 108)
+
+[node name="CoreShield" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+material = ExtResource("12_add")
+modulate = Color(0.5, 0.75, 1, 0.8)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("11_light")
+
+[editable path="Gun0"]
+[editable path="Gun1"]
+[editable path="Gun2"]

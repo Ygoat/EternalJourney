@@ -1,0 +1,22 @@
+@startuml BarrageEnemyState
+state "BarrageEnemyState" as EternalJourney_Enemy_Barrage_State_BarrageEnemyState {
+  state "Active" as EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Active {
+    state "Charging" as EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging
+    state "Firing" as EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Firing
+  }
+  state "Idle" as EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Idle
+}
+
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Active --> EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Idle : Removed
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging --> EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging : PhysicsProcess
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging --> EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Firing : PhysicsProcess
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Firing --> EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging : PhysicsProcess
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Firing --> EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Firing : PhysicsProcess
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Idle --> EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging : Spawned
+
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging : OnEnter → RingsChanged
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging : OnExit → Charge
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Charging : OnPhysicsProcess → Charge
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Firing : OnPhysicsProcess → RingsChanged, Spin
+EternalJourney_Enemy_Barrage_State_BarrageEnemyState_Idle : OnEnter → RingsChanged
+@enduml

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3 uid="uid://gn6847olc4gf"]
+[gd_scene load_steps=17 format=3 uid="uid://gn6847olc4gf"]
 
 [ext_resource type="Script" path="res://src/enemy_spawner/EnemySpawner.cs" id="1_pjyhy"]
 [ext_resource type="PackedScene" uid="uid://jdok4gype0dg" path="res://src/enemy_factory/EnemyFactory.tscn" id="2_1ihsb"]
@@ -12,6 +12,9 @@
 [ext_resource type="PackedScene" path="res://src/enemy/08_KamikazeEnemy.tscn" id="10_kamikaze"]
 [ext_resource type="PackedScene" path="res://src/enemy/09_HeavyEnemy.tscn" id="11_heavy"]
 [ext_resource type="PackedScene" path="res://src/enemy/10_ColumnEnemy.tscn" id="12_column"]
+[ext_resource type="PackedScene" path="res://src/enemy/11_BarrageBoss.tscn" id="13_barrage"]
+[ext_resource type="PackedScene" path="res://src/enemy/12_SummonerBoss.tscn" id="14_summoner"]
+[ext_resource type="PackedScene" path="res://src/enemy/13_CitadelBoss.tscn" id="15_citadel"]
 
 [sub_resource type="Curve2D" id="Curve2D_na73r"]
 _data = {
@@ -76,4 +79,25 @@ unique_name_in_owner = true
 position = Vector2(360, -110)
 rotation = 1.5708
 EnemyScene = ExtResource("8_boss")
+PoolCount = 2
+
+[node name="BarrageBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("13_barrage")
+PoolCount = 2
+
+[node name="SummonerBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("14_summoner")
+PoolCount = 2
+
+[node name="CitadelBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("15_citadel")
 PoolCount = 2

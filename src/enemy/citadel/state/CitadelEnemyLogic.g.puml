@@ -1,0 +1,16 @@
+@startuml CitadelEnemyState
+state "CitadelEnemyState" as EternalJourney_Enemy_Citadel_State_CitadelEnemyState {
+  state "Armored" as EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored
+  state "Exposed" as EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Exposed
+  state "Idle" as EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Idle
+}
+
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored --> EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored : PartBroken
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored --> EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Exposed : PartBroken
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored --> EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Idle : Removed
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Exposed --> EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Idle : Removed
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Idle --> EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored : Spawned
+
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Armored : OnEnter → ArmorChanged
+EternalJourney_Enemy_Citadel_State_CitadelEnemyState_Exposed : OnEnter → ArmorChanged
+@enduml

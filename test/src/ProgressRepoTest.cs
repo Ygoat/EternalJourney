@@ -23,12 +23,12 @@ public class ProgressRepoTest : TestClass
         using var appRepo = new AppRepo();
         using var repo = new ProgressRepo(saveRepo, appRepo);
 
-        repo.AddBattle(Result).ShouldBe(151);
+        repo.AddBattle(Result).Cores.ShouldBe(151);
         saveRepo.Progress.Cores.ShouldBe(151);
         saveRepo.Progress.EarnRate.ShouldBe(151f / 4f, 0.01f);
 
         appRepo.StartDebugMode();
-        repo.AddBattle(Result).ShouldBe(0);
+        repo.AddBattle(Result).Cores.ShouldBe(0);
         saveRepo.Progress.Cores.ShouldBe(151);
     }
 

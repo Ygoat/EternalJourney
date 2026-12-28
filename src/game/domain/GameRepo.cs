@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -13,6 +15,26 @@ using EternalJourney.Cores.Models.Weapon;
 /// </summary>
 public interface IGameRepo : IDisposable
 {
+    /// <summary>
+    /// 選択済みのステージ
+    /// </summary>
+    StageId SelectedStage { get; }
+
+    /// <summary>
+    /// 選択したステージを保存する
+    /// </summary>
+    void SetSelectedStage(StageId stage);
+
+    /// <summary>
+    /// ステージ選択完了イベント
+    /// </summary>
+    event Action? StageSelected;
+
+    /// <summary>
+    /// ステージ選択完了を通知する
+    /// </summary>
+    void NotifyStageSelected();
+
     /// <summary>
     /// 選択済みスキル一覧
     /// </summary>
@@ -120,14 +142,14 @@ public interface IGameRepo : IDisposable
     void SetOutcome(RecordOutcome outcome);
 
     /// <summary>
-    /// この試合で持ち帰ったコア
+    /// この試合の報酬（持ち帰ったコア・新しく開いたステージ）
     /// </summary>
-    int EarnedCores { get; }
+    BattleReward Reward { get; }
 
     /// <summary>
-    /// 持ち帰ったコアを保存する
+    /// 試合の報酬を保存する
     /// </summary>
-    void SetEarnedCores(int cores);
+    void SetReward(BattleReward reward);
 
     /// <summary>
     /// スキル選択完了イベント
@@ -195,6 +217,26 @@ public interface IGameRepo : IDisposable
 /// </summary>
 public class GameRepo : IGameRepo
 {
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public StageId SelectedStage { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetSelectedStage(StageId stage) => SelectedStage = stage;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? StageSelected;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyStageSelected() => StageSelected?.Invoke();
+
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
@@ -279,6 +321,7 @@ public class GameRepo : IGameRepo
     /// </summary>
     public Loadout ToLoadout() => new()
     {
+        Stage = SelectedStage,
         Skills = SelectedSkills.ToArray(),
         SpSkill = SelectedSpSkill,
         Weapons = SelectedWeapons.ToArray(),
@@ -291,6 +334,7 @@ public class GameRepo : IGameRepo
     /// </summary>
     public void ApplyLoadout(Loadout loadout)
     {
+        SelectedStage = loadout.Stage;
         SelectedSkills = loadout.Skills;
         SelectedSpSkill = loadout.SpSkill;
         SelectedWeapons = loadout.Weapons;
@@ -321,12 +365,12 @@ public class GameRepo : IGameRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public int EarnedCores { get; private set; }
+    public BattleReward Reward { get; private set; }
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void SetEarnedCores(int cores) => EarnedCores = cores;
+    public void SetReward(BattleReward reward) => Reward = reward;
 
     /// <summary>
     /// <inheritdoc/>

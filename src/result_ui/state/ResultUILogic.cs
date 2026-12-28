@@ -6,6 +6,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 
@@ -98,6 +99,11 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         public readonly record struct CoresChanged(string Text, bool CanOpenHangar);
 
         /// <summary>
+        /// 新しいステージが開いた知らせ（空なら出さない）
+        /// </summary>
+        public readonly record struct StageOpened(string Text);
+
+        /// <summary>
         /// 再出撃までの秒読み（空なら出さない）
         /// </summary>
         public readonly record struct CountdownChanged(string Text);
@@ -119,6 +125,12 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     public static Output.CoresChanged ToCores(int earned, long owned, bool debug) => debug
         ? new Output.CoresChanged("", false)
         : new Output.CoresChanged($"コア +{earned}（所持 {ProgressText.Cores(owned)}）", true);
+
+    /// <summary>
+    /// 新しいステージが開いた知らせ
+    /// </summary>
+    public static string StageOpenedText(StageDefinition? stage) =>
+        stage is null ? "" : $"新しいステージ「{stage.Name}」に出撃できる！";
 
     /// <summary>
     /// 秒読みの表示
@@ -178,7 +190,8 @@ public abstract partial record ResultUIState : LogicBlockState
                 _shownText = "";
                 Output(ResultUILogic.ToDisplay(gameRepo.Result, gameRepo.Outcome));
                 Output(ResultUILogic.ToCores(
-                    gameRepo.EarnedCores, Get<IProgressRepo>().Progress.Value.Cores, Get<IAppRepo>().IsDebugMode));
+                    gameRepo.Reward.Cores, Get<IProgressRepo>().Progress.Value.Cores, Get<IAppRepo>().IsDebugMode));
+                Output(new ResultUILogic.Output.StageOpened(ResultUILogic.StageOpenedText(gameRepo.Reward.OpenedStage)));
                 ShowCountdown();
             });
         }

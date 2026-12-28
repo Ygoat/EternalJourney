@@ -35,8 +35,12 @@ public class GameLogicBackTest : TestClass
         logic.State.ShouldBeOfType<GameState.SelectSpSkillPhase>();
         repo.RequestBack();
         logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+        repo.RequestBack();
+        logic.State.ShouldBeOfType<GameState.SelectStagePhase>();
+        repo.NotifyStageSelected();
+        logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
         // 戻ってきたときもスキル選択画面を出し直す
-        skillScreenShown.ShouldBe(2);
+        skillScreenShown.ShouldBe(3);
         logic.Dispose();
     }
 
@@ -51,12 +55,12 @@ public class GameLogicBackTest : TestClass
         logic.Set<ISaveRepo>(new SaveRepo());
         int titleRequested = 0;
         appRepo.GoToMenuRequested += () => titleRequested++;
-        logic.Start<GameState.SelectSkillPhase>();
+        logic.Start<GameState.SelectStagePhase>();
 
         repo.RequestBack();
 
         titleRequested.ShouldBe(1);
-        logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+        logic.State.ShouldBeOfType<GameState.SelectStagePhase>();
         logic.Dispose();
     }
 }

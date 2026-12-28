@@ -31,7 +31,7 @@ public partial class BgmPlayer : Node, IBgmPlayer
     public AudioStream? TitleTrack { get; set; }
 
     /// <summary>
-    /// 通常のバトルの曲
+    /// 小惑星帯のバトルの曲
     /// </summary>
     [Export]
     public AudioStream? BattleTrack { get; set; }
@@ -41,6 +41,24 @@ public partial class BgmPlayer : Node, IBgmPlayer
     /// </summary>
     [Export]
     public AudioStream? BossTrack { get; set; }
+
+    /// <summary>
+    /// 星雲のバトルの曲
+    /// </summary>
+    [Export]
+    public AudioStream? NebulaTrack { get; set; }
+
+    /// <summary>
+    /// 廃船の墓場のバトルの曲
+    /// </summary>
+    [Export]
+    public AudioStream? GraveyardTrack { get; set; }
+
+    /// <summary>
+    /// 敵要塞のバトルの曲
+    /// </summary>
+    [Export]
+    public AudioStream? FortressTrack { get; set; }
 
     /// <summary>
     /// 曲が切り替わる時間（秒）
@@ -117,6 +135,9 @@ public partial class BgmPlayer : Node, IBgmPlayer
         BgmTrack.Title => TitleTrack,
         BgmTrack.Battle => BattleTrack,
         BgmTrack.Boss => BossTrack,
+        BgmTrack.Nebula => NebulaTrack,
+        BgmTrack.Graveyard => GraveyardTrack,
+        BgmTrack.Fortress => FortressTrack,
         _ => null,
     };
 

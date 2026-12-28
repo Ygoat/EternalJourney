@@ -1,10 +1,11 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://src/space_backdrop/SpaceBackdrop.cs" id="1_script"]
 [ext_resource type="Shader" path="res://src/space_backdrop/nebula.gdshader" id="2_nebula"]
 [ext_resource type="Shader" path="res://src/space_backdrop/planet.gdshader" id="3_planet"]
 [ext_resource type="Shader" path="res://src/space_backdrop/rock.gdshader" id="4_rock"]
 [ext_resource type="Shader" path="res://src/space_backdrop/depth_blur.gdshader" id="5_blur"]
+[ext_resource type="Script" path="res://src/space_backdrop/BackdropTheme.cs" id="6_theme"]
 
 [sub_resource type="FastNoiseLite" id="Noise_nebula"]
 seed = 3
@@ -58,17 +59,81 @@ rings = 32
 
 [sub_resource type="QuadMesh" id="Mesh_blur"]
 
-[node name="SpaceBackdrop" type="SubViewportContainer" node_paths=PackedStringArray("Camera", "Planet", "Rocks")]
+[sub_resource type="Resource" id="Theme_asteroid"]
+script = ExtResource("6_theme")
+
+[sub_resource type="Resource" id="Theme_nebula"]
+script = ExtResource("6_theme")
+Deep = Color(0.03, 0.012, 0.06, 1)
+Mid = Color(0.09, 0.04, 0.19, 1)
+High = Color(0.21, 0.065, 0.27, 1)
+Hot = Color(0.36, 0.11, 0.3, 1)
+Density = 0.09
+ShowPlanet = false
+DebrisCount = 22
+NearDebrisCount = 2
+DebrisScale = 0.7
+DebrisRamp = PackedColorArray(0.07, 0.03, 0.12, 1, 0.14, 0.07, 0.22, 1, 0.26, 0.13, 0.36, 1, 0.46, 0.28, 0.54, 1)
+
+[sub_resource type="Resource" id="Theme_graveyard"]
+script = ExtResource("6_theme")
+Deep = Color(0.008, 0.02, 0.022, 1)
+Mid = Color(0.02, 0.06, 0.055, 1)
+High = Color(0.04, 0.12, 0.1, 1)
+Hot = Color(0.1, 0.22, 0.13, 1)
+Density = 0.03
+PlanetPosition = Vector3(-9, 10, -30)
+PlanetScale = 0.75
+PlanetRamp = PackedColorArray(0.02, 0.05, 0.05, 1, 0.05, 0.11, 0.1, 1, 0.1, 0.2, 0.16, 1, 0.22, 0.36, 0.27, 1)
+Land = Color(0.16, 0.22, 0.16, 1)
+Cloud = Color(0.32, 0.46, 0.36, 1)
+Rim = Color(0.25, 0.6, 0.42, 1)
+Haze = 0.5
+HazeColor = Color(0.09, 0.17, 0.15, 1)
+Bumps = 1.2
+Debris = 1
+DebrisCount = 40
+NearDebrisCount = 5
+DebrisScale = 1.9
+DebrisRamp = PackedColorArray(0.03, 0.05, 0.055, 1, 0.07, 0.11, 0.105, 1, 0.14, 0.2, 0.18, 1, 0.3, 0.38, 0.32, 1)
+Lamp = Color(0.45, 1, 0.6, 0.008)
+
+[sub_resource type="Resource" id="Theme_fortress"]
+script = ExtResource("6_theme")
+Deep = Color(0.03, 0.01, 0.018, 1)
+Mid = Color(0.1, 0.028, 0.045, 1)
+High = Color(0.2, 0.05, 0.06, 1)
+Hot = Color(0.34, 0.12, 0.07, 1)
+Density = 0.02
+IsStar = true
+PlanetPosition = Vector3(-7, 13, -26)
+PlanetScale = 1.05
+PlanetRamp = PackedColorArray(0.42, 0.06, 0.06, 1, 0.72, 0.14, 0.07, 1, 0.95, 0.32, 0.12, 1, 1.0, 0.62, 0.3, 1)
+Rim = Color(1.0, 0.35, 0.15, 1)
+Haze = 0.72
+HazeColor = Color(0.2, 0.06, 0.08, 1)
+Bumps = 0.0
+Debris = 2
+DebrisCount = 34
+NearDebrisCount = 4
+DebrisScale = 2.1
+DebrisRamp = PackedColorArray(0.05, 0.03, 0.045, 1, 0.11, 0.07, 0.09, 1, 0.2, 0.13, 0.15, 1, 0.38, 0.26, 0.26, 1)
+Lamp = Color(1, 0.62, 0.3, 0.09)
+
+[node name="SpaceBackdrop" type="SubViewportContainer" node_paths=PackedStringArray("Camera", "Planet", "Debris")]
 texture_filter = 1
 offset_right = 360.0
 offset_bottom = 640.0
 scale = Vector2(2, 2)
 mouse_filter = 2
 script = ExtResource("1_script")
-RockMaterial = SubResource("Material_rock")
+Themes = [SubResource("Theme_asteroid"), SubResource("Theme_nebula"), SubResource("Theme_graveyard"), SubResource("Theme_fortress")]
+DebrisMaterial = SubResource("Material_rock")
+NebulaMaterial = SubResource("Material_nebula")
+PlanetMaterial = SubResource("Material_planet")
 Camera = NodePath("View/Camera")
 Planet = NodePath("View/Planet")
-Rocks = NodePath("View/Rocks")
+Debris = NodePath("View/Debris")
 
 [node name="View" type="SubViewport" parent="."]
 own_world_3d = true
@@ -91,7 +156,7 @@ rotation = Vector3(0.4, 0, 0.35)
 material_override = SubResource("Material_planet")
 mesh = SubResource("Mesh_planet")
 
-[node name="Rocks" type="Node3D" parent="View"]
+[node name="Debris" type="Node3D" parent="View"]
 
 [node name="DepthBlur" type="MeshInstance3D" parent="View"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 5)
