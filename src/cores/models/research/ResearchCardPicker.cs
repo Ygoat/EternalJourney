@@ -57,16 +57,19 @@ public static class ResearchCardPicker
     }
 
     /// <summary>
-    /// 一番レアリティの高いカードの番号を返す（同じレアリティなら左のもの。空なら -1）
+    /// 今の装備と方針で一番点数の高いカードの番号を返す（同点ならレアリティが高いもの、次に左のもの。空なら -1）
     /// </summary>
-    public static int BestIndex(IReadOnlyList<ResearchCard> cards)
+    public static int BestIndex(IReadOnlyList<ResearchCard> cards, ResearchContext context)
     {
         int best = -1;
+        float bestScore = 0f;
         for (int i = 0; i < cards.Count; i++)
         {
-            if (best < 0 || cards[i].Rarity > cards[best].Rarity)
+            float score = ResearchCardScorer.Score(cards[i], context);
+            if (best < 0 || score > bestScore || (score == bestScore && cards[i].Rarity > cards[best].Rarity))
             {
                 best = i;
+                bestScore = score;
             }
         }
         return best;

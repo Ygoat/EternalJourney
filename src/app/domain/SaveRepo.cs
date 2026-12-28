@@ -1,6 +1,7 @@
 namespace EternalJourney.App.Domain;
 
 using System;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Repositories;
 
@@ -126,6 +127,7 @@ public class SaveRepo : ISaveRepo
             {
                 MasterVolume = Math.Clamp(settings.MasterVolume, 0f, 1f),
                 BgmVolume = Math.Clamp(settings.BgmVolume, 0f, 1f),
+                ResearchPolicy = Enum.IsDefined(settings.ResearchPolicy) ? settings.ResearchPolicy : ResearchPolicy.Balanced,
             },
             Records = data.Records ?? new PlayRecords(),
             Loadout = data.Loadout?.IsValid() == true ? data.Loadout : null,

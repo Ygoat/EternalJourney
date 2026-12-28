@@ -45,7 +45,10 @@ public partial class WeaponMountLogic : LogicBlock, IWeaponMountLogic
         /// <summary>
         /// 銃座に武器を搭載する
         /// </summary>
-        public readonly record struct Mount(int Slot, string ScenePath);
+        /// <param name="Slot">銃座の番号</param>
+        /// <param name="ScenePath">武器シーンのパス</param>
+        /// <param name="AtkMultiplier">威力の倍率</param>
+        public readonly record struct Mount(int Slot, string ScenePath, float AtkMultiplier);
     }
 }
 
@@ -84,7 +87,8 @@ public abstract partial record WeaponMountState : LogicBlockState
                 for (int slot = 0; slot < WeaponCatalog.SLOT_COUNT; slot++)
                 {
                     WeaponType type = slot < weapons.Count ? weapons[slot] : WeaponCatalog.DefaultLoadout[slot];
-                    Output(new WeaponMountLogic.Output.Mount(slot, WeaponCatalog.Get(type).ScenePath));
+                    WeaponDefinition def = WeaponCatalog.Get(type);
+                    Output(new WeaponMountLogic.Output.Mount(slot, def.ScenePath, def.AtkMultiplier));
                 }
             });
         }

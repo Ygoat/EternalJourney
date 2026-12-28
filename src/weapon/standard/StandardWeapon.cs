@@ -131,6 +131,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     public int StationIndex { get; set; } = -1;
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float MountAtkMultiplier { get; set; } = 1f;
+
+    /// <summary>
     /// 武器の種類（クルーのパッシブの対象判定に使う）
     /// </summary>
     [Export]
@@ -389,7 +394,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         {
             return;
         }
-        StandardBulletFactory.DamageMultiplier = WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier;
+        StandardBulletFactory.DamageMultiplier = WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier * MountAtkMultiplier;
         // 射撃を行う
         Attack();
     }

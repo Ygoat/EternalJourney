@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleMenu.State;
+using EternalJourney.Cores.Models.Research;
 using Godot;
 
 /// <summary>
@@ -63,6 +64,15 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
 
     [Node]
     public ILabel BgmValue { get; set; } = default!;
+
+    [Node]
+    public IButton PolicyBalanced { get; set; } = default!;
+
+    [Node]
+    public IButton PolicyAttack { get; set; } = default!;
+
+    [Node]
+    public IButton PolicyDefense { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -71,6 +81,9 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
 
     [Dependency]
     public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
+
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
     #endregion Dependencies
 
     private Tween? _fade;
@@ -85,6 +98,7 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
     {
         Logic.Set(BattleRepo);
         Logic.Set(AppRepo);
+        Logic.Set(SaveRepo);
 
         Binding
             .OnOutput((in BattleMenuLogic.Output.Hidden _) => SetOverlayVisible(false))
@@ -106,6 +120,12 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
             {
                 BgmSlider.SetValueNoSignal(output.Volume);
                 BgmValue.Text = output.VolumeText;
+            })
+            .OnOutput((in BattleMenuLogic.Output.PolicyChanged output) =>
+            {
+                PolicyBalanced.SetPressedNoSignal(output.Policy == ResearchPolicy.Balanced);
+                PolicyAttack.SetPressedNoSignal(output.Policy == ResearchPolicy.Attack);
+                PolicyDefense.SetPressedNoSignal(output.Policy == ResearchPolicy.Defense);
             });
 
         ResumeButton.Pressed += OnResumePressed;
@@ -113,6 +133,9 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         ResultButton.Pressed += OnResultPressed;
         VolumeSlider.ValueChanged += OnVolumeChanged;
         BgmSlider.ValueChanged += OnBgmVolumeChanged;
+        PolicyBalanced.Pressed += OnBalancedPressed;
+        PolicyAttack.Pressed += OnAttackPressed;
+        PolicyDefense.Pressed += OnDefensePressed;
 
         Logic.Start<BattleMenuState.Waiting>();
     }
@@ -134,6 +157,12 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         _fade.TweenProperty(Overlay, "modulate:a", 1f, FadeDuration);
     }
 
+    private void OnBalancedPressed() => Logic.Input(new BattleMenuLogic.Input.PolicySelected(ResearchPolicy.Balanced));
+
+    private void OnAttackPressed() => Logic.Input(new BattleMenuLogic.Input.PolicySelected(ResearchPolicy.Attack));
+
+    private void OnDefensePressed() => Logic.Input(new BattleMenuLogic.Input.PolicySelected(ResearchPolicy.Defense));
+
     private void OnResumePressed() => Logic.Input(new BattleMenuLogic.Input.ResumePressed());
 
     private void OnTitlePressed() => Logic.Input(new BattleMenuLogic.Input.TitlePressed());
@@ -151,6 +180,9 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         ResultButton.Pressed -= OnResultPressed;
         VolumeSlider.ValueChanged -= OnVolumeChanged;
         BgmSlider.ValueChanged -= OnBgmVolumeChanged;
+        PolicyBalanced.Pressed -= OnBalancedPressed;
+        PolicyAttack.Pressed -= OnAttackPressed;
+        PolicyDefense.Pressed -= OnDefensePressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }

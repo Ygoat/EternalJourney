@@ -1,5 +1,7 @@
 namespace EternalJourney.Cores.Models.Save;
 
+using EternalJourney.Cores.Models.Research;
+
 /// <summary>
 /// セーブデータ全体
 /// </summary>
@@ -47,6 +49,11 @@ public sealed record PlaySettings
     /// Auto モード（バトルで最後に選んだ状態を次のバトルへ引き継ぐ）
     /// </summary>
     public bool AutoMode { get; init; }
+
+    /// <summary>
+    /// Auto モードで研究カードを選ぶ方針
+    /// </summary>
+    public ResearchPolicy ResearchPolicy { get; init; }
 }
 
 /// <summary>
