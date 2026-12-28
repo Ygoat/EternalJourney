@@ -4,9 +4,11 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Ship;
 using Godot;
@@ -71,6 +73,11 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         public readonly record struct Enter;
 
         /// <summary>
+        /// 船の種類に合わせて絵を替える
+        /// </summary>
+        public readonly record struct SkinChanged(string SpritePath, string GlowPath);
+
+        /// <summary>
         /// バリアの表示を切り替える
         /// </summary>
         public readonly record struct BarrierChanged(bool Active);
@@ -117,6 +124,7 @@ public abstract partial record ShipState : LogicBlockState
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 _appliedMaxHpBonus = 0f;
                 _researchDef = 0f;
+                ShipDefinition definition = Get<IProgressRepo>().Ship;
                 ship.AreaEntered += OnAreaEntered;
                 battleRepo.BattleStarted += OnBattleStarted;
                 battleRepo.EnemyDestroyed += OnEnemyDestroyed;
@@ -127,6 +135,7 @@ public abstract partial record ShipState : LogicBlockState
                 // 購読登録時に現在値が即時通知される
                 _researchBinding = battleRepo.Research.Bind();
                 _researchBinding.OnValue(OnResearchChanged);
+                Output(new ShipLogic.Output.SkinChanged(definition.SpritePath, definition.GlowPath));
             });
             this.OnExit(() =>
             {
@@ -145,20 +154,20 @@ public abstract partial record ShipState : LogicBlockState
         }
 
         /// <summary>
-        /// 研究効果の変化：最大HPは前回からの増加分だけ最大値・現在値を増やす
+        /// 研究効果の変化：最大HPは前回との差だけ最大値・現在値を変える（もろい船では最初に減る）
         /// </summary>
         private void OnResearchChanged(ResearchBonus bonus)
         {
             _researchDef = bonus.ShipDef;
             float diff = bonus.ShipMaxHp - _appliedMaxHpBonus;
-            if (diff <= 0f)
+            if (diff == 0f)
             {
                 return;
             }
             _appliedMaxHpBonus = bonus.ShipMaxHp;
             IShip ship = Get<IShip>();
             ship.Status.MaxDur += diff;
-            ship.Status.CurrentDur += diff;
+            ship.Status.CurrentDur = Math.Max(1f, ship.Status.CurrentDur + diff);
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
         }
 

@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Game.Domain;
@@ -101,7 +103,15 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         /// <summary>
         /// 武器ボタンの表示
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> WeaponNames, IReadOnlyList<string> WeaponIcons);
+        /// <param name="WeaponNames">武器の名前</param>
+        /// <param name="WeaponIcons">武器のアイコン</param>
+        /// <param name="Locked">武器ごとに、まだ解放していないか</param>
+        /// <param name="ShipIcon">乗っている船の絵</param>
+        public readonly record struct Initialized(
+            IReadOnlyList<string> WeaponNames,
+            IReadOnlyList<string> WeaponIcons,
+            IReadOnlyList<bool> Locked,
+            string ShipIcon);
 
         /// <summary>
         /// 選択状態の変化
@@ -163,7 +173,9 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 _info = new[] { SelectWeaponUILogic.Guide };
                 Output(new SelectWeaponUILogic.Output.Initialized(
                     WeaponCatalog.All.Select(d => d.Name).ToArray(),
-                    WeaponCatalog.All.Select(d => d.IconPath).ToArray()));
+                    WeaponCatalog.All.Select(d => d.IconPath).ToArray(),
+                    WeaponCatalog.All.Select(d => !CanUse(d)).ToArray(),
+                    Get<IProgressRepo>().Ship.IconPath));
                 NotifySelection();
             });
         }
@@ -175,6 +187,12 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 return ToSelf();
             }
             WeaponDefinition def = WeaponCatalog.All[input.Index];
+            if (!CanUse(def))
+            {
+                _info = new[] { ProgressText.Locked(ProgressCatalog.IdOf(def.Type)) };
+                NotifySelection();
+                return ToSelf();
+            }
             int slot = _active != SelectWeaponUILogic.NO_SLOT
                 ? _active
                 : SelectWeaponUILogic.FillOrder.FirstOrDefault(s => _slots[s] == SelectWeaponUILogic.EMPTY, SelectWeaponUILogic.NO_SLOT);
@@ -225,9 +243,10 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         public Type On(in SelectWeaponUILogic.Input.RandomPressed input)
         {
             Random rng = Get<Random>();
+            int[] usable = Enumerable.Range(0, WeaponCatalog.All.Count).Where(i => CanUse(WeaponCatalog.All[i])).ToArray();
             for (int slot = 0; slot < _slots.Length; slot++)
             {
-                _slots[slot] = rng.Next(WeaponCatalog.All.Count);
+                _slots[slot] = usable[rng.Next(usable.Length)];
             }
             _active = SelectWeaponUILogic.NO_SLOT;
             _info = SelectWeaponUILogic.FillOrder
@@ -255,6 +274,8 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             Get<IGameRepo>().RequestBack();
             return ToSelf();
         }
+
+        private bool CanUse(WeaponDefinition def) => Get<IProgressRepo>().CanUse(ProgressCatalog.IdOf(def.Type));
 
         private bool CanConfirm => _slots.All(i => i != SelectWeaponUILogic.EMPTY);
 

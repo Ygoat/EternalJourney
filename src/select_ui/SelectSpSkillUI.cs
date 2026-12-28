@@ -6,9 +6,11 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -54,6 +56,12 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     #region Dependencies
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     /// <summary>
@@ -82,10 +90,11 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     public void OnResolved()
     {
         Logic.Set(GameRepo);
+        Logic.Set(ProgressRepo);
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectSpSkillUILogic.Output.Initialized output) => CreateButtons(output.Names, output.Icons))
+            .OnOutput((in SelectSpSkillUILogic.Output.Initialized output) => CreateButtons(output.Names, output.Icons, output.Locked))
             .OnOutput((in SelectSpSkillUILogic.Output.SelectionChanged output) =>
             {
                 for (int i = 0; i < _buttons.Count; i++)
@@ -106,7 +115,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     /// <summary>
     /// SPスキルのトグルボタンをカタログの数だけ並べる（押下状態はロジックの出力で決める）
     /// </summary>
-    private void CreateButtons(IReadOnlyList<string> names, IReadOnlyList<string> icons)
+    private void CreateButtons(IReadOnlyList<string> names, IReadOnlyList<string> icons, IReadOnlyList<bool> locked)
     {
         _buttons.Clear();
         foreach (Node child in SpSkillList.GetChildren())
@@ -132,6 +141,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Toggled += pressed => Logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(index, pressed));
             SpSkillList.AddChild(button);
+            TileLock.Apply(button, locked[i]);
             _buttons.Add(button);
         }
     }

@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -12,10 +13,11 @@ public class SelectCrewUILogicTest : TestClass
 {
     public SelectCrewUILogicTest(Node testScene) : base(testScene) { }
 
-    private static SelectCrewUILogic Create(GameRepo repo, out Func<SelectCrewUILogic.Output.SelectionChanged> last)
+    private static SelectCrewUILogic Create(GameRepo repo, out Func<SelectCrewUILogic.Output.SelectionChanged> last, IProgressRepo? progress = null)
     {
         var logic = new SelectCrewUILogic();
         logic.Set<IGameRepo>(repo);
+        logic.Set<IProgressRepo>(progress ?? TestProgress.Everything());
         logic.Set(new Random(3));
         SelectCrewUILogic.Output.SelectionChanged latest = default;
         var binding = logic.Bind();
@@ -48,6 +50,29 @@ public class SelectCrewUILogicTest : TestClass
         last().CommanderIndex.ShouldBeInRange(0, CrewCatalog.Commanders.Count - 1);
         last().WorkerSelected.Count(s => s).ShouldBe(CrewCatalog.WORKER_COUNT);
         last().CanConfirm.ShouldBeTrue();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void LockedCrewCannotBeSelectedOrRolled()
+    {
+        using var repo = new GameRepo();
+        using ProgressRepo progress = TestProgress.Fresh();
+        var logic = Create(repo, out var last, progress);
+
+        logic.Input(new SelectCrewUILogic.Input.CommanderToggled(2, true));
+        logic.Input(new SelectCrewUILogic.Input.WorkerToggled(2, true));
+        last().CommanderIndex.ShouldBe(SelectCrewUILogic.NO_SELECTION);
+        last().WorkerSelected[2].ShouldBeFalse();
+        last().Info.Single().Caption.ShouldContain("LOCKED");
+
+        for (int i = 0; i < 30; i++)
+        {
+            logic.Input(new SelectCrewUILogic.Input.RandomPressed());
+            last().CanConfirm.ShouldBeTrue();
+            last().CommanderIndex.ShouldBeInRange(0, 1);
+            last().WorkerSelected[2].ShouldBeFalse();
+        }
         logic.Dispose();
     }
 

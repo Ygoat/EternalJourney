@@ -32,7 +32,15 @@ public class EnemyWaveTest : TestClass
     {
         for (int level = 1; level <= EnemyWave.MAX_LEVEL; level++)
         {
-            EnemyWave.SpawnInterval(level).ShouldBeLessThan(EnemyWave.SpawnInterval(level - 1));
+            if (level <= EnemyWave.ENDLESS_LEVEL)
+            {
+                EnemyWave.SpawnInterval(level).ShouldBeLessThan(EnemyWave.SpawnInterval(level - 1));
+            }
+            else
+            {
+                // 終盤は数を増やさず、硬さと攻撃力だけを上げる（同時に出る敵と弾の数を抑える）
+                EnemyWave.SpawnInterval(level).ShouldBe(EnemyWave.SpawnInterval(level - 1));
+            }
             EnemyWave.HpMultiplier(level).ShouldBeGreaterThan(EnemyWave.HpMultiplier(level - 1));
             EnemyWave.AtkMultiplier(level).ShouldBeGreaterThan(EnemyWave.AtkMultiplier(level - 1));
         }

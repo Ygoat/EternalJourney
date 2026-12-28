@@ -2,7 +2,9 @@ namespace EternalJourney.App.Domain;
 
 using System.IO;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Weapon;
@@ -69,6 +71,48 @@ public class SaveRepoTest : TestClass
         loadout.WorkerIds.ShouldBe(Workers);
         loaded.Records.BestScore.ShouldBe(500);
         loaded.Records.TotalKills.ShouldBe(12);
+    }
+
+    [Test]
+    public void ProgressSurvivesReload()
+    {
+        var clock = new TestProgress.Clock();
+        var repo = new SaveRepo(new SaveStore(PATH));
+        repo.SetProgress(new ProgressData { Cores = 5000 }
+            .Buy("Ship.Assault").Buy("Weapon.Normal").Buy("Weapon.Normal") with { Ship = ShipType.Assault, LastSeen = clock.Now, EarnRate = 12.5f });
+
+        ProgressData loaded = new SaveRepo(new SaveStore(PATH)).Progress;
+
+        loaded.Cores.ShouldBe(repo.Progress.Cores);
+        loaded.Ship.ShouldBe(ShipType.Assault);
+        loaded.LevelOf("Weapon.Normal").ShouldBe(2);
+        loaded.LastSeen.ShouldBe(clock.Now);
+        loaded.EarnRate.ShouldBe(12.5f);
+    }
+
+    [Test]
+    public void OldSaveIsMigratedOnce()
+    {
+        // 進み具合がなかった頃（版 1）のファイル
+        File.WriteAllText(RealPath, """
+            { "Version": 1,
+              "Settings": { "MasterVolume": 0.5 },
+              "Loadout": { "Skills": ["Regen"], "SpSkill": "Barrier", "Weapons": ["Cold", "Cold", "Normal", "Normal"], "CommanderId": 1, "WorkerIds": [11, 12, 14, 18] },
+              "Records": { "BestScore": 900, "TotalBattles": 3, "TotalKills": 500, "TotalBosses": 2, "TotalTimeSeconds": 300 } }
+            """);
+        var repo = new SaveRepo(new SaveStore(PATH));
+        repo.Records.BestScore.ShouldBe(900);
+        repo.Settings.MasterVolume.ShouldBe(0.5f);
+        repo.Loadout.ShouldNotBeNull();
+        repo.Progress.Cores.ShouldBe(150);
+        repo.Progress.IsUnlocked("Weapon.Cold").ShouldBeTrue();
+        repo.Progress.IsUnlocked("SpSkill.Barrier").ShouldBeTrue();
+        repo.Progress.IsUnlocked("Crew.18").ShouldBeTrue();
+        repo.Progress.IsUnlocked("Weapon.Explosion").ShouldBeFalse();
+
+        // 使ったコアが、読み直しても戻らない
+        repo.SetProgress(repo.Progress with { Cores = 10 });
+        new SaveRepo(new SaveStore(PATH)).Progress.Cores.ShouldBe(10);
     }
 
     [Test]

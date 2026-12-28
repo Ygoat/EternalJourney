@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
@@ -29,6 +30,7 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         // ステートを事前確保
         Set(new ResultUIState.Waiting());
         Set(new ResultUIState.Showing());
+        Set(new ResultUIState.InHangar());
         Set(new ResultUIState.Leaving());
     }
 
@@ -61,6 +63,16 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// タイトルへ戻る
         /// </summary>
         public readonly record struct TitlePressed;
+
+        /// <summary>
+        /// 格納庫を開く
+        /// </summary>
+        public readonly record struct HangarPressed;
+
+        /// <summary>
+        /// 格納庫が閉じた
+        /// </summary>
+        public readonly record struct HangarClosed;
     }
 
     /// <summary>
@@ -79,6 +91,13 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         public readonly record struct UpdateDisplay(string Score, string Time, string Detail, string Best, bool NewRecord);
 
         /// <summary>
+        /// 持ち帰ったコアの表示
+        /// </summary>
+        /// <param name="Text">増えた数と持っている数（デバッグモードでは空）</param>
+        /// <param name="CanOpenHangar">格納庫を開けるか（デバッグモードでは開けない）</param>
+        public readonly record struct CoresChanged(string Text, bool CanOpenHangar);
+
+        /// <summary>
         /// 再出撃までの秒読み（空なら出さない）
         /// </summary>
         public readonly record struct CountdownChanged(string Text);
@@ -93,6 +112,13 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         $"Threat LV {result.ThreatLevel}   Kills {result.Kills}   Boss {result.Bosses}",
         $"Best: {outcome.Records.BestScore}   {TimeText.Format(outcome.Records.BestTimeSeconds)}",
         outcome.IsBestScore || outcome.IsBestTime);
+
+    /// <summary>
+    /// 持ち帰ったコアを表示用の文字にする
+    /// </summary>
+    public static Output.CoresChanged ToCores(int earned, long owned, bool debug) => debug
+        ? new Output.CoresChanged("", false)
+        : new Output.CoresChanged($"コア +{earned}（所持 {ProgressText.Cores(owned)}）", true);
 
     /// <summary>
     /// 秒読みの表示
@@ -130,6 +156,7 @@ public abstract partial record ResultUIState : LogicBlockState
         IGet<ResultUILogic.Input.Tick>,
         IGet<ResultUILogic.Input.RetryPressed>,
         IGet<ResultUILogic.Input.LoadoutPressed>,
+        IGet<ResultUILogic.Input.HangarPressed>,
         IGet<ResultUILogic.Input.TitlePressed>
     {
         /// <summary>
@@ -150,6 +177,8 @@ public abstract partial record ResultUIState : LogicBlockState
                 _left = ResultUILogic.AUTO_REDEPLOY_DELAY;
                 _shownText = "";
                 Output(ResultUILogic.ToDisplay(gameRepo.Result, gameRepo.Outcome));
+                Output(ResultUILogic.ToCores(
+                    gameRepo.EarnedCores, Get<IProgressRepo>().Progress.Value.Cores, Get<IAppRepo>().IsDebugMode));
                 ShowCountdown();
             });
         }
@@ -172,6 +201,12 @@ public abstract partial record ResultUIState : LogicBlockState
         public Type On(in ResultUILogic.Input.RetryPressed input) => Restart(GameEntry.LastLoadout);
 
         public Type On(in ResultUILogic.Input.LoadoutPressed input) => Restart(GameEntry.SelectLoadout);
+
+        /// <summary>
+        /// 格納庫を見ている間は秒読みを止める
+        /// </summary>
+        public Type On(in ResultUILogic.Input.HangarPressed input) =>
+            Get<IAppRepo>().IsDebugMode ? ToSelf() : To<InHangar>();
 
         public Type On(in ResultUILogic.Input.TitlePressed input)
         {
@@ -197,6 +232,23 @@ public abstract partial record ResultUIState : LogicBlockState
                 Output(new ResultUILogic.Output.CountdownChanged(text));
             }
         }
+    }
+
+    /// <summary>
+    /// 格納庫を開いている（閉じたら結果の表示に戻り、秒読みを最初からやり直す）
+    /// </summary>
+    public record InHangar : ResultUIState, IGet<ResultUILogic.Input.HangarClosed>
+    {
+        public InHangar()
+        {
+            this.OnEnter(() => Get<IAppRepo>().HangarClosed += OnHangarClosed);
+            this.OnEnter(() => Get<IAppRepo>().RequestHangar());
+            this.OnExit(() => Get<IAppRepo>().HangarClosed -= OnHangarClosed);
+        }
+
+        private void OnHangarClosed() => Input(new ResultUILogic.Input.HangarClosed());
+
+        public Type On(in ResultUILogic.Input.HangarClosed input) => To<Showing>();
     }
 
     /// <summary>

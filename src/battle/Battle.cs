@@ -4,6 +4,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.Collections;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleUI;
 using EternalJourney.Crew.Domain;
@@ -95,10 +96,16 @@ public partial class Battle : Node2D, IBattle
     ICrewRepo IProvide<ICrewRepo>.Value() => CrewRepo;
     #endregion Provisions
 
+    #region Dependencies
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
+    #endregion Dependencies
+
     public void Setup()
     {
-        // バトルレポジトリインタスタンス化
-        BattleRepo = new BattleRepo();
         CrewRepo = new CrewRepo();
 
         SetPhysicsProcess(false);
@@ -111,6 +118,8 @@ public partial class Battle : Node2D, IBattle
 
     public void OnResolved()
     {
+        // 船の種類と恒久強化は、試合の始めから掛かっている研究として渡す
+        BattleRepo = new BattleRepo(ProgressRepo.Progress.Value.StartingBonus());
         this.Provide();
 
         // 研究・メニューなど、どれか1つでも一時停止を求めていればツリーを止める

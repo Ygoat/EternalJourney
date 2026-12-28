@@ -6,9 +6,11 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -49,6 +51,12 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     [Node]
     public IGridContainer WeaponList { get; set; } = default!;
 
+    /// <summary>
+    /// 乗っている船の絵
+    /// </summary>
+    [Node]
+    public ITextureRect ShipImage { get; set; } = default!;
+
     [Node]
     public IButton Slot0 { get; set; } = default!;
 
@@ -77,6 +85,12 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     #region Dependencies
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     private readonly List<Button> _weaponButtons = new();
@@ -100,10 +114,11 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     public void OnResolved()
     {
         Logic.Set(GameRepo);
+        Logic.Set(ProgressRepo);
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectWeaponUILogic.Output.Initialized output) => CreateWeaponButtons(output.WeaponNames, output.WeaponIcons))
+            .OnOutput((in SelectWeaponUILogic.Output.Initialized output) => CreateWeaponButtons(output))
             .OnOutput((in SelectWeaponUILogic.Output.SelectionChanged output) =>
             {
                 for (int i = 0; i < _weaponButtons.Count && i < output.Equipped.Count; i++)
@@ -139,7 +154,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     /// <summary>
     /// 武器ごとのトグルボタンを並べる（押下状態はロジックの出力で決める）
     /// </summary>
-    private void CreateWeaponButtons(IReadOnlyList<string> names, IReadOnlyList<string> icons)
+    private void CreateWeaponButtons(SelectWeaponUILogic.Output.Initialized output)
     {
         _weaponButtons.Clear();
         foreach (Node child in WeaponList.GetChildren())
@@ -147,13 +162,14 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             WeaponList.RemoveChild(child);
             child.QueueFree();
         }
-        for (int i = 0; i < names.Count; i++)
+        ShipImage.Texture = GD.Load<Texture2D>(output.ShipIcon);
+        for (int i = 0; i < output.WeaponNames.Count; i++)
         {
             int index = i;
             var button = new Button
             {
-                Text = names[i],
-                Icon = GD.Load<Texture2D>(icons[i]),
+                Text = output.WeaponNames[i],
+                Icon = GD.Load<Texture2D>(output.WeaponIcons[i]),
                 ToggleMode = true,
                 CustomMinimumSize = WeaponButtonSize,
                 ThemeTypeVariation = "TileButton",
@@ -165,6 +181,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Pressed += () => Logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(index));
             WeaponList.AddChild(button);
+            TileLock.Apply(button, output.Locked[i]);
             _weaponButtons.Add(button);
         }
     }

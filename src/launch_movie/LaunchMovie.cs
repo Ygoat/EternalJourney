@@ -4,6 +4,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Game.Domain;
 using EternalJourney.LaunchMovie.State;
@@ -77,6 +78,12 @@ public partial class LaunchMovie : Control, ILaunchMovie
     #region Dependencies
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>(() => new GameRepo());
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     public void Setup()
@@ -88,8 +95,9 @@ public partial class LaunchMovie : Control, ILaunchMovie
     public void OnResolved()
     {
         Logic.Set(GameRepo);
+        Logic.Set(ProgressRepo);
         Binding
-            .OnOutput((in LaunchMovieLogic.Output.Opened output) => Open(output.Scene))
+            .OnOutput((in LaunchMovieLogic.Output.Opened output) => Open(output.Scene, output.ShipModelPath))
             .OnOutput((in LaunchMovieLogic.Output.Advanced output) => Advance(output.Time))
             .OnOutput((in LaunchMovieLogic.Output.OpacityChanged output) =>
             {
@@ -124,11 +132,11 @@ public partial class LaunchMovie : Control, ILaunchMovie
         }
     }
 
-    private void Open(LaunchScene scene)
+    private void Open(LaunchScene scene, string shipModelPath)
     {
         _stage = new LaunchStage();
         View.AddChild(_stage);
-        _stage.Build(scene);
+        _stage.Build(scene, shipModelPath);
         View.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
         PlaceLabel.Text = _stage.Look.Title;
         _ignited = false;

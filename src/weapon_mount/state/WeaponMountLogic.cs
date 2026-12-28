@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Game.Domain;
@@ -87,8 +88,8 @@ public abstract partial record WeaponMountState : LogicBlockState
                 for (int slot = 0; slot < WeaponCatalog.SLOT_COUNT; slot++)
                 {
                     WeaponType type = slot < weapons.Count ? weapons[slot] : WeaponCatalog.DefaultLoadout[slot];
-                    WeaponDefinition def = WeaponCatalog.Get(type);
-                    Output(new WeaponMountLogic.Output.Mount(slot, def.ScenePath, def.AtkMultiplier));
+                    Output(new WeaponMountLogic.Output.Mount(
+                        slot, WeaponCatalog.Get(type).ScenePath, Get<IProgressRepo>().WeaponAtkMultiplier(type)));
                 }
             });
         }

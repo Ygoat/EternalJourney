@@ -24,12 +24,20 @@
 - 光の強さを `assets/launch/ramps.png` の5色に落とし、境目を市松で混ぜる。行番号は `LaunchLook.cs` の `LaunchRow` と揃える
 - 半透明は使わない。画面全体のぼかしが半透明より先に描かれ、上書きされるため。薄くするときは市松で抜く
 - **ムービーの船には天井を付ける**。バトル中は中が見えるように外して見せているだけ
+- 船の立体モデルは船の種類ごとにある（`assets/launch/ship.glb`・`ship_heavy.glb`・`ship_assault.glb`）。どれを使うかは `ShipCatalog` の `ModelPath` で決まる
 - 景色を足すときは `LaunchScene`（種類）・`LaunchLook`（色）・`LaunchPlan`（動きとカメラ）に1つずつ足す。最後のカットは共通で、真上からの眺めで船が画面の上へ飛び去る。続くバトルでは、船が画面の下から入ってくる（`src/battle_opening/`）
+
+## 船の種類
+
+- 標準型・重装型・強襲型の3種。`models.py` の `ship()`・`ship_heavy()`・`ship_assault()` が、同じ船体に装甲板や翼を足して作る
+- **部屋・砲座・中央の丸い窓の位置は変えない**。クルーの立ち位置・砲の取り付け位置・当たり判定は3種で共通のため
+- 種類を足すときは `ShipCatalog`（性能と絵の場所）と `ProgressCatalog`（値段）に1行ずつ足す
 
 ## UI
 
 - 枠・ゲージ・アイコンは等倍で表示される。2倍に拡大済みの画像（1ドット = 2px）を `assets/pixel/ui/` に置く。`expand_icon` は拡大率が半端になるので使わない
 - アイコンは 18×18 ドットの白。色はテーマの文字色が掛かる。参照先は今までどおり `assets/icons/ui/*.tres`
+- コアと鍵は色付きの絵（`assets/pixel/ui/core.png`・`lock.png`）。未解放のタイルは `TileLock`（`src/ui_fx/`）で暗くし、左上に鍵を付ける
 - 文字は Kenney Mini Square、日本語は DotGothic16（OFL、`assets/fonts/DotGothic16-OFL.txt`）
 
 ### ボタン
@@ -98,6 +106,6 @@ tools/art/build.sh ship         # 指定した絵だけ
 | `ui.py` | 枠・ゲージ・アイコン・ロゴ |
 | `buttons.py` | ボタンと研究カードの枠（`ui.py` から呼ばれる） |
 | `launch.py` | 出撃ムービーの色の表・煙・雲（`assets/launch/`） |
-| `launch_ship.py` | 出撃ムービーの船の立体モデル。`models.py` の船に天井と船底を足す |
+| `launch_ship.py` | 出撃ムービーの船の立体モデル（3種）。`models.py` の船に天井と船底を足す |
 
 `fx.py`・`crew.py`・`ui.py` は、名前を指定したときも毎回すべて作り直す。

@@ -120,6 +120,16 @@ public interface IGameRepo : IDisposable
     void SetOutcome(RecordOutcome outcome);
 
     /// <summary>
+    /// この試合で持ち帰ったコア
+    /// </summary>
+    int EarnedCores { get; }
+
+    /// <summary>
+    /// 持ち帰ったコアを保存する
+    /// </summary>
+    void SetEarnedCores(int cores);
+
+    /// <summary>
     /// スキル選択完了イベント
     /// </summary>
     event Action? SkillSelected;
@@ -307,6 +317,16 @@ public class GameRepo : IGameRepo
     /// <inheritdoc/>
     /// </summary>
     public void SetOutcome(RecordOutcome outcome) => Outcome = outcome;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public int EarnedCores { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetEarnedCores(int cores) => EarnedCores = cores;
 
     /// <summary>
     /// <inheritdoc/>

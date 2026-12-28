@@ -1,0 +1,13 @@
+@startuml OfflineRewardState
+state "OfflineRewardState" as EternalJourney_OfflineReward_State_OfflineRewardState {
+  state "Hidden" as EternalJourney_OfflineReward_State_OfflineRewardState_Hidden
+  state "Offering" as EternalJourney_OfflineReward_State_OfflineRewardState_Offering
+}
+
+EternalJourney_OfflineReward_State_OfflineRewardState_Hidden --> EternalJourney_OfflineReward_State_OfflineRewardState_Hidden : MenuEntered
+EternalJourney_OfflineReward_State_OfflineRewardState_Hidden --> EternalJourney_OfflineReward_State_OfflineRewardState_Offering : MenuEntered
+EternalJourney_OfflineReward_State_OfflineRewardState_Offering --> EternalJourney_OfflineReward_State_OfflineRewardState_Hidden : ClaimPressed
+
+EternalJourney_OfflineReward_State_OfflineRewardState_Hidden : OnEnter → Closed
+EternalJourney_OfflineReward_State_OfflineRewardState_Offering : OnEnter → Offered
+@enduml

@@ -3,7 +3,9 @@ namespace EternalJourney.Menu.State;
 using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Utils;
 
@@ -57,6 +59,11 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// 演出を飛ばす（画面タップ）
         /// </summary>
         public readonly record struct Skip;
+
+        /// <summary>
+        /// 格納庫ボタンを押した
+        /// </summary>
+        public readonly record struct HangarPressed;
     }
 
     /// <summary>
@@ -91,6 +98,11 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// <param name="LoadoutText">前回の構成の要約</param>
         /// <param name="RecordText">自己ベストの表示（まだなければ空）</param>
         public readonly record struct ShowLastPlay(bool CanQuickStart, string LoadoutText, string RecordText);
+
+        /// <summary>
+        /// 持っているコアの表示
+        /// </summary>
+        public readonly record struct CoresChanged(string Text);
 
         /// <summary>
         /// 背景のデモ戦闘を始める
@@ -131,6 +143,7 @@ public abstract partial record MenuState : LogicBlockState
         public Type On(in MenuLogic.Input.Shown input)
         {
             Output(MenuLogic.ToLastPlay(Get<ISaveRepo>()));
+            Output(new MenuLogic.Output.CoresChanged(ProgressText.Cores(Get<IProgressRepo>().Progress.Value.Cores)));
             return To<LogoIntro>();
         }
     }
@@ -165,7 +178,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// ボタンのフェードイン中
     /// </summary>
-    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>
+    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>
     {
         public ButtonsIntro()
         {
@@ -173,6 +186,13 @@ public abstract partial record MenuState : LogicBlockState
         }
 
         public Type On(in MenuLogic.Input.ButtonsShown input) => To<Ready>();
+
+        public Type On(in MenuLogic.Input.HangarPressed input)
+        {
+            Output(new MenuLogic.Output.ShowAllNow());
+            Get<IAppRepo>().RequestHangar();
+            return To<Ready>();
+        }
 
         public Type On(in MenuLogic.Input.Skip input)
         {
@@ -184,11 +204,31 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// 操作可能（背景でデモ戦闘が流れる）
     /// </summary>
-    public record Ready : Showing
+    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>
     {
+        private AutoValue<ProgressData>.Binding? _progressBinding;
+
         public Ready()
         {
+            this.OnEnter(() =>
+            {
+                // 格納庫で使ったぶんや、留守中の報酬をすぐに反映する
+                _progressBinding = Get<IProgressRepo>().Progress.Bind();
+                _progressBinding.OnValue(progress =>
+                    Output(new MenuLogic.Output.CoresChanged(ProgressText.Cores(progress.Cores))));
+            });
             this.OnEnter(() => Output(new MenuLogic.Output.StartDemo()));
+            this.OnExit(() =>
+            {
+                _progressBinding?.Dispose();
+                _progressBinding = null;
+            });
+        }
+
+        public Type On(in MenuLogic.Input.HangarPressed input)
+        {
+            Get<IAppRepo>().RequestHangar();
+            return ToSelf();
         }
     }
 }

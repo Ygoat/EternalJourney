@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Game.Domain;
@@ -96,7 +98,10 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         /// <summary>
         /// 選択肢の表示名
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> Names, IReadOnlyList<string> Icons);
+        /// <param name="Names">名前</param>
+        /// <param name="Icons">アイコン</param>
+        /// <param name="Locked">まだ解放していないか</param>
+        public readonly record struct Initialized(IReadOnlyList<string> Names, IReadOnlyList<string> Icons, IReadOnlyList<bool> Locked);
 
         /// <summary>
         /// 選択状態の変化
@@ -128,14 +133,21 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
         /// </summary>
         private int _selected = SelectSpSkillUILogic.NO_SELECTION;
 
+        /// <summary>
+        /// 押された未解放のSPスキル（なければ NO_SELECTION。OnEnterで初期化する）
+        /// </summary>
+        private int _locked = SelectSpSkillUILogic.NO_SELECTION;
+
         public Idle()
         {
             this.OnEnter(() =>
             {
                 _selected = SelectSpSkillUILogic.NO_SELECTION;
+                _locked = SelectSpSkillUILogic.NO_SELECTION;
                 Output(new SelectSpSkillUILogic.Output.Initialized(
                     SpSkillCatalog.All.Select(d => d.Name).ToArray(),
-                    SpSkillCatalog.All.Select(d => d.IconPath).ToArray()));
+                    SpSkillCatalog.All.Select(d => d.IconPath).ToArray(),
+                    SpSkillCatalog.All.Select(d => !CanUse(d)).ToArray()));
                 NotifySelection();
             });
         }
@@ -146,7 +158,13 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
             {
                 return ToSelf();
             }
-            if (input.Pressed)
+            _locked = SelectSpSkillUILogic.NO_SELECTION;
+            if (!CanUse(SpSkillCatalog.All[input.Index]))
+            {
+                // 未解放のものは選択を変えず、解放のしかたを案内する
+                _locked = input.Index;
+            }
+            else if (input.Pressed)
             {
                 // 押されたものだけを選択状態にする（前の選択は外れる）
                 _selected = input.Index;
@@ -161,7 +179,9 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
 
         public Type On(in SelectSpSkillUILogic.Input.RandomPressed input)
         {
-            _selected = Get<Random>().Next(SpSkillCatalog.All.Count);
+            int[] usable = Enumerable.Range(0, SpSkillCatalog.All.Count).Where(i => CanUse(SpSkillCatalog.All[i])).ToArray();
+            _selected = usable[Get<Random>().Next(usable.Length)];
+            _locked = SelectSpSkillUILogic.NO_SELECTION;
             NotifySelection();
             return ToSelf();
         }
@@ -184,10 +204,14 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
             return ToSelf();
         }
 
+        private bool CanUse(SpSkillDefinition def) => Get<IProgressRepo>().CanUse(ProgressCatalog.IdOf(def.Type));
+
         private void NotifySelection()
         {
             bool selected = _selected != SelectSpSkillUILogic.NO_SELECTION;
-            InfoEntry info = selected
+            InfoEntry info = _locked != SelectSpSkillUILogic.NO_SELECTION
+                ? ProgressText.Locked(ProgressCatalog.IdOf(SpSkillCatalog.All[_locked].Type))
+                : selected
                 ? SelectSpSkillUILogic.Describe(SpSkillCatalog.All[_selected])
                 : SelectSpSkillUILogic.Guide;
             Output(new SelectSpSkillUILogic.Output.SelectionChanged(_selected, new[] { info }, selected));

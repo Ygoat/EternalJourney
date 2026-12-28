@@ -3,6 +3,7 @@ namespace EternalJourney.SelectUI.State;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -11,11 +12,12 @@ public class SelectSpSkillUILogicTest : TestClass
 {
     public SelectSpSkillUILogicTest(Node testScene) : base(testScene) { }
 
-    private static (SelectSpSkillUILogic logic, GameRepo repo) Create(out System.Func<SelectSpSkillUILogic.Output.SelectionChanged> last)
+    private static (SelectSpSkillUILogic logic, GameRepo repo) Create(out System.Func<SelectSpSkillUILogic.Output.SelectionChanged> last, IProgressRepo? progress = null)
     {
         var repo = new GameRepo();
         var logic = new SelectSpSkillUILogic();
         logic.Set<IGameRepo>(repo);
+        logic.Set<IProgressRepo>(progress ?? TestProgress.Everything());
         logic.Set(new System.Random(7));
         SelectSpSkillUILogic.Output.SelectionChanged latest = default;
         var binding = logic.Bind();
@@ -69,6 +71,25 @@ public class SelectSpSkillUILogicTest : TestClass
 
         last().SelectedIndex.ShouldBeInRange(0, SpSkillCatalog.All.Count - 1);
         last().CanConfirm.ShouldBeTrue();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void LockedSpSkillKeepsSelectionAndShowsPrice()
+    {
+        using ProgressRepo progress = TestProgress.Fresh();
+        var (logic, _) = Create(out var last, progress);
+        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(1, true));
+
+        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(5, true));
+        last().SelectedIndex.ShouldBe(1);
+        last().Info.Single().Caption.ShouldContain("LOCKED");
+
+        for (int i = 0; i < 20; i++)
+        {
+            logic.Input(new SelectSpSkillUILogic.Input.RandomPressed());
+            last().SelectedIndex.ShouldBeInRange(0, 1);
+        }
         logic.Dispose();
     }
 

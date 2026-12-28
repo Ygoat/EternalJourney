@@ -21,4 +21,4 @@ ROOT="$(cd ../.. && { pwd -W 2>/dev/null || pwd; })"
 "$PY" ui.py "$ROOT"
 # 出撃ムービー（色の表・煙・雲と、天井付きの船の立体モデル）
 "$PY" launch.py "$ROOT/assets/launch"
-"$BLENDER" -b --python-exit-code 1 -P launch_ship.py -- "$ROOT/assets/launch/ship.glb" | grep -E "RENDERED|Error" || true
+"$BLENDER" -b --python-exit-code 1 -P launch_ship.py -- "$ROOT/assets/launch" | grep -E "RENDERED|Error" || true

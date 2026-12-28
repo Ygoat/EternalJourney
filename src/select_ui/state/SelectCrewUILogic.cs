@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
@@ -86,11 +88,11 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
     public static class Output
     {
         /// <summary>
-        /// 候補の表示名と絵
+        /// 候補の表示名と絵、まだ解放していないか
         /// </summary>
         public readonly record struct Initialized(
-            IReadOnlyList<string> CommanderNames, IReadOnlyList<string> CommanderIcons,
-            IReadOnlyList<string> WorkerNames, IReadOnlyList<string> WorkerIcons);
+            IReadOnlyList<string> CommanderNames, IReadOnlyList<string> CommanderIcons, IReadOnlyList<bool> CommanderLocked,
+            IReadOnlyList<string> WorkerNames, IReadOnlyList<string> WorkerIcons, IReadOnlyList<bool> WorkerLocked);
 
         /// <summary>
         /// 選択状態の変化
@@ -133,17 +135,25 @@ public abstract partial record SelectCrewUIState : LogicBlockState
         private int _commander = SelectCrewUILogic.NO_SELECTION;
         private readonly List<int> _workers = new();
 
+        /// <summary>
+        /// 押された未解放のクルー（なければ null）
+        /// </summary>
+        private CrewDefinition? _locked;
+
         public Idle()
         {
             this.OnEnter(() =>
             {
                 _commander = SelectCrewUILogic.NO_SELECTION;
                 _workers.Clear();
+                _locked = null;
                 Output(new SelectCrewUILogic.Output.Initialized(
                     CrewCatalog.Commanders.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
                     CrewCatalog.Commanders.Select(c => c.IconPath).ToArray(),
+                    CrewCatalog.Commanders.Select(c => !CanUse(c)).ToArray(),
                     CrewCatalog.Workers.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
-                    CrewCatalog.Workers.Select(c => c.IconPath).ToArray()));
+                    CrewCatalog.Workers.Select(c => c.IconPath).ToArray(),
+                    CrewCatalog.Workers.Select(c => !CanUse(c)).ToArray()));
                 NotifySelection();
             });
         }
@@ -151,6 +161,10 @@ public abstract partial record SelectCrewUIState : LogicBlockState
         public Type On(in SelectCrewUILogic.Input.CommanderToggled input)
         {
             if (input.Index < 0 || input.Index >= CrewCatalog.Commanders.Count)
+            {
+                return ToSelf();
+            }
+            if (ShowLocked(CrewCatalog.Commanders[input.Index]))
             {
                 return ToSelf();
             }
@@ -173,6 +187,10 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             {
                 return ToSelf();
             }
+            if (ShowLocked(CrewCatalog.Workers[input.Index]))
+            {
+                return ToSelf();
+            }
             if (input.Pressed && !_workers.Contains(input.Index) && _workers.Count < CrewCatalog.WORKER_COUNT)
             {
                 _workers.Add(input.Index);
@@ -189,9 +207,12 @@ public abstract partial record SelectCrewUIState : LogicBlockState
         public Type On(in SelectCrewUILogic.Input.RandomPressed input)
         {
             Random rng = Get<Random>();
-            _commander = rng.Next(CrewCatalog.Commanders.Count);
+            int[] commanders = Usable(CrewCatalog.Commanders);
+            int[] workers = Usable(CrewCatalog.Workers);
+            _locked = null;
+            _commander = commanders[rng.Next(commanders.Length)];
             _workers.Clear();
-            _workers.AddRange(RandomPick.Distinct(rng, CrewCatalog.Workers.Count, CrewCatalog.WORKER_COUNT));
+            _workers.AddRange(RandomPick.Distinct(rng, workers.Length, CrewCatalog.WORKER_COUNT).Select(i => workers[i]));
             NotifySelection();
             return ToSelf();
         }
@@ -216,11 +237,36 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             return ToSelf();
         }
 
+        private bool CanUse(CrewDefinition crew) => Get<IProgressRepo>().CanUse(ProgressCatalog.IdOfCrew(crew.Id));
+
+        private int[] Usable(IReadOnlyList<CrewDefinition> crews) =>
+            Enumerable.Range(0, crews.Count).Where(i => CanUse(crews[i])).ToArray();
+
+        /// <summary>
+        /// 未解放のクルーなら、選択を変えずに解放のしかたを案内する
+        /// </summary>
+        /// <returns>未解放だったか</returns>
+        private bool ShowLocked(CrewDefinition crew)
+        {
+            _locked = CanUse(crew) ? null : crew;
+            if (_locked is null)
+            {
+                return false;
+            }
+            NotifySelection();
+            return true;
+        }
+
         /// <summary>
         /// 選んだクルー（指揮官 → 作業クルーの順）の説明。誰も選んでいなければ案内
         /// </summary>
         private InfoEntry[] BuildInfo()
         {
+            if (_locked is CrewDefinition locked)
+            {
+                return new[] { ProgressText.Locked(ProgressCatalog.IdOfCrew(locked.Id)) };
+            }
+            IProgressRepo progressRepo = Get<IProgressRepo>();
             var crews = new List<CrewDefinition>();
             if (_commander != SelectCrewUILogic.NO_SELECTION)
             {
@@ -229,7 +275,7 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             crews.AddRange(_workers.Select(i => CrewCatalog.Workers[i]));
             return crews.Count == 0
                 ? new[] { SelectCrewUILogic.Guide }
-                : crews.Select(SelectCrewUILogic.Describe).ToArray();
+                : crews.Select(progressRepo.Trained).Select(SelectCrewUILogic.Describe).ToArray();
         }
 
         private bool CanConfirm =>

@@ -6,9 +6,11 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
 using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -68,6 +70,12 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
     #region Dependencies
     [Dependency]
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
+
+    /// <summary>
+    /// 進み具合リポジトリ
+    /// </summary>
+    [Dependency]
+    public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
     private readonly List<Button> _commanderButtons = new();
@@ -82,14 +90,15 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
     public void OnResolved()
     {
         Logic.Set(GameRepo);
+        Logic.Set(ProgressRepo);
         Logic.Set(new Random());
 
         Binding
             .OnOutput((in SelectCrewUILogic.Output.Initialized output) =>
             {
-                CreateButtons(CommanderList, _commanderButtons, output.CommanderNames, output.CommanderIcons,
+                CreateButtons(CommanderList, _commanderButtons, output.CommanderNames, output.CommanderIcons, output.CommanderLocked,
                     (i, pressed) => Logic.Input(new SelectCrewUILogic.Input.CommanderToggled(i, pressed)));
-                CreateButtons(WorkerList, _workerButtons, output.WorkerNames, output.WorkerIcons,
+                CreateButtons(WorkerList, _workerButtons, output.WorkerNames, output.WorkerIcons, output.WorkerLocked,
                     (i, pressed) => Logic.Input(new SelectCrewUILogic.Input.WorkerToggled(i, pressed)));
             })
             .OnOutput((in SelectCrewUILogic.Output.SelectionChanged output) =>
@@ -112,7 +121,7 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
         Logic.Start<SelectCrewUIState.Idle>();
     }
 
-    private void CreateButtons(IGridContainer container, List<Button> buttons, IReadOnlyList<string> labels, IReadOnlyList<string> icons, Action<int, bool> onToggled)
+    private void CreateButtons(IGridContainer container, List<Button> buttons, IReadOnlyList<string> labels, IReadOnlyList<string> icons, IReadOnlyList<bool> locked, Action<int, bool> onToggled)
     {
         buttons.Clear();
         for (int i = 0; i < labels.Count; i++)
@@ -132,6 +141,7 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Toggled += pressed => onToggled(index, pressed);
             container.AddChild(button);
+            TileLock.Apply(button, locked[i]);
             buttons.Add(button);
         }
     }

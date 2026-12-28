@@ -1,8 +1,10 @@
-[gd_scene load_steps=4 format=3 uid="uid://cpx0n2a2oceg5"]
+[gd_scene load_steps=6 format=3 uid="uid://cpx0n2a2oceg5"]
 
 [ext_resource type="Script" path="res://src/menu/Menu.cs" id="1_shufv"]
 [ext_resource type="PackedScene" path="res://src/title_demo/TitleDemo.tscn" id="3_demo"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/logo.png" id="px_logo"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/core.png" id="px_core"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/hangar.tres" id="4_hangar"]
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -58,7 +60,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -300.0
-offset_top = -540.0
+offset_top = -640.0
 offset_right = 300.0
 offset_bottom = -100.0
 grow_horizontal = 2
@@ -93,6 +95,47 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 32
 text = "Start Game"
+
+[node name="HangarButton" type="Button" parent="Buttons"]
+theme_type_variation = &"WideButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 72)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Hangar"
+alignment = 0
+icon = ExtResource("4_hangar")
+
+[node name="CoreBadge" type="HBoxContainer" parent="Buttons/HangarButton"]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = -20.0
+offset_right = -22.0
+offset_bottom = 16.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="CoreIcon" type="TextureRect" parent="Buttons/HangarButton/CoreBadge"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("px_core")
+
+[node name="CoresLabel" type="Label" parent="Buttons/HangarButton/CoreBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 24
+text = "0"
 
 [node name="DebugButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true

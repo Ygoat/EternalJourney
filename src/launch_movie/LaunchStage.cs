@@ -58,7 +58,7 @@ public partial class LaunchStage : Node3D
     /// <summary>
     /// 種類に合わせて舞台を組み立てる（ツリーに入れてから呼ぶ）
     /// </summary>
-    public void Build(LaunchScene scene)
+    public void Build(LaunchScene scene, string shipModelPath)
     {
         _scene = scene;
         _plan = LaunchPlan.Of(scene);
@@ -76,7 +76,7 @@ public partial class LaunchStage : Node3D
             // 太陽が低いと影が伸びすぎるので、光の向きだけ少し高くする
             Basis = Basis.LookingAt(-(_look.Sun.Normalized() + Vector3.Up * 0.35f).Normalized()),
         });
-        BuildShip();
+        BuildShip(shipModelPath);
         BuildLand(scene, random);
         BuildParticles();
         BuildClouds(random);
@@ -307,11 +307,11 @@ public partial class LaunchStage : Node3D
         _sky = Place(new SphereMesh { Radius = 300f, Height = 600f, RadialSegments = 32, Rings = 16 }, _skyMaterial, shadow: false);
     }
 
-    private void BuildShip()
+    private void BuildShip(string modelPath)
     {
         _ship = new Node3D();
         AddChild(_ship);
-        Node model = GD.Load<PackedScene>(ASSETS + "ship.glb").Instantiate();
+        Node model = GD.Load<PackedScene>(modelPath).Instantiate();
         Mesh mesh = model.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>().First().Mesh;
         model.Free();
         _hull = Paint("launch_mesh", ("row_scale", 17f), ("grain", 0f), ("mist", 0f));

@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Launch;
+using EternalJourney.Cores.Models.Save;
 
 /// <summary>
 /// ゲームの始め方
@@ -131,6 +132,36 @@ public interface IAppRepo : IDisposable
     /// 次に流す出撃ムービーをランダムに決める（直前と同じものは選ばない）
     /// </summary>
     LaunchScene NextLaunchScene();
+
+    /// <summary>
+    /// 格納庫を開く要求イベント
+    /// </summary>
+    event Action? HangarRequested;
+
+    /// <summary>
+    /// 格納庫を開くよう要求する（今の画面の上に重ねて開く）
+    /// </summary>
+    void RequestHangar();
+
+    /// <summary>
+    /// 格納庫を閉じたイベント
+    /// </summary>
+    event Action? HangarClosed;
+
+    /// <summary>
+    /// 格納庫を閉じたことを通知する
+    /// </summary>
+    void NotifyHangarClosed();
+
+    /// <summary>
+    /// デバッグモードで最後に出撃した構成（セーブには残さない。タイトルへ戻ると消える）
+    /// </summary>
+    Loadout? DebugLoadout { get; }
+
+    /// <summary>
+    /// デバッグモードの構成を覚えておく
+    /// </summary>
+    void SetDebugLoadout(Loadout loadout);
 }
 
 
@@ -148,6 +179,36 @@ public class AppRepo : IAppRepo
         _lastLaunchScene = next;
         return next;
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? HangarRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestHangar() => HangarRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? HangarClosed;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyHangarClosed() => HangarClosed?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Loadout? DebugLoadout { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetDebugLoadout(Loadout loadout) => DebugLoadout = loadout;
 
     /// <summary>
     /// <inheritdoc/>
@@ -184,6 +245,7 @@ public class AppRepo : IAppRepo
     {
         // デバッグモードはタイトルへ戻るまで（残すと、その後の通常プレイが記録されない）
         IsDebugMode = false;
+        DebugLoadout = null;
         MainMenuEntered?.Invoke();
     }
 
