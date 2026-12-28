@@ -9,4 +9,9 @@ public interface IStationWeapon
     /// 銃座番号（-1 はクルー不要＝敵の武器など）
     /// </summary>
     int StationIndex { get; set; }
+
+    /// <summary>
+    /// 船に積んだときの威力の倍率（敵も同じ武器シーンを使うので、船の武器だけを調整するための値）
+    /// </summary>
+    float MountAtkMultiplier { get; set; }
 }

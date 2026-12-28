@@ -5,8 +5,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Game.Domain;
 
 /// <summary>
 /// 研究UIロジックインターフェース
@@ -31,10 +33,28 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// <summary>
     /// 研究設定
     /// </summary>
-    /// <param name="Duration">演出の長さ（秒）</param>
     /// <param name="CardCount">提示するカード枚数</param>
+    /// <param name="First">バトルで最初の研究の速さ</param>
+    /// <param name="Repeat">2回目からの研究の速さ</param>
+    public record Settings(int CardCount, Pace First, Pace Repeat)
+    {
+        /// <summary>
+        /// これから行う研究の速さ（何度も見る演出は短くする）
+        /// </summary>
+        public Pace PaceFor(IBattleRepo battleRepo) => IsFirst(battleRepo) ? First : Repeat;
+    }
+
+    /// <summary>
+    /// 研究の速さ
+    /// </summary>
+    /// <param name="Duration">溜めの長さ（秒）</param>
     /// <param name="AutoPickDelay">Auto モードでカードを見せてから選ぶまでの秒数</param>
-    public record Settings(float Duration, int CardCount, float AutoPickDelay = 0.8f);
+    public record Pace(float Duration, float AutoPickDelay);
+
+    /// <summary>
+    /// このバトルで最初の研究か（まだカードを取っていない）
+    /// </summary>
+    public static bool IsFirst(IBattleRepo battleRepo) => battleRepo.AcquiredCards.Value.Count == 0;
 
     /// <summary>
     /// 演出中のタイトル
@@ -117,7 +137,13 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// <summary>
         /// カード提示
         /// </summary>
-        public readonly record struct CardsShown(string Title, IReadOnlyList<CardView> Cards, ResearchRarity BestRarity, bool Instant);
+        /// <param name="Title">タイトル</param>
+        /// <param name="Cards">提示するカード</param>
+        /// <param name="BestRarity">一番高いレアリティ</param>
+        /// <param name="Instant">めくる演出なしで一度に出す</param>
+        /// <param name="Quick">めくる演出を速くする（2回目からの研究）</param>
+        public readonly record struct CardsShown(
+            string Title, IReadOnlyList<CardView> Cards, ResearchRarity BestRarity, bool Instant, bool Quick);
 
         /// <summary>
         /// 研究UIを閉じた（バトル再開）
@@ -186,10 +212,10 @@ public abstract partial record ResearchUIState : LogicBlockState
 
         public Type On(in ResearchUILogic.Input.Process input)
         {
-            ResearchUILogic.Settings settings = Get<ResearchUILogic.Settings>();
+            float duration = Get<ResearchUILogic.Settings>().PaceFor(Get<IBattleRepo>()).Duration;
             _elapsed += (float)input.Delta;
-            Output(new ResearchUILogic.Output.Progress(Math.Min(1f, _elapsed / settings.Duration)));
-            if (_elapsed < settings.Duration)
+            Output(new ResearchUILogic.Output.Progress(Math.Min(1f, _elapsed / duration)));
+            if (_elapsed < duration)
             {
                 return ToSelf();
             }
@@ -234,24 +260,30 @@ public abstract partial record ResearchUIState : LogicBlockState
             {
                 _elapsed = 0f;
                 Output(new ResearchUILogic.Output.CardsShown(
-                    ResearchUILogic.CHOOSING_TITLE, ResearchUILogic.ToViews(Cards), ResearchUILogic.BestRarity(Cards), Instant));
+                    ResearchUILogic.CHOOSING_TITLE, ResearchUILogic.ToViews(Cards), ResearchUILogic.BestRarity(Cards), Instant,
+                    Quick: !ResearchUILogic.IsFirst(Get<IBattleRepo>())));
                 Instant = false;
             });
         }
 
         public Type On(in ResearchUILogic.Input.Process input)
         {
-            // Auto モードでは少し見せてから一番レアリティの高いカードを選ぶ
-            if (!Get<IBattleRepo>().AutoMode.Value)
+            // Auto モードでは少し見せてから、今の装備と方針に一番合うカードを選ぶ
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            if (!battleRepo.AutoMode.Value)
             {
                 return ToSelf();
             }
             _elapsed += (float)input.Delta;
-            if (_elapsed < Get<ResearchUILogic.Settings>().AutoPickDelay)
+            if (_elapsed < Get<ResearchUILogic.Settings>().PaceFor(battleRepo).AutoPickDelay)
             {
                 return ToSelf();
             }
-            return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards)));
+            IGameRepo gameRepo = Get<IGameRepo>();
+            var context = new ResearchContext(
+                gameRepo.SelectedWeapons, gameRepo.SelectedSkills, gameRepo.SelectedSpSkill,
+                battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy);
+            return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards, context)));
         }
 
         public Type On(in ResearchUILogic.Input.Skip input)

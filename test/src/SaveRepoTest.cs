@@ -2,6 +2,7 @@ namespace EternalJourney.App.Domain;
 
 using System.IO;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Weapon;
@@ -50,7 +51,7 @@ public class SaveRepoTest : TestClass
     public void EverythingSurvivesReload()
     {
         var repo = new SaveRepo(new SaveStore(PATH));
-        repo.SetSettings(new PlaySettings { MasterVolume = 0.3f, BgmVolume = 0f, AutoMode = true });
+        repo.SetSettings(new PlaySettings { MasterVolume = 0.3f, BgmVolume = 0f, AutoMode = true, ResearchPolicy = ResearchPolicy.Attack });
         repo.SetLoadout(ValidLoadout());
         repo.RecordBattle(new BattleResult(500, 90f, 12, 1, 3));
 
@@ -58,6 +59,7 @@ public class SaveRepoTest : TestClass
 
         loaded.Settings.MasterVolume.ShouldBe(0.3f);
         loaded.Settings.BgmVolume.ShouldBe(0f);
+        loaded.Settings.ResearchPolicy.ShouldBe(ResearchPolicy.Attack);
         loaded.Settings.AutoMode.ShouldBeTrue();
         Loadout loadout = loaded.Loadout.ShouldNotBeNull();
         loadout.Skills.ShouldBe(Skills);

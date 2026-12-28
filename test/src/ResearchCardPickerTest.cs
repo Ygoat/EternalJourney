@@ -3,6 +3,8 @@ namespace EternalJourney.Cores.Models.Research;
 using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
 
@@ -40,18 +42,76 @@ public class ResearchCardPickerTest : TestClass
         }
     }
 
+    private static ResearchContext Context(
+        WeaponType weapon, SkillType skill = SkillType.WeaponAtkUp, ResearchPolicy policy = ResearchPolicy.Balanced,
+        SpSkillType sp = SpSkillType.Stun, ResearchBonus bonus = default) =>
+        new(new[] { weapon, weapon, weapon, weapon }, new[] { skill }, sp, bonus, policy);
+
     [Test]
-    public void BestIndexPicksLeftmostHighestRarity()
+    public void CardsWithoutEffectScoreZero()
+    {
+        float Score(ResearchCardType type, ResearchContext context) =>
+            ResearchCardScorer.Score(new ResearchCard(type, ResearchRarity.Legendary), context);
+
+        Score(ResearchCardType.ReachUp, Context(WeaponType.Normal)).ShouldBe(0f);
+        Score(ResearchCardType.MultiShot, Context(WeaponType.Laser)).ShouldBe(0f);
+        Score(ResearchCardType.PierceUp, Context(WeaponType.Flame)).ShouldBe(0f);
+        Score(ResearchCardType.BulletSizeUp, Context(WeaponType.Cold)).ShouldBe(0f);
+        Score(ResearchCardType.ReloadUp, Context(WeaponType.Penetrate)).ShouldBe(0f);
+        Score(ResearchCardType.HealUp, Context(WeaponType.Normal, SkillType.ShipDefUp)).ShouldBe(0f);
+        Score(ResearchCardType.BuffDurationUp, Context(WeaponType.Normal, SkillType.Regen)).ShouldBe(0f);
+        Score(ResearchCardType.SpDamageUp, Context(WeaponType.Normal, sp: SpSkillType.Barrier)).ShouldBe(0f);
+        // 短縮が下限に届いた後の連射強化は、もう効かない
+        Score(ResearchCardType.FireRateUp, Context(WeaponType.Normal, bonus: new ResearchBonus { FireIntervalReduction = 0.6f }))
+            .ShouldBe(0f);
+    }
+
+    [Test]
+    public void EveryCardHasEffectForSomeLoadout()
+    {
+        foreach (ResearchCardDefinition def in ResearchCardCatalog.All)
+        {
+            Enum.GetValues<WeaponType>().Any(w => new[] { SkillType.Heal, SkillType.ShipAtkUp }.Any(s =>
+                ResearchCardScorer.Score(new ResearchCard(def.Type, ResearchRarity.Epic), Context(w, s)) > 0f))
+                .ShouldBeTrue(def.Name);
+        }
+    }
+
+    [Test]
+    public void BestIndexSkipsRareCardThatDoesNothing()
+    {
+        var cards = new[]
+        {
+            new ResearchCard(ResearchCardType.ReachUp, ResearchRarity.Legendary),
+            new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Common),
+        };
+        ResearchCardPicker.BestIndex(cards, Context(WeaponType.Normal)).ShouldBe(1);
+        ResearchCardPicker.BestIndex(cards, Context(WeaponType.Laser)).ShouldBe(0);
+    }
+
+    [Test]
+    public void PolicyChangesChoice()
     {
         var cards = new[]
         {
             new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Rare),
-            new ResearchCard(ResearchCardType.PierceUp, ResearchRarity.Epic),
-            new ResearchCard(ResearchCardType.HealUp, ResearchRarity.Common),
-            new ResearchCard(ResearchCardType.ReachUp, ResearchRarity.Epic),
+            new ResearchCard(ResearchCardType.ShipDefUp, ResearchRarity.Rare),
         };
-        ResearchCardPicker.BestIndex(cards).ShouldBe(1);
-        ResearchCardPicker.BestIndex(System.Array.Empty<ResearchCard>()).ShouldBe(-1);
+        ResearchCardPicker.BestIndex(cards, Context(WeaponType.Normal, policy: ResearchPolicy.Attack)).ShouldBe(0);
+        ResearchCardPicker.BestIndex(cards, Context(WeaponType.Normal, policy: ResearchPolicy.Defense)).ShouldBe(1);
+    }
+
+    [Test]
+    public void BestIndexFallsBackToRarityWhenNothingWorks()
+    {
+        var cards = new[]
+        {
+            new ResearchCard(ResearchCardType.HealUp, ResearchRarity.Rare),
+            new ResearchCard(ResearchCardType.PierceUp, ResearchRarity.Epic),
+            new ResearchCard(ResearchCardType.BulletSizeUp, ResearchRarity.Epic),
+        };
+        ResearchCardPicker.BestIndex(cards, Context(WeaponType.Laser)).ShouldBe(1);
+        ResearchCardPicker.BestIndex(Array.Empty<ResearchCard>(), Context(WeaponType.Laser)).ShouldBe(-1);
     }
 
     [Test]

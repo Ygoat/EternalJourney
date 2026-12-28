@@ -32,7 +32,8 @@ public enum WeaponType
 /// <param name="Description">説明文（性質）</param>
 /// <param name="ScenePath">武器シーンのパス</param>
 /// <param name="IconPath">アイコン（砲台の画像のパス）</param>
-public sealed record WeaponDefinition(WeaponType Type, string Name, string Trait, string Description, string ScenePath, string IconPath);
+/// <param name="AtkMultiplier">船に積んだときの威力の倍率（敵の砲も同じシーンを使うので、武器の強さの調整はここで行う）</param>
+public sealed record WeaponDefinition(WeaponType Type, string Name, string Trait, string Description, string ScenePath, string IconPath, float AtkMultiplier = 1f);
 
 /// <summary>
 /// 武器のマスタ
@@ -54,7 +55,7 @@ public static class WeaponCatalog
         new WeaponDefinition(WeaponType.Penetrate, "貫通弾", "", "敵を貫通する弾を撃つ",
             "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png"),
         new WeaponDefinition(WeaponType.Explosion, "爆発弾", "チャージ", "溜めてから威力3倍の爆発弾を撃つ",
-            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/pixel/ui/gun_explosion.png"),
+            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/pixel/ui/gun_explosion.png", AtkMultiplier: 0.35f),
         new WeaponDefinition(WeaponType.Laser, "レーザー", "バッテリー", "最寄りの敵を照射し続ける",
             "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png"),
         new WeaponDefinition(WeaponType.PiercingLaser, "貫通レーザー", "バッテリー", "射線上の敵をまとめて照射する",

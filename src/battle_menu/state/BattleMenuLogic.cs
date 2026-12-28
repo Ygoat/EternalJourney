@@ -5,6 +5,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Research;
 
 /// <summary>
 /// バトルメニューロジックインターフェース
@@ -67,6 +68,11 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         public readonly record struct BgmVolumeChanged(float Volume);
 
         /// <summary>
+        /// Auto モードの方針の選択
+        /// </summary>
+        public readonly record struct PolicySelected(ResearchPolicy Policy);
+
+        /// <summary>
         /// バトル開始
         /// </summary>
         public readonly record struct BattleStarted;
@@ -105,6 +111,11 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         /// BGM の音量が変わった
         /// </summary>
         public readonly record struct BgmVolumeChanged(float Volume, string VolumeText);
+
+        /// <summary>
+        /// Auto モードの方針が変わった
+        /// </summary>
+        public readonly record struct PolicyChanged(ResearchPolicy Policy);
 
         /// <summary>
         /// メニューを隠す（バトル開始前・ゲームオーバー後・画面遷移中）
@@ -182,7 +193,8 @@ public abstract partial record BattleMenuState : LogicBlockState
         IGet<BattleMenuLogic.Input.TitlePressed>,
         IGet<BattleMenuLogic.Input.ResultPressed>,
         IGet<BattleMenuLogic.Input.VolumeChanged>,
-        IGet<BattleMenuLogic.Input.BgmVolumeChanged>
+        IGet<BattleMenuLogic.Input.BgmVolumeChanged>,
+        IGet<BattleMenuLogic.Input.PolicySelected>
     {
         public Open()
         {
@@ -192,6 +204,7 @@ public abstract partial record BattleMenuState : LogicBlockState
                 float bgm = Get<IAppRepo>().BgmVolume.Value;
                 Output(new BattleMenuLogic.Output.Opened(
                     volume, BattleMenuLogic.VolumeText(volume), bgm, BattleMenuLogic.VolumeText(bgm)));
+                NotifyPolicy();
             });
         }
 
@@ -233,6 +246,17 @@ public abstract partial record BattleMenuState : LogicBlockState
             Output(new BattleMenuLogic.Output.BgmVolumeChanged(volume, BattleMenuLogic.VolumeText(volume)));
             return ToSelf();
         }
+
+        public Type On(in BattleMenuLogic.Input.PolicySelected input)
+        {
+            ISaveRepo saveRepo = Get<ISaveRepo>();
+            saveRepo.SetSettings(saveRepo.Settings with { ResearchPolicy = input.Policy });
+            NotifyPolicy();
+            return ToSelf();
+        }
+
+        private void NotifyPolicy() =>
+            Output(new BattleMenuLogic.Output.PolicyChanged(Get<ISaveRepo>().Settings.ResearchPolicy));
     }
 
     /// <summary>

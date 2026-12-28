@@ -6,9 +6,11 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Game.Domain;
 using EternalJourney.ResearchUI.State;
 using Godot;
 
@@ -40,10 +42,16 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
 
     #region Exports
     /// <summary>
-    /// 溜めの長さ（秒）
+    /// 溜めの長さ（秒。バトルで最初の研究）
     /// </summary>
     [Export]
     public float Duration { get; set; } = 2.4f;
+
+    /// <summary>
+    /// 溜めの長さ（秒。2回目からの研究）
+    /// </summary>
+    [Export]
+    public float RepeatDuration { get; set; } = 1f;
 
     /// <summary>
     /// 提示するカードの枚数
@@ -56,6 +64,12 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// </summary>
     [Export]
     public float AutoPickDelay { get; set; } = 1.8f;
+
+    /// <summary>
+    /// Auto モードでカードを見せてから選ぶまでの秒数（2回目からの研究）
+    /// </summary>
+    [Export]
+    public float RepeatAutoPickDelay { get; set; } = 0.8f;
 
     [Export]
     public Vector2 CardSize { get; set; } = new(130f, 240f);
@@ -83,6 +97,12 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// </summary>
     [Export]
     public float RevealInterval { get; set; } = 0.16f;
+
+    /// <summary>
+    /// 2回目からの研究で、カードをめくる速さの倍率
+    /// </summary>
+    [Export]
+    public float QuickRevealSpeed { get; set; } = 2.5f;
 
     /// <summary>
     /// 光のテクスチャ（レア以上のカードの後光）
@@ -168,6 +188,12 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     #region Dependencies
     [Dependency]
     public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
+
+    [Dependency]
+    public IGameRepo GameRepo => this.DependOn<IGameRepo>();
+
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
     #endregion Dependencies
 
     private static readonly StringName REVEALED = "research_revealed";
@@ -215,14 +241,19 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     {
         _fxHome = Fx.Position;
         ResearchUILogic.Set(BattleRepo);
-        ResearchUILogic.Set(new ResearchUILogic.Settings(Duration, CardCount, AutoPickDelay));
+        ResearchUILogic.Set(new ResearchUILogic.Settings(
+            CardCount,
+            new ResearchUILogic.Pace(Duration, AutoPickDelay),
+            new ResearchUILogic.Pace(RepeatDuration, RepeatAutoPickDelay)));
+        ResearchUILogic.Set(GameRepo);
+        ResearchUILogic.Set(SaveRepo);
         ResearchUILogic.Set(new Random());
 
         ResearchUIBinding
             .OnOutput((in ResearchUILogic.Output.Opened output) => StartCharge(output.Title, output.BestRarity))
             .OnOutput((in ResearchUILogic.Output.Progress output) => _ratio = output.Ratio)
             .OnOutput((in ResearchUILogic.Output.CardsShown output) =>
-                Reveal(output.Title, output.Cards, output.BestRarity, output.Instant))
+                Reveal(output.Title, output.Cards, output.BestRarity, output.Instant, output.Quick ? QuickRevealSpeed : 1f))
             .OnOutput((in ResearchUILogic.Output.RevealSkipped _) => FinishReveal())
             .OnOutput((in ResearchUILogic.Output.Closed _) => Close());
 
@@ -337,7 +368,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
 
     // ---------------------------------------------------------------- 炸裂とカード
 
-    private void Reveal(string title, IReadOnlyList<ResearchUILogic.CardView> cards, ResearchRarity best, bool instant)
+    private void Reveal(string title, IReadOnlyList<ResearchUILogic.CardView> cards, ResearchRarity best, bool instant, float speed)
     {
         _charging = false;
         Converge.Emitting = false;
@@ -383,7 +414,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
             FinishReveal();
             return;
         }
-        _revealTween = CreateTween();
+        _revealTween = CreateTween().SetSpeedScale(speed);
         _revealTween.TweenInterval(RevealDelay);
         for (int i = 0; i < _cards.Count; i++)
         {

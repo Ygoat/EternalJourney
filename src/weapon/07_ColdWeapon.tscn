@@ -35,10 +35,10 @@ colors = PackedColorArray(1, 1, 1, 1, 0.75, 0.95, 1, 1, 0.45, 0.75, 1, 0)
 Kind = 3
 TraitConfig = SubResource("Resource_trait")
 SpreadAngle = 70.0
-ExtendSpeed = 220.0
-MaxReach = 120.0
+ExtendSpeed = 400.0
+MaxReach = 180.0
 DamageInterval = 0.25
-Atk = 0.3
+Atk = 2.0
 StunEnabled = true
 GlowColor = Color(0.3, 0.7, 1, 0.6)
 

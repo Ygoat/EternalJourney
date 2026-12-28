@@ -20,7 +20,7 @@ TraitConfig = SubResource("Resource_trait")
 Piercing = false
 Thickness = 6.0
 ExtendSpeed = 600.0
-Atk = 1.0
+Atk = 1.5
 
 [node name="Sprite2D" parent="."]
 texture = ExtResource("px_gun_laser_t")

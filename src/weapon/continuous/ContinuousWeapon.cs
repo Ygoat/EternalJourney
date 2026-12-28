@@ -104,6 +104,11 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     public int StationIndex { get; set; } = -1;
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float MountAtkMultiplier { get; set; } = 1f;
+
+    /// <summary>
     /// 武器の種類（クルーのパッシブの対象判定に使う）
     /// </summary>
     [Export]
@@ -204,7 +209,7 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
                     ContinuousWeaponLogic.Input(new ContinuousWeaponLogic.Input.StopChannel());
                     return;
                 }
-                DamageArea.DealDamage(WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier);
+                DamageArea.DealDamage(WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier * MountAtkMultiplier);
                 WeaponTrait.NotifyFired();
             });
 

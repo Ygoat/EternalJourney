@@ -72,14 +72,14 @@ public partial class WeaponMount : Node2D, IWeaponMount
     {
         Logic.Set(BattleRepo);
         Logic.Set(GameRepo);
-        Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.ScenePath));
+        Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.ScenePath, output.AtkMultiplier));
         Logic.Start<WeaponMountState.Waiting>();
     }
 
     /// <summary>
     /// 武器シーンを生成して銃座に置く
     /// </summary>
-    private void Mount(int slot, string scenePath)
+    private void Mount(int slot, string scenePath, float atkMultiplier)
     {
         Node2D weapon = new Instantiator(GetTree()).LoadAndInstantiate<Node2D>(scenePath);
         weapon.Name = $"Weapon{slot}";
@@ -88,6 +88,7 @@ public partial class WeaponMount : Node2D, IWeaponMount
         if (weapon is IStationWeapon station)
         {
             station.StationIndex = slot;
+            station.MountAtkMultiplier = atkMultiplier;
         }
         AddChild(weapon);
     }
