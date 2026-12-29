@@ -6,7 +6,8 @@ using EternalJourney.Common.StatusEffect.State;
 using Godot;
 
 /// <summary>
-/// 時間で切れる状態異常の基底（ハッキング・感電など）。掛かった／切れたをイベントで知らせる
+/// 時間で切れる状態異常の基底。掛かった／切れた／一定の間隔が過ぎたをイベントで知らせる。
+/// 時間は _Process で数えるので、シーンツリーに入る前の敵にも掛けられ、入った時点から減り始める
 /// </summary>
 public abstract partial class TimedStatusEffect : StatusEffect
 {
@@ -19,6 +20,11 @@ public abstract partial class TimedStatusEffect : StatusEffect
     /// 切れたときのイベント
     /// </summary>
     public event Action? Ended;
+
+    /// <summary>
+    /// 掛かっている間、一定の間隔ごとに起きるイベント（毒のダメージなど）
+    /// </summary>
+    public event Action? Ticked;
 
     /// <summary>
     /// 次に掛けるときの効果時間（秒）
@@ -34,8 +40,13 @@ public abstract partial class TimedStatusEffect : StatusEffect
 
     private readonly LogicBlock.Binding _binding;
 
-    protected TimedStatusEffect(float defaultDuration)
+    private readonly float _tickInterval;
+
+    /// <param name="defaultDuration">既定の効果時間（秒）</param>
+    /// <param name="tickInterval">Ticked を起こす間隔（秒。0 なら起こさない）</param>
+    protected TimedStatusEffect(float defaultDuration, float tickInterval = 0f)
     {
+        _tickInterval = tickInterval;
         Duration = defaultDuration;
         RemoveTime = defaultDuration;
         _binding = _logic.Bind();
@@ -46,6 +57,7 @@ public abstract partial class TimedStatusEffect : StatusEffect
                 SetProcess(true);
                 Started?.Invoke();
             })
+            .OnOutput((in TimedEffectLogic.Output.Ticked _) => Ticked?.Invoke())
             .OnOutput((in TimedEffectLogic.Output.Ended _) =>
             {
                 IsActive = false;
@@ -60,7 +72,7 @@ public abstract partial class TimedStatusEffect : StatusEffect
     // 一時停止中（研究など）は時間を進めない
     public override void _Process(double delta) => _logic.Input(new TimedEffectLogic.Input.Process((float)delta));
 
-    public override void Apply() => _logic.Input(new TimedEffectLogic.Input.Apply(Duration));
+    public override void Apply() => _logic.Input(new TimedEffectLogic.Input.Apply(Duration, _tickInterval));
 
     public override void Remove() => _logic.Input(new TimedEffectLogic.Input.Remove());
 }

@@ -3,7 +3,9 @@ state "ChainBlastState" as EternalJourney_ChainBlast_State_ChainBlastState {
   state "Listening" as EternalJourney_ChainBlast_State_ChainBlastState_Listening
 }
 
+EternalJourney_ChainBlast_State_ChainBlastState_Listening --> EternalJourney_ChainBlast_State_ChainBlastState_Listening : BlastRequested
 EternalJourney_ChainBlast_State_ChainBlastState_Listening --> EternalJourney_ChainBlast_State_ChainBlastState_Listening : EnemyDestroyed
 
+EternalJourney_ChainBlast_State_ChainBlastState_Listening : OnBlastRequested → Blast
 EternalJourney_ChainBlast_State_ChainBlastState_Listening : OnEnemyDestroyed → Blast
 @enduml

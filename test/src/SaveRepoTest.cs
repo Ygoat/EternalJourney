@@ -101,7 +101,7 @@ public class SaveRepoTest : TestClass
             { "Version": 1,
               "Settings": { "MasterVolume": 0.5 },
               "Loadout": { "Skills": ["Regen"], "SpSkill": "Barrier", "Weapons": ["Cold", "Cold", "Normal", "Normal"], "CommanderId": 1, "WorkerIds": [11, 12, 14, 18] },
-              "Records": { "BestScore": 900, "TotalBattles": 3, "TotalKills": 500, "TotalBosses": 2, "TotalTimeSeconds": 300 } }
+              "Records": { "BestScore": 900, "TotalBattles": 3, "TotalKills": 600, "TotalBosses": 2, "TotalTimeSeconds": 300 } }
             """);
         var repo = new SaveRepo(new SaveStore(PATH));
         repo.Records.BestScore.ShouldBe(900);

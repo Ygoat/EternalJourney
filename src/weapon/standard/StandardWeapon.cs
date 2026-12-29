@@ -242,6 +242,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         StandardBulletFactory.SpreadDeg = SpreadDeg;
         StandardBulletFactory.PelletCount = PelletCount;
         StandardBulletFactory.MultiShotSpreadDeg = PelletSpreadDeg;
+        StandardBulletFactory.CanOmniShot = Kind == WeaponKind.Bullet;
         WeaponBind
             // Idling出力時
             .OnOutput((in StandardWeaponLogic.Output.Idling _) =>

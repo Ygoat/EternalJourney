@@ -10,6 +10,7 @@ using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleEffects.State;
 using EternalJourney.Common.Effects;
+using EternalJourney.Cores.Models.Weapon;
 using Godot;
 
 /// <summary>
@@ -160,6 +161,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
                 }
             })
             .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind), GainOf(output.Kind)))
+            .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnSynergy(SynergyColor(output.Type), output.Text, output.Position))
             .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
             .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
             {
@@ -302,6 +304,55 @@ public partial class BattleEffects : Node2D, IBattleEffects
         tween.TweenProperty(ring, "scale", Vector2.One * target, 0.3f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         tween.TweenProperty(ring, "modulate:a", 0f, 0.35f);
         tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
+    }
+
+    /// <summary>
+    /// 相乗効果の色（粉砕は氷、過熱は熱、誘爆は毒の炎）
+    /// </summary>
+    private static Color SynergyColor(SynergyType type) => type switch
+    {
+        SynergyType.Shatter => new Color(0.55f, 0.95f, 1f),
+        SynergyType.Overheat => new Color(1f, 0.45f, 0.35f),
+        SynergyType.Ignite => new Color(0.95f, 0.55f, 1f),
+        _ => Colors.White,
+    };
+
+    /// <summary>
+    /// 相乗効果の文字の大きさ
+    /// </summary>
+    private const int SYNERGY_FONT_SIZE = 24;
+
+    /// <summary>
+    /// 相乗効果: 起きた位置に短い文字を浮かべ、専用の色の光と火花を出す
+    /// </summary>
+    private void SpawnSynergy(Color color, string text, Vector2 globalPosition)
+    {
+        SparkBurst.Spawn(this, globalPosition, color, count: 12, speed: 300f, lifetime: 0.35f, width: 2.5f, flashRadius: 26f);
+        FlashLights.Flash(this, globalPosition, color, 110f, 1.8f, 0.35f);
+        var label = new Label
+        {
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Size = new Vector2(120f, 32f),
+            PivotOffset = new Vector2(60f, 16f),
+            Scale = Vector2.One * 1.5f,
+            ZIndex = 40,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        label.AddThemeFontSizeOverride("font_size", SYNERGY_FONT_SIZE);
+        label.AddThemeColorOverride("font_color", color.Lerp(Colors.White, 0.25f));
+        label.AddThemeColorOverride("font_outline_color", new Color(0.03f, 0.03f, 0.08f));
+        label.AddThemeConstantOverride("outline_size", 8);
+        AddChild(label);
+        // 画面の端で起きても、文字が切れないようにする
+        Vector2 viewSize = GetViewportRect().Size;
+        label.GlobalPosition = new Vector2(
+            Mathf.Clamp(globalPosition.X, 40f, viewSize.X - 40f), Mathf.Clamp(globalPosition.Y, 80f, viewSize.Y - 40f)) + new Vector2(-60f, -44f);
+        Tween tween = label.CreateTween().SetParallel();
+        tween.TweenProperty(label, "scale", Vector2.One, 0.12f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(label, "position:y", label.Position.Y - 34f, 0.7f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
+        tween.TweenProperty(label, "modulate:a", 0f, 0.25f).SetDelay(0.45f);
+        tween.Chain().TweenCallback(Callable.From(label.QueueFree));
     }
 
     /// <summary>

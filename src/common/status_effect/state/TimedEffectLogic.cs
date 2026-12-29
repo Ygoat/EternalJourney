@@ -30,7 +30,9 @@ public partial class TimedEffectLogic : LogicBlock, ITimedEffectLogic
         /// <summary>
         /// 掛ける
         /// </summary>
-        public readonly record struct Apply(float Duration);
+        /// <param name="Duration">効果時間（秒）</param>
+        /// <param name="TickInterval">Ticked を出す間隔（秒。0 なら出さない）</param>
+        public readonly record struct Apply(float Duration, float TickInterval = 0f);
 
         /// <summary>
         /// 時間経過
@@ -54,6 +56,11 @@ public partial class TimedEffectLogic : LogicBlock, ITimedEffectLogic
         public readonly record struct Started;
 
         /// <summary>
+        /// 掛かっている間に、一定の間隔が過ぎた
+        /// </summary>
+        public readonly record struct Ticked;
+
+        /// <summary>
         /// 切れた
         /// </summary>
         public readonly record struct Ended;
@@ -73,7 +80,9 @@ public abstract partial record TimedEffectState : LogicBlockState
     {
         public Type On(in TimedEffectLogic.Input.Apply input)
         {
-            Get<Active>().Remaining = input.Duration;
+            Active active = Get<Active>();
+            active.Remaining = input.Duration;
+            active.TickInterval = input.TickInterval;
             return To<Active>();
         }
     }
@@ -91,9 +100,23 @@ public abstract partial record TimedEffectState : LogicBlockState
         /// </summary>
         public float Remaining { get; set; }
 
+        /// <summary>
+        /// Ticked を出す間隔（秒。0 なら出さない）
+        /// </summary>
+        public float TickInterval { get; set; }
+
+        /// <summary>
+        /// 前回の Ticked からの経過時間（OnEnterで初期化する）
+        /// </summary>
+        private float _sinceTick;
+
         public Active()
         {
-            this.OnEnter(() => Output(new TimedEffectLogic.Output.Started()));
+            this.OnEnter(() =>
+            {
+                _sinceTick = 0f;
+                Output(new TimedEffectLogic.Output.Started());
+            });
             this.OnExit(() => Output(new TimedEffectLogic.Output.Ended()));
         }
 
@@ -109,6 +132,12 @@ public abstract partial record TimedEffectState : LogicBlockState
         public Type On(in TimedEffectLogic.Input.Process input)
         {
             Remaining -= input.Delta;
+            _sinceTick += input.Delta;
+            if (TickInterval > 0f && _sinceTick >= TickInterval)
+            {
+                _sinceTick -= TickInterval;
+                Output(new TimedEffectLogic.Output.Ticked());
+            }
             return Remaining <= 0f ? To<Inactive>() : ToSelf();
         }
 

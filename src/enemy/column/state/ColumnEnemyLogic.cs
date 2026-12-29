@@ -50,6 +50,11 @@ public partial class ColumnEnemyLogic : LogicBlock, IColumnEnemyLogic
         public readonly record struct BulletHit(IBaseBullet BaseBullet);
 
         /// <summary>
+        /// 止まっている間に耐久が尽きた
+        /// </summary>
+        public readonly record struct Depleted;
+
+        /// <summary>
         /// 物理フレーム
         /// </summary>
         public readonly record struct PhysicsProcess(float Delta);
@@ -153,16 +158,14 @@ public abstract partial record ColumnEnemyState : LogicBlockState
     /// <summary>
     /// 生きている間（被弾・撃破）
     /// </summary>
-    public abstract record Alive : ColumnEnemyState, IGet<ColumnEnemyLogic.Input.BulletHit>
+    public abstract record Alive : ColumnEnemyState, IGet<ColumnEnemyLogic.Input.BulletHit>, IGet<ColumnEnemyLogic.Input.Depleted>
     {
+        public Type On(in ColumnEnemyLogic.Input.Depleted input) => KillIfDepleted() ?? ToSelf();
+
         public Type On(in ColumnEnemyLogic.Input.BulletHit input)
         {
             IColumnEnemy enemy = Get<IColumnEnemy>();
-            float currentDur = Get<IBattleRepo>().ReduceEnemyDurability(
-                enemy.Status.CurrentDur,
-                input.BaseBullet.Status.Atk * input.BaseBullet.DamageMultiplier,
-                input.BaseBullet.Status.Def,
-                enemy.Status.Def);
+            float currentDur = Get<IBattleRepo>().HitEnemy(enemy, input.BaseBullet);
             Output(new ColumnEnemyLogic.Output.CurrentDurChange(currentDur));
             UpdateDamage(currentDur, enemy.Status.MaxDur);
             return currentDur <= 0 ? Kill() : ToSelf();

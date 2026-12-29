@@ -46,4 +46,17 @@ public class ConeGeometryTest : TestClass
 
         points.Length.ShouldBe(3);
     }
+
+    [Test]
+    public void FullCircleHasNoOriginSoThatItStaysASimplePolygon()
+    {
+        Vector2[] points = ConeGeometry.Build(100f, ConeGeometry.FULL_CIRCLE, 24);
+
+        points.Length.ShouldBe(24);
+        foreach (Vector2 point in points)
+        {
+            point.Length().ShouldBe(100f, 0.001f);
+        }
+        Geometry2D.DecomposePolygonInConvex(points).Count.ShouldBe(1);
+    }
 }

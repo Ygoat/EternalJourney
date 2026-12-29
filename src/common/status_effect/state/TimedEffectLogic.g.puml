@@ -12,4 +12,5 @@ EternalJourney_Common_StatusEffect_State_TimedEffectState_Inactive --> EternalJo
 
 EternalJourney_Common_StatusEffect_State_TimedEffectState_Active : OnEnter → Started
 EternalJourney_Common_StatusEffect_State_TimedEffectState_Active : OnExit → Ended
+EternalJourney_Common_StatusEffect_State_TimedEffectState_Active : OnProcess → Ticked
 @enduml

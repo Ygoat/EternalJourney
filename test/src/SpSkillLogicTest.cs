@@ -4,6 +4,7 @@ using System;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Enemy.Standard;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -32,10 +33,12 @@ public class SpSkillLogicTest : TestClass
     private static void FillAndActivate(BattleRepo repo)
     {
         int kills = (int)Math.Ceiling(100f / BattleRepo.BASE_SP_GAIN) + 1;
+        var enemy = new StandardEnemy();
         for (int i = 0; i < kills; i++)
         {
-            repo.OnEnemyDestroyed(null!);
+            repo.OnEnemyDestroyed(enemy);
         }
+        enemy.Free();
         repo.ActivateSP();
     }
 

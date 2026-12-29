@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Research;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
 /// 研究カードの抽選
@@ -54,6 +55,24 @@ public static class ResearchCardPicker
             result.Add(new ResearchCard(def.Type, rarity));
         }
         return result;
+    }
+
+    /// <summary>
+    /// カードを count 枚抽選し、進化の条件を満たしていれば1枚を進化カードに替える
+    /// </summary>
+    /// <param name="rng">乱数</param>
+    /// <param name="count">枚数</param>
+    /// <param name="acquired">これまでに取ったカード</param>
+    /// <param name="weapons">積んでいる武器</param>
+    public static IReadOnlyList<ResearchCard> Draw(
+        Random rng, int count, IReadOnlyList<AcquiredCard> acquired, IReadOnlyList<WeaponType> weapons)
+    {
+        ResearchCard[] cards = Draw(rng, count).ToArray();
+        if (cards.Length > 0 && EvolutionCatalog.Ready(acquired, weapons) is EvolutionDefinition evolution)
+        {
+            cards[rng.Next(cards.Length)] = new ResearchCard(evolution.Type, ResearchRarity.Evolution);
+        }
+        return cards;
     }
 
     /// <summary>

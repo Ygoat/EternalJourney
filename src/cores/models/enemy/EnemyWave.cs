@@ -88,7 +88,8 @@ public enum BossKind
 /// <param name="HpMultiplier">耐久の倍率</param>
 /// <param name="SpdMultiplier">移動速度の倍率</param>
 /// <param name="GunCount">使う武器の数（0 ならすべて）</param>
-public readonly record struct EnemyBuff(float HpMultiplier, float SpdMultiplier, int GunCount)
+/// <param name="LeaderOnly">群れの先頭だけが武器を使うか（ほかは撃たずに突っ込む）</param>
+public readonly record struct EnemyBuff(float HpMultiplier, float SpdMultiplier, int GunCount, bool LeaderOnly = false)
 {
     /// <summary>
     /// 強化なし（武器1つ）
@@ -215,27 +216,97 @@ public static class EnemyWave
     };
 
     /// <summary>
+    /// 雑魚が群れで出始めるレベル（画面の表示では LV 10）
+    /// </summary>
+    public const int CROWD_LEVEL = 9;
+
+    /// <summary>
+    /// 群れの数が1つ増えるまでのレベル
+    /// </summary>
+    public const int CROWD_STEP = 2;
+
+    /// <summary>
+    /// 群れの数の上限
+    /// </summary>
+    public const int CROWD_MAX = 4;
+
+    /// <summary>
+    /// 軍隊型が最も多いときの数
+    /// </summary>
+    public const int SWARM_MAX = 13;
+
+    /// <summary>
+    /// 群れの間隔（px）
+    /// </summary>
+    public const float CROWD_SPACING = 40f;
+
+    /// <summary>
+    /// そのレベルで1回に出す数。CROWD_LEVEL からは雑魚も群れになり、まとめて壊せるようになる
+    /// </summary>
+    public static int GroupSize(EnemyKind kind, int level)
+    {
+        if (level < CROWD_LEVEL)
+        {
+            return GroupSize(kind);
+        }
+        int step = (level - CROWD_LEVEL) / CROWD_STEP;
+        return kind switch
+        {
+            EnemyKind.Normal or EnemyKind.SineWave or EnemyKind.Homing or EnemyKind.Kamikaze => Math.Min(2 + step, CROWD_MAX),
+            EnemyKind.Swarm => Math.Min(GroupSize(kind) + 2 * (1 + step), SWARM_MAX),
+            _ => GroupSize(kind),
+        };
+    }
+
+    /// <summary>
+    /// ふだんは1体で出る敵が、群れになっているか（撃つのは先頭だけにして、弾と攻撃の合計を増やさない）
+    /// </summary>
+    public static bool IsCrowd(EnemyKind kind, int level) => GroupSize(kind) == 1 && GroupSize(kind, level) > 1;
+
+    /// <summary>
+    /// 群れの1体ぶんの耐久の倍率。数が増えたぶん1体を脆くして、合計の耐久は同じにする
+    /// </summary>
+    public static float CrowdHpMultiplier(EnemyKind kind, int level) => GroupSize(kind) / (float)GroupSize(kind, level);
+
+    /// <summary>
     /// 軍隊型の隊形の間隔（px）
     /// </summary>
     public const float SWARM_SPACING = 30f;
 
     /// <summary>
-    /// 集団の隊形（出現位置からのずれ）。軍隊型は中央1機の周りを6機が囲む。隊列型は同じ位置から順に出る
+    /// 集団の隊形（出現位置からのずれ）。軍隊型は中央1機の周りを囲む。隊列型は同じ位置から順に出る。それ以外の群れは輪になる
     /// </summary>
-    public static IReadOnlyList<Godot.Vector2> FormationOffsets(EnemyKind kind)
+    public static IReadOnlyList<Godot.Vector2> FormationOffsets(EnemyKind kind, int level = 0)
     {
-        int count = GroupSize(kind);
+        int count = GroupSize(kind, level);
         var offsets = new Godot.Vector2[count];
-        if (kind != EnemyKind.Swarm)
+        if (kind == EnemyKind.Swarm)
         {
-            return offsets;
+            // 中央1機のまわりを6機が囲み、残りはその外側をまわりこむ
+            FillRing(offsets, 1, Math.Min(count, SWARM_RING + 1), SWARM_SPACING);
+            FillRing(offsets, SWARM_RING + 1, count, SWARM_SPACING * 2f);
         }
-        for (int i = 1; i < count; i++)
+        else if (kind != EnemyKind.Column && count > 1)
         {
-            float angle = (i - 1) * MathF.Tau / (count - 1);
-            offsets[i] = new Godot.Vector2(MathF.Cos(angle), MathF.Sin(angle)) * SWARM_SPACING;
+            FillRing(offsets, 0, count, CROWD_SPACING);
         }
         return offsets;
+    }
+
+    /// <summary>
+    /// 軍隊型の内側の輪の数
+    /// </summary>
+    private const int SWARM_RING = 6;
+
+    /// <summary>
+    /// from から to の手前までを、半径 radius の輪に等間隔で並べる
+    /// </summary>
+    private static void FillRing(Godot.Vector2[] offsets, int from, int to, float radius)
+    {
+        for (int i = from; i < to; i++)
+        {
+            offsets[i] = Godot.Vector2.FromAngle((i - from) * MathF.Tau / (to - from)) * radius;
+        }
     }
 
     /// <summary>
@@ -313,6 +384,19 @@ public static class EnemyWave
     /// 機銃が2門になる確率（レベル3から少しずつ増える）
     /// </summary>
     public static float TwinGunChance(int level) => Math.Clamp((level - 2) * 0.2f, 0f, 0.8f);
+
+    /// <summary>
+    /// 雑魚1体ぶんの強化を決める（群れの数による耐久の調整を含む）
+    /// </summary>
+    public static EnemyBuff RollBuff(EnemyKind kind, int level, Random random, StageDefinition? stage = null)
+    {
+        EnemyBuff buff = RollBuff(level, random, stage);
+        return buff with
+        {
+            HpMultiplier = buff.HpMultiplier * CrowdHpMultiplier(kind, level),
+            LeaderOnly = IsCrowd(kind, level),
+        };
+    }
 
     /// <summary>
     /// 雑魚1体ぶんの強化を決める

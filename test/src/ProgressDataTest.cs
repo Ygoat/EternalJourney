@@ -92,7 +92,7 @@ public class ProgressDataTest : TestClass
     [Test]
     public void OldSaveKeepsWhatItUsedAndGetsCoresForPastBattles()
     {
-        var records = new PlayRecords { TotalKills = 1000, TotalBosses = 4, TotalTimeSeconds = 600.0 };
+        var records = new PlayRecords { TotalKills = 1200, TotalBosses = 4, TotalTimeSeconds = 600.0 };
         var loadout = new Loadout
         {
             Weapons = new[] { WeaponType.Cold, WeaponType.Normal, WeaponType.Cold, WeaponType.Flame },

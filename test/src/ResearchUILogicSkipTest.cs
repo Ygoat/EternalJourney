@@ -5,6 +5,7 @@ using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
 
@@ -18,6 +19,7 @@ public class ResearchUILogicSkipTest : TestClass
         logic.Set<IBattleRepo>(repo);
         logic.Set(new ResearchUILogic.Settings(5, new ResearchUILogic.Pace(2f, 0.5f), new ResearchUILogic.Pace(2f, 0.5f)));
         logic.Set(new Random(7));
+        logic.Set<IGameRepo>(new GameRepo());
         logic.Start<ResearchUIState.Hidden>();
         repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
         repo.TryStartResearch().ShouldBeTrue();
@@ -38,6 +40,7 @@ public class ResearchUILogicSkipTest : TestClass
         logic.Set<IBattleRepo>(repo);
         logic.Set(new ResearchUILogic.Settings(5, new ResearchUILogic.Pace(2f, 0.5f), new ResearchUILogic.Pace(2f, 0.5f)));
         logic.Set(new Random(7));
+        logic.Set<IGameRepo>(new GameRepo());
         logic.Start<ResearchUIState.Hidden>();
         repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
         repo.TryStartResearch();

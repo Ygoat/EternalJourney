@@ -7,6 +7,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Strategies.Collision;
 using EternalJourney.Bullet.Strategies.Movement;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -256,6 +257,30 @@ public abstract partial record BulletState : LogicBlockState
     {
         public Blast()
         {
+            this.OnEnter(RequestSplitBlasts);
+        }
+
+        /// <summary>
+        /// 進化「分裂爆発」: 破裂した場所のまわりに小さな爆発を起こす
+        /// </summary>
+        private void RequestSplitBlasts()
+        {
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            IBaseBullet bullet = Get<IBaseBullet>();
+            if (!bullet.IsPlayerOwned || !battleRepo.Research.Value.Has(Evolution.SplitBlast))
+            {
+                return;
+            }
+            float damage = bullet.Status.Atk * bullet.DamageMultiplier * EvolutionCatalog.SPLIT_DAMAGE_RATE;
+            for (int i = 0; i < EvolutionCatalog.SPLIT_COUNT; i++)
+            {
+                // 弾の向きに対して斜めに広げ、進む先と左右をまんべんなく覆う
+                float angle = bullet.Rotation + (i + 0.5f) * Mathf.Tau / EvolutionCatalog.SPLIT_COUNT;
+                battleRepo.RequestBlast(new BlastRequest(
+                    bullet.GlobalPosition + Vector2.FromAngle(angle) * EvolutionCatalog.SPLIT_DISTANCE,
+                    EvolutionCatalog.SPLIT_RADIUS,
+                    damage));
+            }
         }
 
         public Type On(in BulletLogic.Input.BlastTimerTimeout input)

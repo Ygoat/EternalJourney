@@ -318,6 +318,8 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
 
     protected override void OnStunEnd() => SetPhysicsProcess(true);
 
+    protected override void OnDepletedWhileStunned() => Logic.Input(new ColumnEnemyLogic.Input.Depleted());
+
     private void OnAreaEntered(Area2D area)
     {
         // 自分の撃った弾（ハッキング中）には当たらない

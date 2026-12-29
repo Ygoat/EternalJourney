@@ -17,6 +17,7 @@ public static class ResearchCardStyle
         ResearchRarity.Rare => new Color(0.35f, 0.65f, 1f),
         ResearchRarity.Epic => new Color(0.75f, 0.4f, 1f),
         ResearchRarity.Legendary => new Color(1f, 0.75f, 0.2f),
+        ResearchRarity.Evolution => new Color(0.3f, 1f, 0.7f),
         _ => Colors.White,
     };
 
@@ -25,7 +26,7 @@ public static class ResearchCardStyle
     /// </summary>
     public static string FramePath(ResearchRarity rarity) => rarity switch
     {
-        ResearchRarity.Legendary => "res://assets/pixel/ui/card_2.png",
+        ResearchRarity.Evolution or ResearchRarity.Legendary => "res://assets/pixel/ui/card_2.png",
         ResearchRarity.Epic or ResearchRarity.Rare => "res://assets/pixel/ui/card_1.png",
         _ => "res://assets/pixel/ui/card_0.png",
     };

@@ -245,7 +245,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 ### 作りの決まり
 
 - 移動と被弾は `StandardEnemyLogic` に任せ、**攻撃の時間割だけ**を `src/enemy/{型}/state/{型}EnemyLogic.cs` に書く。`Idle`（出現待ち）を必ず持ち、`Spawned` で始まり `Removed` で戻る（プールで使い回すため）
-- 硬さを変えるときは `BaseEnemy.DamageTakenScale` を使う。弾・毒・SP のどれにも掛かる
+- 硬さを変えるときは `BaseEnemy.DamageTakenScale` を使う。どの攻撃にも掛かる（掛けるのは `IBattleRepo.HitEnemy` の中だけ）
 - 増援は `IBattleRepo.RequestReinforcement` で頼む。`EnemySpawner` はボス戦の間だけ受け付ける
 - ボスのゲージは「本体の耐久 ＋ `PartsDur`」。本体が倒れたら、部位が残っていても空にする
 - 壊れた部位は消さずに残骸へ差し替え、当たり判定の層を 0、`DamageTakenScale` も 0 にする（狙われ続けたり、残った毒で減り続けたりしない）
@@ -256,6 +256,31 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 2. ボスを足すなら、`BossKind`・シーン・`EnemySpawner` の工場を足す
 3. `BgmTrack` と `BgmPlayer` に曲を、`SpaceBackdrop.tscn` の `Themes` に背景を足す（`StageId` と同じ順）
 4. 選択画面の絵を `tools/art/stage_thumbs.py` で作る
+
+---
+
+## 被弾・状態異常・相乗効果
+
+敵の耐久の計算は、すべて `IBattleRepo.HitEnemy` を通す（弾は `HitEnemy(敵, 弾)`、それ以外は `IBaseEnemy.TakeDamage(量, DamageKind)`）。防御・`DamageTakenScale`・相乗効果をここで1回だけ掛ける。
+
+| 相乗効果 | 起きる条件 | 効果 |
+| --- | --- | --- |
+| 粉砕 | 止まっている敵（冷気・貫通弾・SP のスタン）に爆発弾の爆発（敵船の爆発の巻き込みでは起きない） | 威力2倍（ボスは1.3倍） |
+| 過熱 | 毒を受けた敵（火炎・通常弾）にレーザー | 威力1.5倍 |
+| 誘爆 | 毒を受けた敵が倒れる | 爆発の半径1.5倍 |
+
+- 条件と倍率は `src/cores/models/weapon/WeaponSynergy.cs` だけで決める。起きると `SynergyTriggered` が出て、`BattleEffects` が文字と光を出す（同じ種類は1秒に1回まで）
+- 状態異常は `TimedStatusEffect` を継承して1クラス作り、`StatusEffectReceiverManager` に1行足す。時間は `TimedEffectLogic` が数える。Godot の `Timer` は使わない（ツリーに入る前の敵に掛けると動かないため）
+- 止まっている敵は物理処理が動かないので、耐久が尽きたことを `OnDepletedWhileStunned` で伝える
+- 撃破によらない爆発は `IBattleRepo.RequestBlast` で頼む。ダメージは `ChainBlast`、見た目は `BattleEffects` が受け持つ
+
+### 終盤の群れ
+
+脅威レベル 9（画面の表示では LV 10）から、直進・蛇行・追尾・突撃が 2〜4 体の群れになり、軍隊型は最大 13 体に増える（`EnemyWave.GroupSize(kind, level)`）。1体の耐久は数で割り、合計は変えない。直進・蛇行・追尾・突撃の群れは先頭だけが撃つ（弾が増えすぎると処理が重くなるため）。
+
+### 武器の進化
+
+`src/cores/models/research/EvolutionCatalog.cs` に、系統・必要な枚数・強さをまとめてある。系統のカードを `REQUIRED_CARDS` 枚集めると、次の研究に進化カードが必ず1枚出る。取らなければ、その次の研究にも出る。
 
 ---
 

@@ -9,4 +9,9 @@ public enum ResearchRarity
     Rare = 1,
     Epic = 2,
     Legendary = 3,
+
+    /// <summary>
+    /// 進化カード（抽選では出ず、同じ系統のカードを集めると出る）
+    /// </summary>
+    Evolution = 4,
 }

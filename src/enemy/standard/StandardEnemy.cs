@@ -323,6 +323,8 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// </summary>
     protected override void OnStunEnd() => SetPhysicsProcess(true);
 
+    protected override void OnDepletedWhileStunned() => StandardEnemyLogic.Input(new StandardEnemyLogic.Input.Depleted());
+
     /// <summary>
     /// 自インスタンスをツリーから一時的に取り除く
     /// ※インスタンスは完全には削除されない
