@@ -410,14 +410,24 @@ public interface IBattleRepo : IDisposable
     public void NotifyGameOver();
 
     /// <summary>
-    /// 船の武器が弾を撃ったイベント（演出・効果音用）
+    /// 船の武器が弾を撃ったイベント（引数は武器の種類。演出・効果音用）
     /// </summary>
-    public event Action? PlayerWeaponFired;
+    public event Action<WeaponType>? PlayerWeaponFired;
 
     /// <summary>
     /// 船の武器が弾を撃ったことを通知する
     /// </summary>
-    public void NotifyPlayerWeaponFired();
+    public void NotifyPlayerWeaponFired(WeaponType type);
+
+    /// <summary>
+    /// 船の武器が照射を始めた・止めたイベント（引数は銃座番号・武器の種類・照射しているか。効果音用）
+    /// </summary>
+    public event Action<int, WeaponType, bool>? PlayerBeamChanged;
+
+    /// <summary>
+    /// 船の武器が照射を始めた・止めたことを通知する
+    /// </summary>
+    public void NotifyPlayerBeamChanged(int station, WeaponType type, bool active);
 
     /// <summary>
     /// 船回復を要求する
@@ -432,7 +442,8 @@ public interface IBattleRepo : IDisposable
     /// <summary>
     /// 敵耐久値減少処理
     /// </summary>
-    public float ReduceEnemyDurability(float curDurability, float bulletAtk, float bulletDef, float enemyDef);
+    public float ReduceEnemyDurability(
+        float curDurability, float bulletAtk, float bulletDef, float enemyDef, DamageKind kind = DamageKind.Bullet);
 
     /// <summary>
     /// この試合で会ったもの・起こしたことの回数（図鑑の名前ごと）
@@ -465,9 +476,9 @@ public interface IBattleRepo : IDisposable
     public void RequestBlast(BlastRequest request);
 
     /// <summary>
-    /// 敵にダメージを与えたイベント（引数はダメージ量。手ごたえの演出用）
+    /// 敵にダメージを与えたイベント（引数はダメージ量と種類。手ごたえの演出用）
     /// </summary>
-    public event Action<float>? EnemyDamaged;
+    public event Action<float, DamageKind>? EnemyDamaged;
 
     /// <summary>
     /// 弾丸耐久値減少処理
@@ -1028,12 +1039,22 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public event Action? PlayerWeaponFired;
+    public event Action<WeaponType>? PlayerWeaponFired;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void NotifyPlayerWeaponFired() => PlayerWeaponFired?.Invoke();
+    public void NotifyPlayerWeaponFired(WeaponType type) => PlayerWeaponFired?.Invoke(type);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<int, WeaponType, bool>? PlayerBeamChanged;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyPlayerBeamChanged(int station, WeaponType type, bool active) => PlayerBeamChanged?.Invoke(station, type, active);
 
     /// <summary>
     /// <inheritdoc/>
@@ -1084,7 +1105,7 @@ public class BattleRepo : IBattleRepo
         {
             NotifySynergy(type, enemy);
         }
-        return ReduceEnemyDurability(enemy.Status.CurrentDur, damage, bulletDef, enemyDef);
+        return ReduceEnemyDurability(enemy.Status.CurrentDur, damage, bulletDef, enemyDef, kind);
     }
 
     /// <summary>
@@ -1102,20 +1123,24 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public void RequestBlast(BlastRequest request) => BlastRequested?.Invoke(request);
 
-    public float ReduceEnemyDurability(float curDurability, float bulletAtk, float bulletDef, float enemyDef)
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float ReduceEnemyDurability(
+        float curDurability, float bulletAtk, float bulletDef, float enemyDef, DamageKind kind = DamageKind.Bullet)
     {
         float baseDamage = (bulletAtk * BulletAtkMultiplier) * WeaponAtkMultiplier;
         float shipCorrected = baseDamage * (1f + ShipAtkBonus) * (1f + _research.Value.AtkRate);
         float effectiveDef = Math.Max(0f, enemyDef - (bulletDef + BulletDefBonus));
         float finalDamage = shipCorrected * (100f / (100f + effectiveDef));
-        EnemyDamaged?.Invoke(finalDamage);
+        EnemyDamaged?.Invoke(finalDamage, kind);
         return curDurability - finalDamage;
     }
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public event Action<float>? EnemyDamaged;
+    public event Action<float, DamageKind>? EnemyDamaged;
 
     public float ReduceBulletDurability(float curDurability, float damage)
     {

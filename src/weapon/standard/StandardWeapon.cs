@@ -12,6 +12,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.BulletFactory.Standard;
 using EternalJourney.Common.Traits;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Crew.Domain;
 using EternalJourney.Radar;
 using EternalJourney.Weapon.Base;
@@ -134,6 +135,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// <inheritdoc/>
     /// </summary>
     public float MountAtkMultiplier { get; set; } = 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public WeaponType MountedType { get; set; }
 
     /// <summary>
     /// 武器の種類（クルーのパッシブの対象判定に使う）
@@ -291,7 +297,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     {
         if (IsPlayerOwned)
         {
-            BattleRepo.NotifyPlayerWeaponFired();
+            BattleRepo.NotifyPlayerWeaponFired(MountedType);
         }
         MuzzleFlash.Visible = true;
         MuzzleFlash.Modulate = Colors.White;

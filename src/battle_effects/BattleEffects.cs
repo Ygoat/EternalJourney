@@ -10,6 +10,7 @@ using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleEffects.State;
 using EternalJourney.Common.Effects;
+using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
 
@@ -71,10 +72,10 @@ public partial class BattleEffects : Node2D, IBattleEffects
     public Vector2 SpBurstOrigin { get; set; } = new(357f, 639f);
 
     [Export]
-    public AudioStream? ShotSound { get; set; }
+    public AudioStream? HitSound { get; set; }
 
     [Export]
-    public AudioStream? HitSound { get; set; }
+    public AudioStream? SizzleSound { get; set; }
 
     [Export]
     public AudioStream? EnemyDestroyedSound { get; set; }
@@ -84,9 +85,6 @@ public partial class BattleEffects : Node2D, IBattleEffects
 
     [Export]
     public AudioStream? SpActivatedSound { get; set; }
-
-    [Export]
-    public AudioStream? ResearchStartedSound { get; set; }
 
     [Export]
     public AudioStream? CardSelectedSound { get; set; }
@@ -101,16 +99,31 @@ public partial class BattleEffects : Node2D, IBattleEffects
     public float SoundVolumeDb { get; set; } = -8f;
 
     /// <summary>
-    /// 射撃音に足す音量（dB。短い音なので、ほかの効果音より上げないと埋もれる）
+    /// 命中音に足す音量（dB）
     /// </summary>
     [Export]
-    public float ShotGainDb { get; set; } = 5f;
+    public float HitGainDb { get; set; } = -2f;
+
+    /// <summary>
+    /// 焼ける音に足す音量（dB）
+    /// </summary>
+    [Export]
+    public float SizzleGainDb { get; set; } = -3f;
+
+    /// <summary>
+    /// 照射の音が立ち上がる時間・消える時間（秒。いきなり切ると雑音が入る）
+    /// </summary>
+    [Export]
+    public float BeamFadeIn { get; set; } = 0.08f;
+
+    [Export]
+    public float BeamFadeOut { get; set; } = 0.15f;
 
     /// <summary>
     /// 同時に鳴らせる効果音の数
     /// </summary>
     [Export]
-    public int MaxVoices { get; set; } = 12;
+    public int MaxVoices { get; set; } = 48;
     #endregion Exports
 
     #region Dependencies
@@ -122,6 +135,23 @@ public partial class BattleEffects : Node2D, IBattleEffects
     #endregion Dependencies
 
     private readonly List<AudioStreamPlayer> _voices = new();
+
+    /// <summary>
+    /// 読み込んだ武器の音（撃つたびに読み込まない）
+    /// </summary>
+    private readonly Dictionary<string, AudioStream> _weaponSounds = new();
+
+    /// <summary>
+    /// 照射の音の再生機（武器の種類ごとに1つ。一時停止中は一緒に止まる）
+    /// </summary>
+    private readonly Dictionary<WeaponType, AudioStreamPlayer> _beamVoices = new();
+
+    private readonly Dictionary<WeaponType, Tween> _beamTweens = new();
+
+    /// <summary>
+    /// 聞こえない大きさ（dB）
+    /// </summary>
+    private const float SILENT_DB = -50f;
 
     public void Setup()
     {
@@ -161,6 +191,10 @@ public partial class BattleEffects : Node2D, IBattleEffects
                 }
             })
             .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind), GainOf(output.Kind)))
+            .OnOutput((in BattleEffectsLogic.Output.PlayWeaponSound output) => PlaySound(WeaponSound(output.Cue.Path), output.Cue.GainDb))
+            .OnOutput((in BattleEffectsLogic.Output.StartBeamSound output) => StartBeam(output.Type, output.Cue))
+            .OnOutput((in BattleEffectsLogic.Output.StopBeamSound output) => StopBeam(output.Type))
+            .OnOutput((in BattleEffectsLogic.Output.StopAllBeamSounds _) => StopAllBeams())
             .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnSynergy(SynergyColor(output.Type), output.Text, output.Position))
             .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
             .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
@@ -247,18 +281,89 @@ public partial class BattleEffects : Node2D, IBattleEffects
 
     private AudioStream? SoundOf(SoundKind kind) => kind switch
     {
-        SoundKind.Shot => ShotSound,
         SoundKind.Hit => HitSound,
+        SoundKind.Sizzle => SizzleSound,
         SoundKind.EnemyDestroyed => EnemyDestroyedSound,
         SoundKind.Damaged => DamagedSound,
         SoundKind.SpActivated => SpActivatedSound,
-        SoundKind.ResearchStarted => ResearchStartedSound,
         SoundKind.CardSelected => CardSelectedSound,
         SoundKind.GameOver => GameOverSound,
         _ => null,
     };
 
-    private float GainOf(SoundKind kind) => kind == SoundKind.Shot ? ShotGainDb : 0f;
+    private float GainOf(SoundKind kind) => kind switch
+    {
+        SoundKind.Hit => HitGainDb,
+        SoundKind.Sizzle => SizzleGainDb,
+        _ => 0f,
+    };
+
+    private AudioStream WeaponSound(string path)
+    {
+        if (!_weaponSounds.TryGetValue(path, out AudioStream? stream))
+        {
+            stream = GD.Load<AudioStream>(path);
+            _weaponSounds[path] = stream;
+        }
+        return stream;
+    }
+
+    /// <summary>
+    /// 照射の音を立ち上げる（消えかけていたら、そのまま持ち上げる）
+    /// </summary>
+    private void StartBeam(WeaponType type, SoundCue cue)
+    {
+        if (!_beamVoices.TryGetValue(type, out AudioStreamPlayer? voice))
+        {
+            voice = new AudioStreamPlayer { Stream = WeaponSound(cue.Path), VolumeDb = SILENT_DB };
+            AddChild(voice);
+            _beamVoices[type] = voice;
+        }
+        if (!voice.Playing)
+        {
+            voice.VolumeDb = SILENT_DB;
+            voice.Play();
+        }
+        FadeBeam(type, voice, SoundVolumeDb + cue.GainDb, BeamFadeIn);
+    }
+
+    private void StopBeam(WeaponType type)
+    {
+        if (_beamVoices.TryGetValue(type, out AudioStreamPlayer? voice))
+        {
+            FadeBeam(type, voice, SILENT_DB, BeamFadeOut).TweenCallback(Callable.From(voice.Stop));
+        }
+    }
+
+    /// <summary>
+    /// バトルが終わると処理も止まるため、消えるのを待たずに止める
+    /// </summary>
+    private void StopAllBeams()
+    {
+        foreach ((WeaponType type, AudioStreamPlayer voice) in _beamVoices)
+        {
+            if (_beamTweens.TryGetValue(type, out Tween? tween))
+            {
+                tween.Kill();
+            }
+            voice.Stop();
+        }
+    }
+
+    /// <summary>
+    /// 照射の音の大きさを滑らかに変える（ヒットストップで間延びしないよう、時間の速さは無視する）
+    /// </summary>
+    private Tween FadeBeam(WeaponType type, AudioStreamPlayer voice, float volumeDb, float duration)
+    {
+        if (_beamTweens.TryGetValue(type, out Tween? previous))
+        {
+            previous.Kill();
+        }
+        Tween tween = CreateTween().SetIgnoreTimeScale();
+        tween.TweenProperty(voice, "volume_linear", Mathf.DbToLinear(volumeDb), duration);
+        _beamTweens[type] = tween;
+        return tween;
+    }
 
     /// <summary>
     /// 空いている再生機で効果音を鳴らす（すべて使用中なら鳴らさない）

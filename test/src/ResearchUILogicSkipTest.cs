@@ -3,6 +3,7 @@ namespace EternalJourney.ResearchUI.State;
 using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Game.Domain;
@@ -17,6 +18,7 @@ public class ResearchUILogicSkipTest : TestClass
     {
         var logic = new ResearchUILogic();
         logic.Set<IBattleRepo>(repo);
+        logic.Set<IAppRepo>(new AppRepo());
         logic.Set(new ResearchUILogic.Settings(5, new ResearchUILogic.Pace(2f, 0.5f), new ResearchUILogic.Pace(2f, 0.5f)));
         logic.Set(new Random(7));
         logic.Set<IGameRepo>(new GameRepo());
@@ -38,6 +40,7 @@ public class ResearchUILogicSkipTest : TestClass
             .OnOutput((in ResearchUILogic.Output.Opened o) => opened = o)
             .OnOutput((in ResearchUILogic.Output.CardsShown o) => shown = o);
         logic.Set<IBattleRepo>(repo);
+        logic.Set<IAppRepo>(new AppRepo());
         logic.Set(new ResearchUILogic.Settings(5, new ResearchUILogic.Pace(2f, 0.5f), new ResearchUILogic.Pace(2f, 0.5f)));
         logic.Set(new Random(7));
         logic.Set<IGameRepo>(new GameRepo());

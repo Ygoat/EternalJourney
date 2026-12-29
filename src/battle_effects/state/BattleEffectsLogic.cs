@@ -37,12 +37,19 @@ public enum EffectKind
 /// </summary>
 public enum SoundKind
 {
-    Shot,
+    /// <summary>
+    /// 弾や爆発が敵に当たった
+    /// </summary>
     Hit,
+
+    /// <summary>
+    /// レーザーや放射が敵を焼いている
+    /// </summary>
+    Sizzle,
+
     EnemyDestroyed,
     Damaged,
     SpActivated,
-    ResearchStarted,
     CardSelected,
     GameOver,
 }
@@ -65,9 +72,6 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         Set(new BattleEffectsState.Active());
     }
 
-    /// <summary>
-    /// 効果音ごとの最小の再生間隔（秒）。ない種類は制限しない
-    /// </summary>
     /// <summary>
     /// 命中時のヒットストップ（秒・時間の速さ・最小間隔）
     /// </summary>
@@ -98,12 +102,35 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         return (strength, 0.12f + strength * 0.012f);
     }
 
+    /// <summary>
+    /// 効果音ごとの最小の再生間隔（秒）。ない種類は制限しない
+    /// </summary>
     public static readonly IReadOnlyDictionary<SoundKind, float> MinInterval = new Dictionary<SoundKind, float>
     {
-        [SoundKind.Shot] = 0.1f,
-        [SoundKind.Hit] = 0.06f,
+        [SoundKind.Hit] = 0.07f,
+        [SoundKind.Sizzle] = 0.14f,
         [SoundKind.EnemyDestroyed] = 0.05f,
         [SoundKind.Damaged] = 0.3f,
+    };
+
+    /// <summary>
+    /// 同じ種類の武器の射撃音を鳴らす間隔（秒。いちばん速い武器の 0.08 秒より短くして、1挺の連射は1発も間引かない）
+    /// </summary>
+    public const float SHOT_INTERVAL = 0.06f;
+
+    /// <summary>
+    /// 同じ種類の武器の、照射の出だしの音を鳴らす間隔（秒。敵が出入りして照射が途切れても、何度も鳴らさない）
+    /// </summary>
+    public const float BEAM_START_INTERVAL = 0.4f;
+
+    /// <summary>
+    /// 当たったダメージの種類に合う音（じわじわ減る毒は鳴らさない）
+    /// </summary>
+    public static SoundKind? HitSoundFor(DamageKind kind) => kind switch
+    {
+        DamageKind.Laser or DamageKind.Spray => SoundKind.Sizzle,
+        DamageKind.Poison => null,
+        _ => SoundKind.Hit,
     };
 
     /// <summary>
@@ -158,6 +185,26 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         public readonly record struct PlaySound(SoundKind Kind);
 
         /// <summary>
+        /// 武器の音を1回鳴らす（射撃・照射の出だし）
+        /// </summary>
+        public readonly record struct PlayWeaponSound(SoundCue Cue);
+
+        /// <summary>
+        /// 照射の音を鳴らし始める（止めるまで続く。同じ種類の武器は何本あっても1つにまとめる）
+        /// </summary>
+        public readonly record struct StartBeamSound(WeaponType Type, SoundCue Cue);
+
+        /// <summary>
+        /// 照射の音を止める
+        /// </summary>
+        public readonly record struct StopBeamSound(WeaponType Type);
+
+        /// <summary>
+        /// 照射の音をすべて止める（バトルが終わった）
+        /// </summary>
+        public readonly record struct StopAllBeamSounds;
+
+        /// <summary>
         /// ヒットストップ（一瞬だけ時間を遅くする）
         /// </summary>
         public readonly record struct HitStop(float Duration, float TimeScale);
@@ -196,6 +243,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
         // 経過時間と、効果音ごとの最後に鳴らした時刻（OnEnterで初期化する）
         private double _time;
         private readonly Dictionary<SoundKind, double> _lastPlayed = new();
+        private readonly Dictionary<WeaponType, double> _lastWeaponSound = new();
+
+        // 照射している武器（銃座番号と種類）
+        private readonly Dictionary<int, WeaponType> _beams = new();
         private float _lastHp = float.MaxValue;
         private double _lastHitStop = double.MinValue;
         private double _lastKillStop = double.MinValue;
@@ -207,6 +258,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
             {
                 _time = 0;
                 _lastPlayed.Clear();
+                _lastWeaponSound.Clear();
+                _beams.Clear();
                 _lastHp = float.MaxValue;
                 _lastHitStop = double.MinValue;
                 _lastKillStop = double.MinValue;
@@ -216,13 +269,13 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.EnemyDestroyed += OnEnemyDestroyed;
                 repo.EnemyCrashed += OnEnemyDestroyed;
                 repo.SPActivated += OnSpActivated;
-                repo.ResearchStarted += OnResearchStarted;
                 repo.ResearchChanged += OnResearchChanged;
                 repo.ShipHpChanged += OnShipHpChanged;
                 repo.GameOverOccurred += OnGameOver;
                 repo.BossWarning += OnBossWarning;
                 repo.BossDefeated += OnBossDefeated;
                 repo.PlayerWeaponFired += OnPlayerWeaponFired;
+                repo.PlayerBeamChanged += OnPlayerBeamChanged;
                 repo.SynergyTriggered += OnSynergyTriggered;
                 repo.BlastRequested += OnBlastRequested;
             });
@@ -233,13 +286,13 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.EnemyCrashed -= OnEnemyDestroyed;
                 repo.EnemyDestroyed -= OnEnemyDestroyed;
                 repo.SPActivated -= OnSpActivated;
-                repo.ResearchStarted -= OnResearchStarted;
                 repo.ResearchChanged -= OnResearchChanged;
                 repo.ShipHpChanged -= OnShipHpChanged;
                 repo.BossDefeated -= OnBossDefeated;
                 repo.BossWarning -= OnBossWarning;
                 repo.GameOverOccurred -= OnGameOver;
                 repo.PlayerWeaponFired -= OnPlayerWeaponFired;
+                repo.PlayerBeamChanged -= OnPlayerBeamChanged;
                 repo.SynergyTriggered -= OnSynergyTriggered;
                 repo.BlastRequested -= OnBlastRequested;
             });
@@ -271,9 +324,12 @@ public abstract partial record BattleEffectsState : LogicBlockState
             }
         }
 
-        private void OnEnemyDamaged(float damage)
+        private void OnEnemyDamaged(float damage, DamageKind kind)
         {
-            Play(SoundKind.Hit);
+            if (BattleEffectsLogic.HitSoundFor(kind) is SoundKind sound)
+            {
+                Play(sound);
+            }
             // 命中のたびにごく短く止めて手ごたえを出す（頻発しないよう間隔を空ける）
             if (_time - _lastHitStop >= BattleEffectsLogic.HIT_STOP_INTERVAL)
             {
@@ -288,8 +344,6 @@ public abstract partial record BattleEffectsState : LogicBlockState
             Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.SpBurst, Vector2.Zero));
             Play(SoundKind.SpActivated);
         }
-
-        private void OnResearchStarted() => Play(SoundKind.ResearchStarted);
 
         private void OnResearchChanged() => Play(SoundKind.CardSelected);
 
@@ -313,6 +367,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private void OnGameOver()
         {
             Play(SoundKind.GameOver);
+            _beams.Clear();
+            Output(new BattleEffectsLogic.Output.StopAllBeamSounds());
             Output(new BattleEffectsLogic.Output.StopShake());
         }
 
@@ -320,7 +376,50 @@ public abstract partial record BattleEffectsState : LogicBlockState
 
         private void OnBossDefeated() => Get<IAppRepo>().PlayBgm(Get<IBattleRepo>().Stage.Track);
 
-        private void OnPlayerWeaponFired() => Play(SoundKind.Shot);
+        private void OnPlayerWeaponFired(WeaponType type) =>
+            PlayWeapon(type, WeaponSoundCatalog.Shot(type), BattleEffectsLogic.SHOT_INTERVAL);
+
+        private void OnPlayerBeamChanged(int station, WeaponType type, bool active)
+        {
+            bool sounding = _beams.ContainsValue(type);
+            if (active)
+            {
+                _beams[station] = type;
+                PlayWeapon(type, WeaponSoundCatalog.BeamStart(type), BattleEffectsLogic.BEAM_START_INTERVAL);
+            }
+            else
+            {
+                _beams.Remove(station);
+            }
+
+            // 同じ種類の武器のどれかが照射している間は、鳴らし続ける
+            bool sound = _beams.ContainsValue(type);
+            if (sound == sounding)
+            {
+                return;
+            }
+            if (sound)
+            {
+                Output(new BattleEffectsLogic.Output.StartBeamSound(type, WeaponSoundCatalog.BeamLoop(type)));
+            }
+            else
+            {
+                Output(new BattleEffectsLogic.Output.StopBeamSound(type));
+            }
+        }
+
+        /// <summary>
+        /// 武器の種類ごとに間隔を空けて、武器の音を鳴らす
+        /// </summary>
+        private void PlayWeapon(WeaponType type, SoundCue cue, float interval)
+        {
+            if (_lastWeaponSound.TryGetValue(type, out double last) && _time - last < interval)
+            {
+                return;
+            }
+            _lastWeaponSound[type] = _time;
+            Output(new BattleEffectsLogic.Output.PlayWeaponSound(cue));
+        }
 
         private void OnSynergyTriggered(SynergyType type, IBaseEnemy enemy)
         {

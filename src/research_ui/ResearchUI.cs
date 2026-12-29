@@ -169,11 +169,23 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     [Node]
     public ColorRect Flash { get; set; } = default!;
 
+    /// <summary>
+    /// 溜めの小太鼓
+    /// </summary>
     [Node]
-    public AudioStreamPlayer TickSound { get; set; } = default!;
+    public AudioStreamPlayer RollSound { get; set; } = default!;
 
+    /// <summary>
+    /// 始まりのファンファーレ
+    /// </summary>
     [Node]
-    public AudioStreamPlayer BurstSound { get; set; } = default!;
+    public AudioStreamPlayer StartFanfare { get; set; } = default!;
+
+    /// <summary>
+    /// カードが出るときのファンファーレ
+    /// </summary>
+    [Node]
+    public AudioStreamPlayer RevealFanfare { get; set; } = default!;
 
     [Node]
     public AudioStreamPlayer FlipSound { get; set; } = default!;
@@ -194,6 +206,9 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
 
     [Dependency]
     public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
+
+    [Dependency]
+    public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
     #endregion Dependencies
 
     private static readonly StringName REVEALED = "research_revealed";
@@ -247,13 +262,14 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
             new ResearchUILogic.Pace(RepeatDuration, RepeatAutoPickDelay)));
         ResearchUILogic.Set(GameRepo);
         ResearchUILogic.Set(SaveRepo);
+        ResearchUILogic.Set(AppRepo);
         ResearchUILogic.Set(new Random());
 
         ResearchUIBinding
-            .OnOutput((in ResearchUILogic.Output.Opened output) => StartCharge(output.Title, output.BestRarity))
+            .OnOutput((in ResearchUILogic.Output.Opened output) => StartCharge(output.Title, output.BestRarity, output.FanfarePath))
             .OnOutput((in ResearchUILogic.Output.Progress output) => _ratio = output.Ratio)
             .OnOutput((in ResearchUILogic.Output.CardsShown output) =>
-                Reveal(output.Title, output.Cards, output.BestRarity, output.Instant, output.Quick ? QuickRevealSpeed : 1f))
+                Reveal(output.Title, output.Cards, output.BestRarity, output.Instant, output.Quick ? QuickRevealSpeed : 1f, output.Sounds))
             .OnOutput((in ResearchUILogic.Output.RevealSkipped _) => FinishReveal())
             .OnOutput((in ResearchUILogic.Output.Closed _) => Close());
 
@@ -293,7 +309,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
 
     // ---------------------------------------------------------------- 溜め
 
-    private void StartCharge(string title, ResearchRarity best)
+    private void StartCharge(string title, ResearchRarity best, string fanfarePath)
     {
         ClearCards();
         KillLoops();
@@ -326,7 +342,40 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         blink.TweenProperty(HintLabel, "modulate:a", 1f, 0.5f);
         _loops.Add(blink);
 
+        // 前の研究の余韻が残っていたら、そちらは切り上げる
+        FadeOut(RevealFanfare);
+        PlayFanfare(StartFanfare, fanfarePath);
         SetProcess(true);
+    }
+
+    /// <summary>
+    /// 切り替わるファンファーレを消す時間（秒）
+    /// </summary>
+    private const float FANFARE_FADE = 0.12f;
+
+    private readonly Dictionary<AudioStreamPlayer, Tween> _fades = new();
+
+    private void PlayFanfare(AudioStreamPlayer player, string path)
+    {
+        if (_fades.Remove(player, out Tween? fade))
+        {
+            fade.Kill();
+        }
+        player.VolumeLinear = 1f;
+        player.Stream = GD.Load<AudioStream>(path);
+        player.Play();
+    }
+
+    private void FadeOut(AudioStreamPlayer player)
+    {
+        if (!player.Playing)
+        {
+            return;
+        }
+        Tween fade = CreateTween();
+        fade.TweenProperty(player, "volume_linear", 0f, FANFARE_FADE);
+        fade.TweenCallback(Callable.From(player.Stop));
+        _fades[player] = fade;
     }
 
     /// <summary>
@@ -356,19 +405,27 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         float shake = 1f + 7f * r * r;
         Fx.Position = _fxHome + new Vector2((float)GD.RandRange(-shake, shake), (float)GD.RandRange(-shake, shake));
 
-        // 間隔がどんどん詰まるカウント音（ドラムロール）
+        // 間隔がどんどん詰まる小太鼓（ドラムロール）
         _tickTimer -= dt;
         if (_tickTimer <= 0f)
         {
             _tickTimer = Mathf.Lerp(0.22f, 0.04f, r);
-            TickSound.PitchScale = 0.8f + 1.1f * r;
-            TickSound.Play();
+            RollSound.VolumeDb = Mathf.Lerp(ROLL_START_DB, ROLL_END_DB, r);
+            RollSound.Play();
         }
     }
 
+    /// <summary>
+    /// 小太鼓の始めと終わりの音量（dB。だんだん大きくする）
+    /// </summary>
+    private const float ROLL_START_DB = -22f;
+    private const float ROLL_END_DB = -12f;
+
     // ---------------------------------------------------------------- 炸裂とカード
 
-    private void Reveal(string title, IReadOnlyList<ResearchUILogic.CardView> cards, ResearchRarity best, bool instant, float speed)
+    private void Reveal(
+        string title, IReadOnlyList<ResearchUILogic.CardView> cards, ResearchRarity best, bool instant, float speed,
+        ResearchUILogic.RevealSounds sounds)
     {
         _charging = false;
         Converge.Emitting = false;
@@ -390,7 +447,10 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         Core.Scale = Vector2.One * 0.2f;
         Core.Modulate = bestColor.Lightened(0.5f);
         Shake(best >= ResearchRarity.Epic ? 16f : 9f, 0.35f);
-        BurstSound.Play();
+        FadeOut(StartFanfare);
+        PlayFanfare(RevealFanfare, sounds.FanfarePath);
+        RareSound.PitchScale = sounds.AccentPitch;
+        LegendSound.PitchScale = sounds.AccentPitch;
 
         TitleLabel.Text = title;
         TitleLabel.Modulate = bestColor.Lightened(0.2f);
@@ -420,7 +480,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         {
             (Button card, ResearchRarity rarity) = _cards[i];
             int order = i;
-            _revealTween.TweenCallback(Callable.From(() => FlipIn(card, rarity, order)));
+            _revealTween.TweenCallback(Callable.From(() => FlipIn(card, rarity, sounds.ChimePitches[order % sounds.ChimePitches.Count])));
             // レアリティが高いカードの後は少し間を置いて、余韻を見せる
             _revealTween.TweenInterval(RevealInterval + (rarity >= ResearchRarity.Epic ? 0.18f : 0f));
         }
@@ -430,7 +490,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// <summary>
     /// カードを1枚めくる（レアリティが高いほど派手にする）
     /// </summary>
-    private void FlipIn(Button card, ResearchRarity rarity, int order)
+    private void FlipIn(Button card, ResearchRarity rarity, float chimePitch)
     {
         if (card.HasMeta(REVEALED))
         {
@@ -443,8 +503,8 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         tween.TweenProperty(card, "scale", Vector2.One, 0.3f).From(new Vector2(0f, 1.15f))
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Back);
 
-        // めくるたびに音程を上げて、期待感を煽る
-        FlipSound.PitchScale = 1f + 0.12f * order;
+        // めくるたびに主和音を駆け上がって、期待感を煽る
+        FlipSound.PitchScale = chimePitch;
         FlipSound.Play();
         Decorate(card, rarity, true);
     }

@@ -1,0 +1,15 @@
+[gd_resource type="AudioStreamRandomizer" load_steps=4 format=3]
+
+[ext_resource type="AudioStream" path="res://assets/sounds/synth/sizzle_0.wav" id="1_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/synth/sizzle_1.wav" id="2_s"]
+[ext_resource type="AudioStream" path="res://assets/sounds/synth/sizzle_2.wav" id="3_s"]
+
+[resource]
+random_pitch = 1.08
+streams_count = 3
+stream_0/stream = ExtResource("1_s")
+stream_0/weight = 1.0
+stream_1/stream = ExtResource("2_s")
+stream_1/weight = 1.0
+stream_2/stream = ExtResource("3_s")
+stream_2/weight = 1.0

@@ -1,12 +1,11 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/research_ui/ResearchUI.cs" id="1_rui"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="9_flicker"]
-[ext_resource type="AudioStream" path="res://assets/sounds/interface/tick_002.ogg" id="10_tick"]
-[ext_resource type="AudioStream" path="res://assets/sounds/digital/zapThreeToneUp.ogg" id="11_burst"]
-[ext_resource type="AudioStream" path="res://assets/sounds/interface/glass_002.ogg" id="12_flip"]
-[ext_resource type="AudioStream" path="res://assets/sounds/digital/powerUp7.ogg" id="13_rare"]
-[ext_resource type="AudioStream" path="res://assets/sounds/digital/powerUp12.ogg" id="14_legend"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fanfare/roll.ogg" id="10_roll"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fanfare/chime.ogg" id="12_flip"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fanfare/rare.ogg" id="13_rare"]
+[ext_resource type="AudioStream" path="res://assets/sounds/fanfare/legend.ogg" id="14_legend"]
 [ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/swirl.png" id="px_swirl"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/ring.png" id="px_ring"]
@@ -221,26 +220,32 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 1, 1, 0)
 
-[node name="TickSound" type="AudioStreamPlayer" parent="."]
+[node name="RollSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
-stream = ExtResource("10_tick")
-volume_db = -8.0
+stream = ExtResource("10_roll")
+volume_db = -22.0
 max_polyphony = 4
 
-[node name="BurstSound" type="AudioStreamPlayer" parent="."]
+[node name="StartFanfare" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
-stream = ExtResource("11_burst")
+bus = &"Fanfare"
+
+[node name="RevealFanfare" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+bus = &"Fanfare"
 
 [node name="FlipSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 stream = ExtResource("12_flip")
-volume_db = -4.0
+volume_db = -12.0
 max_polyphony = 4
 
 [node name="RareSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 stream = ExtResource("13_rare")
+volume_db = -8.0
 
 [node name="LegendSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 stream = ExtResource("14_legend")
+volume_db = -6.0

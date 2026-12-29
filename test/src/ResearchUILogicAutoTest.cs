@@ -29,6 +29,7 @@ public class ResearchUILogicAutoTest : TestClass
         saveRepo.SetSettings(saveRepo.Settings with { ResearchPolicy = policy });
         var logic = new ResearchUILogic();
         logic.Set<IBattleRepo>(repo);
+        logic.Set<IAppRepo>(new AppRepo());
         logic.Set<IGameRepo>(gameRepo);
         logic.Set<ISaveRepo>(saveRepo);
         // 最初の研究は溜め 1.0秒・選ぶまで 0.5秒、2回目からは 0.1秒・0.2秒
