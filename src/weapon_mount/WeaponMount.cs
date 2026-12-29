@@ -7,6 +7,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 using EternalJourney.Weapon.Base;
@@ -80,14 +81,14 @@ public partial class WeaponMount : Node2D, IWeaponMount
         Logic.Set(BattleRepo);
         Logic.Set(GameRepo);
         Logic.Set(ProgressRepo);
-        Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.ScenePath, output.AtkMultiplier));
+        Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.Type, output.ScenePath, output.AtkMultiplier));
         Logic.Start<WeaponMountState.Waiting>();
     }
 
     /// <summary>
     /// 武器シーンを生成して銃座に置く
     /// </summary>
-    private void Mount(int slot, string scenePath, float atkMultiplier)
+    private void Mount(int slot, WeaponType type, string scenePath, float atkMultiplier)
     {
         Node2D weapon = new Instantiator(GetTree()).LoadAndInstantiate<Node2D>(scenePath);
         weapon.Name = $"Weapon{slot}";
@@ -96,6 +97,7 @@ public partial class WeaponMount : Node2D, IWeaponMount
         if (weapon is IStationWeapon station)
         {
             station.StationIndex = slot;
+            station.MountedType = type;
             station.MountAtkMultiplier = atkMultiplier;
         }
         AddChild(weapon);

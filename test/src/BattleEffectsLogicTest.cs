@@ -5,6 +5,7 @@ using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
 
@@ -31,11 +32,12 @@ public class BattleEffectsLogicTest : TestClass
         using var repo = new BattleRepo();
         var (logic, sounds, effects) = Create(repo);
 
+        // 研究の始まりの音は、研究画面がファンファーレを鳴らす
         repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
         repo.TryStartResearch();
         repo.NotifyGameOver();
 
-        sounds.ShouldBe(new[] { SoundKind.ResearchStarted, SoundKind.GameOver });
+        sounds.ShouldBe(new[] { SoundKind.GameOver });
         effects.ShouldBeEmpty();
         logic.Dispose();
     }
@@ -59,19 +61,130 @@ public class BattleEffectsLogicTest : TestClass
     }
 
     [Test]
-    public void ShotSoundIsThrottled()
+    public void ShotSoundIsThrottledPerWeaponType()
     {
         using var repo = new BattleRepo();
-        var (logic, sounds, _) = Create(repo);
+        var (logic, _, _) = Create(repo);
+        var shots = new List<SoundCue>();
+        using var binding = logic.Bind();
+        binding.OnOutput((in BattleEffectsLogic.Output.PlayWeaponSound o) => shots.Add(o.Cue));
 
-        repo.NotifyPlayerWeaponFired();
-        repo.NotifyPlayerWeaponFired();
-        sounds.FindAll(s => s == SoundKind.Shot).Count.ShouldBe(1);
+        // 同じ種類は間引くが、違う種類の武器の音は消さない
+        repo.NotifyPlayerWeaponFired(WeaponType.Normal);
+        repo.NotifyPlayerWeaponFired(WeaponType.Normal);
+        repo.NotifyPlayerWeaponFired(WeaponType.Scatter);
+        shots.ShouldBe(new[] { WeaponSoundCatalog.Shot(WeaponType.Normal), WeaponSoundCatalog.Shot(WeaponType.Scatter) });
 
-        // 間隔（0.1秒）が空けば次が鳴る
         logic.Input(new BattleEffectsLogic.Input.Tick(0.15));
-        repo.NotifyPlayerWeaponFired();
-        sounds.FindAll(s => s == SoundKind.Shot).Count.ShouldBe(2);
+        repo.NotifyPlayerWeaponFired(WeaponType.Normal);
+        shots.Count.ShouldBe(3);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void RapidFireIsNotThinnedOut()
+    {
+        using var repo = new BattleRepo();
+        var (logic, _, _) = Create(repo);
+        int shots = 0;
+        using var binding = logic.Bind();
+        binding.OnOutput((in BattleEffectsLogic.Output.PlayWeaponSound _) => shots++);
+
+        // 通常弾の連射（60fps で 5 フレームごと＝約 0.083 秒）は、1発ごとに鳴って「ババババ」とつながる
+        for (int frame = 0; frame < 60; frame++)
+        {
+            if (frame % 5 == 0)
+            {
+                repo.NotifyPlayerWeaponFired(WeaponType.Normal);
+            }
+            logic.Input(new BattleEffectsLogic.Input.Tick(1.0 / 60.0));
+        }
+        shots.ShouldBe(12);
+        logic.Dispose();
+    }
+
+    private static (BattleEffectsLogic logic, List<string> log) CreateBeamLog(BattleRepo repo)
+    {
+        var logic = new BattleEffectsLogic();
+        logic.Set<IBattleRepo>(repo);
+        var log = new List<string>();
+        logic.Bind()
+            .OnOutput((in BattleEffectsLogic.Output.PlayWeaponSound _) => log.Add("start"))
+            .OnOutput((in BattleEffectsLogic.Output.StartBeamSound o) => log.Add($"on {o.Type}"))
+            .OnOutput((in BattleEffectsLogic.Output.StopBeamSound o) => log.Add($"off {o.Type}"))
+            .OnOutput((in BattleEffectsLogic.Output.StopAllBeamSounds _) => log.Add("off all"));
+        logic.Start<BattleEffectsState.Active>();
+        return (logic, log);
+    }
+
+    [Test]
+    public void BeamSoundLastsWhileAnyWeaponOfTheTypeIsFiring()
+    {
+        using var repo = new BattleRepo();
+        var (logic, log) = CreateBeamLog(repo);
+
+        // 武器は待機に入るたびに「止めた」と伝えてくる。照射していない武器の分は何もしない
+        repo.NotifyPlayerBeamChanged(0, WeaponType.Laser, false);
+        log.ShouldBeEmpty();
+
+        repo.NotifyPlayerBeamChanged(0, WeaponType.Laser, true);
+        repo.NotifyPlayerBeamChanged(1, WeaponType.Laser, true);
+        repo.NotifyPlayerBeamChanged(2, WeaponType.Flame, true);
+        repo.NotifyPlayerBeamChanged(0, WeaponType.Laser, false);
+        string.Join(",", log).ShouldBe("start,on Laser,start,on Flame");
+
+        repo.NotifyPlayerBeamChanged(1, WeaponType.Laser, false);
+        log[^1].ShouldBe("off Laser");
+        logic.Dispose();
+    }
+
+    [Test]
+    public void BeamStartSoundIsNotRepeatedWhenTheBeamFlickers()
+    {
+        using var repo = new BattleRepo();
+        var (logic, log) = CreateBeamLog(repo);
+
+        for (int i = 0; i < 3; i++)
+        {
+            repo.NotifyPlayerBeamChanged(0, WeaponType.Cold, true);
+            repo.NotifyPlayerBeamChanged(0, WeaponType.Cold, false);
+        }
+        log.FindAll(s => s == "start").Count.ShouldBe(1);
+        log.FindAll(s => s == "on Cold").Count.ShouldBe(3);
+        log.FindAll(s => s == "off Cold").Count.ShouldBe(3);
+
+        logic.Input(new BattleEffectsLogic.Input.Tick(0.5));
+        repo.NotifyPlayerBeamChanged(0, WeaponType.Cold, true);
+        log.FindAll(s => s == "start").Count.ShouldBe(2);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void GameOverStopsAllBeamSounds()
+    {
+        using var repo = new BattleRepo();
+        var (logic, log) = CreateBeamLog(repo);
+
+        repo.NotifyPlayerBeamChanged(0, WeaponType.Laser, true);
+        repo.NotifyGameOver();
+        log[^1].ShouldBe("off all");
+        logic.Dispose();
+    }
+
+    [Test]
+    public void HitSoundDependsOnDamageKind()
+    {
+        BattleEffectsLogic.HitSoundFor(DamageKind.Bullet).ShouldBe(SoundKind.Hit);
+        BattleEffectsLogic.HitSoundFor(DamageKind.Explosion).ShouldBe(SoundKind.Hit);
+        BattleEffectsLogic.HitSoundFor(DamageKind.Laser).ShouldBe(SoundKind.Sizzle);
+        BattleEffectsLogic.HitSoundFor(DamageKind.Spray).ShouldBe(SoundKind.Sizzle);
+        BattleEffectsLogic.HitSoundFor(DamageKind.Poison).ShouldBeNull();
+
+        using var repo = new BattleRepo();
+        var (logic, sounds, _) = Create(repo);
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f, DamageKind.Laser);
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f, DamageKind.Poison);
+        sounds.ShouldBe(new[] { SoundKind.Sizzle });
         logic.Dispose();
     }
 
@@ -145,7 +258,7 @@ public class BattleEffectsLogicTest : TestClass
         }
         sounds.FindAll(s => s == SoundKind.Hit).Count.ShouldBe(1);
 
-        logic.Input(new BattleEffectsLogic.Input.Tick(0.07));
+        logic.Input(new BattleEffectsLogic.Input.Tick(0.08));
         repo.ReduceEnemyDurability(100f, 10f, 0f, 0f);
         sounds.FindAll(s => s == SoundKind.Hit).Count.ShouldBe(2);
         logic.Dispose();

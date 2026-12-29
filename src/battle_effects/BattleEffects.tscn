@@ -1,11 +1,10 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/battle_effects/BattleEffects.cs" id="1_effects"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sets/shot.tres" id="5_shot"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/sizzle.tres" id="5_sizzle"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/enemy_destroyed.tres" id="6_destroyed"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/damaged.tres" id="7_damaged"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/sp_activated.tres" id="8_sp"]
-[ext_resource type="AudioStream" path="res://assets/sounds/sets/research_started.tres" id="9_research"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/card_selected.tres" id="10_card"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/game_over.tres" id="11_lose"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/hit.tres" id="14_hit"]
@@ -24,10 +23,9 @@ script = ExtResource("1_effects")
 SparkTexture = ExtResource("px_star")
 FlashTexture = ExtResource("px_flash")
 RingTexture = ExtResource("px_ring")
-ShotSound = ExtResource("5_shot")
+SizzleSound = ExtResource("5_sizzle")
 EnemyDestroyedSound = ExtResource("6_destroyed")
 DamagedSound = ExtResource("7_damaged")
 SpActivatedSound = ExtResource("8_sp")
-ResearchStartedSound = ExtResource("9_research")
 CardSelectedSound = ExtResource("10_card")
 GameOverSound = ExtResource("11_lose")

@@ -11,6 +11,7 @@ using EternalJourney.Common.BaseEntity;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Crew.Domain;
 using EternalJourney.Radar;
 using EternalJourney.Weapon.Base;
@@ -111,6 +112,11 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     public float MountAtkMultiplier { get; set; } = 1f;
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public WeaponType MountedType { get; set; }
+
+    /// <summary>
     /// 武器の種類（クルーのパッシブの対象判定に使う）
     /// </summary>
     [Export]
@@ -193,11 +199,13 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
                 SetPhysicsProcess(false);
                 DamageArea.SetActive(false);
                 OnChannelEnded();
+                NotifyBeam(false);
             })
             .OnOutput((in ContinuousWeaponLogic.Output.Channeling _) =>
             {
                 SetPhysicsProcess(true);
                 DamageArea.SetActive(true);
+                NotifyBeam(true);
             })
             .OnOutput((in ContinuousWeaponLogic.Output.ReachChanged output) =>
             {
@@ -253,6 +261,17 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
         }
 
         ContinuousWeaponLogic.Input(new ContinuousWeaponLogic.Input.PhysicsProcess(delta, GetObstructionDistance()));
+    }
+
+    /// <summary>
+    /// 照射の始まりと終わりを効果音のために伝える（船の武器だけ）
+    /// </summary>
+    private void NotifyBeam(bool active)
+    {
+        if (IsPlayerOwned)
+        {
+            BattleRepo.NotifyPlayerBeamChanged(StationIndex, MountedType, active);
+        }
     }
 
     /// <summary>

@@ -7,6 +7,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Game.Domain;
@@ -73,6 +74,20 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     public readonly record struct CardView(string Text, ResearchRarity Rarity, string IconPath);
 
     /// <summary>
+    /// カードを出すときの音（流れている BGM の調に合わせる）
+    /// </summary>
+    /// <param name="FanfarePath">カードが出るときのファンファーレ</param>
+    /// <param name="ChimePitches">めくる音の高さ（1枚目から順に上がる）</param>
+    /// <param name="AccentPitch">珍しいカードの音の高さ</param>
+    public readonly record struct RevealSounds(string FanfarePath, IReadOnlyList<float> ChimePitches, float AccentPitch);
+
+    /// <summary>
+    /// 一番良いレアリティに合わせて、カードを出すときの音を選ぶ（レジェンド以上は長く華やかなものにする）
+    /// </summary>
+    public static RevealSounds SoundsFor(FanfareSet fanfare, ResearchRarity best) => new(
+        best >= ResearchRarity.Legendary ? fanfare.GrandPath : fanfare.RevealPath, fanfare.ChimePitches, fanfare.AccentPitch);
+
+    /// <summary>
     /// 提示カードを表示内容に変換する（対象・名前・効果・レアリティ・進化までの枚数）
     /// </summary>
     /// <param name="cards">提示するカード</param>
@@ -137,7 +152,10 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// <summary>
         /// 研究UIを開いた（バトル停止）
         /// </summary>
-        public readonly record struct Opened(string Title, ResearchRarity BestRarity);
+        /// <param name="Title">タイトル</param>
+        /// <param name="BestRarity">一番高いレアリティ</param>
+        /// <param name="FanfarePath">始まりのファンファーレ（流れている BGM に合うもの）</param>
+        public readonly record struct Opened(string Title, ResearchRarity BestRarity, string FanfarePath);
 
         /// <summary>
         /// 演出の進み具合（0〜1）
@@ -152,8 +170,9 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// <param name="BestRarity">一番高いレアリティ</param>
         /// <param name="Instant">めくる演出なしで一度に出す</param>
         /// <param name="Quick">めくる演出を速くする（2回目からの研究）</param>
+        /// <param name="Sounds">カードを出すときの音</param>
         public readonly record struct CardsShown(
-            string Title, IReadOnlyList<CardView> Cards, ResearchRarity BestRarity, bool Instant, bool Quick);
+            string Title, IReadOnlyList<CardView> Cards, ResearchRarity BestRarity, bool Instant, bool Quick, RevealSounds Sounds);
 
         /// <summary>
         /// 研究UIを閉じた（バトル再開）
@@ -218,7 +237,9 @@ public abstract partial record ResearchUIState : LogicBlockState
                     Get<Random>(), Get<ResearchUILogic.Settings>().CardCount,
                     Get<IBattleRepo>().AcquiredCards.Value, Get<IGameRepo>().SelectedWeapons);
                 choosing.Instant = false;
-                Output(new ResearchUILogic.Output.Opened(ResearchUILogic.RESEARCHING_TITLE, ResearchUILogic.BestRarity(choosing.Cards)));
+                Output(new ResearchUILogic.Output.Opened(
+                    ResearchUILogic.RESEARCHING_TITLE, ResearchUILogic.BestRarity(choosing.Cards),
+                    FanfareCatalog.For(Get<IAppRepo>().Bgm.Value).StartPath));
             });
         }
 
@@ -271,11 +292,13 @@ public abstract partial record ResearchUIState : LogicBlockState
             this.OnEnter(() =>
             {
                 _elapsed = 0f;
+                ResearchRarity best = ResearchUILogic.BestRarity(Cards);
                 Output(new ResearchUILogic.Output.CardsShown(
                     ResearchUILogic.CHOOSING_TITLE,
                     ResearchUILogic.ToViews(Cards, Get<IBattleRepo>().AcquiredCards.Value, Get<IGameRepo>().SelectedWeapons),
-                    ResearchUILogic.BestRarity(Cards), Instant,
-                    Quick: !ResearchUILogic.IsFirst(Get<IBattleRepo>())));
+                    best, Instant,
+                    Quick: !ResearchUILogic.IsFirst(Get<IBattleRepo>()),
+                    ResearchUILogic.SoundsFor(FanfareCatalog.For(Get<IAppRepo>().Bgm.Value), best)));
                 Instant = false;
             });
         }
