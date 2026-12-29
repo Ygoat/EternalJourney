@@ -75,7 +75,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// 1フレームの移動がこの距離（px）を超えたら弾道の尾を出す
     /// </summary>
     [Export]
-    public float TrailThreshold { get; set; } = 10f;
+    public float TrailThreshold { get; set; } = 9f;
 
     /// <summary>
     /// 弾道の尾の長さ（1フレームの移動距離に対する倍率）
@@ -148,6 +148,11 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     private SweptCollision? _swept;
 
+    /// <summary>
+    /// 今回の飛翔の速さ（px/フレーム。弾速アップを掛けた後の値）
+    /// </summary>
+    private float _flightSpd;
+
     public override void Setup()
     {
         base.Setup();
@@ -209,7 +214,8 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             })
             .OnOutput((in BulletLogic.Output.SpdUpdated output) =>
             {
-                Status.Spd = output.Spd;
+                // Status.Spd に書き戻すと、弾を使い回すたびに倍率が重なって速くなり続ける
+                _flightSpd = output.Spd;
             })
             .OnOutput((in BulletLogic.Output.Collapse _) =>
             {
@@ -275,7 +281,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         ElapsedTime += (float)delta;
         // PhysicsProcess入力（移動ストラテジーを渡す）
         BulletLogic.Input(new BulletLogic.Input.PhysicsProcess(
-            Direction, Status.Spd, ElapsedTime, MovementStrategy, GlobalPosition, GetViewportRect()
+            Direction, _flightSpd, ElapsedTime, MovementStrategy, GlobalPosition, GetViewportRect()
         ));
     }
 

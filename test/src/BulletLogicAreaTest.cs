@@ -1,6 +1,9 @@
 namespace EternalJourney.Bullet.Standard.State;
 
+using System.Threading.Tasks;
+using Chickensoft.AutoInject;
 using Chickensoft.GoDotTest;
+using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Strategies.Collision;
@@ -33,6 +36,49 @@ public class BulletLogicAreaTest : TestClass
         logic.Input(new BulletLogic.Input.Emit(Vector2.Zero, 0f));
         logic.State.ShouldBeOfType<BulletState.InFlight>();
         return logic;
+    }
+
+    /// <summary>
+    /// 1つの弾を撃って戻すのを繰り返し、最後に撃ったときの1フレームの移動距離を返す
+    /// </summary>
+    private async Task<float> StepAfterReuse(BattleRepo repo, bool isPlayer, int shots)
+    {
+        StandardBullet bullet = GD.Load<PackedScene>("res://src/bullet/01_NormalBullet.tscn").Instantiate<StandardBullet>();
+        using var appRepo = new AppRepo();
+        bullet.FakeDependency<IAppRepo>(appRepo);
+        bullet.FakeDependency<IBattleRepo>(repo);
+        bullet.IsPlayerOwned = isPlayer;
+        float step = 0f;
+        for (int i = 0; i < shots; i++)
+        {
+            bullet.OnAcquired();
+            TestScene.AddChild(bullet);
+            bullet.Emit(new Vector2(100f, 100f), 0f);
+            Vector2 before = bullet.GlobalPosition;
+            bullet.OnPhysicsProcess(1.0 / 60.0);
+            step = bullet.GlobalPosition.DistanceTo(before);
+            // 飛翔を終わらせる。除去は遅延呼び出しなので、ツリーから外れるまで1フレーム待つ
+            bullet.BulletLogic.Input(new BulletLogic.Input.Miss());
+            await TestScene.ToSignal(TestScene.GetTree(), SceneTree.SignalName.ProcessFrame);
+            bullet.GetParent().ShouldBeNull();
+        }
+        bullet.QueueFree();
+        return step;
+    }
+
+    [Test]
+    public async Task SpeedBuffIsForPlayerBulletsAndDoesNotStackByReuse()
+    {
+        using var repo = new BattleRepo();
+        float normal = await StepAfterReuse(repo, isPlayer: true, shots: 1);
+        normal.ShouldBeGreaterThan(0f);
+
+        repo.BulletSpdMultiplier = 1.32f;
+        (await StepAfterReuse(repo, isPlayer: true, shots: 1)).ShouldBe(normal * 1.32f, 0.01f);
+        // 使い回しても速くなり続けない
+        (await StepAfterReuse(repo, isPlayer: true, shots: 5)).ShouldBe(normal * 1.32f, 0.01f);
+        // 敵の弾は速くならない
+        (await StepAfterReuse(repo, isPlayer: false, shots: 5)).ShouldBe(normal, 0.01f);
     }
 
     [Test]

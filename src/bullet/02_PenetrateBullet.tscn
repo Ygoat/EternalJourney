@@ -19,7 +19,7 @@ script = ExtResource("2_n5u43")
 MaxDur = 10.0
 CurrentDur = 10.0
 Atk = 1.0
-Spd = 8.0
+Spd = 7.0
 Def = 0.0
 Size = 1.0
 

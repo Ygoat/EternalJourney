@@ -467,10 +467,13 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     }
 
     /// <summary>
-    /// 所有者に応じて武器特性を設定する（敵はゲージ容量を小さくする）
+    /// 所有者に応じて武器特性を設定する（敵はゲージ容量を小さくし、ゲージは表示しない）
     /// </summary>
-    private void ConfigureTrait() =>
+    private void ConfigureTrait()
+    {
+        WeaponTrait.GaugeVisible = IsPlayerOwned;
         WeaponTrait.Configure(TraitConfig, IsPlayerOwned ? 1f : EnemyTraitCapacityScale);
+    }
 
     /// <summary>
     /// DI 解決済みか（BattleRepo を参照できるか）

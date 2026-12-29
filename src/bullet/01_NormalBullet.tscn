@@ -19,7 +19,7 @@ script = ExtResource("2_s3lmy")
 MaxDur = 1.0
 CurrentDur = 1.0
 Atk = 1.0
-Spd = 10.0
+Spd = 8.5
 Def = 0.0
 Size = 1.0
 
