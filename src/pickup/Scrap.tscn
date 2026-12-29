@@ -1,0 +1,24 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/pickup/Pickup.cs" id="1_pickup"]
+[ext_resource type="Texture2D" path="res://assets/pixel/scrap_small.tres" id="px_small_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/scrap_medium.tres" id="px_medium_t"]
+[ext_resource type="Texture2D" path="res://assets/pixel/scrap_large.tres" id="px_large_t"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_scrap"]
+radius = 16.0
+
+[node name="Scrap" type="Area2D"]
+script = ExtResource("1_pickup")
+Textures = Array[Texture2D]([ExtResource("px_small_t"), ExtResource("px_medium_t"), ExtResource("px_large_t")])
+SparkColor = Color(0.85, 0.92, 1, 1)
+
+[node name="Body" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+texture_filter = 1
+light_mask = 2
+scale = Vector2(2, 2)
+texture = ExtResource("px_small_t")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_scrap")

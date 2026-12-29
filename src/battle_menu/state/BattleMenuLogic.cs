@@ -28,11 +28,6 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
     }
 
     /// <summary>
-    /// 音量の表示（例: 80%）
-    /// </summary>
-    public static string VolumeText(float volume) => $"{MathF.Round(volume * 100f):0}%";
-
-    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -58,21 +53,6 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         public readonly record struct ResultPressed;
 
         /// <summary>
-        /// 音量スライダーの変更
-        /// </summary>
-        public readonly record struct VolumeChanged(float Volume);
-
-        /// <summary>
-        /// BGM の音量スライダーの変更
-        /// </summary>
-        public readonly record struct BgmVolumeChanged(float Volume);
-
-        /// <summary>
-        /// Auto モードの方針の選択
-        /// </summary>
-        public readonly record struct PolicySelected(ResearchPolicy Policy);
-
-        /// <summary>
         /// バトル開始
         /// </summary>
         public readonly record struct BattleStarted;
@@ -91,31 +71,12 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         /// <summary>
         /// メニューを開いた
         /// </summary>
-        /// <param name="Volume">現在の音量（0〜1）</param>
-        /// <param name="VolumeText">音量の表示</param>
-        /// <param name="BgmVolume">現在の BGM の音量（0〜1）</param>
-        /// <param name="BgmVolumeText">BGM の音量の表示</param>
-        public readonly record struct Opened(float Volume, string VolumeText, float BgmVolume, string BgmVolumeText);
+        public readonly record struct Opened;
 
         /// <summary>
         /// メニューを閉じた
         /// </summary>
         public readonly record struct Closed;
-
-        /// <summary>
-        /// 音量が変わった
-        /// </summary>
-        public readonly record struct VolumeChanged(float Volume, string VolumeText);
-
-        /// <summary>
-        /// BGM の音量が変わった
-        /// </summary>
-        public readonly record struct BgmVolumeChanged(float Volume, string VolumeText);
-
-        /// <summary>
-        /// Auto モードの方針が変わった
-        /// </summary>
-        public readonly record struct PolicyChanged(ResearchPolicy Policy);
 
         /// <summary>
         /// メニューを隠す（バトル開始前・ゲームオーバー後・画面遷移中）
@@ -191,21 +152,11 @@ public abstract partial record BattleMenuState : LogicBlockState
     public record Open : BattleMenuState,
         IGet<BattleMenuLogic.Input.ResumePressed>,
         IGet<BattleMenuLogic.Input.TitlePressed>,
-        IGet<BattleMenuLogic.Input.ResultPressed>,
-        IGet<BattleMenuLogic.Input.VolumeChanged>,
-        IGet<BattleMenuLogic.Input.BgmVolumeChanged>,
-        IGet<BattleMenuLogic.Input.PolicySelected>
+        IGet<BattleMenuLogic.Input.ResultPressed>
     {
         public Open()
         {
-            this.OnEnter(() =>
-            {
-                float volume = Get<IAppRepo>().MasterVolume.Value;
-                float bgm = Get<IAppRepo>().BgmVolume.Value;
-                Output(new BattleMenuLogic.Output.Opened(
-                    volume, BattleMenuLogic.VolumeText(volume), bgm, BattleMenuLogic.VolumeText(bgm)));
-                NotifyPolicy();
-            });
+            this.OnEnter(() => Output(new BattleMenuLogic.Output.Opened()));
         }
 
         public Type On(in BattleMenuLogic.Input.ResumePressed input)
@@ -228,35 +179,6 @@ public abstract partial record BattleMenuState : LogicBlockState
             Get<IBattleRepo>().NotifyGameOver();
             return To<Unavailable>();
         }
-
-        public Type On(in BattleMenuLogic.Input.VolumeChanged input)
-        {
-            IAppRepo appRepo = Get<IAppRepo>();
-            appRepo.SetMasterVolume(input.Volume);
-            float volume = appRepo.MasterVolume.Value;
-            Output(new BattleMenuLogic.Output.VolumeChanged(volume, BattleMenuLogic.VolumeText(volume)));
-            return ToSelf();
-        }
-
-        public Type On(in BattleMenuLogic.Input.BgmVolumeChanged input)
-        {
-            IAppRepo appRepo = Get<IAppRepo>();
-            appRepo.SetBgmVolume(input.Volume);
-            float volume = appRepo.BgmVolume.Value;
-            Output(new BattleMenuLogic.Output.BgmVolumeChanged(volume, BattleMenuLogic.VolumeText(volume)));
-            return ToSelf();
-        }
-
-        public Type On(in BattleMenuLogic.Input.PolicySelected input)
-        {
-            ISaveRepo saveRepo = Get<ISaveRepo>();
-            saveRepo.SetSettings(saveRepo.Settings with { ResearchPolicy = input.Policy });
-            NotifyPolicy();
-            return ToSelf();
-        }
-
-        private void NotifyPolicy() =>
-            Output(new BattleMenuLogic.Output.PolicyChanged(Get<ISaveRepo>().Settings.ResearchPolicy));
     }
 
     /// <summary>

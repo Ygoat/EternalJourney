@@ -28,7 +28,7 @@ ExplosionRadius = 130.0
 ExplosionDamage = 20.0
 ScoreValue = 20
 RamAtk = 40.0
-RamDistance = 36.0
+RamDistance = 14.0
 MovementStrategyResource = SubResource("Resource_move")
 Status = SubResource("Resource_status")
 

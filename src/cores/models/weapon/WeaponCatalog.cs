@@ -24,6 +24,15 @@ public enum WeaponType
 }
 
 /// <summary>
+/// 武器の性能（表示用。実際の値は武器と弾のシーンにあり、ずれていないかはテストで確かめる）
+/// </summary>
+/// <param name="Damage">1発（照射・放射は1回）の威力</param>
+/// <param name="Interval">撃つ間隔（秒。溜める武器は溜める時間）</param>
+/// <param name="Pellets">一度に撃つ弾の数</param>
+/// <param name="IsCharge">溜めて撃つか</param>
+public sealed record WeaponSpec(float Damage, float Interval, int Pellets = 1, bool IsCharge = false);
+
+/// <summary>
 /// 武器の定義
 /// </summary>
 /// <param name="Type">種類</param>
@@ -32,8 +41,9 @@ public enum WeaponType
 /// <param name="Description">説明文（性質）</param>
 /// <param name="ScenePath">武器シーンのパス</param>
 /// <param name="IconPath">アイコン（砲台の画像のパス）</param>
+/// <param name="Spec">性能</param>
 /// <param name="AtkMultiplier">船に積んだときの威力の倍率（敵の砲も同じシーンを使うので、武器の強さの調整はここで行う）</param>
-public sealed record WeaponDefinition(WeaponType Type, string Name, string Trait, string Description, string ScenePath, string IconPath, float AtkMultiplier = 1f);
+public sealed record WeaponDefinition(WeaponType Type, string Name, string Trait, string Description, string ScenePath, string IconPath, WeaponSpec Spec, float AtkMultiplier = 1f);
 
 /// <summary>
 /// 武器のマスタ
@@ -51,21 +61,21 @@ public static class WeaponCatalog
     public static readonly IReadOnlyList<WeaponDefinition> All = new[]
     {
         new WeaponDefinition(WeaponType.Normal, "通常弾", "リロード", "弾を連射し、当たった敵に毒を与える",
-            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png"),
+            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png", new WeaponSpec(1f, 0.1f)),
         new WeaponDefinition(WeaponType.Penetrate, "貫通弾", "", "敵を貫通し、当たった敵を止める弾を撃つ",
-            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png"),
+            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png", new WeaponSpec(1f, 0.1f)),
         new WeaponDefinition(WeaponType.Explosion, "爆発弾", "チャージ", "溜めてから威力3倍の爆発弾を撃つ",
-            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/pixel/ui/gun_explosion.png", AtkMultiplier: 0.35f),
+            "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/pixel/ui/gun_explosion.png", new WeaponSpec(12f, 0.75f, IsCharge: true), AtkMultiplier: 0.35f),
         new WeaponDefinition(WeaponType.Laser, "レーザー", "バッテリー", "最寄りの敵を照射し続ける",
-            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png"),
+            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png", new WeaponSpec(1.5f, 0.1f)),
         new WeaponDefinition(WeaponType.PiercingLaser, "貫通レーザー", "バッテリー", "射線上の敵をまとめて照射する",
-            "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/pixel/ui/gun_piercing.png"),
+            "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/pixel/ui/gun_piercing.png", new WeaponSpec(1.2f, 0.1f)),
         new WeaponDefinition(WeaponType.Flame, "火炎", "オーバーヒート", "扇状に炎を放ち毒を与える",
-            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/pixel/ui/gun_flame.png"),
+            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/pixel/ui/gun_flame.png", new WeaponSpec(0.5f, 0.2f)),
         new WeaponDefinition(WeaponType.Cold, "冷気", "オーバーヒート", "扇状に冷気を放ちスタンさせる",
-            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png"),
+            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png", new WeaponSpec(0.45f, 0.25f)),
         new WeaponDefinition(WeaponType.Scatter, "拡散弾", "リロード", "扇状に5発の弾をばらまく。群れで来る敵に強い",
-            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/pixel/ui/gun_scatter.png"),
+            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/pixel/ui/gun_scatter.png", new WeaponSpec(1f, 0.35f, Pellets: 5)),
     };
 
     /// <summary>

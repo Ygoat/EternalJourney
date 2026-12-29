@@ -21,11 +21,6 @@ public interface IMenu : IControl
     public event Menu.StartGameEventHandler StartGame;
 
     /// <summary>
-    /// 前回の構成ですぐに出撃するイベント
-    /// </summary>
-    public event Menu.QuickStartEventHandler QuickStart;
-
-    /// <summary>
     /// デバッグモードでゲームスタートするイベント
     /// </summary>
     public event Menu.StartDebugGameEventHandler StartDebugGame;
@@ -45,12 +40,6 @@ public partial class Menu : Control, IMenu
     /// </summary>
     [Signal]
     public delegate void StartGameEventHandler();
-
-    /// <summary>
-    /// 前回の構成ですぐに出撃するシグナル
-    /// </summary>
-    [Signal]
-    public delegate void QuickStartEventHandler();
 
     /// <summary>
     /// デバッグモードゲームスタートシグナル
@@ -111,7 +100,7 @@ public partial class Menu : Control, IMenu
     public IButton StartGameButton { get; set; } = default!;
 
     /// <summary>
-    /// 前回の構成ですぐに出撃するボタン（まだ出撃していなければ出さない）
+    /// 前回の構成の装備一覧を開くボタン（まだ出撃していなければ出さない）
     /// </summary>
     [Node]
     public IButton QuickStartButton { get; set; } = default!;
@@ -141,10 +130,10 @@ public partial class Menu : Control, IMenu
     public ILabel CoresLabel { get; set; } = default!;
 
     /// <summary>
-    /// 前回の構成の要約
+    /// オプションを開くボタン
     /// </summary>
     [Node]
-    public ILabel LoadoutLabel { get; set; } = default!;
+    public IButton OptionsButton { get; set; } = default!;
 
     /// <summary>
     /// 自己ベスト
@@ -196,6 +185,7 @@ public partial class Menu : Control, IMenu
         QuickStartButton.Pressed += OnQuickStartPressed;
         HangarButton.Pressed += OnHangarPressed;
         CodexButton.Pressed += OnCodexPressed;
+        OptionsButton.Pressed += OnOptionsPressed;
         DebugButton.Pressed += OnDebugButtonPressed;
     }
 
@@ -208,8 +198,6 @@ public partial class Menu : Control, IMenu
             .OnOutput((in MenuLogic.Output.ShowLastPlay output) =>
             {
                 QuickStartButton.Visible = output.CanQuickStart;
-                LoadoutLabel.Visible = output.CanQuickStart;
-                LoadoutLabel.Text = output.LoadoutText;
                 RecordLabel.Text = output.RecordText;
             })
             .OnOutput((in MenuLogic.Output.CoresChanged output) => CoresLabel.Text = output.Text)
@@ -299,17 +287,13 @@ public partial class Menu : Control, IMenu
         EmitSignal(SignalName.StartGame);
     }
 
-    /// <summary>
-    /// 前回の構成で出撃するボタン押下イベントファンクション
-    /// </summary>
-    public void OnQuickStartPressed()
-    {
-        EmitSignal(SignalName.QuickStart);
-    }
+    private void OnQuickStartPressed() => Logic.Input(new MenuLogic.Input.QuickLaunchPressed());
 
     private void OnHangarPressed() => Logic.Input(new MenuLogic.Input.HangarPressed());
 
     private void OnCodexPressed() => Logic.Input(new MenuLogic.Input.CodexPressed());
+
+    private void OnOptionsPressed() => Logic.Input(new MenuLogic.Input.OptionsPressed());
 
     /// <summary>
     /// デバッグボタン押下イベントファンクション
@@ -326,6 +310,7 @@ public partial class Menu : Control, IMenu
         QuickStartButton.Pressed -= OnQuickStartPressed;
         HangarButton.Pressed -= OnHangarPressed;
         CodexButton.Pressed -= OnCodexPressed;
+        OptionsButton.Pressed -= OnOptionsPressed;
         DebugButton.Pressed -= OnDebugButtonPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

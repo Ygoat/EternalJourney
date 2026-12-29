@@ -1,0 +1,27 @@
+@startuml PickupState
+state "PickupState" as EternalJourney_Pickup_State_PickupState {
+  state "Attracted" as EternalJourney_Pickup_State_PickupState_Attracted
+  state "Drifting" as EternalJourney_Pickup_State_PickupState_Drifting
+  state "Flying" as EternalJourney_Pickup_State_PickupState_Flying {
+    state "Bouncing" as EternalJourney_Pickup_State_PickupState_Bouncing
+    state "Scattering" as EternalJourney_Pickup_State_PickupState_Scattering
+  }
+  state "Idle" as EternalJourney_Pickup_State_PickupState_Idle
+}
+
+EternalJourney_Pickup_State_PickupState_Attracted --> EternalJourney_Pickup_State_PickupState_Attracted : PhysicsProcess
+EternalJourney_Pickup_State_PickupState_Drifting --> EternalJourney_Pickup_State_PickupState_Attracted : PulseTouched
+EternalJourney_Pickup_State_PickupState_Drifting --> EternalJourney_Pickup_State_PickupState_Drifting : PhysicsProcess
+EternalJourney_Pickup_State_PickupState_Drifting --> EternalJourney_Pickup_State_PickupState_Idle : PhysicsProcess
+EternalJourney_Pickup_State_PickupState_Flying --> EternalJourney_Pickup_State_PickupState_Drifting : PhysicsProcess
+EternalJourney_Pickup_State_PickupState_Flying --> EternalJourney_Pickup_State_PickupState_Flying : PhysicsProcess
+EternalJourney_Pickup_State_PickupState_Idle --> EternalJourney_Pickup_State_PickupState_Bouncing : Drop
+EternalJourney_Pickup_State_PickupState_Idle --> EternalJourney_Pickup_State_PickupState_Scattering : Drop
+EternalJourney_Pickup_State_PickupState_Scattering --> EternalJourney_Pickup_State_PickupState_Attracted : PulseTouched
+
+EternalJourney_Pickup_State_PickupState : Collect() → Collected, RemoveSelf
+EternalJourney_Pickup_State_PickupState_Attracted : OnPhysicsProcess → Move
+EternalJourney_Pickup_State_PickupState_Drifting : OnPhysicsProcess → Move, RemoveSelf
+EternalJourney_Pickup_State_PickupState_Flying : OnPhysicsProcess → Move
+EternalJourney_Pickup_State_PickupState_Idle : OnDrop → Appeared
+@enduml

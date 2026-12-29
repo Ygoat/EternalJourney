@@ -10,6 +10,7 @@ using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleEffects.State;
 using EternalJourney.Common.Effects;
+using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
@@ -166,7 +167,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
         for (int i = 0; i < MaxVoices; i++)
         {
             // 研究中の一時停止で効果音が途切れないよう、音だけは止めない
-            var voice = new AudioStreamPlayer { VolumeDb = SoundVolumeDb, ProcessMode = ProcessModeEnum.Always };
+            var voice = new AudioStreamPlayer { VolumeDb = SoundVolumeDb, Bus = AudioBus.SE, ProcessMode = ProcessModeEnum.Always };
             AddChild(voice);
             _voices.Add(voice);
         }
@@ -315,7 +316,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     {
         if (!_beamVoices.TryGetValue(type, out AudioStreamPlayer? voice))
         {
-            voice = new AudioStreamPlayer { Stream = WeaponSound(cue.Path), VolumeDb = SILENT_DB };
+            voice = new AudioStreamPlayer { Stream = WeaponSound(cue.Path), VolumeDb = SILENT_DB, Bus = AudioBus.SE };
             AddChild(voice);
             _beamVoices[type] = voice;
         }

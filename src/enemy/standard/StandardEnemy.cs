@@ -32,9 +32,14 @@ public interface IStandardEnemy : IBaseEnemy
     float RamAtk { get; }
 
     /// <summary>
-    /// 狙った部位からこの距離まで近づいたら体当たりする（px）
+    /// 船体の縁からこの距離まで近づいたら体当たりする（px）
     /// </summary>
     float RamDistance { get; }
+
+    /// <summary>
+    /// 機体の半径（px。船体に重ならないようによけるときに使う）
+    /// </summary>
+    float BodyRadius { get; }
 
     /// <summary>
     /// 部位の残り耐久の合計（部位のない敵は 0。ボスのゲージに足す）
@@ -93,10 +98,16 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     public float RamAtk { get; set; }
 
     /// <summary>
-    /// 狙った部位からこの距離まで近づいたら体当たりする（px）
+    /// 船体の縁からこの距離まで近づいたら体当たりする（px）
     /// </summary>
     [Export]
-    public float RamDistance { get; set; } = 36f;
+    public float RamDistance { get; set; } = 14f;
+
+    /// <summary>
+    /// 機体の半径（px）
+    /// </summary>
+    [Export]
+    public float BodyRadius { get; set; } = 28f;
 
     public virtual float PartsDur => 0f;
 

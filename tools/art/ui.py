@@ -166,6 +166,11 @@ def icons():
     o["armor"] = shield(I()).box(8, 4, 9, 13, N).box(5, 7, 12, 8, N)
     magnet = I().oval(1, 0, 16, 15).oval(5, 4, 12, 11, N).box(1, 8, 16, 17, N)
     o["magnet"] = magnet.box(1, 7, 5, 13).box(12, 7, 16, 13).box(1, 14, 5, 16, G).box(12, 14, 16, 16, G)
+    gear = I().oval(3, 3, 14, 14)                 # 歯車
+    for a in range(8):
+        x, y = 8.5 + 7.2 * math.cos(a * math.pi / 4), 8.5 + 7.2 * math.sin(a * math.pi / 4)
+        gear.box(round(x - 1.5), round(y - 1.5), round(x + 1.5), round(y + 1.5))
+    o["options"] = gear.box(4, 13, 13, 14, G).oval(6, 6, 11, 11, N)
     return o
 
 def lock():

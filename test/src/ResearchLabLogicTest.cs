@@ -31,6 +31,33 @@ public class ResearchLabLogicTest : TestClass
     }
 
     [Test]
+    public void ChargeGrowsWithScrapAndFiresOnceWhenFull()
+    {
+        using var repo = new BattleRepo();
+        var logic = new ResearchLabLogic();
+        logic.Set<IBattleRepo>(repo);
+        float charge = -1f;
+        int charged = 0;
+        using var binding = logic.Bind();
+        binding
+            .OnOutput((in ResearchLabLogic.Output.AvailabilityChanged o) => charge = o.Charge)
+            .OnOutput((in ResearchLabLogic.Output.Charged _) => charged++);
+        logic.Start<ResearchLabState.Watching>();
+        charge.ShouldBe(0f);
+
+        repo.AddScrap(3);
+        charge.ShouldBe(3f / BattleRepo.INITIAL_RESEARCH_COST, 0.001f);
+        charged.ShouldBe(0);
+
+        // 溜まった後に増えても、知らせは1回だけ
+        repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
+        repo.AddScrap(3);
+        charge.ShouldBe(1f);
+        charged.ShouldBe(1);
+        logic.Dispose();
+    }
+
+    [Test]
     public void AutoModeStartsResearchOnceUntilFinished()
     {
         using var repo = new BattleRepo();
@@ -41,10 +68,10 @@ public class ResearchLabLogicTest : TestClass
         logic.Start<ResearchLabState.Watching>();
 
         repo.SetAutoMode(true);
-        // コストの3倍あっても、研究中は次の研究を始めない
-        repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST * 3);
+        // コストの4倍あっても、研究中は次の研究を始めない
+        repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST * 4);
         started.ShouldBe(1);
-        repo.Scrap.Value.ShouldBe(BattleRepo.INITIAL_RESEARCH_COST * 2);
+        repo.Scrap.Value.ShouldBe(BattleRepo.INITIAL_RESEARCH_COST * 3);
 
         // カードを選んで研究 UI が閉じたら、次の研究が自動で始まる
         repo.ApplyResearchCard(new EternalJourney.Cores.Models.Research.ResearchCard(

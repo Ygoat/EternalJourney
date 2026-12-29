@@ -18,6 +18,17 @@
 
 - SP が満タンの知らせは `ShineFx`（`src/common/effects/ShineFx.cs`）を重ねて輝かせる。点滅はさせない
 
+### 研究コア（船の中央の LAB）
+
+- プラズマと稲妻は `src/research_lab/plasma_core.gdshader` が 2px の格子に描く。1秒に14コマのコマ送りで動かす
+- 溜まり具合（`charge`）で中心核と稲妻の本数が増える。**研究できるとき（`ready`）だけ**色を藍からシアンに変え、稲妻を器の外まで走らせ、点光源で船体も照らす。溜まる途中では色を変えない（ひと目で区別するため）
+
+### 回収物
+
+- スクラップ = 明るい銀色（材質 `silver`）の金属片。小はナット、中は歯車、大は装甲板に部品が付いた塊
+- エナジーコア = 光を抱えた金色の球（材質 `orb` と発光の `ggold`）。小は球だけ、中は輪が1本、大は輪に4つの光が付く
+- どちらも小・中・大の3種類（`*_small`・`*_medium`・`*_large`）。拡大して使い回さず、別の絵を用意する。大きさは1個あたりの量を表す
+
 ## 出撃ムービー
 
 - `src/launch_movie/`。360×640 の `SubViewport` に 3D で描き、Nearest で2倍に拡大する（ほかの絵と同じ 1ドット = 2px）
@@ -70,7 +81,23 @@
 
 - 角は固定し、辺の飾りと面の模様は 8 ドット単位のくり返しで伸ばす。引き伸ばすとドットが崩れる
 - 押すと下端の厚み（3 ドット）が消え、板がそのぶん下がる
-- 研究カードの枠（`card_0`〜`card_2`）は白黒で、レアリティの色を掛けて使う
+
+### 研究カード
+
+- 3枚を横いっぱいに並べる（1枚 216×432px）。部品は `ResearchCardPanel`（`src/research_ui/`）で、後光 → 窓の背景 → 紋章 → 本体 → 文字の順に重ねる
+- 本体（`card_*`）と紋章（`emblem_*`、強化対象ごと）は `tools/art/card_models.py` の立体モデルから作る。原点はカードの中心で、冠や翼は枠の外へはみ出してよい
+- 立体感は `card_body.gdshader` が法線に動く光を当てて出す。窓の中は `card_window.gdshader`、後光は `card_aura.gdshader`。どれも 1ドット = 2px で、明るさを段に分ける
+- 輝きは `ResearchCardStyle.Shine` の表で決める。上のレアリティほど必ず派手にする
+
+| レアリティ | 本体 | 輝き |
+| --- | --- | --- |
+| Common | 鋼の枠 | 縁がわずかに光るだけ |
+| Rare | 青い枠と角の宝石 | 青い光が脈打ち、ときどき照り返しが走る |
+| Epic | 紫の枠と金の刃 | 紫の炎がゆらめき、縁を光が走る |
+| Legendary | 金の枠・翼・王冠 | 金の光線が回り、きらめきが舞い続ける |
+| Evolution | 緑の枠と二重らせん | 後光と照り返しが虹色に変わる |
+
+- 文字の上にきらめきを重ねない（読めなくなる）。効果量は大きく、何に効くかはその下に小さく出す
 
 ## クルー
 
@@ -110,9 +137,10 @@
 - 出撃ムービーの轟音は `tools/sound/synth.py` で合成する（`assets/sounds/synth/`）。`python tools/sound/synth.py` で作り直せる
 - 轟音は途切れさせない。強さを周期的に上下させるとヘリコプターの羽音に聞こえるので、うねりは不規則で浅くする
 - 曲は `tools/bgm/generate_bgm.py` で作る。戦闘曲はステージごとに1つ（`python tools/bgm/generate_bgm.py nebula` のように曲名で選べる）。取り込みの設定で `loop` を有効にする
-- 射撃は短い打撃音を使う（`assets/sounds/impact/` の `footstep_carpet_002`・`footstep_grass_004`。組み合わせは `assets/sounds/sets/shot.tres`、音量は `BattleEffects` の `ShotGainDb`）。高さが滑り落ちる「ピュン」という音は使わない
+- 射撃音・照射音は `tools/sound/synth.py` で作り、武器ごとの組み合わせと音量は `src/cores/models/audio/` の `WeaponSoundCatalog` に置く。高さが滑り落ちる「ピュン」という音は使わない
+- 武器どうしの音量は、耳に聞こえる大きさ（LUFS）でそろえる。波形の大きさや1発だけの音量で比べると、連射する武器が大きくなりすぎる。`python tools/sound/loudness.py` で測り、1挺で撃ち続けたときの平均を -18 LUFS 前後にする
+- 音の出口（バス）は `Master` の下に `BGM` と `SE`、`SE` の下に `Fanfare` を置く。効果音を足すときは必ず `SE` に出す（名前は `src/cores/consts/AudioBus.cs`）。`Master` に直接出すと、オプションの SE の音量が効かない
 - 弾が敵に当たった音は `assets/sounds/impact/` の `footstep_snow_000`〜`004` からランダムに鳴らす（`assets/sounds/sets/hit.tres`）
-- `synth.py` が作る `shot_0`〜`shot_3.wav` は以前の射撃音で、今は使っていない
 - 小さなスピーカーでも聞こえるよう、低音だけに寄せず 250Hz 以上も鳴らす
 
 ## 作り直し方
@@ -126,12 +154,13 @@ tools/art/build.sh ship         # 指定した絵だけ
 | ファイル | 作るもの |
 | --- | --- |
 | `models.py` | 船・敵・砲・弾（Blender で描き出してドットに変換） |
+| `card_models.py` | 研究カードの本体と紋章（`models.py` から呼ばれる） |
 | `stage_thumbs.py` | ステージ選択画面の絵（背景だけを撮った画像から切り出す） |
 | `fx.py` | 爆発・煙・火花・バリアなどの効果 |
 | `crew.py` | クルー |
 | `navigator.py` | 指揮官用AIの顔（元の絵から背景を抜き、粗いドットにする） |
 | `ui.py` | 枠・ゲージ・アイコン・ロゴ・図鑑の敵の絵 |
-| `buttons.py` | ボタンと研究カードの枠（`ui.py` から呼ばれる） |
+| `buttons.py` | ボタン（`ui.py` から呼ばれる） |
 | `launch.py` | 出撃ムービーの色の表・煙・雲（`assets/launch/`） |
 | `launch_ship.py` | 出撃ムービーの船の立体モデル（3種）。`models.py` の船に天井と船底を足す |
 

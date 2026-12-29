@@ -12,6 +12,8 @@ MATERIALS = {
     "teal":   (_h("08283c", "0d4a5e", "147a86", "2cb0ac", "7ce8d0"), False),
     "steel":  (_h("1a1c30", "2f3350", "4c5374", "737d9c", "a4afc6"), False),
     "gold":   (_h("5a2c14", "9a5618", "dc9420", "ffc93c", "fff09a"), False),
+    "silver": (_h("4a5468", "8e9ab0", "c6d0de", "eaf0f8", "ffffff"), False),   # スクラップ（暗い宇宙でも目立つ明るい銀）
+    "orb":    (_h("8c4c14", "c87c1c", "f2b030", "ffd452", "fff4a8"), False),   # エナジーコア（影でも金色に見えるよう明るめ）
     # 敵: 紫・赤・緑・橙
     "purple": (_h("1e1038", "3c1f66", "643a9c", "9562cc", "cfa0f4"), False),
     "red":    (_h("3a0c24", "701430", "b0283a", "e85048", "ffa080"), False),
@@ -23,6 +25,7 @@ MATERIALS = {
     "gcyan":  (_h("1cb4e8", "3cd8ff", "7cf0ff", "c0fbff", "ffffff"), True),
     "gred":   (_h("e02040", "ff4048", "ff7860", "ffb890", "fff0d8"), True),
     "gorange":(_h("f06a18", "ff9428", "ffc048", "ffe488", "fffbe0"), True),
+    "ggold":  (_h("d88a10", "f8b828", "ffd850", "fff0a0", "ffffff"), True),
     "ggreen": (_h("30c050", "5ce860", "98ff80", "d0ffb0", "ffffff"), True),
     "gpurple":(_h("9030e0", "b858ff", "d890ff", "f0c4ff", "ffffff"), True),
 }

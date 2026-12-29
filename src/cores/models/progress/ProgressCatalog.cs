@@ -166,8 +166,8 @@ public static class ProgressCatalog
         Upgrade(ShipUpgrade.Armor, "装甲", "受けるダメージを減らす", "armor", new UpgradeTrack(10, 30, 1.35f, level => $"装甲 +{At(ShipUpgrade.Armor, level).ShipDef:0}")),
         Upgrade(ShipUpgrade.Attack, "主砲出力", "すべてのダメージを増やす", "skill_weapon_atk", new UpgradeTrack(10, 40, 1.35f, level => $"全ダメージ {Percent(At(ShipUpgrade.Attack, level).AtkRate)}")),
         Upgrade(ShipUpgrade.FireRate, "連射機構", "射撃と照射の間隔を短くする", "skill_weapon_spd", new UpgradeTrack(10, 40, 1.35f, level => $"射撃間隔 -{At(ShipUpgrade.FireRate, level).FireIntervalReduction * 100f:0.#}%")),
-        Upgrade(ShipUpgrade.ScrapRange, "回収装置", "スクラップを集める範囲を広げる", "magnet", new UpgradeTrack(5, 25, 1.5f, level => $"回収範囲 {Percent(At(ShipUpgrade.ScrapRange, level).ScrapRangeRate)}")),
-        Upgrade(ShipUpgrade.SpGain, "SP動力", "撃破で溜まるSPを増やす", "target_sp", new UpgradeTrack(10, 30, 1.35f, level => $"SP獲得 {Percent(At(ShipUpgrade.SpGain, level).SpGainRate)}")),
+        Upgrade(ShipUpgrade.ScrapRange, "回収装置", "落ちた物を集める範囲を広げる", "magnet", new UpgradeTrack(5, 25, 1.5f, level => $"回収範囲 {Percent(At(ShipUpgrade.ScrapRange, level).ScrapRangeRate)}")),
+        Upgrade(ShipUpgrade.SpGain, "SP動力", "エナジーコアで溜まるSPを増やす", "target_sp", new UpgradeTrack(10, 30, 1.35f, level => $"SP獲得 {Percent(At(ShipUpgrade.SpGain, level).SpGainRate)}")),
         Upgrade(ShipUpgrade.Cooldown, "冷却装置", "スキルの再使用を早める", "target_skill", new UpgradeTrack(10, 30, 1.35f, level => $"スキル待ち時間 -{At(ShipUpgrade.Cooldown, level).CooldownReduction * 100f:0.#}%")),
     };
 

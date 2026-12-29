@@ -11,6 +11,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Ship.State;
 using Godot;
 
@@ -28,6 +29,11 @@ public interface IShip : IBaseEntity
     /// 宇宙船の中心マーカー
     /// </summary>
     public IMarker2D CenterMarker { get; set; }
+
+    /// <summary>
+    /// 船体の輪郭（敵が重ならないようによける範囲）
+    /// </summary>
+    public ShipHull Hull { get; }
 };
 
 /// <summary>
@@ -68,6 +74,18 @@ public partial class Ship : BaseEntity, IShip
     /// </summary>
     [Export]
     public float EntryDuration { get; set; } = 2.2f;
+
+    /// <summary>
+    /// 船体の輪郭の、中心から縁までの大きさ（px。左右の推進器まで含む絵の大きさ）
+    /// </summary>
+    [Export]
+    public Vector2 HullHalfSize { get; set; } = new(162f, 188f);
+
+    /// <summary>
+    /// 船体の輪郭の、角の丸み（px）
+    /// </summary>
+    [Export]
+    public float HullCornerRadius { get; set; } = 64f;
     #endregion Exports
 
     #region Nodes
@@ -139,8 +157,8 @@ public partial class Ship : BaseEntity, IShip
         // 敵弾検知のためBulletを追加
         CollisionMask = CollisionEntity.Enemy | CollisionEntity.EnemyBullet;
 
-        Status.MaxDur = 500f;
-        Status.CurrentDur = 500f;
+        Status.MaxDur = ShipCatalog.BASE_MAX_HP;
+        Status.CurrentDur = ShipCatalog.BASE_MAX_HP;
 
         ShipLogic = new ShipLogic();
         ShipLogic.Set(this as IShip);
@@ -192,6 +210,11 @@ public partial class Ship : BaseEntity, IShip
     /// <inheritdoc/>
     /// </summary>
     public override Vector2 AimPointFrom(Vector2 from) => NearestTargetMarker(from).GlobalPosition;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public ShipHull Hull => new(GlobalPosition, GlobalRotation, HullHalfSize, HullCornerRadius);
 
     /// <summary>
     /// 画面の下から中央へ、減速しながら入ってくる

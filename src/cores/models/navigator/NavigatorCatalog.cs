@@ -115,7 +115,7 @@ public static class NavigatorCatalog
         [NavigatorGuidance.SpSkill] = new[]
         {
             "ここぞという時の切り札です。\n1つ選んでください。",
-            "SPゲージが満ちると使えます。\nどれを託しますか？",
+            "エナジーコアを集めてSPが満ちると\n使えます。どれを託しますか？",
         },
         [NavigatorGuidance.Weapon] = new[]
         {

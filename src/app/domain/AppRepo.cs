@@ -100,6 +100,16 @@ public interface IAppRepo : IDisposable
     void SetBgmVolume(float volume);
 
     /// <summary>
+    /// 効果音の音量（0〜1）
+    /// </summary>
+    IAutoValue<float> SeVolume { get; }
+
+    /// <summary>
+    /// 効果音の音量を変える（0〜1 に収める）
+    /// </summary>
+    void SetSeVolume(float volume);
+
+    /// <summary>
     /// 流している BGM
     /// </summary>
     IAutoValue<BgmTrack> Bgm { get; }
@@ -165,6 +175,36 @@ public interface IAppRepo : IDisposable
     void RequestCodex();
 
     /// <summary>
+    /// オプション画面を開くよう求められた時に発火するイベント
+    /// </summary>
+    event Action? OptionsRequested;
+
+    /// <summary>
+    /// オプション画面を開く
+    /// </summary>
+    void RequestOptions();
+
+    /// <summary>
+    /// 出撃前の装備一覧を開くよう求められた時に発火するイベント
+    /// </summary>
+    event Action? BriefingRequested;
+
+    /// <summary>
+    /// 出撃前の装備一覧を開く
+    /// </summary>
+    void RequestBriefing();
+
+    /// <summary>
+    /// 前回の構成での出撃を求められた時に発火するイベント
+    /// </summary>
+    event Action? QuickLaunchRequested;
+
+    /// <summary>
+    /// 前回の構成で出撃する
+    /// </summary>
+    void RequestQuickLaunch();
+
+    /// <summary>
     /// 格納庫を閉じたイベント
     /// </summary>
     event Action? HangarClosed;
@@ -220,6 +260,36 @@ public class AppRepo : IAppRepo
     /// <inheritdoc/>
     /// </summary>
     public void RequestCodex() => CodexRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? OptionsRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestOptions() => OptionsRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? BriefingRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestBriefing() => BriefingRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? QuickLaunchRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestQuickLaunch() => QuickLaunchRequested?.Invoke();
 
     /// <summary>
     /// <inheritdoc/>
@@ -338,6 +408,18 @@ public class AppRepo : IAppRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<float> SeVolume => _seVolume;
+
+    private readonly AutoValue<float> _seVolume = new(1f);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetSeVolume(float volume) => _seVolume.Value = Math.Clamp(volume, 0f, 1f);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public IAutoValue<BgmTrack> Bgm => _bgm;
 
     private readonly AutoValue<BgmTrack> _bgm = new(BgmTrack.None);
@@ -386,6 +468,7 @@ public class AppRepo : IAppRepo
     {
         _masterVolume.Dispose();
         _bgmVolume.Dispose();
+        _seVolume.Dispose();
         _bgm.Dispose();
         _stage.Dispose();
         GC.SuppressFinalize(this);

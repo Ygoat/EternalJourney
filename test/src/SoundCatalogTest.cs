@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Audio;
 using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.ResearchUI.State;
@@ -37,6 +38,17 @@ public class SoundCatalogTest : TestClass
             stream.LoopMode.ShouldBe(AudioStreamWav.LoopModeEnum.Forward, type.ToString());
             stream.LoopEnd.ShouldBeGreaterThan(stream.MixRate, type.ToString());
         }
+    }
+
+    [Test]
+    public void VolumeBusesExist()
+    {
+        foreach (string name in new[] { AudioBus.MASTER, AudioBus.BGM, AudioBus.SE })
+        {
+            AudioServer.GetBusIndex(name).ShouldBeGreaterThanOrEqualTo(0, name);
+        }
+        // ファンファーレも SE の音量に従う
+        AudioServer.GetBusSend(AudioServer.GetBusIndex("Fanfare")).ToString().ShouldBe(AudioBus.SE);
     }
 
     [Test]

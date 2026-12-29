@@ -1,6 +1,7 @@
 namespace EternalJourney.UiSound;
 
 using System.Collections.Generic;
+using EternalJourney.Cores.Consts;
 using Godot;
 
 /// <summary>
@@ -43,7 +44,7 @@ public partial class UiSoundPlayer : Node
     /// 決定音を鳴らすボタンの名前
     /// </summary>
     [Export]
-    public string[] ConfirmButtonNames { get; set; } = { "SelectButton", "ConfirmButton", "StartGameButton", "EndButton" };
+    public string[] ConfirmButtonNames { get; set; } = { "SelectButton", "ConfirmButton", "StartGameButton", "StartButton", "EndButton" };
 
     private readonly List<AudioStreamPlayer> _voices = new();
 
@@ -53,7 +54,7 @@ public partial class UiSoundPlayer : Node
         ProcessMode = ProcessModeEnum.Always;
         for (int i = 0; i < 4; i++)
         {
-            var voice = new AudioStreamPlayer { VolumeDb = VolumeDb };
+            var voice = new AudioStreamPlayer { VolumeDb = VolumeDb, Bus = AudioBus.SE };
             AddChild(voice);
             _voices.Add(voice);
         }
@@ -79,15 +80,21 @@ public partial class UiSoundPlayer : Node
     public override void _ExitTree() => GetTree().NodeAdded -= OnNodeAdded;
 
     /// <summary>
-    /// 追加されたボタンに操作音をつなぐ
+    /// 追加されたボタンとスライダーに操作音をつなぐ
     /// </summary>
     private void OnNodeAdded(Node node)
     {
-        if (node is not BaseButton || node.HasMeta(CONNECTED_META))
+        if (node is not (BaseButton or Slider) || node.HasMeta(CONNECTED_META))
         {
             return;
         }
         node.SetMeta(CONNECTED_META, true);
+        if (node is Slider slider)
+        {
+            // 指を離したときに鳴らし、合わせた音量を耳で確かめられるようにする
+            slider.DragEnded += _ => Play(ClickSound);
+            return;
+        }
         var button = (BaseButton)node;
         if (button is OptionButton option)
         {

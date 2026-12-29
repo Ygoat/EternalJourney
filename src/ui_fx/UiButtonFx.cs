@@ -23,7 +23,7 @@ public partial class UiButtonFx : Node
     /// 決定ボタンとして強めに光らせるボタンの名前
     /// </summary>
     [Export]
-    public string[] ConfirmButtonNames { get; set; } = { "SelectButton", "ConfirmButton", "StartGameButton", "EndButton" };
+    public string[] ConfirmButtonNames { get; set; } = { "SelectButton", "ConfirmButton", "StartGameButton", "StartButton", "EndButton" };
 
     /// <summary>
     /// 接続済みの印（プールなどで同じボタンが再追加されても二重に光らせない）

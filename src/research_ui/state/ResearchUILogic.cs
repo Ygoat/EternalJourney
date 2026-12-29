@@ -71,7 +71,17 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// <summary>
     /// カード1枚分の表示内容
     /// </summary>
-    public readonly record struct CardView(string Text, ResearchRarity Rarity, string IconPath);
+    /// <param name="Rarity">レアリティ（色と輝きを決める）</param>
+    /// <param name="Target">強化対象（窓に浮かべる紋章を決める）</param>
+    /// <param name="TargetText">強化対象の表記</param>
+    /// <param name="Name">カードの名前</param>
+    /// <param name="Value">効果量（"+20%" など。ないカードは空）</param>
+    /// <param name="Effect">何に効くか</param>
+    /// <param name="RarityText">レアリティの表記</param>
+    /// <param name="Hint">進化までの枚数（関係ないカードは空）</param>
+    public readonly record struct CardView(
+        ResearchRarity Rarity, ResearchTarget Target, string TargetText, string Name,
+        string Value, string Effect, string RarityText, string Hint);
 
     /// <summary>
     /// カードを出すときの音（流れている BGM の調に合わせる）
@@ -88,7 +98,7 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         best >= ResearchRarity.Legendary ? fanfare.GrandPath : fanfare.RevealPath, fanfare.ChimePitches, fanfare.AccentPitch);
 
     /// <summary>
-    /// 提示カードを表示内容に変換する（対象・名前・効果・レアリティ・進化までの枚数）
+    /// 提示カードを表示内容に変換する
     /// </summary>
     /// <param name="cards">提示するカード</param>
     /// <param name="acquired">これまでに取ったカード</param>
@@ -101,13 +111,10 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         {
             ResearchCard card = cards[i];
             ResearchCardDefinition def = ResearchCardCatalog.Get(card.Type);
-            string text = $"{ResearchCardCatalog.TargetLabel(def.Target)}\n\n{def.Name}\n\n{def.Describe(card.Rarity)}\n\n{card.Rarity}";
-            string hint = EvolutionCatalog.HintFor(card.Type, acquired, weapons);
-            if (hint.Length > 0)
-            {
-                text += $"\n\n{hint}";
-            }
-            views[i] = new CardView(text, card.Rarity, ResearchCardCatalog.TargetIcon(def.Target));
+            views[i] = new CardView(
+                card.Rarity, def.Target, ResearchCardCatalog.TargetLabel(def.Target), def.Name,
+                def.DescribeValue(card.Rarity), def.DescribeSubject(), card.Rarity.ToString().ToUpperInvariant(),
+                EvolutionCatalog.HintFor(card.Type, acquired, weapons));
         }
         return views;
     }

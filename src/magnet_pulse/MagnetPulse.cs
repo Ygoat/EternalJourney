@@ -16,7 +16,7 @@ using Godot;
 public interface IMagnetPulse : IArea2D;
 
 /// <summary>
-/// 磁気パルスクラス（Ship中央から一定間隔で円状に広がり、スクラップを引き寄せる）
+/// 磁気パルスクラス（Ship中央から一定間隔で円状に広がり、回収物を引き寄せる）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class MagnetPulse : Area2D, IMagnetPulse
@@ -87,7 +87,7 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
         MagnetPulseLogic = new MagnetPulseLogic();
         MagnetPulseBinding = MagnetPulseLogic.Bind();
 
-        // パルス層に置く。スクラップ側が検知するため、自身は何も検知しない
+        // パルス層に置く。回収物の側が検知するため、自身は何も検知しない
         CollisionLayer = CollisionEntity.MagnetPulse;
         CollisionMask = 0;
         Monitoring = false;

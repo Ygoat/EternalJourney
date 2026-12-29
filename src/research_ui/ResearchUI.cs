@@ -8,7 +8,6 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
-using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Game.Domain;
 using EternalJourney.ResearchUI.State;
@@ -57,7 +56,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// 提示するカードの枚数
     /// </summary>
     [Export]
-    public int CardCount { get; set; } = 5;
+    public int CardCount { get; set; } = 3;
 
     /// <summary>
     /// Auto モードでカードを見せてから選ぶまでの秒数（めくれる演出が終わるまで待つ）
@@ -71,14 +70,11 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     [Export]
     public float RepeatAutoPickDelay { get; set; } = 0.8f;
 
+    /// <summary>
+    /// カード1枚のシーン
+    /// </summary>
     [Export]
-    public Vector2 CardSize { get; set; } = new(130f, 240f);
-
-    [Export]
-    public int CardFontSize { get; set; } = 20;
-
-    [Export]
-    public int CardBorderWidth { get; set; } = 4;
+    public PackedScene CardScene { get; set; } = default!;
 
     /// <summary>
     /// 溜めの始めの色（レアリティをほのめかす前）
@@ -103,24 +99,6 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// </summary>
     [Export]
     public float QuickRevealSpeed { get; set; } = 2.5f;
-
-    /// <summary>
-    /// 光のテクスチャ（レア以上のカードの後光）
-    /// </summary>
-    [Export]
-    public Texture2D? GlowTexture { get; set; }
-
-    /// <summary>
-    /// 光線のテクスチャ（レジェンダリーの後光）
-    /// </summary>
-    [Export]
-    public Texture2D? RaysTexture { get; set; }
-
-    /// <summary>
-    /// きらめきのテクスチャ
-    /// </summary>
-    [Export]
-    public Texture2D? SparkleTexture { get; set; }
     #endregion Exports
 
     #region Nodes
@@ -211,8 +189,6 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
     #endregion Dependencies
 
-    private static readonly StringName REVEALED = "research_revealed";
-
     /// <summary>
     /// 溜め中か
     /// </summary>
@@ -238,7 +214,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
 
     private Tween? _shakeTween;
 
-    private readonly List<(Button Card, ResearchRarity Rarity)> _cards = new();
+    private readonly List<(ResearchCardPanel Card, ResearchRarity Rarity)> _cards = new();
 
     private readonly List<Tween> _loops = new();
 
@@ -462,9 +438,10 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         for (int i = 0; i < cards.Count; i++)
         {
             int index = i;
-            Button card = CreateCardButton(cards[i]);
+            ResearchCardPanel card = CardScene.Instantiate<ResearchCardPanel>();
             card.Pressed += () => SelectCard(index);
             CardList.AddChild(card);
+            card.Apply(cards[i]);
             _cards.Add((card, cards[i].Rarity));
         }
 
@@ -478,7 +455,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         _revealTween.TweenInterval(RevealDelay);
         for (int i = 0; i < _cards.Count; i++)
         {
-            (Button card, ResearchRarity rarity) = _cards[i];
+            (ResearchCardPanel card, ResearchRarity rarity) = _cards[i];
             int order = i;
             _revealTween.TweenCallback(Callable.From(() => FlipIn(card, rarity, sounds.ChimePitches[order % sounds.ChimePitches.Count])));
             // レアリティが高いカードの後は少し間を置いて、余韻を見せる
@@ -490,120 +467,20 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     /// <summary>
     /// カードを1枚めくる（レアリティが高いほど派手にする）
     /// </summary>
-    private void FlipIn(Button card, ResearchRarity rarity, float chimePitch)
+    private void FlipIn(ResearchCardPanel card, ResearchRarity rarity, float chimePitch)
     {
-        if (card.HasMeta(REVEALED))
+        if (!card.Reveal(flip: true))
         {
             return;
         }
-        card.SetMeta(REVEALED, true);
-        card.PivotOffset = CardSize / 2f;
-        Tween tween = card.CreateTween().SetParallel();
-        tween.TweenProperty(card, "modulate:a", 1f, 0.12f);
-        tween.TweenProperty(card, "scale", Vector2.One, 0.3f).From(new Vector2(0f, 1.15f))
-            .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Back);
-
         // めくるたびに主和音を駆け上がって、期待感を煽る
         FlipSound.PitchScale = chimePitch;
         FlipSound.Play();
-        Decorate(card, rarity, true);
-    }
-
-    /// <summary>
-    /// 演出を飛ばして、すべてのカードをめくった状態にする
-    /// </summary>
-    private void FinishReveal()
-    {
-        _revealTween?.Kill();
-        _revealTween = null;
-        HintLabel.Visible = false;
-        foreach ((Button card, ResearchRarity rarity) in _cards)
-        {
-            if (card.HasMeta(REVEALED))
-            {
-                continue;
-            }
-            card.SetMeta(REVEALED, true);
-            card.PivotOffset = CardSize / 2f;
-            card.Modulate = Colors.White;
-            card.Scale = Vector2.One;
-            Decorate(card, rarity, false);
-        }
-    }
-
-    /// <summary>
-    /// レア以上のカードに後光・きらめき・脈動を付ける
-    /// </summary>
-    private void Decorate(Button card, ResearchRarity rarity, bool withSound)
-    {
-        if (rarity == ResearchRarity.Common)
-        {
-            return;
-        }
-        Color color = ResearchCardStyle.RarityColor(rarity);
-        Vector2 center = CardSize / 2f;
-        bool legendary = rarity >= ResearchRarity.Legendary;
-
-        var glow = new Sprite2D
-        {
-            Texture = legendary ? RaysTexture : GlowTexture,
-            Material = legendary ? PixelFx.Add : null,
-            TextureFilter = legendary ? CanvasItem.TextureFilterEnum.Nearest : CanvasItem.TextureFilterEnum.Linear,
-            Position = center,
-            Scale = Vector2.One * (legendary ? 1.1f : 0.8f),
-            Modulate = new Color(color, rarity >= ResearchRarity.Epic ? 1f : 0.8f),
-            ShowBehindParent = true,
-        };
-        glow.AddChild(new SpriteFlicker
-        {
-            Speed = 6f,
-            BrightnessMin = 0.7f,
-            BrightnessMax = 1.3f,
-            ScaleJitter = 0.06f,
-            RotationSpeed = legendary ? 0.7f : 0f,
-        });
-        card.AddChild(glow);
-
-        if (rarity >= ResearchRarity.Epic)
-        {
-            var sparkles = new CpuParticles2D
-            {
-                Texture = SparkleTexture,
-                Material = PixelFx.Add,
-                Position = center,
-                Amount = legendary ? 40 : 22,
-                Lifetime = 0.9f,
-                OneShot = true,
-                Explosiveness = 0.9f,
-                Spread = 180f,
-                Gravity = Vector2.Zero,
-                InitialVelocityMin = 120f,
-                InitialVelocityMax = 320f,
-                DampingMin = 200f,
-                DampingMax = 300f,
-                ScaleAmountMin = 0.03f,
-                ScaleAmountMax = 0.07f,
-                Color = color.Lightened(0.3f),
-                Emitting = true,
-            };
-            card.AddChild(sparkles);
-
-            // 枠をゆっくり脈動させる
-            Tween pulse = card.CreateTween().SetLoops();
-            pulse.TweenProperty(card, "self_modulate", new Color(1.35f, 1.35f, 1.35f), 0.45f);
-            pulse.TweenProperty(card, "self_modulate", Colors.White, 0.45f);
-            _loops.Add(pulse);
-        }
-
-        if (!withSound)
-        {
-            return;
-        }
-        if (legendary)
+        if (rarity >= ResearchRarity.Legendary)
         {
             LegendSound.Play();
             Shake(14f, 0.3f);
-            Flash.Color = new Color(color, 0.45f);
+            Flash.Color = new Color(ResearchCardStyle.RarityColor(rarity), 0.45f);
             CreateTween().TweenProperty(Flash, "color:a", 0f, 0.35f);
         }
         else if (rarity >= ResearchRarity.Epic)
@@ -614,102 +491,17 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     }
 
     /// <summary>
-    /// カードの枠の絵で、角として伸ばさない幅（px）
+    /// 演出を飛ばして、すべてのカードをめくった状態にする
     /// </summary>
-    private const int CARD_FRAME_MARGIN = 28;
-
-    private Button CreateCardButton(ResearchUILogic.CardView view)
+    private void FinishReveal()
     {
-        Color color = ResearchCardStyle.RarityColor(view.Rarity);
-
-        var button = new Button
+        _revealTween?.Kill();
+        _revealTween = null;
+        HintLabel.Visible = false;
+        foreach ((ResearchCardPanel card, _) in _cards)
         {
-            CustomMinimumSize = CardSize,
-            Text = view.Text,
-            Icon = GD.Load<Texture2D>(view.IconPath),
-            IconAlignment = HorizontalAlignment.Center,
-            VerticalIconAlignment = VerticalAlignment.Top,
-            AutowrapMode = TextServer.AutowrapMode.Arbitrary,
-            ProcessMode = ProcessModeEnum.Always,
-            // めくれるまでは見せない
-            Modulate = new Color(1f, 1f, 1f, 0f),
-        };
-        button.AddThemeFontSizeOverride("font_size", CardFontSize);
-        button.AddThemeColorOverride("font_color", color);
-        button.AddThemeColorOverride("font_hover_color", Colors.White);
-        button.AddThemeColorOverride("font_pressed_color", Colors.White);
-        button.AddThemeColorOverride("icon_normal_color", color);
-        button.AddThemeColorOverride("icon_hover_color", Colors.White);
-        button.AddThemeColorOverride("icon_pressed_color", Colors.White);
-        button.AddThemeStyleboxOverride("normal", CreateCardStyle(color, view.Rarity, 0.92f));
-        button.AddThemeStyleboxOverride("hover", CreateCardStyle(color, view.Rarity, 1f));
-        button.AddThemeStyleboxOverride("pressed", CreateCardStyle(color, view.Rarity, 1f));
-        button.AddChild(CreateCardFrame(color, view.Rarity));
-        button.MouseEntered += () => HoverCard(button, true);
-        button.MouseExited += () => HoverCard(button, false);
-        return button;
-    }
-
-    /// <summary>
-    /// カードに重ねる枠の飾り（白黒の絵にレアリティの色を掛ける）
-    /// </summary>
-    private static NinePatchRect CreateCardFrame(Color color, ResearchRarity rarity)
-    {
-        var frame = new NinePatchRect
-        {
-            Texture = GD.Load<Texture2D>(ResearchCardStyle.FramePath(rarity)),
-            Modulate = color,
-            DrawCenter = false,
-            PatchMarginLeft = CARD_FRAME_MARGIN,
-            PatchMarginTop = CARD_FRAME_MARGIN,
-            PatchMarginRight = CARD_FRAME_MARGIN,
-            PatchMarginBottom = CARD_FRAME_MARGIN,
-            AxisStretchHorizontal = NinePatchRect.AxisStretchMode.Tile,
-            AxisStretchVertical = NinePatchRect.AxisStretchMode.Tile,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        frame.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        return frame;
-    }
-
-    /// <summary>
-    /// めくれた後のカードにカーソルが乗ったら少し持ち上げる
-    /// </summary>
-    private static void HoverCard(Button card, bool hovered)
-    {
-        if (!card.HasMeta(REVEALED))
-        {
-            return;
+            card.Reveal(flip: false);
         }
-        card.CreateTween().TweenProperty(card, "scale", Vector2.One * (hovered ? 1.07f : 1f), 0.08f);
-    }
-
-    /// <summary>
-    /// カードの枠。レアリティが高いほど外側の光（影）を強く大きくする
-    /// </summary>
-    private StyleBoxFlat CreateCardStyle(Color border, ResearchRarity rarity, float alpha)
-    {
-        (int glowSize, float glowAlpha) = rarity switch
-        {
-            ResearchRarity.Evolution => (36, 1f),
-            ResearchRarity.Legendary => (30, 0.95f),
-            ResearchRarity.Epic => (22, 0.8f),
-            ResearchRarity.Rare => (14, 0.6f),
-            _ => (4, 0.25f),
-        };
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(0.06f, 0.07f, 0.12f, alpha),
-            BorderColor = border,
-            ShadowColor = new Color(border, glowAlpha),
-            ShadowSize = glowSize,
-        };
-        style.SetBorderWidthAll(CardBorderWidth);
-        // 丸めず、角を1段落とした形にする
-        style.SetCornerRadiusAll(8);
-        style.CornerDetail = 1;
-        style.AntiAliasing = false;
-        return style;
     }
 
     // ---------------------------------------------------------------- 共通

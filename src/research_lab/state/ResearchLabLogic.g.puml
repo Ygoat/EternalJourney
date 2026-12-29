@@ -5,5 +5,5 @@ state "ResearchLabState" as EternalJourney_ResearchLab_State_ResearchLabState {
 
 EternalJourney_ResearchLab_State_ResearchLabState_Watching --> EternalJourney_ResearchLab_State_ResearchLabState_Watching : Pressed
 
-EternalJourney_ResearchLab_State_ResearchLabState_Watching : Notify() → AvailabilityChanged
+EternalJourney_ResearchLab_State_ResearchLabState_Watching : Notify() → AvailabilityChanged, Charged
 @enduml

@@ -1,0 +1,43 @@
+namespace EternalJourney.Ship;
+
+using Godot;
+
+/// <summary>
+/// 船体の輪郭（角の丸い長方形）。敵が船体に重ならないようにするために使う
+/// </summary>
+/// <param name="Center">中心</param>
+/// <param name="Rotation">傾き（ラジアン）</param>
+/// <param name="HalfSize">中心から縁までの大きさ</param>
+/// <param name="CornerRadius">角の丸み</param>
+public readonly record struct ShipHull(Vector2 Center, float Rotation, Vector2 HalfSize, float CornerRadius)
+{
+    /// <summary>
+    /// 船体の縁までの距離（中にいれば負）
+    /// </summary>
+    public float Distance(Vector2 position)
+    {
+        Vector2 q = FromCorner(ToLocal(position));
+        return new Vector2(Mathf.Max(q.X, 0f), Mathf.Max(q.Y, 0f)).Length() + Mathf.Min(Mathf.Max(q.X, q.Y), 0f) - CornerRadius;
+    }
+
+    /// <summary>
+    /// 船体から離れる向き（長さ1）
+    /// </summary>
+    public Vector2 Outward(Vector2 position)
+    {
+        Vector2 local = ToLocal(position);
+        Vector2 q = FromCorner(local);
+        var side = new Vector2(local.X < 0f ? -1f : 1f, local.Y < 0f ? -1f : 1f);
+        Vector2 outward = q.X > 0f || q.Y > 0f
+            ? new Vector2(Mathf.Max(q.X, 0f), Mathf.Max(q.Y, 0f)).Normalized()
+            : q.X > q.Y ? Vector2.Right : Vector2.Down;
+        return (outward * side).Rotated(Rotation);
+    }
+
+    private Vector2 ToLocal(Vector2 position) => (position - Center).Rotated(-Rotation);
+
+    /// <summary>
+    /// 角の丸みの中心から見た位置（右下の角に折りたたんだもの）
+    /// </summary>
+    private Vector2 FromCorner(Vector2 local) => local.Abs() - HalfSize + (Vector2.One * CornerRadius);
+}

@@ -130,13 +130,6 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     }
 
     /// <summary>
-    /// 武器1つ分の説明
-    /// </summary>
-    public static InfoEntry Describe(WeaponDefinition def, string caption) =>
-        new(caption, def.Name, def.Trait, string.Join("\n", new[] { def.Description, WeaponSynergy.PartnerText(def.Type) }.Where(s => s.Length > 0)),
-            Array.Empty<InfoStat>(), def.IconPath);
-
-    /// <summary>
     /// 銃座のボタン表示（銃座名と武器名）
     /// </summary>
     public static SlotView ToSlotView(int weapon, int slot) => weapon == EMPTY
@@ -200,13 +193,13 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             if (slot == SelectWeaponUILogic.NO_SLOT)
             {
                 // 空きがなければセットせず、付け替え方を案内する
-                _info = new[] { SelectWeaponUILogic.Describe(def, "FULL / 付け替える銃座を選択") };
+                _info = new[] { EquipmentInfo.Weapon(def, "FULL / 付け替える銃座を選択") };
             }
             else
             {
                 _slots[slot] = input.Index;
                 _active = SelectWeaponUILogic.NO_SLOT;
-                _info = new[] { SelectWeaponUILogic.Describe(def, $"SET / {WeaponCatalog.SlotName(slot)}") };
+                _info = new[] { EquipmentInfo.Weapon(def, $"SET / {WeaponCatalog.SlotName(slot)}") };
             }
             NotifySelection();
             return ToSelf();
@@ -234,7 +227,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 {
                     weapon == SelectWeaponUILogic.EMPTY
                         ? InfoEntry.Guide($"{slotName}を選択中", "武器を選ぶとこの銃座にセットされる。もう一度押すと外す。")
-                        : SelectWeaponUILogic.Describe(WeaponCatalog.All[weapon], $"SELECTED / {slotName}（もう一度押すと外す）"),
+                        : EquipmentInfo.Weapon(WeaponCatalog.All[weapon], $"SELECTED / {slotName}（もう一度押すと外す）"),
                 };
             }
             NotifySelection();
@@ -251,7 +244,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             }
             _active = SelectWeaponUILogic.NO_SLOT;
             _info = SelectWeaponUILogic.FillOrder
-                .Select(slot => SelectWeaponUILogic.Describe(
+                .Select(slot => EquipmentInfo.Weapon(
                     WeaponCatalog.All[_slots[slot]], $"SLOT / {WeaponCatalog.SlotName(slot)}"))
                 .ToArray();
             NotifySelection();

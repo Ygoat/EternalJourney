@@ -11,18 +11,24 @@ state "MenuState" as EternalJourney_Menu_State_MenuState {
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : ButtonsShown
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : CodexPressed
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : HangarPressed
+EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : OptionsPressed
+EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : QuickLaunchPressed
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : Skip
 EternalJourney_Menu_State_MenuState_Inactive --> EternalJourney_Menu_State_MenuState_LogoIntro : Shown
 EternalJourney_Menu_State_MenuState_LogoIntro --> EternalJourney_Menu_State_MenuState_ButtonsIntro : LogoShown
 EternalJourney_Menu_State_MenuState_LogoIntro --> EternalJourney_Menu_State_MenuState_Ready : Skip
 EternalJourney_Menu_State_MenuState_Ready --> EternalJourney_Menu_State_MenuState_Ready : CodexPressed
 EternalJourney_Menu_State_MenuState_Ready --> EternalJourney_Menu_State_MenuState_Ready : HangarPressed
+EternalJourney_Menu_State_MenuState_Ready --> EternalJourney_Menu_State_MenuState_Ready : OptionsPressed
+EternalJourney_Menu_State_MenuState_Ready --> EternalJourney_Menu_State_MenuState_Ready : QuickLaunchPressed
 EternalJourney_Menu_State_MenuState_Showing --> EternalJourney_Menu_State_MenuState_Inactive : Hidden
 
 EternalJourney_Menu_State_MenuState : NotifyProgress() → ClaimableChanged, CoresChanged
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnCodexPressed → ShowAllNow
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnEnter → FadeInButtons
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnHangarPressed → ShowAllNow
+EternalJourney_Menu_State_MenuState_ButtonsIntro : OnOptionsPressed → ShowAllNow
+EternalJourney_Menu_State_MenuState_ButtonsIntro : OnQuickLaunchPressed → ShowAllNow
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnSkip → ShowAllNow
 EternalJourney_Menu_State_MenuState_Inactive : OnEnter → Reset
 EternalJourney_Menu_State_MenuState_Inactive : OnShown → ShowLastPlay

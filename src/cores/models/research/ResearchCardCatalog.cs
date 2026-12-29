@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Research;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 /// <summary>
 /// 研究カードの定義
@@ -13,7 +14,7 @@ using System.Linq;
 /// <param name="DescriptionFormat">効果説明の書式（{0} に効果量が入る）</param>
 /// <param name="Values">レアリティ別の効果量（Common, Rare, Epic, Legendary の順。進化カードは空）</param>
 /// <param name="MinRarity">出現する最低レアリティ</param>
-public sealed record ResearchCardDefinition(
+public sealed partial record ResearchCardDefinition(
     ResearchCardType Type,
     ResearchTarget Target,
     string Name,
@@ -32,6 +33,23 @@ public sealed record ResearchCardDefinition(
     /// </summary>
     public string Describe(ResearchRarity rarity) =>
         Values.Length == 0 ? DescriptionFormat : string.Format(DescriptionFormat, ValueOf(rarity));
+
+    /// <summary>
+    /// 効果量だけの表記（"+20%" など。カードに大きく出す。数値のない進化カードは空）
+    /// </summary>
+    public string DescribeValue(ResearchRarity rarity) =>
+        Values.Length == 0 ? "" : string.Format(ValuePattern().Match(DescriptionFormat).Groups[1].Value, ValueOf(rarity));
+
+    /// <summary>
+    /// 効果量を除いた説明文
+    /// </summary>
+    public string DescribeSubject() => ValuePattern().Replace(DescriptionFormat, "");
+
+    /// <summary>
+    /// 書式の中の、符号・数値・単位
+    /// </summary>
+    [GeneratedRegex(@"\s*([+-]\{0\}[%秒]?)")]
+    private static partial Regex ValuePattern();
 }
 
 /// <summary>
@@ -70,7 +88,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.HealUp, ResearchTarget.Skill, "回復強化",
             "スキルの回復量 +{0}%", new[] { 10f, 20f, 35f, 60f }),
         new ResearchCardDefinition(ResearchCardType.SpGainUp, ResearchTarget.SP, "SP効率",
-            "撃破時のSP獲得 +{0}%", new[] { 10f, 20f, 35f, 60f }),
+            "エナジーコアのSP +{0}%", new[] { 10f, 20f, 35f, 60f }),
         new ResearchCardDefinition(ResearchCardType.SpDamageUp, ResearchTarget.SP, "SP威力",
             "SPスキルのダメージ +{0}%", new[] { 20f, 40f, 70f, 120f }),
         new ResearchCardDefinition(ResearchCardType.BulletSizeUp, ResearchTarget.Weapon, "大口径化",
@@ -78,7 +96,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.ReloadUp, ResearchTarget.Weapon, "装填高速化",
             "リロード・停止時間 -{0}%", new[] { 10f, 18f, 28f, 40f }),
         new ResearchCardDefinition(ResearchCardType.ScrapRangeUp, ResearchTarget.Ship, "回収範囲拡大",
-            "スクラップ回収範囲 +{0}%", new[] { 15f, 30f, 50f, 80f }),
+            "回収パルスの範囲 +{0}%", new[] { 15f, 30f, 50f, 80f }),
     };
 
     /// <summary>

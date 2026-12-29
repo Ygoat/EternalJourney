@@ -33,6 +33,7 @@ ExplosionRadius = 160.0
 ExplosionDamage = 35.0
 MinGunCount = 2
 GunSpacing = 28.0
+BodyRadius = 42.0
 ScoreValue = 90
 MovementStrategyResource = SubResource("Resource_move")
 Status = SubResource("Resource_status")

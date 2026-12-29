@@ -41,17 +41,6 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         $"最大{MAX_SKILLS}つまで選択可能。バトル中はクールタイムが明けるたびに発動できる。");
 
     /// <summary>
-    /// スキル1つ分の説明（compact のときは本文を省く）
-    /// </summary>
-    public static InfoEntry Describe(SkillType skill, string caption, bool compact) =>
-        new(caption,
-            SkillInfo.GetName(skill),
-            SkillInfo.GetTag(skill),
-            compact ? "" : SkillInfo.GetDescription(skill),
-            new[] { new InfoStat("CT", $"{SkillInfo.GetCooldown(skill):0}s") },
-            SkillInfo.GetIcon(skill));
-
-    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -139,7 +128,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             {
                 _selected.Add(input.Index);
                 SkillType skill = SkillRegistry.SelectableSkills[input.Index];
-                _info = new[] { SelectSkillUILogic.Describe(skill, $"SKILL {_selected.Count}/{SelectSkillUILogic.MAX_SKILLS}", compact: false) };
+                _info = new[] { EquipmentInfo.Skill(skill, $"SKILL {_selected.Count}/{SelectSkillUILogic.MAX_SKILLS}", compact: false) };
             }
             else if (!input.Pressed)
             {
@@ -159,7 +148,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             _selected.Clear();
             _selected.AddRange(RandomPick.Distinct(Get<Random>(), SkillRegistry.SelectableSkills.Length, SelectSkillUILogic.MAX_SKILLS));
             _info = _selected
-                .Select((index, order) => SelectSkillUILogic.Describe(
+                .Select((index, order) => EquipmentInfo.Skill(
                     SkillRegistry.SelectableSkills[index], $"SKILL {order + 1}/{SelectSkillUILogic.MAX_SKILLS}", compact: true))
                 .ToArray();
             NotifySelection();

@@ -12,7 +12,7 @@
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/dash_ring.png" id="px_dash_ring"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="px_light"]
-[ext_resource type="Texture2D" path="res://assets/pixel/fx/flare.png" id="px_flare"]
+[ext_resource type="PackedScene" path="res://src/research_ui/ResearchCardPanel.tscn" id="15_card"]
 
 [sub_resource type="Gradient" id="Gradient_converge"]
 offsets = PackedFloat32Array(0, 0.25, 0.85, 1)
@@ -41,9 +41,7 @@ font_color = Color(0.7, 0.85, 1, 1)
 process_mode = 3
 layer = 10
 script = ExtResource("1_rui")
-GlowTexture = ExtResource("px_light")
-RaysTexture = ExtResource("px_flare")
-SparkleTexture = ExtResource("px_star")
+CardScene = ExtResource("15_card")
 
 [node name="Root" type="Control" parent="."]
 unique_name_in_owner = true
@@ -71,7 +69,7 @@ color = Color(0.01, 0.02, 0.06, 0.92)
 
 [node name="Fx" type="Node2D" parent="Root"]
 unique_name_in_owner = true
-position = Vector2(360, 600)
+position = Vector2(360, 632)
 
 [node name="Vortex" type="Sprite2D" parent="Root/Fx"]
 material = ExtResource("px_fx_add_t")
@@ -161,8 +159,8 @@ unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 270.0
-offset_bottom = 350.0
+offset_top = 236.0
+offset_bottom = 316.0
 grow_horizontal = 2
 mouse_filter = 2
 text = "RESEARCHING"
@@ -176,8 +174,8 @@ visible = false
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 820.0
-offset_bottom = 860.0
+offset_top = 900.0
+offset_bottom = 940.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_override_font_sizes/font_size = 26
@@ -189,11 +187,11 @@ unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 480.0
-offset_bottom = 720.0
+offset_top = 416.0
+offset_bottom = 848.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 18
 alignment = 1
 
 [node name="HintLabel" type="Label" parent="Root"]
@@ -211,6 +209,7 @@ horizontal_alignment = 1
 
 [node name="Flash" type="ColorRect" parent="Root"]
 unique_name_in_owner = true
+z_index = 3
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -224,6 +223,7 @@ color = Color(1, 1, 1, 0)
 unique_name_in_owner = true
 stream = ExtResource("10_roll")
 volume_db = -22.0
+bus = &"SE"
 max_polyphony = 4
 
 [node name="StartFanfare" type="AudioStreamPlayer" parent="."]
@@ -238,14 +238,17 @@ bus = &"Fanfare"
 unique_name_in_owner = true
 stream = ExtResource("12_flip")
 volume_db = -12.0
+bus = &"SE"
 max_polyphony = 4
 
 [node name="RareSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 stream = ExtResource("13_rare")
 volume_db = -8.0
+bus = &"SE"
 
 [node name="LegendSound" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 stream = ExtResource("14_legend")
 volume_db = -6.0
+bus = &"SE"

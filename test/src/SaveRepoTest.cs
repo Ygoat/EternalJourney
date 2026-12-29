@@ -54,7 +54,7 @@ public class SaveRepoTest : TestClass
     public void EverythingSurvivesReload()
     {
         var repo = new SaveRepo(new SaveStore(PATH));
-        repo.SetSettings(new PlaySettings { MasterVolume = 0.3f, BgmVolume = 0f, AutoMode = true, ResearchPolicy = ResearchPolicy.Attack });
+        repo.SetSettings(new PlaySettings { MasterVolume = 0.3f, BgmVolume = 0f, SeVolume = 0.4f, AutoMode = true, ResearchPolicy = ResearchPolicy.Attack });
         repo.SetLoadout(ValidLoadout());
         repo.RecordBattle(new BattleResult(500, 90f, 12, 1, 3));
 
@@ -62,6 +62,7 @@ public class SaveRepoTest : TestClass
 
         loaded.Settings.MasterVolume.ShouldBe(0.3f);
         loaded.Settings.BgmVolume.ShouldBe(0f);
+        loaded.Settings.SeVolume.ShouldBe(0.4f);
         loaded.Settings.ResearchPolicy.ShouldBe(ResearchPolicy.Attack);
         loaded.Settings.AutoMode.ShouldBeTrue();
         Loadout loadout = loaded.Loadout.ShouldNotBeNull();
@@ -106,6 +107,8 @@ public class SaveRepoTest : TestClass
         var repo = new SaveRepo(new SaveStore(PATH));
         repo.Records.BestScore.ShouldBe(900);
         repo.Settings.MasterVolume.ShouldBe(0.5f);
+        // SE の設定がなかった頃のセーブは、今までと同じ大きさで鳴る
+        repo.Settings.SeVolume.ShouldBe(1f);
         repo.Loadout.ShouldNotBeNull().Stage.ShouldBe(StageId.Asteroid);
         // 前にボスを倒していれば、次のステージは開いている
         repo.Progress.IsOpen(StageId.Nebula).ShouldBeTrue();

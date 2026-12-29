@@ -107,6 +107,24 @@ public class MenuLogicTest : TestClass
     }
 
     [Test]
+    public void OptionsOpensFromTitle()
+    {
+        using var appRepo = new AppRepo();
+        int requested = 0;
+        appRepo.OptionsRequested += () => requested++;
+        var logic = Create(new List<string>(), appRepo);
+
+        logic.Input(new MenuLogic.Input.Shown());
+        logic.Input(new MenuLogic.Input.LogoShown());
+        logic.Input(new MenuLogic.Input.OptionsPressed());
+        requested.ShouldBe(1);
+        logic.State.ShouldBeOfType<MenuState.Ready>();
+        logic.Input(new MenuLogic.Input.OptionsPressed());
+        requested.ShouldBe(2);
+        logic.Dispose();
+    }
+
+    [Test]
     public void HidingResetsSoIntroReplaysNextTime()
     {
         var outputs = new List<string>();

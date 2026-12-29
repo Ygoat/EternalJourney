@@ -55,6 +55,11 @@ public sealed record ShipDefinition(
 public static class ShipCatalog
 {
     /// <summary>
+    /// 強化も研究もないときの最大HP
+    /// </summary>
+    public const float BASE_MAX_HP = 500f;
+
+    /// <summary>
     /// 船の一覧（格納庫の並び順）
     /// </summary>
     public static readonly IReadOnlyList<ShipDefinition> All = new[]
