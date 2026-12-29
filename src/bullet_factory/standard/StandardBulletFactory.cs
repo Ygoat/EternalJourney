@@ -10,6 +10,7 @@ using EternalJourney.Bullet.Standard;
 using EternalJourney.BulletFactory.Standard.State;
 using EternalJourney.Common.BaseFactory;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Cores.Models.Research;
 using Godot;
 
 /// <summary>
@@ -68,6 +69,11 @@ public interface IStandardBulletFactory
     public float MultiShotSpreadDeg { get; set; }
 
     /// <summary>
+    /// 進化「全方位射撃」の対象になる武器か
+    /// </summary>
+    public bool CanOmniShot { get; set; }
+
+    /// <summary>
     /// 弾丸を射出し終えたときのイベント（多連射でも1回）
     /// </summary>
     public event Action? Fired;
@@ -103,6 +109,11 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// 集弾のばらつき（度）。1発ごとに ±この値の半分だけ角度がずれる
     /// </summary>
     public float SpreadDeg { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public bool CanOmniShot { get; set; }
 
     /// <summary>
     /// <inheritdoc/>
@@ -205,15 +216,16 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         Timer.Timeout += OnTimeout;
 
         BulletFactoryBind
-            .OnOutput((in StandardBulletFactoryLogic.Output.Fire _) =>
+            .OnOutput((in StandardBulletFactoryLogic.Output.Fire output) =>
             {
-                CallDeferred(nameof(BulletEmit));
+                CallDeferred(nameof(BulletEmit), output.OmniShot);
             })
             .OnOutput((in StandardBulletFactoryLogic.Output.StartCoolDown _) =>
             {
                 StartTimer();
             });
 
+        BulletFactoryLogic.Set(BattleRepo);
         BulletFactoryLogic.Start<StandardBulletFactoryState.Ready>();
     }
 
@@ -231,7 +243,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// </summary>
     public void GenerateBullet()
     {
-        BulletFactoryLogic.Input(new StandardBulletFactoryLogic.Input.FireRequested());
+        BulletFactoryLogic.Input(new StandardBulletFactoryLogic.Input.FireRequested(IsPlayerBullet && CanOmniShot));
     }
 
     /// <summary>
@@ -246,7 +258,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// 弾丸射出
     /// プールから弾丸を取得してシーンツリーに追加し、射出処理を実行
     /// </summary>
-    private void BulletEmit()
+    /// <param name="omniShot">全方位にも撃つか</param>
+    private void BulletEmit(bool omniShot)
     {
         // 遅延実行の間に持ち主（敵）がプールへ返却されていたら射出しない
         // （ツリー外に弾を追加すると Setup() が走らず、弾のロジックが未初期化になる）
@@ -268,6 +281,10 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
                 break;
             }
             emitted = true;
+        }
+        for (int i = 0; omniShot && i < EvolutionCatalog.OMNI_SHOT_COUNT; i++)
+        {
+            EmitOne(GlobalRotation + (i + 0.5f) * Mathf.Tau / EvolutionCatalog.OMNI_SHOT_COUNT);
         }
         if (emitted)
         {

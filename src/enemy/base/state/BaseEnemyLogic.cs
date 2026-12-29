@@ -6,6 +6,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.StatusEffect;
 using EternalJourney.Common.Traits;
+using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
 /// エネミーロジックインターフェース
@@ -31,9 +32,14 @@ public partial class BaseEnemyLogic : LogicBlock, IBaseEnemyLogic
     public static class Input
     {
         /// <summary>
-        /// 毒ダメージ
+        /// 弾以外のダメージ（レーザー・放射・毒・爆発・SP）
         /// </summary>
-        public readonly record struct PoisonDamage(float Damage);
+        public readonly record struct Damaged(float Damage, DamageKind Kind);
+
+        /// <summary>
+        /// 毒が回った（一定の間隔ごと）
+        /// </summary>
+        public readonly record struct PoisonTicked;
 
         /// <summary>
         /// スタン開始
@@ -44,11 +50,6 @@ public partial class BaseEnemyLogic : LogicBlock, IBaseEnemyLogic
         /// スタン終了
         /// </summary>
         public readonly record struct StunEnd;
-
-        /// <summary>
-        /// SPダメージ
-        /// </summary>
-        public readonly record struct SPDamage(float Damage);
 
         /// <summary>
         /// ハッキングの有無が変わった
@@ -106,19 +107,20 @@ public abstract partial record BaseEnemyState : LogicBlockState
     /// <summary>
     /// スポーン待機
     /// </summary>
-    public record DummyState : BaseEnemyState, IGet<BaseEnemyLogic.Input.PoisonDamage>, IGet<BaseEnemyLogic.Input.StunStart>, IGet<BaseEnemyLogic.Input.StunEnd>, IGet<BaseEnemyLogic.Input.SPDamage>,
+    public record DummyState : BaseEnemyState, IGet<BaseEnemyLogic.Input.Damaged>, IGet<BaseEnemyLogic.Input.PoisonTicked>, IGet<BaseEnemyLogic.Input.StunStart>, IGet<BaseEnemyLogic.Input.StunEnd>,
         IGet<BaseEnemyLogic.Input.HackChanged>, IGet<BaseEnemyLogic.Input.SparkChanged>
     {
         public DummyState()
         {
         }
 
-        public Type On(in BaseEnemyLogic.Input.PoisonDamage input)
+        public Type On(in BaseEnemyLogic.Input.Damaged input) => Hit(input.Damage, input.Kind);
+
+        public Type On(in BaseEnemyLogic.Input.PoisonTicked input) => Hit(Get<IBattleRepo>().PoisonDamage, DamageKind.Poison);
+
+        private Type Hit(float damage, DamageKind kind)
         {
-            IBattleRepo battleRepo = Get<IBattleRepo>();
-            IBaseEnemy baseEnemy = Get<IBaseEnemy>();
-            float reducedDurability = battleRepo.ReduceEnemyDurability(baseEnemy.Status.CurrentDur, input.Damage * baseEnemy.DamageTakenScale, 0f, 0f);
-            Output(new BaseEnemyLogic.Output.ReduceDurability(reducedDurability));
+            Output(new BaseEnemyLogic.Output.ReduceDurability(Get<IBattleRepo>().HitEnemy(Get<IBaseEnemy>(), damage, kind)));
             return ToSelf();
         }
 
@@ -145,15 +147,6 @@ public abstract partial record BaseEnemyState : LogicBlockState
             Output(input.Active
                 ? new BaseEnemyLogic.Output.Sparked(true, SparkEffect.MOVE_SPEED_MULTIPLIER, SparkEffect.FIRE_INTERVAL_MULTIPLIER)
                 : new BaseEnemyLogic.Output.Sparked(false, 1f, 1f));
-            return ToSelf();
-        }
-
-        public Type On(in BaseEnemyLogic.Input.SPDamage input)
-        {
-            IBattleRepo battleRepo = Get<IBattleRepo>();
-            IBaseEnemy baseEnemy = Get<IBaseEnemy>();
-            float reduced = battleRepo.ReduceEnemyDurability(baseEnemy.Status.CurrentDur, input.Damage * baseEnemy.DamageTakenScale, 0f, 0f);
-            Output(new BaseEnemyLogic.Output.ReduceDurability(reduced));
             return ToSelf();
         }
     }

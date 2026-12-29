@@ -1,5 +1,7 @@
 namespace EternalJourney.Bullet.Strategies.Collision;
 
+using EternalJourney.Cores.Models.Weapon;
+
 /// <summary>
 /// 通常衝突戦略（耐久値0で崩壊、ステータスエフェクト適用）
 /// </summary>
@@ -11,6 +13,11 @@ public class NormalCollisionStrategy : IBulletCollisionStrategy
     public void Initialize()
     {
     }
+
+    /// <summary>
+    /// 敵に与えるダメージの種類
+    /// </summary>
+    public DamageKind DamageKind => DamageKind.Bullet;
 
     /// <summary>
     /// 1ヒットあたりの耐久コスト

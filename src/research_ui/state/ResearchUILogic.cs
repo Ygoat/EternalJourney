@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -72,9 +73,13 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     public readonly record struct CardView(string Text, ResearchRarity Rarity, string IconPath);
 
     /// <summary>
-    /// 提示カードを表示内容に変換する（対象・名前・効果・レアリティ）
+    /// 提示カードを表示内容に変換する（対象・名前・効果・レアリティ・進化までの枚数）
     /// </summary>
-    public static IReadOnlyList<CardView> ToViews(IReadOnlyList<ResearchCard> cards)
+    /// <param name="cards">提示するカード</param>
+    /// <param name="acquired">これまでに取ったカード</param>
+    /// <param name="weapons">積んでいる武器</param>
+    public static IReadOnlyList<CardView> ToViews(
+        IReadOnlyList<ResearchCard> cards, IReadOnlyList<AcquiredCard> acquired, IReadOnlyList<WeaponType> weapons)
     {
         var views = new CardView[cards.Count];
         for (int i = 0; i < cards.Count; i++)
@@ -82,6 +87,11 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
             ResearchCard card = cards[i];
             ResearchCardDefinition def = ResearchCardCatalog.Get(card.Type);
             string text = $"{ResearchCardCatalog.TargetLabel(def.Target)}\n\n{def.Name}\n\n{def.Describe(card.Rarity)}\n\n{card.Rarity}";
+            string hint = EvolutionCatalog.HintFor(card.Type, acquired, weapons);
+            if (hint.Length > 0)
+            {
+                text += $"\n\n{hint}";
+            }
             views[i] = new CardView(text, card.Rarity, ResearchCardCatalog.TargetIcon(def.Target));
         }
         return views;
@@ -204,7 +214,9 @@ public abstract partial record ResearchUIState : LogicBlockState
                 Get<IBattleRepo>().SetPaused(PauseReason.Research, true);
                 // 先に抽選しておき、溜めの演出で一番良いレアリティの色をほのめかす
                 Choosing choosing = Get<Choosing>();
-                choosing.Cards = ResearchCardPicker.Draw(Get<Random>(), Get<ResearchUILogic.Settings>().CardCount);
+                choosing.Cards = ResearchCardPicker.Draw(
+                    Get<Random>(), Get<ResearchUILogic.Settings>().CardCount,
+                    Get<IBattleRepo>().AcquiredCards.Value, Get<IGameRepo>().SelectedWeapons);
                 choosing.Instant = false;
                 Output(new ResearchUILogic.Output.Opened(ResearchUILogic.RESEARCHING_TITLE, ResearchUILogic.BestRarity(choosing.Cards)));
             });
@@ -260,7 +272,9 @@ public abstract partial record ResearchUIState : LogicBlockState
             {
                 _elapsed = 0f;
                 Output(new ResearchUILogic.Output.CardsShown(
-                    ResearchUILogic.CHOOSING_TITLE, ResearchUILogic.ToViews(Cards), ResearchUILogic.BestRarity(Cards), Instant,
+                    ResearchUILogic.CHOOSING_TITLE,
+                    ResearchUILogic.ToViews(Cards, Get<IBattleRepo>().AcquiredCards.Value, Get<IGameRepo>().SelectedWeapons),
+                    ResearchUILogic.BestRarity(Cards), Instant,
                     Quick: !ResearchUILogic.IsFirst(Get<IBattleRepo>())));
                 Instant = false;
             });
@@ -282,7 +296,7 @@ public abstract partial record ResearchUIState : LogicBlockState
             IGameRepo gameRepo = Get<IGameRepo>();
             var context = new ResearchContext(
                 gameRepo.SelectedWeapons, gameRepo.SelectedSkills, gameRepo.SelectedSpSkill,
-                battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy);
+                battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy, battleRepo.AcquiredCards.Value);
             return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards, context)));
         }
 

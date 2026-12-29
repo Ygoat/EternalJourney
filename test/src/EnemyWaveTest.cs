@@ -81,4 +81,31 @@ public class EnemyWaveTest : TestClass
         EnemyWave.FormationOffsets(EnemyKind.Column).Count.ShouldBe(EnemyWave.GroupSize(EnemyKind.Column));
         EnemyWave.FormationOffsets(EnemyKind.Normal).Count.ShouldBe(1);
     }
+
+    [Test]
+    public void SmallEnemiesComeInCrowdsFromCrowdLevelWithTheSameTotalHp()
+    {
+        EnemyWave.GroupSize(EnemyKind.Normal, EnemyWave.CROWD_LEVEL - 1).ShouldBe(1);
+        EnemyWave.GroupSize(EnemyKind.Normal, EnemyWave.CROWD_LEVEL).ShouldBeGreaterThan(1);
+        EnemyWave.GroupSize(EnemyKind.Normal, 60).ShouldBe(EnemyWave.CROWD_MAX);
+        EnemyWave.GroupSize(EnemyKind.Swarm, 60).ShouldBe(EnemyWave.SWARM_MAX);
+        EnemyWave.GroupSize(EnemyKind.Heavy, 60).ShouldBe(1);
+
+        foreach (EnemyKind kind in Enum.GetValues<EnemyKind>())
+        {
+            for (int level = 0; level < 20; level++)
+            {
+                int count = EnemyWave.GroupSize(kind, level);
+                var offsets = EnemyWave.FormationOffsets(kind, level);
+                offsets.Count.ShouldBe(count);
+                EnemyWave.RollBuff(kind, level, new Random(level)).LeaderOnly.ShouldBe(count > 1 && EnemyWave.GroupSize(kind) == 1);
+                (count * EnemyWave.CrowdHpMultiplier(kind, level)).ShouldBe(EnemyWave.GroupSize(kind), 0.001f);
+                if (kind != EnemyKind.Column)
+                {
+                    // 重ならない
+                    offsets.Distinct().Count().ShouldBe(count);
+                }
+            }
+        }
+    }
 }

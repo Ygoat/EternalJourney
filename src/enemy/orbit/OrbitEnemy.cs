@@ -283,6 +283,8 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
     /// </summary>
     protected override void OnStunEnd() => SetPhysicsProcess(true);
 
+    protected override void OnDepletedWhileStunned() => OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.Depleted());
+
     private void OnAreaEntered(Area2D area)
     {
         // 自分の撃った弾（ハッキング中）には当たらない

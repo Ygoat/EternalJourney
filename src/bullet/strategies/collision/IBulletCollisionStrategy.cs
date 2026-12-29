@@ -1,5 +1,7 @@
 namespace EternalJourney.Bullet.Strategies.Collision;
 
+using EternalJourney.Cores.Models.Weapon;
+
 /// <summary>
 /// 耐久値枯渇時のアクション
 /// </summary>
@@ -25,6 +27,11 @@ public interface IBulletCollisionStrategy
     /// 初期化
     /// </summary>
     void Initialize();
+
+    /// <summary>
+    /// 敵に与えるダメージの種類
+    /// </summary>
+    DamageKind DamageKind { get; }
 
     /// <summary>
     /// 1ヒットあたりの耐久コスト

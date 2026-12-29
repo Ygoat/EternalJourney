@@ -65,6 +65,11 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         public readonly record struct BulletHit(IBaseBullet BaseBullet);
 
         /// <summary>
+        /// 止まっている間に耐久が尽きた
+        /// </summary>
+        public readonly record struct Depleted;
+
+        /// <summary>
         /// 物理処理
         /// </summary>
         /// <param name="Direction">方向</param>
@@ -146,7 +151,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
     /// <summary>
     /// 侵攻
     /// </summary>
-    public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>
+    public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>, IGet<StandardEnemyLogic.Input.Depleted>
     {
         /// <summary>
         /// 最後にボスの耐久として通知した値（変わったときだけ通知する。OnEnterで初期化する）
@@ -197,15 +202,17 @@ public abstract partial record StandardEnemyState : LogicBlockState
         {
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IStandardEnemy standardEnemy = Get<IStandardEnemy>();
-            float currentDur = battleRepo.ReduceEnemyDurability(
-                standardEnemy.Status.CurrentDur,
-                input.BaseBullet.Status.Atk * input.BaseBullet.DamageMultiplier * standardEnemy.DamageTakenScale,
-                input.BaseBullet.Status.Def,
-                standardEnemy.Status.Def
-            );
+            float currentDur = battleRepo.HitEnemy(standardEnemy, input.BaseBullet);
             Output(new StandardEnemyLogic.Output.CurrentDurChange(currentDur));
             UpdateDamage(currentDur, standardEnemy.Status.MaxDur);
             return CheckUnderZeroDurability(currentDur);
+        }
+
+        public Type On(in StandardEnemyLogic.Input.Depleted input)
+        {
+            IStandardEnemy standardEnemy = Get<IStandardEnemy>();
+            UpdateDamage(standardEnemy.Status.CurrentDur, standardEnemy.Status.MaxDur);
+            return CheckUnderZeroDurability(standardEnemy.Status.CurrentDur);
         }
 
         private Type CheckUnderZeroDurability(float currentDur)

@@ -26,7 +26,7 @@ public static class CoreReward
     /// <summary>
     /// 1コアになる撃破数
     /// </summary>
-    public const int KILLS_PER_CORE = 5;
+    public const int KILLS_PER_CORE = 6;
 
     /// <summary>
     /// ボス1体のコア

@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.StatusEffect;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
 using EternalJourney.SpSkillEffectArea.State;
@@ -145,7 +146,7 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         {
             return;
         }
-        enemy.TakeDamage(_burstDamage);
+        enemy.TakeDamage(_burstDamage, DamageKind.Sp);
         if (_burstStun)
         {
             enemy.StatusEffectReceiverManager.Get<StunEffect>()?.Apply();

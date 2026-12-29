@@ -631,6 +631,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
     {
         (int glowSize, float glowAlpha) = rarity switch
         {
+            ResearchRarity.Evolution => (36, 1f),
             ResearchRarity.Legendary => (30, 0.95f),
             ResearchRarity.Epic => (22, 0.8f),
             ResearchRarity.Rare => (14, 0.6f),

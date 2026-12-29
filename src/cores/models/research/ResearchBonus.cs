@@ -64,6 +64,16 @@ public readonly record struct ResearchBonus
     public float ScrapRangeRate { get; init; }
 
     /// <summary>
+    /// 得た進化
+    /// </summary>
+    public Evolution Evolutions { get; init; }
+
+    /// <summary>
+    /// 進化を得ているか
+    /// </summary>
+    public bool Has(Evolution evolution) => (Evolutions & evolution) != 0;
+
+    /// <summary>
     /// 弾のサイズの倍率
     /// </summary>
     public float BulletSizeMultiplier => 1f + BulletSizeRate;
@@ -98,6 +108,10 @@ public readonly record struct ResearchBonus
     /// </summary>
     public ResearchBonus Apply(ResearchCard card)
     {
+        if (EvolutionCatalog.Find(card.Type) is EvolutionDefinition evolution)
+        {
+            return this with { Evolutions = Evolutions | evolution.Effect };
+        }
         float v = ResearchCardCatalog.Get(card.Type).ValueOf(card.Rarity);
         float pct = v / 100f;
         return card.Type switch

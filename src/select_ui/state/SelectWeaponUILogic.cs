@@ -133,7 +133,8 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     /// 武器1つ分の説明
     /// </summary>
     public static InfoEntry Describe(WeaponDefinition def, string caption) =>
-        new(caption, def.Name, def.Trait, def.Description, Array.Empty<InfoStat>(), def.IconPath);
+        new(caption, def.Name, def.Trait, string.Join("\n", new[] { def.Description, WeaponSynergy.PartnerText(def.Type) }.Where(s => s.Length > 0)),
+            Array.Empty<InfoStat>(), def.IconPath);
 
     /// <summary>
     /// 銃座のボタン表示（銃座名と武器名）

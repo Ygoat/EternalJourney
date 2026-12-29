@@ -11,6 +11,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.StatusEffect;
 using EternalJourney.Cores.Models.Enemy;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Pooling;
 using EternalJourney.Enemy.Base.State;
 using EternalJourney.Weapon.Standard;
@@ -39,9 +40,9 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     public void Spawn(Vector2 spawnGlobalPosition, float spawnGlobalAngle);
 
     /// <summary>
-    /// ダメージを受ける
+    /// 弾以外のダメージを受ける
     /// </summary>
-    public void TakeDamage(float damage);
+    public void TakeDamage(float damage, DamageKind kind);
 
     /// <summary>
     /// ボスか（撃破で次のボスまでの周期が始まる）
@@ -77,6 +78,16 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     /// ハッキング中か
     /// </summary>
     public bool IsHacked { get; }
+
+    /// <summary>
+    /// 止まっているか（スタン中）
+    /// </summary>
+    public bool IsStunned { get; }
+
+    /// <summary>
+    /// 毒を受けているか
+    /// </summary>
+    public bool IsPoisoned { get; }
 
     /// <summary>
     /// 隊の中の番号（0 が先頭）
@@ -174,6 +185,16 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     public bool IsHacked => _hackedTint;
 
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public bool IsStunned => StatusEffectReceiverManager?.Get<StunEffect>()?.IsActive == true;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public bool IsPoisoned => StatusEffectReceiverManager?.Get<PoisonEffect>()?.IsActive == true;
+
     public void SetFormation(Vector2 offset, int index, int count)
     {
         FormationOffset = offset;
@@ -255,9 +276,13 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
         base.OnResolved();
         // DI解決後に依存を設定
         BaseEnemyLogic.Set(BattleRepo);
-        StatusEffectReceiverManager.Get<PoisonEffect>()!.Damaged += OnPoisonDamaged;
-        StatusEffectReceiverManager.Get<StunEffect>()!.Stunned += OnStunned;
-        StatusEffectReceiverManager.Get<StunEffect>()!.StunEnded += OnStunEnded;
+        PoisonEffect poison = StatusEffectReceiverManager.Get<PoisonEffect>()!;
+        poison.Started += UpdateStatusTint;
+        poison.Ticked += OnPoisonTicked;
+        poison.Ended += UpdateStatusTint;
+        StunEffect stun = StatusEffectReceiverManager.Get<StunEffect>()!;
+        stun.Started += OnStunned;
+        stun.Ended += OnStunEnded;
         HackEffect hack = StatusEffectReceiverManager.Get<HackEffect>()!;
         hack.Started += OnHackStarted;
         hack.Ended += OnHackEnded;
@@ -268,9 +293,22 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
             .OnOutput((in BaseEnemyLogic.Output.ReduceDurability output) =>
             {
                 Status.CurrentDur = output.ReducedDurability;
+                // 止まっている間は物理処理で耐久を見ないので、尽きたらここで伝える（凍ったまま倒れなくなるのを防ぐ）
+                if (output.ReducedDurability <= 0f && IsStunned)
+                {
+                    OnDepletedWhileStunned();
+                }
             })
-            .OnOutput((in BaseEnemyLogic.Output.StunStart _) => OnStunStart())
-            .OnOutput((in BaseEnemyLogic.Output.StunEnd _) => OnStunEnd())
+            .OnOutput((in BaseEnemyLogic.Output.StunStart _) =>
+            {
+                OnStunStart();
+                UpdateStatusTint();
+            })
+            .OnOutput((in BaseEnemyLogic.Output.StunEnd _) =>
+            {
+                OnStunEnd();
+                UpdateStatusTint();
+            })
             .OnOutput((in BaseEnemyLogic.Output.Hacked output) =>
             {
                 foreach (IStandardWeapon weapon in GetChildren().OfType<IStandardWeapon>())
@@ -295,9 +333,6 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     }
 
     /// <summary>
-    /// スタン開始時の処理（サブクラスでオーバーライド）
-    /// </summary>
-    /// <summary>
     /// 状態異常（感電）による移動速度の倍率。移動の計算に掛ける
     /// </summary>
     public float MoveSpeedFactor { get; private set; } = 1f;
@@ -313,6 +348,18 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     [Export]
     public Color SparkTint { get; set; } = new(0.75f, 0.95f, 1.7f);
+
+    /// <summary>
+    /// 毒を受けている間の色
+    /// </summary>
+    [Export]
+    public Color PoisonTint { get; set; } = new(1.05f, 0.7f, 1.4f);
+
+    /// <summary>
+    /// 止まっている間の色
+    /// </summary>
+    [Export]
+    public Color StunTint { get; set; } = new(0.6f, 1.15f, 1.7f);
 
     private bool _hackedTint;
 
@@ -332,7 +379,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     private void OnSparkEnded() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.SparkChanged(false));
 
     /// <summary>
-    /// 状態異常に応じて機体の色を変える（両方なら掛け合わせる）
+    /// 状態異常に応じて機体の色を変える（重なっていれば掛け合わせる）
     /// </summary>
     private void UpdateStatusTint()
     {
@@ -345,9 +392,25 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
         {
             tint *= SparkTint;
         }
+        if (IsPoisoned)
+        {
+            tint *= PoisonTint;
+        }
+        if (IsStunned)
+        {
+            tint *= StunTint;
+        }
         Modulate = tint;
     }
 
+    /// <summary>
+    /// スタン中に耐久が尽きたときの処理（サブクラスでオーバーライド）
+    /// </summary>
+    protected virtual void OnDepletedWhileStunned() { }
+
+    /// <summary>
+    /// スタン開始時の処理（サブクラスでオーバーライド）
+    /// </summary>
     protected virtual void OnStunStart() { }
 
     /// <summary>
@@ -387,6 +450,10 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
 
         List<Node2D> guns = GetChildren().OfType<IStandardWeapon>().OfType<Node2D>().ToList();
         int count = buff.GunCount == EnemyBuff.ALL_GUNS ? guns.Count : Math.Min(Math.Max(buff.GunCount, MinGunCount), guns.Count);
+        if (buff.LeaderOnly && GroupIndex > 0)
+        {
+            count = 0;
+        }
         ActiveGunCount = count;
         if (guns.Count > 0)
         {
@@ -411,13 +478,10 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     protected IEnumerable<IStandardWeapon> ActiveGuns() =>
         GetChildren().OfType<IStandardWeapon>().Take(ActiveGunCount);
 
-    public void TakeDamage(float damage) =>
-        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.SPDamage(damage));
+    public void TakeDamage(float damage, DamageKind kind) =>
+        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.Damaged(damage, kind));
 
-    private void OnPoisonDamaged(float damage)
-    {
-        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.PoisonDamage(damage));
-    }
+    private void OnPoisonTicked() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.PoisonTicked());
 
     private void OnStunned()
     {

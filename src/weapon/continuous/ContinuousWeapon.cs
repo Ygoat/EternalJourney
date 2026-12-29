@@ -1,6 +1,7 @@
 namespace EternalJourney.Weapon.Continuous;
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
@@ -9,6 +10,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.Common.BaseEntity;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Crew.Domain;
 using EternalJourney.Radar;
 using EternalJourney.Weapon.Base;
@@ -209,7 +211,8 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
                     ContinuousWeaponLogic.Input(new ContinuousWeaponLogic.Input.StopChannel());
                     return;
                 }
-                DamageArea.DealDamage(WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier * MountAtkMultiplier);
+                float multiplier = WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier * MountAtkMultiplier;
+                OnDamageDealt(DamageArea.DealDamage(multiplier), multiplier);
                 WeaponTrait.NotifyFired();
             });
 
@@ -263,6 +266,20 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     protected virtual void OnReachChanged(float reach)
     {
     }
+
+    /// <summary>
+    /// ダメージを与えた時の処理（派生クラスで枝分かれなどを足す）
+    /// </summary>
+    /// <param name="hits">当たった敵（武器に近い順）</param>
+    /// <param name="multiplier">威力倍率</param>
+    protected virtual void OnDamageDealt(IReadOnlyList<Area2D> hits, float multiplier)
+    {
+    }
+
+    /// <summary>
+    /// 進化を得ているか（プレイヤーの武器のみ）
+    /// </summary>
+    protected bool HasEvolution(Evolution evolution) => IsPlayerOwned && BattleRepo.Research.Value.Has(evolution);
 
     /// <summary>
     /// 照射が止まった時の処理（派生クラスで形状を隠す）

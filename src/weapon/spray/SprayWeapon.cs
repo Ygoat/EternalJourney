@@ -2,6 +2,7 @@ namespace EternalJourney.Weapon.Spray;
 
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Weapon.Continuous;
 using Godot;
 
@@ -120,14 +121,68 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
         ConeGlow.Visible = false;
     }
 
+    /// <summary>
+    /// 全周に広がるときの粒の量の倍率（同じ量のままだと、まばらになる）
+    /// </summary>
+    private const float RING_PARTICLE_RATE = 2.2f;
+
+    /// <summary>
+    /// 全周に広がるときの光の強さの割合
+    /// </summary>
+    private const float RING_GLOW_RATE = 0.3f;
+
+    /// <summary>
+    /// 全周に広がるときの炎・冷気の塊の濃さ
+    /// </summary>
+    private const float RING_FLAME_ALPHA = 0.8f;
+
+    /// <summary>
+    /// 全周に広がるときの円弧の分割数
+    /// </summary>
+    private const int RING_SEGMENTS = 24;
+
+    /// <summary>
+    /// 全周に広がっているか
+    /// </summary>
+    private bool _ring;
+
+    /// <summary>
+    /// 進化「全周放射」: 粒を全方向に散らし、範囲の光を円に合わせる
+    /// </summary>
+    private void SpreadAllAround()
+    {
+        _ring = true;
+        foreach ((CpuParticles2D layer, _, _) in Layers)
+        {
+            layer.Spread = 180f;
+            layer.Amount = (int)(layer.Amount * RING_PARTICLE_RATE);
+        }
+        // 船の上にも重なるので、船内が見えるよう光を弱める
+        ConeGlow.Color = new Color(GlowColor, GlowColor.A * RING_GLOW_RATE);
+        CoreParticles.Modulate = new Color(1f, 1f, 1f, RING_GLOW_RATE);
+        ConeParticles.Modulate = new Color(1f, 1f, 1f, RING_FLAME_ALPHA);
+        // 光の絵は右半分の扇用なので、左半分は折り返して使う
+        ConeGlow.TextureRepeat = TextureRepeatEnum.Mirror;
+    }
+
     protected override void OnReachChanged(float reach)
     {
         if (reach < MIN_RANGE)
         {
             return;
         }
+        if (!_ring && HasEvolution(Evolution.RingSpray))
+        {
+            SpreadAllAround();
+        }
+        if (_ring)
+        {
+            reach *= EvolutionCatalog.RING_REACH_RATE;
+        }
 
-        Vector2[] points = ConeGeometry.Build(reach, SpreadAngle, ArcSegments);
+        Vector2[] points = _ring
+            ? ConeGeometry.Build(reach, ConeGeometry.FULL_CIRCLE, RING_SEGMENTS)
+            : ConeGeometry.Build(reach, SpreadAngle, ArcSegments);
         ConeShape.Polygon = points;
         UpdateGlow(reach);
         // 粒が層ごとの到達距離まで届く初速にする
@@ -157,7 +212,9 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     private void UpdateGlow(float reach)
     {
         float glowReach = reach * 1.1f;
-        Vector2[] points = ConeGeometry.Build(glowReach, SpreadAngle * 1.15f, ArcSegments);
+        Vector2[] points = _ring
+            ? ConeGeometry.Build(glowReach, ConeGeometry.FULL_CIRCLE, RING_SEGMENTS)
+            : ConeGeometry.Build(glowReach, SpreadAngle * 1.15f, ArcSegments);
         // 根元（扇の頂点）を中心とする放射状のグラデーションを貼る（距離が遠いほど薄い）
         Vector2 textureSize = ConeGlow.Texture?.GetSize() ?? Vector2.One;
         var uv = new Vector2[points.Length];

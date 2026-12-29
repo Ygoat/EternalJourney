@@ -8,6 +8,7 @@ using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 
 /// <summary>
@@ -427,6 +428,31 @@ public interface IBattleRepo : IDisposable
     /// 敵耐久値減少処理
     /// </summary>
     public float ReduceEnemyDurability(float curDurability, float bulletAtk, float bulletDef, float enemyDef);
+
+    /// <summary>
+    /// 弾が敵に当たったときの、敵の残り耐久を計算する（防御・相乗効果・受けるダメージの倍率を含む）
+    /// </summary>
+    public float HitEnemy(IBaseEnemy enemy, IBaseBullet bullet);
+
+    /// <summary>
+    /// 弾以外（レーザー・放射・毒・爆発・SP）が敵に当たったときの、敵の残り耐久を計算する（敵の防御は無視する）
+    /// </summary>
+    public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind);
+
+    /// <summary>
+    /// 相乗効果が起きたイベント（起きた種類と、起きた敵）
+    /// </summary>
+    public event Action<SynergyType, IBaseEnemy>? SynergyTriggered;
+
+    /// <summary>
+    /// 爆発の要求イベント（敵の撃破によらないもの）
+    /// </summary>
+    public event Action<BlastRequest>? BlastRequested;
+
+    /// <summary>
+    /// 爆発を要求する
+    /// </summary>
+    public void RequestBlast(BlastRequest request);
 
     /// <summary>
     /// 敵にダメージを与えたイベント（引数はダメージ量。手ごたえの演出用）
@@ -938,6 +964,10 @@ public class BattleRepo : IBattleRepo
         _spPercent = Math.Min(100f, _spPercent + BASE_SP_GAIN * (1f + _research.Value.SpGainRate));
         SpPercentChanged?.Invoke(_spPercent);
         NumEnemyDestroyedCountUp();
+        if (baseEnemy.IsPoisoned && baseEnemy.ExplosionRadius > 0f)
+        {
+            SynergyTriggered?.Invoke(SynergyType.Ignite, baseEnemy);
+        }
         EnemyDestroyed?.Invoke(baseEnemy);
     }
 
@@ -996,6 +1026,43 @@ public class BattleRepo : IBattleRepo
         // スキルによる回復だけがここを通るため、研究の回復強化を掛ける
         ShipHealRequested?.Invoke(amount * (1f + _research.Value.HealRate));
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float HitEnemy(IBaseEnemy enemy, IBaseBullet bullet) => Hit(
+        enemy, bullet.Status.Atk * bullet.DamageMultiplier, bullet.CollisionStrategy.DamageKind, bullet.Status.Def, enemy.Status.Def);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind) => Hit(enemy, atk, kind, 0f, 0f);
+
+    private float Hit(IBaseEnemy enemy, float atk, DamageKind kind, float bulletDef, float enemyDef)
+    {
+        SynergyType? synergy = WeaponSynergy.OnHit(kind, enemy.IsStunned, enemy.IsPoisoned);
+        float damage = atk * enemy.DamageTakenScale * WeaponSynergy.DamageMultiplier(synergy, enemy.IsBoss);
+        if (synergy is SynergyType type && damage > 0f)
+        {
+            SynergyTriggered?.Invoke(type, enemy);
+        }
+        return ReduceEnemyDurability(enemy.Status.CurrentDur, damage, bulletDef, enemyDef);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<SynergyType, IBaseEnemy>? SynergyTriggered;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<BlastRequest>? BlastRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestBlast(BlastRequest request) => BlastRequested?.Invoke(request);
 
     public float ReduceEnemyDurability(float curDurability, float bulletAtk, float bulletDef, float enemyDef)
     {

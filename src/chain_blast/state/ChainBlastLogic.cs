@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -54,6 +55,11 @@ public partial class ChainBlastLogic : LogicBlock, IChainBlastLogic
         /// 敵船が撃破された
         /// </summary>
         public readonly record struct EnemyDestroyed(IBaseEnemy Enemy);
+
+        /// <summary>
+        /// 敵の撃破によらない爆発を要求された
+        /// </summary>
+        public readonly record struct BlastRequested(BlastRequest Request);
     }
 
     /// <summary>
@@ -67,8 +73,9 @@ public partial class ChainBlastLogic : LogicBlock, IChainBlastLogic
         /// <param name="Position">爆心</param>
         /// <param name="Radius">半径</param>
         /// <param name="Damage">爆心でのダメージ</param>
-        /// <param name="Source">爆発した敵（自分には当てない）</param>
-        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, IBaseEnemy Source);
+        /// <param name="Kind">ダメージの種類（敵の爆発か、爆発弾によるものか）</param>
+        /// <param name="Source">爆発した敵（自分には当てない。敵の撃破によらない爆発なら null）</param>
+        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source);
     }
 }
 
@@ -81,7 +88,7 @@ public abstract partial record ChainBlastState : LogicBlockState
     /// <summary>
     /// 撃破を待つ
     /// </summary>
-    public record Listening : ChainBlastState, IGet<ChainBlastLogic.Input.EnemyDestroyed>
+    public record Listening : ChainBlastState, IGet<ChainBlastLogic.Input.EnemyDestroyed>, IGet<ChainBlastLogic.Input.BlastRequested>
     {
         public Listening()
         {
@@ -89,9 +96,11 @@ public abstract partial record ChainBlastState : LogicBlockState
             {
                 Get<IBattleRepo>().EnemyDestroyed += OnEnemyDestroyed;
                 Get<IBattleRepo>().EnemyCrashed += OnEnemyDestroyed;
+                Get<IBattleRepo>().BlastRequested += OnBlastRequested;
             });
             this.OnExit(() =>
             {
+                Get<IBattleRepo>().BlastRequested -= OnBlastRequested;
                 Get<IBattleRepo>().EnemyCrashed -= OnEnemyDestroyed;
                 Get<IBattleRepo>().EnemyDestroyed -= OnEnemyDestroyed;
             });
@@ -99,12 +108,21 @@ public abstract partial record ChainBlastState : LogicBlockState
 
         private void OnEnemyDestroyed(IBaseEnemy enemy) => Input(new ChainBlastLogic.Input.EnemyDestroyed(enemy));
 
+        private void OnBlastRequested(BlastRequest request) => Input(new ChainBlastLogic.Input.BlastRequested(request));
+
+        public Type On(in ChainBlastLogic.Input.BlastRequested input)
+        {
+            Output(new ChainBlastLogic.Output.Blast(input.Request.Position, input.Request.Radius, input.Request.Damage, DamageKind.Explosion, null));
+            return ToSelf();
+        }
+
         public Type On(in ChainBlastLogic.Input.EnemyDestroyed input)
         {
             IBaseEnemy enemy = input.Enemy;
             if (enemy.ExplosionRadius > 0f && enemy.ExplosionDamage > 0f)
             {
-                Output(new ChainBlastLogic.Output.Blast(enemy.GlobalPosition, enemy.ExplosionRadius, enemy.ExplosionDamage, enemy));
+                float radius = WeaponSynergy.BlastRadius(enemy.ExplosionRadius, enemy.IsPoisoned);
+                Output(new ChainBlastLogic.Output.Blast(enemy.GlobalPosition, radius, enemy.ExplosionDamage, DamageKind.ChainBlast, enemy));
             }
             return ToSelf();
         }

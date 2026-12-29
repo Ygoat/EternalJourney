@@ -11,7 +11,7 @@ using System.Linq;
 /// <param name="Target">強化対象</param>
 /// <param name="Name">表示名</param>
 /// <param name="DescriptionFormat">効果説明の書式（{0} に効果量が入る）</param>
-/// <param name="Values">レアリティ別の効果量（Common, Rare, Epic, Legendary の順）</param>
+/// <param name="Values">レアリティ別の効果量（Common, Rare, Epic, Legendary の順。進化カードは空）</param>
 /// <param name="MinRarity">出現する最低レアリティ</param>
 public sealed record ResearchCardDefinition(
     ResearchCardType Type,
@@ -30,7 +30,8 @@ public sealed record ResearchCardDefinition(
     /// <summary>
     /// 効果説明文
     /// </summary>
-    public string Describe(ResearchRarity rarity) => string.Format(DescriptionFormat, ValueOf(rarity));
+    public string Describe(ResearchRarity rarity) =>
+        Values.Length == 0 ? DescriptionFormat : string.Format(DescriptionFormat, ValueOf(rarity));
 }
 
 /// <summary>
@@ -44,7 +45,7 @@ public static class ResearchCardCatalog
     public static readonly IReadOnlyList<float> RarityWeights = new[] { 60f, 25f, 12f, 3f };
 
     /// <summary>
-    /// 全カード定義
+    /// 抽選で出るカードの定義
     /// </summary>
     public static readonly IReadOnlyList<ResearchCardDefinition> All = new[]
     {
@@ -80,8 +81,23 @@ public static class ResearchCardCatalog
             "スクラップ回収範囲 +{0}%", new[] { 15f, 30f, 50f, 80f }),
     };
 
+    /// <summary>
+    /// 進化カードの定義（出る条件は EvolutionCatalog）
+    /// </summary>
+    public static readonly IReadOnlyList<ResearchCardDefinition> Evolutions = new[]
+    {
+        new ResearchCardDefinition(ResearchCardType.OmniShot, ResearchTarget.Weapon, "全方位射撃",
+            $"弾が{EvolutionCatalog.OMNI_SHOT_EVERY}回に1回 全方位にも飛ぶ", Array.Empty<float>(), ResearchRarity.Evolution),
+        new ResearchCardDefinition(ResearchCardType.SplitBlast, ResearchTarget.Weapon, "分裂爆発",
+            $"爆発弾が小さな爆発{EvolutionCatalog.SPLIT_COUNT}つに分かれる", Array.Empty<float>(), ResearchRarity.Evolution),
+        new ResearchCardDefinition(ResearchCardType.BranchBeam, ResearchTarget.Weapon, "分岐レーザー",
+            $"レーザーが近くの敵{EvolutionCatalog.BRANCH_COUNT}体へ枝分かれ", Array.Empty<float>(), ResearchRarity.Evolution),
+        new ResearchCardDefinition(ResearchCardType.RingSpray, ResearchTarget.Weapon, "全周放射",
+            "火炎・冷気が全方向に広がる", Array.Empty<float>(), ResearchRarity.Evolution),
+    };
+
     private static readonly Dictionary<ResearchCardType, ResearchCardDefinition> _byType =
-        All.ToDictionary(d => d.Type);
+        All.Concat(Evolutions).ToDictionary(d => d.Type);
 
     /// <summary>
     /// 種類から定義を取得する
@@ -100,6 +116,7 @@ public static class ResearchCardCatalog
         ResearchRarity.Rare => "R",
         ResearchRarity.Epic => "E",
         ResearchRarity.Legendary => "L",
+        ResearchRarity.Evolution => "進化",
         _ => "?",
     };
 

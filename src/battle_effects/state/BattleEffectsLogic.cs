@@ -7,6 +7,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -106,6 +107,11 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     };
 
     /// <summary>
+    /// 同じ相乗効果の文字を出す間隔（秒。続けて起きるので間引く）
+    /// </summary>
+    public const float SYNERGY_INTERVAL = 1f;
+
+    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -165,6 +171,14 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         /// 揺れを止めて画面の位置を戻す（バトルが終わると揺れの処理も止まるため）
         /// </summary>
         public readonly record struct StopShake;
+
+        /// <summary>
+        /// 相乗効果が起きた（短い文字と光を出す）
+        /// </summary>
+        /// <param name="Type">種類（色を決める）</param>
+        /// <param name="Text">出す文字</param>
+        /// <param name="Position">起きた位置</param>
+        public readonly record struct ShowSynergy(SynergyType Type, string Text, Vector2 Position);
     }
 }
 
@@ -185,6 +199,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private float _lastHp = float.MaxValue;
         private double _lastHitStop = double.MinValue;
         private double _lastKillStop = double.MinValue;
+        private readonly Dictionary<SynergyType, double> _lastSynergy = new();
 
         public Active()
         {
@@ -195,6 +210,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 _lastHp = float.MaxValue;
                 _lastHitStop = double.MinValue;
                 _lastKillStop = double.MinValue;
+                _lastSynergy.Clear();
                 IBattleRepo repo = Get<IBattleRepo>();
                 repo.EnemyDamaged += OnEnemyDamaged;
                 repo.EnemyDestroyed += OnEnemyDestroyed;
@@ -207,6 +223,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.BossWarning += OnBossWarning;
                 repo.BossDefeated += OnBossDefeated;
                 repo.PlayerWeaponFired += OnPlayerWeaponFired;
+                repo.SynergyTriggered += OnSynergyTriggered;
+                repo.BlastRequested += OnBlastRequested;
             });
             this.OnExit(() =>
             {
@@ -222,6 +240,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.BossWarning -= OnBossWarning;
                 repo.GameOverOccurred -= OnGameOver;
                 repo.PlayerWeaponFired -= OnPlayerWeaponFired;
+                repo.SynergyTriggered -= OnSynergyTriggered;
+                repo.BlastRequested -= OnBlastRequested;
             });
         }
 
@@ -234,8 +254,9 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private void OnEnemyDestroyed(IBaseEnemy enemy)
         {
             // 爆発の大きさは敵船ごとの爆発半径に合わせる。大きな爆発は画面も揺らす
-            float size = BattleEffectsLogic.ExplosionSize(enemy.ExplosionRadius);
-            Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, enemy.GlobalPosition, size, enemy.ExplosionRadius));
+            float radius = WeaponSynergy.BlastRadius(enemy.ExplosionRadius, enemy.IsPoisoned);
+            float size = BattleEffectsLogic.ExplosionSize(radius);
+            Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, enemy.GlobalPosition, size, radius));
             if (size >= BattleEffectsLogic.BIG_EXPLOSION_SIZE)
             {
                 Output(new BattleEffectsLogic.Output.ScreenShake(BattleEffectsLogic.BIG_EXPLOSION_SHAKE * size, 0.25f));
@@ -300,6 +321,19 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private void OnBossDefeated() => Get<IAppRepo>().PlayBgm(Get<IBattleRepo>().Stage.Track);
 
         private void OnPlayerWeaponFired() => Play(SoundKind.Shot);
+
+        private void OnSynergyTriggered(SynergyType type, IBaseEnemy enemy)
+        {
+            if (_lastSynergy.TryGetValue(type, out double last) && _time - last < BattleEffectsLogic.SYNERGY_INTERVAL)
+            {
+                return;
+            }
+            _lastSynergy[type] = _time;
+            Output(new BattleEffectsLogic.Output.ShowSynergy(type, WeaponSynergy.NameOf(type), enemy.GlobalPosition));
+        }
+
+        private void OnBlastRequested(BlastRequest request) => Output(new BattleEffectsLogic.Output.PlayEffect(
+            EffectKind.Explosion, request.Position, BattleEffectsLogic.ExplosionSize(request.Radius), request.Radius));
 
         /// <summary>
         /// 最小の再生間隔を守って効果音を鳴らす

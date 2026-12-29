@@ -46,6 +46,11 @@ public partial class OrbitEnemyLogic : LogicBlock, IOrbitEnemyLogic
         public readonly record struct BulletHit(IBaseBullet BaseBullet);
 
         /// <summary>
+        /// 止まっている間に耐久が尽きた
+        /// </summary>
+        public readonly record struct Depleted;
+
+        /// <summary>
         /// 画面外に出た
         /// </summary>
         public readonly record struct OutOfArea;
@@ -120,16 +125,14 @@ public abstract partial record OrbitEnemyState : LogicBlockState
     /// <summary>
     /// 生存中の共通処理（被弾と撃破判定）
     /// </summary>
-    public abstract record Alive : OrbitEnemyState, IGet<OrbitEnemyLogic.Input.BulletHit>
+    public abstract record Alive : OrbitEnemyState, IGet<OrbitEnemyLogic.Input.BulletHit>, IGet<OrbitEnemyLogic.Input.Depleted>
     {
+        public Type On(in OrbitEnemyLogic.Input.Depleted input) => KillIfDepleted() ?? ToSelf();
+
         public Type On(in OrbitEnemyLogic.Input.BulletHit input)
         {
             IOrbitEnemy enemy = Get<IOrbitEnemy>();
-            float currentDur = Get<IBattleRepo>().ReduceEnemyDurability(
-                enemy.Status.CurrentDur,
-                input.BaseBullet.Status.Atk * input.BaseBullet.DamageMultiplier,
-                input.BaseBullet.Status.Def,
-                enemy.Status.Def);
+            float currentDur = Get<IBattleRepo>().HitEnemy(enemy, input.BaseBullet);
             Output(new OrbitEnemyLogic.Output.CurrentDurChange(currentDur));
             UpdateDamage(currentDur, enemy.Status.MaxDur);
             return currentDur <= 0 ? Kill() : ToSelf();

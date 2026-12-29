@@ -135,7 +135,8 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         Random random = Get<Random>();
         StageDefinition stage = Get<IBattleRepo>().Stage;
         EnemyKind kind = EnemyWave.PickKind(level, random, stage);
-        Output(new EnemySpawnerLogic.Output.SpawnEnemy(kind, EnemyWave.RollBuff(level, random, stage), EnemyWave.FormationOffsets(kind)));
+        Output(new EnemySpawnerLogic.Output.SpawnEnemy(
+            kind, EnemyWave.RollBuff(kind, level, random, stage), EnemyWave.FormationOffsets(kind, level)));
     }
 
     /// <summary>

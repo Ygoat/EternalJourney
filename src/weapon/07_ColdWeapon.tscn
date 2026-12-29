@@ -38,7 +38,7 @@ SpreadAngle = 70.0
 ExtendSpeed = 400.0
 MaxReach = 180.0
 DamageInterval = 0.25
-Atk = 2.0
+Atk = 0.45
 StunEnabled = true
 GlowColor = Color(0.3, 0.7, 1, 0.6)
 

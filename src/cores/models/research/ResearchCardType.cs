@@ -44,6 +44,18 @@ public enum ResearchCardType
     /// スクラップ収集範囲の拡大
     /// </summary>
     ScrapRangeUp,
+
+    /// <summary>進化: 全方位射撃（弾）</summary>
+    OmniShot,
+
+    /// <summary>進化: 分裂爆発（爆発弾）</summary>
+    SplitBlast,
+
+    /// <summary>進化: 分岐レーザー（レーザー）</summary>
+    BranchBeam,
+
+    /// <summary>進化: 全周放射（火炎・冷気）</summary>
+    RingSpray,
 }
 
 /// <summary>

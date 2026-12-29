@@ -50,9 +50,9 @@ public static class WeaponCatalog
     /// </summary>
     public static readonly IReadOnlyList<WeaponDefinition> All = new[]
     {
-        new WeaponDefinition(WeaponType.Normal, "通常弾", "リロード", "弾を連射する標準的な武器",
+        new WeaponDefinition(WeaponType.Normal, "通常弾", "リロード", "弾を連射し、当たった敵に毒を与える",
             "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png"),
-        new WeaponDefinition(WeaponType.Penetrate, "貫通弾", "", "敵を貫通する弾を撃つ",
+        new WeaponDefinition(WeaponType.Penetrate, "貫通弾", "", "敵を貫通し、当たった敵を止める弾を撃つ",
             "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png"),
         new WeaponDefinition(WeaponType.Explosion, "爆発弾", "チャージ", "溜めてから威力3倍の爆発弾を撃つ",
             "res://src/weapon/03_ExplosionWeapon.tscn", "res://assets/pixel/ui/gun_explosion.png", AtkMultiplier: 0.35f),

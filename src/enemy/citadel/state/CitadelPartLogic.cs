@@ -89,11 +89,7 @@ public abstract partial record CitadelPartState : LogicBlockState
         public Type On(in CitadelPartLogic.Input.BulletHit input)
         {
             ICitadelPart part = Get<ICitadelPart>();
-            float currentDur = Get<IBattleRepo>().ReduceEnemyDurability(
-                part.Status.CurrentDur,
-                input.BaseBullet.Status.Atk * input.BaseBullet.DamageMultiplier,
-                input.BaseBullet.Status.Def,
-                part.Status.Def);
+            float currentDur = Get<IBattleRepo>().HitEnemy(part, input.BaseBullet);
             Output(new CitadelPartLogic.Output.CurrentDurChange(currentDur));
             return Check(part);
         }

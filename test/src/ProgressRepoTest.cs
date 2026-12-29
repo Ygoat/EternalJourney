@@ -13,7 +13,7 @@ public class ProgressRepoTest : TestClass
 {
     public ProgressRepoTest(Node testScene) : base(testScene) { }
 
-    private static readonly BattleResult Result = new(5000, 240f, 400, 2, 7);
+    private static readonly BattleResult Result = new(5000, 240f, 480, 2, 7);
 
     [Test]
     public void BattleCoresAreAddedAndSavedExceptInDebugMode()

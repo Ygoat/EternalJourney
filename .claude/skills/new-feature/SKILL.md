@@ -47,7 +47,7 @@ EternalJourney の規約に沿って新機能一式を作成する手順。詳�
 
 ## 参考実装（模範例）
 
-- 最小の LogicBlock 例: `src/common/status_effect/state/StunEffectLogic.cs`
+- 最小の LogicBlock 例: `src/common/status_effect/state/TimedEffectLogic.cs`
 - View + Logic の分離: `src/ship/Ship.cs` + `src/ship/state/ShipLogic.cs`
 - AutoValue 購読（OnEnter/OnExit）: `src/battle_ui/state/BattleUILogic.cs` の `Active` ステート
 - 表示用データへの変換: `BattleUILogic.ToRows`（取得カード → `AcquiredCardRow`）と `BattleUI.SetAcquiredCards`

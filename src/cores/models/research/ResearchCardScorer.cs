@@ -14,12 +14,14 @@ using EternalJourney.Cores.Models.Weapon;
 /// <param name="SpSkill">選んだSPスキル</param>
 /// <param name="Bonus">これまでの研究の累計</param>
 /// <param name="Policy">選ぶ方針</param>
+/// <param name="Acquired">これまでに取ったカード（進化に近づくかの判定に使う。省くと考えない）</param>
 public sealed record ResearchContext(
     IReadOnlyList<WeaponType> Weapons,
     IReadOnlyList<SkillType> Skills,
     SpSkillType SpSkill,
     ResearchBonus Bonus,
-    ResearchPolicy Policy = ResearchPolicy.Balanced);
+    ResearchPolicy Policy = ResearchPolicy.Balanced,
+    IReadOnlyList<AcquiredCard>? Acquired = null);
 
 /// <summary>
 /// 研究カードの点数付け。点数は「今の装備で、どれだけ強くなるか」のおおよその％で、効かないカードは 0 になる
@@ -37,10 +39,25 @@ public static class ResearchCardScorer
     private const float UNFAVORED = 0.6f;
 
     /// <summary>
+    /// 進化に近づくカードに掛ける倍率
+    /// </summary>
+    private const float ADVANCES_EVOLUTION = 1.6f;
+
+    /// <summary>
+    /// 進化カードの点数（武器の働きそのものが変わるので、効くならほかのどのカードより優先する）
+    /// </summary>
+    public const float EVOLUTION_SCORE = 1000f;
+
+    /// <summary>
     /// カードの点数（0 以上。0 は今の装備では効かない）
     /// </summary>
     public static float Score(ResearchCard card, ResearchContext context) =>
-        Gain(card, context) * PolicyWeight(card.Type, context.Policy);
+        EvolutionCatalog.Find(card.Type) is EvolutionDefinition evolution
+            ? EvolutionCatalog.Fits(evolution, context.Weapons) ? EVOLUTION_SCORE : 0f
+            : Gain(card, context) * PolicyWeight(card.Type, context.Policy) * EvolutionWeight(card.Type, context);
+
+    private static float EvolutionWeight(ResearchCardType type, ResearchContext context) =>
+        context.Acquired != null && EvolutionCatalog.Advances(type, context.Acquired, context.Weapons) ? ADVANCES_EVOLUTION : 1f;
 
     private static float Gain(ResearchCard card, ResearchContext context)
     {
