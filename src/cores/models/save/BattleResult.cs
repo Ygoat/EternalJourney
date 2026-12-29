@@ -1,5 +1,6 @@
 namespace EternalJourney.Cores.Models.Save;
 
+using System.Collections.Generic;
 using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
@@ -11,7 +12,10 @@ using EternalJourney.Cores.Models.Stages;
 /// <param name="Bosses">ボスの撃破数</param>
 /// <param name="ThreatLevel">到達した脅威レベル（1 始まり）</param>
 /// <param name="Stage">戦ったステージ</param>
-public readonly record struct BattleResult(int Score, float TimeSeconds, int Kills, int Bosses, int ThreatLevel, StageId Stage = StageId.Asteroid);
+/// <param name="Findings">会ったもの・起こしたことの回数（図鑑の名前ごと。省くと記録なし）</param>
+public readonly record struct BattleResult(
+    int Score, float TimeSeconds, int Kills, int Bosses, int ThreatLevel, StageId Stage = StageId.Asteroid,
+    IReadOnlyDictionary<string, int>? Findings = null);
 
 /// <summary>
 /// 結果を記録した後の比較（リザルト画面に出す）

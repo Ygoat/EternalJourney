@@ -26,6 +26,7 @@ public class CatalogIconPathTest : TestClass
             .Concat(WeaponCatalog.All.Select(d => d.IconPath))
             .Concat(CrewCatalog.Commanders.Concat(CrewCatalog.Workers).SelectMany(d => new[] { d.SpritePath, d.IconPath }))
             .Concat(ProgressCatalog.All.Select(d => d.IconPath))
+            .Concat(CodexCatalog.All.Select(d => d.IconPath))
             .Concat(ShipCatalog.All.SelectMany(d => new[] { d.SpritePath, d.GlowPath, d.IconPath, d.ModelPath }))
             .Concat(StageCatalog.All.Select(d => d.ImagePath))
             .ToArray();

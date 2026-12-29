@@ -155,6 +155,16 @@ public interface IAppRepo : IDisposable
     void RequestHangar();
 
     /// <summary>
+    /// 図鑑（と実績）を開く要求イベント
+    /// </summary>
+    event Action? CodexRequested;
+
+    /// <summary>
+    /// 図鑑（と実績）を開くよう要求する（今の画面の上に重ねて開く）
+    /// </summary>
+    void RequestCodex();
+
+    /// <summary>
     /// 格納庫を閉じたイベント
     /// </summary>
     event Action? HangarClosed;
@@ -200,6 +210,16 @@ public class AppRepo : IAppRepo
     /// <inheritdoc/>
     /// </summary>
     public void RequestHangar() => HangarRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? CodexRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestCodex() => CodexRequested?.Invoke();
 
     /// <summary>
     /// <inheritdoc/>

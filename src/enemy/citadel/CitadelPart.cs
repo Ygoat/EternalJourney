@@ -8,6 +8,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Enemy.Citadel.State;
 using EternalJourney.Weapon.Standard;
@@ -36,6 +37,11 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
     public ICitadelPartLogic Logic { get; set; } = default!;
 
     public LogicBlock.Binding Binding { get; set; } = default!;
+
+    /// <summary>
+    /// ボスの部位なので、雑魚としては数えない
+    /// </summary>
+    public override EnemyKind? Species => null;
 
     /// <summary>
     /// 壊れているか

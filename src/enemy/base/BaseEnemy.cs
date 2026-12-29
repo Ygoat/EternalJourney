@@ -50,6 +50,11 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     public bool IsBoss { get; }
 
     /// <summary>
+    /// 雑魚としての種類（ボスとボスの部位は null）
+    /// </summary>
+    public EnemyKind? Species { get; }
+
+    /// <summary>
     /// 受けるダメージの倍率（守りを固めている・無防備になっているボスで変わる。通常は 1）
     /// </summary>
     public float DamageTakenScale { get; }
@@ -144,6 +149,17 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     [Export]
     public bool IsBoss { get; set; }
+
+    /// <summary>
+    /// 雑魚の種類（ボスでは使わない）
+    /// </summary>
+    [Export]
+    public EnemyKind Kind { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public virtual EnemyKind? Species => IsBoss ? null : Kind;
 
     public float DamageTakenScale { get; protected set; } = 1f;
 

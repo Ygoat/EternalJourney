@@ -123,6 +123,18 @@ public partial class Menu : Control, IMenu
     public IButton HangarButton { get; set; } = default!;
 
     /// <summary>
+    /// 図鑑と実績を開くボタン
+    /// </summary>
+    [Node]
+    public IButton CodexButton { get; set; } = default!;
+
+    /// <summary>
+    /// 受け取れる実績の知らせ
+    /// </summary>
+    [Node]
+    public ILabel ClaimableLabel { get; set; } = default!;
+
+    /// <summary>
     /// 持っているコア
     /// </summary>
     [Node]
@@ -183,6 +195,7 @@ public partial class Menu : Control, IMenu
         StartGameButton.Pressed += OnStartGamePressed;
         QuickStartButton.Pressed += OnQuickStartPressed;
         HangarButton.Pressed += OnHangarPressed;
+        CodexButton.Pressed += OnCodexPressed;
         DebugButton.Pressed += OnDebugButtonPressed;
     }
 
@@ -200,6 +213,7 @@ public partial class Menu : Control, IMenu
                 RecordLabel.Text = output.RecordText;
             })
             .OnOutput((in MenuLogic.Output.CoresChanged output) => CoresLabel.Text = output.Text)
+            .OnOutput((in MenuLogic.Output.ClaimableChanged output) => ClaimableLabel.Text = output.Text)
             .OnOutput((in MenuLogic.Output.Reset _) =>
             {
                 _tween?.Kill();
@@ -295,6 +309,8 @@ public partial class Menu : Control, IMenu
 
     private void OnHangarPressed() => Logic.Input(new MenuLogic.Input.HangarPressed());
 
+    private void OnCodexPressed() => Logic.Input(new MenuLogic.Input.CodexPressed());
+
     /// <summary>
     /// デバッグボタン押下イベントファンクション
     /// </summary>
@@ -309,6 +325,7 @@ public partial class Menu : Control, IMenu
         StartGameButton.Pressed -= OnStartGamePressed;
         QuickStartButton.Pressed -= OnQuickStartPressed;
         HangarButton.Pressed -= OnHangarPressed;
+        CodexButton.Pressed -= OnCodexPressed;
         DebugButton.Pressed -= OnDebugButtonPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

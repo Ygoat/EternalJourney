@@ -1,6 +1,8 @@
 namespace EternalJourney.App.Domain;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Progress;
@@ -75,6 +77,22 @@ public interface IProgressRepo : IDisposable
     /// 今の時刻を「最後に遊んでいた時刻」として残す
     /// </summary>
     void Touch();
+
+    /// <summary>
+    /// 実績の進み
+    /// </summary>
+    AchievementState StateOf(AchievementDefinition achievement);
+
+    /// <summary>
+    /// 達成したが、まだ報酬を受け取っていない実績
+    /// </summary>
+    IReadOnlyList<AchievementDefinition> ClaimableAchievements { get; }
+
+    /// <summary>
+    /// 達成した実績の報酬をまとめて受け取る
+    /// </summary>
+    /// <returns>加えたコア（なければ 0）</returns>
+    int ClaimAchievements();
 }
 
 /// <summary>
@@ -97,6 +115,40 @@ public class ProgressRepo : IProgressRepo
         _clock = clock ?? TimeProvider.System;
         _progress = new AutoValue<ProgressData>(saveRepo.Progress);
         PendingOffline = CoreReward.ForAway(Data.LastSeen, _clock.GetUtcNow(), Data.EarnRate);
+        _achieved = Achieved(Data);
+    }
+
+    /// <summary>
+    /// 達成済みの実績（試合の前と比べて、新しく達成したものを見つける）
+    /// </summary>
+    private AchievementDefinition[] _achieved;
+
+    private AchievementDefinition[] Achieved(ProgressData data) =>
+        AchievementCatalog.All.Where(achievement => achievement.IsDone(_saveRepo.Records, data)).ToArray();
+
+    public AchievementState StateOf(AchievementDefinition achievement)
+    {
+        long current = achievement.Current(_saveRepo.Records, Data);
+        return new AchievementState(
+            Math.Min(current, achievement.Goal), current >= achievement.Goal, Data.Claimed.Contains(achievement.Id));
+    }
+
+    public IReadOnlyList<AchievementDefinition> ClaimableAchievements =>
+        Achieved(Data).Where(achievement => !Data.Claimed.Contains(achievement.Id)).ToArray();
+
+    public int ClaimAchievements()
+    {
+        IReadOnlyList<AchievementDefinition> claimable = ClaimableAchievements;
+        int cores = claimable.Sum(achievement => achievement.Cores);
+        if (claimable.Count > 0)
+        {
+            Update(Data with
+            {
+                Cores = Data.Cores + cores,
+                Claimed = Data.Claimed.Concat(claimable.Select(achievement => achievement.Id)).ToArray(),
+            });
+        }
+        return cores;
     }
 
     public IAutoValue<ProgressData> Progress => _progress;
@@ -141,15 +193,17 @@ public class ProgressRepo : IProgressRepo
             return default;
         }
         int cores = CoreReward.ForBattle(result);
-        ProgressData cleared = result.Bosses > 0 ? Data.Clear(result.Stage) : Data;
+        ProgressData found = result.Findings is null ? Data : Data.Discover(result.Findings);
+        ProgressData cleared = result.Bosses > 0 ? found.Clear(result.Stage) : found;
         StageDefinition? next = StageCatalog.Next(result.Stage);
         StageDefinition? opened = next is not null && cleared.IsOpen(next.Id) && !Data.IsOpen(next.Id) ? next : null;
+        AchievementDefinition[] before = _achieved;
         Update(Seen(cleared) with
         {
             Cores = Data.Cores + cores,
             EarnRate = CoreReward.NextEarnRate(Data.EarnRate, cores, result.TimeSeconds),
         });
-        return new BattleReward(cores, opened);
+        return new BattleReward(cores, opened, _achieved.Except(before).ToArray());
     }
 
     public OfflineReward? PendingOffline { get; private set; }
@@ -174,6 +228,7 @@ public class ProgressRepo : IProgressRepo
 
     private void Update(ProgressData data)
     {
+        _achieved = Achieved(data);
         _progress.Value = data;
         _saveRepo.SetProgress(data);
     }

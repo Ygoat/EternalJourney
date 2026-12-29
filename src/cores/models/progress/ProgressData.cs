@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Progress;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ships;
@@ -49,6 +50,35 @@ public sealed record ProgressData
     public DateTimeOffset? LastSeen { get; init; }
 
     /// <summary>
+    /// 図鑑に載ったものと、その回数（撃破数・取得数。会っただけなら 0。武器は解放の状態から分かるので入れない）
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Codex { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>
+    /// 報酬を受け取った実績
+    /// </summary>
+    public IReadOnlyList<string> Claimed { get; init; } = Array.Empty<string>();
+
+    /// <summary>
+    /// 図鑑に載っているか（武器は解放していれば載る）
+    /// </summary>
+    public bool IsKnown(CodexEntry entry) =>
+        entry.Kind == CodexKind.Weapon ? IsUnlocked(entry.Id) : Codex.ContainsKey(entry.Id);
+
+    /// <summary>
+    /// 試合の記録を図鑑に足した後の進み具合
+    /// </summary>
+    public ProgressData Discover(IReadOnlyDictionary<string, int> findings)
+    {
+        var codex = new Dictionary<string, int>(Codex);
+        foreach ((string id, int count) in findings.Where(pair => CodexCatalog.IsRecordable(pair.Key)))
+        {
+            codex[id] = codex.GetValueOrDefault(id) + count;
+        }
+        return this with { Codex = codex };
+    }
+
+    /// <summary>
     /// 持っているか（最初から使えるものも含む）
     /// </summary>
     public bool IsUnlocked(string id) => ProgressCatalog.Find(id)?.UnlockPrice == 0 || Unlocked.Contains(id);
@@ -60,10 +90,16 @@ public sealed record ProgressData
         StageCatalog.Previous(stage) is not StageDefinition previous || ClearedStages.Contains(previous.Id);
 
     /// <summary>
-    /// ステージのボスを倒した後の進み具合
+    /// ステージのボスを倒した後の進み具合（図鑑ができる前に倒したボスも、図鑑に載せる）
     /// </summary>
-    public ProgressData Clear(StageId stage) =>
-        ClearedStages.Contains(stage) ? this : this with { ClearedStages = ClearedStages.Append(stage).ToArray() };
+    public ProgressData Clear(StageId stage)
+    {
+        ProgressData cleared = ClearedStages.Contains(stage)
+            ? this
+            : this with { ClearedStages = ClearedStages.Append(stage).ToArray() };
+        string boss = CodexCatalog.IdOf(StageCatalog.Get(stage).Boss);
+        return Codex.ContainsKey(boss) ? cleared : cleared with { Codex = new Dictionary<string, int>(Codex) { [boss] = 1 } };
+    }
 
     public int LevelOf(string id) => Levels.GetValueOrDefault(id);
 
@@ -123,7 +159,13 @@ public sealed record ProgressData
                 .ToDictionary(pair => pair.Key, pair => Math.Min(pair.Value, ProgressCatalog.Find(pair.Key)!.Upgrade!.MaxLevel)),
             ClearedStages = (ClearedStages ?? Array.Empty<StageId>()).Where(Enum.IsDefined).Distinct().ToArray(),
             EarnRate = float.IsFinite(EarnRate) ? Math.Max(0f, EarnRate) : 0f,
+            Codex = (Codex ?? new Dictionary<string, int>())
+                .Where(pair => CodexCatalog.IsRecordable(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => Math.Max(0, pair.Value)),
+            Claimed = (Claimed ?? Array.Empty<string>())
+                .Where(id => id is not null && AchievementCatalog.Find(id) is not null).Distinct().ToArray(),
         };
+        clean = clean.ClearedStages.Aggregate(clean, (data, stage) => data.Clear(stage));
         return Enum.IsDefined(clean.Ship) && clean.IsUnlocked(ProgressCatalog.IdOf(clean.Ship))
             ? clean
             : clean with { Ship = ShipType.Standard };

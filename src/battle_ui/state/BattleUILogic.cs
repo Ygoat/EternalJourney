@@ -378,7 +378,8 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.NumEnemyDestroyed.Value,
                 battleRepo.BossDefeatedCount,
                 battleRepo.ThreatLevel.Value + 1,
-                battleRepo.Stage.Id));
+                battleRepo.Stage.Id,
+                battleRepo.Findings));
             Get<IGameRepo>().NotifyGameOver();
             Output(new BattleUILogic.Output.GameOver());
         }

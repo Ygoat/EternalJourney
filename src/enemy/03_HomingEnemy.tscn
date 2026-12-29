@@ -25,6 +25,7 @@ Def = 0.5
 Size = 0.8
 
 [node name="03_HomingEnemy" instance=ExtResource("1_hmenm")]
+Kind = 3
 ExplosionRadius = 95.0
 ExplosionDamage = 12.0
 ScoreValue = 30

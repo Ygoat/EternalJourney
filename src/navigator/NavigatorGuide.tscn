@@ -1,0 +1,78 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/navigator/NavigatorGuide.cs" id="1_guide"]
+[ext_resource type="PackedScene" path="res://src/navigator/NavigatorScreen.tscn" id="2_screen"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bubble"]
+content_margin_left = 200.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.03, 0.06, 0.12, 0.88)
+border_width_left = 4
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.78, 1, 0.75)
+corner_detail = 1
+anti_aliasing = false
+
+[node name="NavigatorGuide" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 720.0
+offset_bottom = 250.0
+mouse_filter = 2
+script = ExtResource("1_guide")
+
+[node name="Frame" type="Control" parent="."]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 66.0
+offset_right = 704.0
+offset_bottom = 246.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="Frame"]
+layout_mode = 0
+offset_right = 688.0
+offset_bottom = 180.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")
+
+[node name="Text" type="VBoxContainer" parent="Frame/Panel"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="Frame/Panel/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="LineLabel" type="Label" parent="Frame/Panel/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/line_spacing = 4
+theme_override_font_sizes/font_size = 26
+autowrap_mode = 3
+visible_characters_behavior = 1
+
+[node name="Screen" parent="Frame" instance=ExtResource("2_screen")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = 180.0
+offset_bottom = 178.0
+
+[node name="Divider" type="ColorRect" parent="Frame"]
+layout_mode = 0
+offset_left = 180.0
+offset_top = 2.0
+offset_right = 182.0
+offset_bottom = 178.0
+mouse_filter = 2
+color = Color(0.3, 0.78, 1, 0.75)
