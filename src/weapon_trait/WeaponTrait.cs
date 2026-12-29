@@ -30,6 +30,11 @@ public interface IWeaponTrait : INode2D
     Func<bool> EngagedProvider { get; set; }
 
     /// <summary>
+    /// ゲージを表示するか（隠しても、撃てる／撃てないの判定は変わらない）
+    /// </summary>
+    bool GaugeVisible { get; set; }
+
+    /// <summary>
     /// 撃てない状態から撃てる状態に戻ったときのイベント
     /// </summary>
     event Action? Released;
@@ -148,6 +153,8 @@ public partial class WeaponTrait : Node2D, IWeaponTrait
 
     public Func<bool> EngagedProvider { get; set; } = () => false;
 
+    public bool GaugeVisible { get; set; } = true;
+
     public event Action? Released;
 
     public void Setup()
@@ -166,7 +173,7 @@ public partial class WeaponTrait : Node2D, IWeaponTrait
                 Released?.Invoke();
             }
             _color = ColorOf(output.Type);
-            Visible = output.Type != WeaponTraitType.None;
+            Visible = GaugeVisible && output.Type != WeaponTraitType.None;
             QueueRedraw();
         });
         _logic.Start<WeaponTraitState.Disabled>();

@@ -112,7 +112,7 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
         public readonly record struct RemoveSelf();
 
         /// <summary>
-        /// SPD更新（バフ乗数適用後の値）
+        /// 今回の飛翔の速さ（バフ乗数適用後の値。元の Status.Spd は変えない）
         /// </summary>
         public readonly record struct SpdUpdated(float Spd);
     }
@@ -136,10 +136,10 @@ public abstract partial record BulletState : LogicBlockState
 
         public Type On(in BulletLogic.Input.Emit input)
         {
-            // SPDバフ乗数を適用してOutput
+            // 弾速アップは味方の弾だけに掛ける（敵も同じ弾のシーンを使うため、陣営で分ける）
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IBaseBullet baseBullet = Get<IBaseBullet>();
-            float spd = baseBullet.Status.Spd * battleRepo.BulletSpdMultiplier;
+            float spd = baseBullet.Status.Spd * (baseBullet.IsPlayerOwned ? battleRepo.BulletSpdMultiplier : 1f);
             Output(new BulletLogic.Output.SpdUpdated(spd));
 
             // プレイヤーの弾は研究の貫通強化だけ耐久（＝貫通できる回数）を増やす
