@@ -1,0 +1,13 @@
+@startuml NavigatorGuideState
+state "NavigatorGuideState" as EternalJourney_Navigator_State_NavigatorGuideState {
+  state "Away" as EternalJourney_Navigator_State_NavigatorGuideState_Away
+  state "Guiding" as EternalJourney_Navigator_State_NavigatorGuideState_Guiding
+}
+
+EternalJourney_Navigator_State_NavigatorGuideState --> EternalJourney_Navigator_State_NavigatorGuideState_Guiding : Guide
+EternalJourney_Navigator_State_NavigatorGuideState_Guiding --> EternalJourney_Navigator_State_NavigatorGuideState_Away : Dismiss
+
+EternalJourney_Navigator_State_NavigatorGuideState : OnGuide → Spoken
+EternalJourney_Navigator_State_NavigatorGuideState_Guiding : OnEnter → Appeared
+EternalJourney_Navigator_State_NavigatorGuideState_Guiding : OnExit → Left
+@enduml

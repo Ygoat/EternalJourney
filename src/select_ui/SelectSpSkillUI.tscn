@@ -19,7 +19,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 60
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 262
 theme_override_constants/margin_right = 60
 theme_override_constants/margin_bottom = 147
 
@@ -28,20 +28,6 @@ layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/GridContainer"]
 layout_mode = 2
-
-[node name="MarginContainer3" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/margin_bottom = 20
-
-[node name="Label" type="Label" parent="MarginContainer/GridContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 52
-text = "Select SP Skill"
-horizontal_alignment = 1
-
-[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/margin_bottom = 40
 
 [node name="SpSkillList" type="GridContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -53,7 +39,7 @@ columns = 4
 
 [node name="MarginContainer4" type="MarginContainer" parent="MarginContainer/GridContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_constants/margin_bottom = 100
+theme_override_constants/margin_bottom = 28
 
 [node name="InfoPanel" parent="MarginContainer/GridContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
@@ -84,6 +70,16 @@ custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
 disabled = true
 text = "Select"
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 152.0
+offset_top = 6.0
+offset_right = 704.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 42
+text = "Select SP Skill"
+vertical_alignment = 1
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true

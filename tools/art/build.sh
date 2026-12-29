@@ -18,6 +18,7 @@ ROOT="$(cd ../.. && { pwd -W 2>/dev/null || pwd; })"
 # Blender を使わない絵（効果・クルー・UI）
 "$PY" fx.py "$ROOT/assets/pixel/fx"
 "$PY" crew.py "$ROOT/assets/pixel/crew"
+"$PY" navigator.py "$ROOT/assets/pixel/navigator"
 "$PY" ui.py "$ROOT"
 # 出撃ムービー（色の表・煙・雲と、天井付きの船の立体モデル）
 "$PY" launch.py "$ROOT/assets/launch"

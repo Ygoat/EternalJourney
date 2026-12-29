@@ -8,10 +8,12 @@ using Chickensoft.Introspection;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Navigators;
 using EternalJourney.Cores.Repositories;
 using EternalJourney.Game.Domain;
 using EternalJourney.Game.State;
 using EternalJourney.LaunchMovie;
+using EternalJourney.Navigator;
 using EternalJourney.Result;
 using EternalJourney.SelectSkill;
 using EternalJourney.SelectUI;
@@ -81,6 +83,12 @@ public partial class Game : Node2D, IGame
     /// </summary>
     [Node]
     public ISelectCrewUI SelectCrew { get; set; } = default!;
+
+    /// <summary>
+    /// 選択画面で案内する指揮官用AI
+    /// </summary>
+    [Node]
+    public INavigatorGuide NavigatorGuide { get; set; } = default!;
 
     /// <summary>
     /// バトル
@@ -153,12 +161,12 @@ public partial class Game : Node2D, IGame
             {
                 Battle.ProcessMode = ProcessModeEnum.Disabled;
                 Battle.Hide();
-                ShowOnlySelect(SelectStage);
+                ShowOnlySelect(SelectStage, NavigatorGuidance.Stage);
             })
-            .OnOutput((in GameLogic.Output.ShowSelectSkill _) => ShowOnlySelect(SelectSkill))
-            .OnOutput((in GameLogic.Output.ShowSelectSpSkill _) => ShowOnlySelect(SelectSpSkill))
-            .OnOutput((in GameLogic.Output.ShowSelectWeapon _) => ShowOnlySelect(SelectWeapon))
-            .OnOutput((in GameLogic.Output.ShowSelectCrew _) => ShowOnlySelect(SelectCrew))
+            .OnOutput((in GameLogic.Output.ShowSelectSkill _) => ShowOnlySelect(SelectSkill, NavigatorGuidance.Skill))
+            .OnOutput((in GameLogic.Output.ShowSelectSpSkill _) => ShowOnlySelect(SelectSpSkill, NavigatorGuidance.SpSkill))
+            .OnOutput((in GameLogic.Output.ShowSelectWeapon _) => ShowOnlySelect(SelectWeapon, NavigatorGuidance.Weapon))
+            .OnOutput((in GameLogic.Output.ShowSelectCrew _) => ShowOnlySelect(SelectCrew, NavigatorGuidance.Crew))
             .OnOutput((in GameLogic.Output.InitializeBattle output) =>
             {
                 Battle.Initialize(output.Stage);
@@ -173,6 +181,7 @@ public partial class Game : Node2D, IGame
                 SelectSpSkill.Hide();
                 SelectWeapon.Hide();
                 SelectCrew.Hide();
+                NavigatorGuide.Dismiss();
                 LaunchMovie.Play(output.Scene);
             })
             .OnOutput((in GameLogic.Output.StartBattle _) =>
@@ -201,14 +210,15 @@ public partial class Game : Node2D, IGame
     private void StopBattle() => Battle.ProcessMode = ProcessModeEnum.Disabled;
 
     /// <summary>
-    /// 選択画面のうち指定したものだけを表示する（戻る操作でも前の画面が残らないようにする）
+    /// 選択画面のうち指定したものだけを表示し、案内を付ける（戻る操作でも前の画面が残らないようにする）
     /// </summary>
-    private void ShowOnlySelect(ICanvasItem target)
+    private void ShowOnlySelect(ICanvasItem target, NavigatorGuidance guidance)
     {
         foreach (ICanvasItem screen in new ICanvasItem[] { SelectStage, SelectSkill, SelectSpSkill, SelectWeapon, SelectCrew })
         {
             screen.Visible = screen == target;
         }
+        NavigatorGuide.Guide(guidance);
     }
 
     public void OnExitTree()

@@ -23,6 +23,7 @@ Def = 0.0
 Size = 1.0
 
 [node name="08_KamikazeEnemy" instance=ExtResource("1_base")]
+Kind = 6
 ExplosionRadius = 130.0
 ExplosionDamage = 20.0
 ScoreValue = 20

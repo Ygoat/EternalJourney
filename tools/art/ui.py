@@ -3,7 +3,7 @@
 import math
 import os
 import sys
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 import buttons
 
 DOT = 2
@@ -160,6 +160,8 @@ def icons():
     o["target_sp"] = I().poly(*star_pts(8.5, 9, 9.5, 4, 5)).poly((9, 9), (12, 16), (9, 13), c=G)
     o["volume"] = I().box(1, 6, 4, 11).poly((4, 6), (9, 1), (9, 16), (4, 11)).box(8, 3, 9, 15, G).line(12, 6, 13, 8, 13, 9, 12, 11, w=1).line(14, 3, 16, 7, 16, 10, 14, 14, w=2)
     o["hangar"] = I().poly((8, 0), (9, 0), (17, 5), (17, 16), (0, 16), (0, 5)).box(3, 7, 14, 16, N).box(5, 9, 12, 10).box(5, 12, 12, 13, G).box(3, 15, 14, 16)
+    o["codex"] = I().poly((0, 3), (7, 1), (8, 3), (9, 3), (10, 1), (17, 3), (17, 15), (10, 14), (9, 16), (8, 16), (7, 14), (0, 15)).box(8, 3, 9, 14, N) \
+        .box(2, 6, 5, 6, N).box(2, 9, 5, 9, N).box(12, 6, 15, 6, N).box(12, 9, 15, 9, N).box(11, 12, 16, 13, G).box(1, 12, 6, 13, G)
     o["hull"] = ship(I()).box(7, 7, 10, 12, N).box(8, 7, 9, 12).box(6, 9, 11, 10)
     o["armor"] = shield(I()).box(8, 4, 9, 13, N).box(5, 7, 12, 8, N)
     magnet = I().oval(1, 0, 16, 15).oval(5, 4, 12, 11, N).box(1, 8, 16, 17, N)
@@ -190,6 +192,29 @@ def core():
     d.polygon(((7, 4), (8, 4), (11, 7), (11, 8), (8, 11), (7, 11), (4, 8), (4, 7)), fill=rgb("1cb4e8"))
     d.polygon(((7, 4), (4, 7), (7, 7)), fill=rgb("c0fbff"))
     d.rectangle((7, 6, 8, 8), fill=rgb("7cf0ff"))
+    return im
+
+def portrait(px, enemy):
+    """図鑑に載せる敵の絵（発光を重ね、要塞には左右の砲台を付ける）"""
+    im = lit(f"{px}/enemy_{enemy}")
+    if enemy == "citadel":
+        gun = lit(f"{px}/citadel_turret")
+        # 砲台の位置は 13_CitadelBoss.tscn に合わせる（中心から左右に 54 ドット、前に 7 ドット）
+        wide = Image.new("RGBA", (108 + gun.width, im.height))
+        wide.alpha_composite(im, ((wide.width - im.width) // 2, 0))
+        for x in (0, wide.width - gun.width):
+            wide.alpha_composite(gun, (x, (im.height - gun.height) // 2 + 7))
+        im = wide
+    return im
+
+def lit(path):
+    """絵に発光部分（_g）を加算で重ねる"""
+    im = Image.open(path + ".png").convert("RGBA")
+    if os.path.exists(path + "_g.png"):
+        glow = Image.open(path + "_g.png").convert("RGBA").resize(im.size)
+        r = ImageChops.add(im.convert("RGB"), Image.composite(glow.convert("RGB"), Image.new("RGB", im.size), glow.getchannel("A")))
+        r.putalpha(im.getchannel("A"))
+        im = r
     return im
 
 def logo(src, dst):
@@ -228,6 +253,8 @@ region = Rect2({x * DOT}, {y * DOT}, {18 * DOT}, {18 * DOT})
         save(Image.open(f"{root}/assets/pixel/gun_{g}.png").convert("RGBA"), f"{ui}/gun_{g}.png")
     for kind in ("", "_heavy", "_assault"):
         save(Image.open(f"{root}/assets/pixel/ship{kind}_icon.png").convert("RGBA"), f"{ui}/ship{kind}.png")
+    for enemy in ("normal", "sine", "stopgo", "homing", "orbit", "swarm", "kamikaze", "heavy", "column", "boss", "barrage", "summoner", "citadel"):
+        save(portrait(f"{root}/assets/pixel", enemy), f"{ui}/enemy_{enemy}.png")
     save(lock(), f"{ui}/lock.png")
     save(core(), f"{ui}/core.png")
     save(Icon().box(4, 1, 13, 16, rgb("0a1030")).box(5, 2, 12, 15).box(5, 13, 12, 15, rgb("a3b3cc")).box(8, 5, 9, 10, rgb("1d6fd0")).im, f"{ui}/knob.png")

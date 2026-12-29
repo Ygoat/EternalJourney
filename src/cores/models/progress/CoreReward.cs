@@ -1,6 +1,7 @@
 namespace EternalJourney.Cores.Models.Progress;
 
 using System;
+using System.Collections.Generic;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Stages;
 
@@ -16,7 +17,9 @@ public readonly record struct OfflineReward(TimeSpan Away, int Cores);
 /// </summary>
 /// <param name="Cores">持ち帰ったコア</param>
 /// <param name="OpenedStage">新しく出撃できるようになったステージ（なければ null）</param>
-public readonly record struct BattleReward(int Cores, StageDefinition? OpenedStage);
+/// <param name="Achieved">この試合で達成した実績（なければ null か空）</param>
+public readonly record struct BattleReward(
+    int Cores, StageDefinition? OpenedStage, IReadOnlyList<AchievementDefinition>? Achieved = null);
 
 /// <summary>
 /// 持ち帰るコアの計算

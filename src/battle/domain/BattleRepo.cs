@@ -248,6 +248,11 @@ public interface IBattleRepo : IDisposable
     public void ApplyResearchCard(ResearchCard card);
 
     /// <summary>
+    /// 研究カードを選んだイベント
+    /// </summary>
+    public event Action<ResearchCard>? ResearchCardApplied;
+
+    /// <summary>
     /// SPスキルのダメージ（研究効果込み）を計算する
     /// </summary>
     public float CalcSpSkillDamage(float baseDamage);
@@ -428,6 +433,11 @@ public interface IBattleRepo : IDisposable
     /// 敵耐久値減少処理
     /// </summary>
     public float ReduceEnemyDurability(float curDurability, float bulletAtk, float bulletDef, float enemyDef);
+
+    /// <summary>
+    /// この試合で会ったもの・起こしたことの回数（図鑑の名前ごと）
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Findings { get; }
 
     /// <summary>
     /// 弾が敵に当たったときの、敵の残り耐久を計算する（防御・相乗効果・受けるダメージの倍率を含む）
@@ -648,7 +658,11 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void NotifyBossWarning() => BossWarning?.Invoke();
+    public void NotifyBossWarning()
+    {
+        _tally.BossMet(Stage.Boss);
+        BossWarning?.Invoke();
+    }
 
     /// <summary>
     /// <inheritdoc/>
@@ -671,6 +685,7 @@ public class BattleRepo : IBattleRepo
     public void NotifyBossDefeated()
     {
         BossDefeatedCount++;
+        _tally.BossDefeated(Stage.Boss);
         BossDefeated?.Invoke();
     }
 
@@ -907,7 +922,13 @@ public class BattleRepo : IBattleRepo
         _acquiredCards.Value = list;
         _research.Value = _research.Value.Apply(card);
         ResearchChanged?.Invoke();
+        ResearchCardApplied?.Invoke(card);
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<ResearchCard>? ResearchCardApplied;
 
     /// <summary>
     /// <inheritdoc/>
@@ -964,9 +985,10 @@ public class BattleRepo : IBattleRepo
         _spPercent = Math.Min(100f, _spPercent + BASE_SP_GAIN * (1f + _research.Value.SpGainRate));
         SpPercentChanged?.Invoke(_spPercent);
         NumEnemyDestroyedCountUp();
+        _tally.EnemyDestroyed(baseEnemy);
         if (baseEnemy.IsPoisoned && baseEnemy.ExplosionRadius > 0f)
         {
-            SynergyTriggered?.Invoke(SynergyType.Ignite, baseEnemy);
+            NotifySynergy(SynergyType.Ignite, baseEnemy);
         }
         EnemyDestroyed?.Invoke(baseEnemy);
     }
@@ -1038,13 +1060,29 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind) => Hit(enemy, atk, kind, 0f, 0f);
 
+    /// <summary>
+    /// 会ったもの・起こしたことの数え役
+    /// </summary>
+    private readonly BattleTally _tally = new();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Findings => _tally.With(_acquiredCards.Value);
+
+    private void NotifySynergy(SynergyType type, IBaseEnemy enemy)
+    {
+        _tally.SynergyTriggered(type);
+        SynergyTriggered?.Invoke(type, enemy);
+    }
+
     private float Hit(IBaseEnemy enemy, float atk, DamageKind kind, float bulletDef, float enemyDef)
     {
         SynergyType? synergy = WeaponSynergy.OnHit(kind, enemy.IsStunned, enemy.IsPoisoned);
         float damage = atk * enemy.DamageTakenScale * WeaponSynergy.DamageMultiplier(synergy, enemy.IsBoss);
         if (synergy is SynergyType type && damage > 0f)
         {
-            SynergyTriggered?.Invoke(type, enemy);
+            NotifySynergy(type, enemy);
         }
         return ReduceEnemyDurability(enemy.Status.CurrentDur, damage, bulletDef, enemyDef);
     }

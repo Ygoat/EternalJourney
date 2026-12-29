@@ -1,0 +1,188 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/codex/Codex.cs" id="1_codex"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="2_info"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="3_back"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/core.png" id="4_core"]
+[ext_resource type="PackedScene" path="res://src/codex/AchievementRow.tscn" id="5_row"]
+
+[node name="Codex" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_codex")
+RowScene = ExtResource("5_row")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.045, 0.1, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 72
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+text = "Codex"
+horizontal_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AchievementTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+theme_type_variation = &"TileButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+text = "実績"
+
+[node name="EnemyTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+theme_type_variation = &"TileButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+text = "敵"
+
+[node name="BossTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+theme_type_variation = &"TileButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+text = "ボス"
+
+[node name="WeaponTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+theme_type_variation = &"TileButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+text = "武器"
+
+[node name="CardTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+theme_type_variation = &"TileButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+text = "カード"
+
+[node name="CountLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Lists" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="RowList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Scroll/Lists"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ItemList" type="GridContainer" parent="MarginContainer/VBoxContainer/Scroll/Lists"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 12
+columns = 4
+
+[node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_info")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 312)
+layout_mode = 2
+
+[node name="ClaimButton" type="Button" parent="MarginContainer/VBoxContainer"]
+theme_type_variation = &"PrimaryButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+disabled = true
+text = "受け取れる報酬はありません"
+
+[node name="BackButton" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 48)
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 132.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 20
+text = "Back"
+icon = ExtResource("3_back")
+
+[node name="Cores" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -240.0
+offset_top = 16.0
+offset_right = -28.0
+offset_bottom = 58.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="CoreIcon" type="TextureRect" parent="Cores"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_core")
+
+[node name="CoresLabel" type="Label" parent="Cores"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 34
+text = "0"

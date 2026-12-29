@@ -25,6 +25,7 @@ Def = 1.0
 Size = 1.2
 
 [node name="02_SineWaveEnemy" instance=ExtResource("1_swenm")]
+Kind = 1
 ExplosionRadius = 70.0
 ExplosionDamage = 6.0
 ScoreValue = 25

@@ -64,6 +64,11 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// 格納庫ボタンを押した
         /// </summary>
         public readonly record struct HangarPressed;
+
+        /// <summary>
+        /// 図鑑ボタンを押した
+        /// </summary>
+        public readonly record struct CodexPressed;
     }
 
     /// <summary>
@@ -105,10 +110,20 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         public readonly record struct CoresChanged(string Text);
 
         /// <summary>
+        /// 受け取れる実績の知らせ（空なら出さない）
+        /// </summary>
+        public readonly record struct ClaimableChanged(string Text);
+
+        /// <summary>
         /// 背景のデモ戦闘を始める
         /// </summary>
         public readonly record struct StartDemo;
     }
+
+    /// <summary>
+    /// 受け取れる実績の数を表示用の文字にする
+    /// </summary>
+    public static string ClaimableText(int count) => count > 0 ? $"受取 {count}" : "";
 
     /// <summary>
     /// セーブデータから、タイトルに出す前回の内容を作る
@@ -143,9 +158,19 @@ public abstract partial record MenuState : LogicBlockState
         public Type On(in MenuLogic.Input.Shown input)
         {
             Output(MenuLogic.ToLastPlay(Get<ISaveRepo>()));
-            Output(new MenuLogic.Output.CoresChanged(ProgressText.Cores(Get<IProgressRepo>().Progress.Value.Cores)));
+            NotifyProgress();
             return To<LogoIntro>();
         }
+    }
+
+    /// <summary>
+    /// コアと、受け取れる実績を表示に反映する
+    /// </summary>
+    protected void NotifyProgress()
+    {
+        IProgressRepo repo = Get<IProgressRepo>();
+        Output(new MenuLogic.Output.CoresChanged(ProgressText.Cores(repo.Progress.Value.Cores)));
+        Output(new MenuLogic.Output.ClaimableChanged(MenuLogic.ClaimableText(repo.ClaimableAchievements.Count)));
     }
 
     /// <summary>
@@ -178,7 +203,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// ボタンのフェードイン中
     /// </summary>
-    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>
+    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>
     {
         public ButtonsIntro()
         {
@@ -194,6 +219,13 @@ public abstract partial record MenuState : LogicBlockState
             return To<Ready>();
         }
 
+        public Type On(in MenuLogic.Input.CodexPressed input)
+        {
+            Output(new MenuLogic.Output.ShowAllNow());
+            Get<IAppRepo>().RequestCodex();
+            return To<Ready>();
+        }
+
         public Type On(in MenuLogic.Input.Skip input)
         {
             Output(new MenuLogic.Output.ShowAllNow());
@@ -204,7 +236,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// 操作可能（背景でデモ戦闘が流れる）
     /// </summary>
-    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>
+    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>
     {
         private AutoValue<ProgressData>.Binding? _progressBinding;
 
@@ -212,10 +244,9 @@ public abstract partial record MenuState : LogicBlockState
         {
             this.OnEnter(() =>
             {
-                // 格納庫で使ったぶんや、留守中の報酬をすぐに反映する
+                // 格納庫で使ったぶんや、留守中・実績の報酬をすぐに反映する
                 _progressBinding = Get<IProgressRepo>().Progress.Bind();
-                _progressBinding.OnValue(progress =>
-                    Output(new MenuLogic.Output.CoresChanged(ProgressText.Cores(progress.Cores))));
+                _progressBinding.OnValue(_ => NotifyProgress());
             });
             this.OnEnter(() => Output(new MenuLogic.Output.StartDemo()));
             this.OnExit(() =>
@@ -228,6 +259,12 @@ public abstract partial record MenuState : LogicBlockState
         public Type On(in MenuLogic.Input.HangarPressed input)
         {
             Get<IAppRepo>().RequestHangar();
+            return ToSelf();
+        }
+
+        public Type On(in MenuLogic.Input.CodexPressed input)
+        {
+            Get<IAppRepo>().RequestCodex();
             return ToSelf();
         }
     }

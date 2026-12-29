@@ -1,0 +1,23 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/navigator/NavigatorScreen.cs" id="1_screen"]
+[ext_resource type="Shader" path="res://src/navigator/navigator_screen.gdshader" id="2_shader"]
+[ext_resource type="Texture2D" path="res://assets/pixel/navigator/navigator.png" id="3_navi"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_screen"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/dots = 44.0
+shader_parameter/power = 1.0
+shader_parameter/jolt = 0.0
+
+[node name="NavigatorScreen" type="TextureRect"]
+texture_filter = 1
+material = SubResource("ShaderMaterial_screen")
+custom_minimum_size = Vector2(176, 176)
+offset_right = 176.0
+offset_bottom = 176.0
+mouse_filter = 2
+texture = ExtResource("3_navi")
+expand_mode = 1
+script = ExtResource("1_screen")

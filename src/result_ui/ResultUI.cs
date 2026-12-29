@@ -80,6 +80,12 @@ public partial class ResultUI : Control, IResultUI
     public ILabel StageLabel { get; set; } = default!;
 
     /// <summary>
+    /// 実績を達成した知らせ
+    /// </summary>
+    [Node]
+    public ILabel AchievedLabel { get; set; } = default!;
+
+    /// <summary>
     /// 格納庫を開くボタン
     /// </summary>
     [Node]
@@ -162,6 +168,11 @@ public partial class ResultUI : Control, IResultUI
             {
                 StageLabel.Text = o.Text;
                 StageLabel.Visible = o.Text.Length > 0;
+            })
+            .OnOutput((in ResultUILogic.Output.Achieved o) =>
+            {
+                AchievedLabel.Text = o.Text;
+                AchievedLabel.Visible = o.Text.Length > 0;
             })
             .OnOutput((in ResultUILogic.Output.CoresChanged o) =>
             {

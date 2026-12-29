@@ -1,0 +1,18 @@
+@startuml NavigatorTalkState
+state "NavigatorTalkState" as EternalJourney_Navigator_State_NavigatorTalkState {
+  state "Quiet" as EternalJourney_Navigator_State_NavigatorTalkState_Quiet
+  state "Resting" as EternalJourney_Navigator_State_NavigatorTalkState_Resting
+  state "Talking" as EternalJourney_Navigator_State_NavigatorTalkState_Talking
+}
+
+EternalJourney_Navigator_State_NavigatorTalkState_Quiet --> EternalJourney_Navigator_State_NavigatorTalkState_Quiet : Cued
+EternalJourney_Navigator_State_NavigatorTalkState_Quiet --> EternalJourney_Navigator_State_NavigatorTalkState_Quiet : Tick
+EternalJourney_Navigator_State_NavigatorTalkState_Quiet --> EternalJourney_Navigator_State_NavigatorTalkState_Talking : Cued
+EternalJourney_Navigator_State_NavigatorTalkState_Resting --> EternalJourney_Navigator_State_NavigatorTalkState_Quiet : Tick
+EternalJourney_Navigator_State_NavigatorTalkState_Resting --> EternalJourney_Navigator_State_NavigatorTalkState_Resting : Tick
+EternalJourney_Navigator_State_NavigatorTalkState_Talking --> EternalJourney_Navigator_State_NavigatorTalkState_Resting : Tick
+EternalJourney_Navigator_State_NavigatorTalkState_Talking --> EternalJourney_Navigator_State_NavigatorTalkState_Talking : Tick
+
+EternalJourney_Navigator_State_NavigatorTalkState_Quiet : OnCued → Spoken
+EternalJourney_Navigator_State_NavigatorTalkState_Talking : OnExit → Finished
+@enduml

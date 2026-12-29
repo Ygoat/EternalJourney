@@ -25,6 +25,7 @@ Def = 2.0
 Size = 1.5
 
 [node name="04_StopAndGoEnemy" instance=ExtResource("1_sgenm")]
+Kind = 2
 ExplosionRadius = 85.0
 ExplosionDamage = 9.0
 ScoreValue = 50

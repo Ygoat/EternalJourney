@@ -28,6 +28,7 @@ Size = 2.0
 size = Vector2(63, 77)
 
 [node name="09_HeavyEnemy" instance=ExtResource("1_base")]
+Kind = 7
 ExplosionRadius = 160.0
 ExplosionDamage = 35.0
 MinGunCount = 2
