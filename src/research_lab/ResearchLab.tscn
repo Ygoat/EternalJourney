@@ -1,9 +1,36 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/research_lab/ResearchLab.cs" id="1_lab"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/lab_ring.png" id="px_lab_ring"]
+[ext_resource type="Shader" path="res://src/research_lab/plasma_core.gdshader" id="2_plasma"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="3_light"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_plasma"]
+resource_local_to_scene = true
+shader = ExtResource("2_plasma")
+shader_parameter/charge = 0.0
+shader_parameter/ready = 0.0
 
 [node name="ResearchLab" type="Node2D"]
 RingTexture = ExtResource("px_lab_ring")
 z_index = 10
 script = ExtResource("1_lab")
+
+[node name="Plasma" type="ColorRect" parent="."]
+unique_name_in_owner = true
+show_behind_parent = true
+material = SubResource("ShaderMaterial_plasma")
+offset_left = -120.0
+offset_top = -120.0
+offset_right = 120.0
+offset_bottom = 120.0
+mouse_filter = 2
+
+[node name="CoreLight" type="PointLight2D" parent="."]
+unique_name_in_owner = true
+color = Color(0.35, 0.9, 1, 1)
+energy = 0.0
+range_item_cull_mask = 2
+texture = ExtResource("3_light")
+texture_scale = 0.75
+height = 40.0

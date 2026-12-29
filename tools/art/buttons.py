@@ -1,4 +1,4 @@
-"""ボタンと研究カードの枠を作る（9分割）。
+"""ボタンを作る（9分割）。
 角の金具は固定、辺の発光ラインと面の模様はくり返して伸ばすので、どの大きさでもドットが崩れない"""
 from PIL import Image
 
@@ -160,39 +160,8 @@ def slim(state):
             im.putpixel((x, y + down), c)
     return im
 
-def card(level):
-    """研究カードの枠（白黒。レアリティの色を掛けて使う）。level が高いほど飾りが増える"""
-    m = 14
-    s = m * 2 + TILE
-    im = Image.new("RGBA", (s, s))
-    a, b, c = rgb("ffffff"), rgb("a3b3cc"), rgb("4c5374")
-    for y in range(s):
-        for x in range(s):
-            if not inside(x, y, s, s, 4, 0):
-                continue
-            ring = max(i for i in range(5) if inside(x, y, s, s, 4, i))
-            ex, ey = min(x, s - 1 - x), min(y, s - 1 - y)
-            corner = ex < 9 and ey < 9
-            if ring == 0:
-                im.putpixel((x, y), rgb("0a1030"))
-            elif ring == 1:
-                im.putpixel((x, y), a if corner else b)
-            elif ring == 2 and corner:
-                im.putpixel((x, y), b)
-            elif ring == 3 and (ex + ey) % 2 == 0 and not corner:
-                im.putpixel((x, y), rgb("4c5374", 150))
-            if level >= 1 and ex + ey == 11 and ex > 3 and ey > 3:      # 角の斜め線
-                im.putpixel((x, y), b)
-            if level >= 2:
-                gx, gy = abs(ex - 5), abs(ey - 5)                       # 角の宝石
-                if gx + gy <= 2:
-                    im.putpixel((x, y), a if gx + gy <= 1 else c)
-    return im
-
 def build(ui, save):
     for (kind, state) in LOOK:
         save(button(kind, state), f"{ui}/button_{kind}_{state}.png")
     for state in ("normal", "hover", "pressed", "disabled"):
         save(slim(state), f"{ui}/button_slim_{state}.png")
-    for i in range(3):
-        save(card(i), f"{ui}/card_{i}.png")

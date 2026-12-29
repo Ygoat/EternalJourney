@@ -1,0 +1,169 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/options/OptionsPanel.cs" id="1_panel"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/volume.tres" id="2_volume"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 0.12)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+content_margin_top = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.3, 0.78, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
+
+[node name="OptionsPanel" type="VBoxContainer"]
+offset_right = 468.0
+offset_bottom = 420.0
+theme_override_constants/separation = 14
+script = ExtResource("1_panel")
+
+[node name="MasterHeader" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="MasterIcon" type="TextureRect" parent="MasterHeader"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+texture = ExtResource("2_volume")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MasterLabel" type="Label" parent="MasterHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Volume"
+
+[node name="MasterValue" type="Label" parent="MasterHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "80%"
+
+[node name="MasterSlider" type="HSlider" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="BgmHeader" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BgmIcon" type="TextureRect" parent="BgmHeader"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+texture = ExtResource("2_volume")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BgmLabel" type="Label" parent="BgmHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "BGM"
+
+[node name="BgmValue" type="Label" parent="BgmHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "70%"
+
+[node name="BgmSlider" type="HSlider" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 0.7
+
+[node name="SeHeader" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SeIcon" type="TextureRect" parent="SeHeader"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+texture = ExtResource("2_volume")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeLabel" type="Label" parent="SeHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SE"
+
+[node name="SeValue" type="Label" parent="SeHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "100%"
+
+[node name="SeSlider" type="HSlider" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 1.0
+
+[node name="PolicyLabel" type="Label" parent="."]
+layout_mode = 2
+text = "Auto の研究カード"
+
+[node name="PolicyRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PolicyBalanced" type="Button" parent="PolicyRow"]
+theme_type_variation = &"SlimButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+toggle_mode = true
+text = "バランス"
+
+[node name="PolicyAttack" type="Button" parent="PolicyRow"]
+theme_type_variation = &"SlimButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+toggle_mode = true
+text = "攻撃重視"
+
+[node name="PolicyDefense" type="Button" parent="PolicyRow"]
+theme_type_variation = &"SlimButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+toggle_mode = true
+text = "防御重視"

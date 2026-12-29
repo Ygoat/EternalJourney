@@ -172,6 +172,15 @@ public abstract partial record StandardEnemyState : LogicBlockState
                 input.Speed,
                 input.ElapsedTime);
             IStandardEnemy standardEnemy = Get<IStandardEnemy>();
+            ShipHull hull = Get<IShip>().Hull;
+            // 突撃型だけは船体に当たりにいく。ほかの敵は船体をよける（ハッキング中の突撃型も体当たりしないのでよける）
+            bool rams = standardEnemy.RamAtk > 0f && !standardEnemy.IsHacked;
+            if (!rams)
+            {
+                nextPositionDelta = standardEnemy.IsBoss
+                    ? HullAvoidance.Block(hull, input.CurrentPosition, nextPositionDelta, standardEnemy.BodyRadius)
+                    : HullAvoidance.Steer(hull, input.CurrentPosition, nextPositionDelta, standardEnemy.BodyRadius);
+            }
             Output(new StandardEnemyLogic.Output.Move(nextPositionDelta));
             UpdateDamage(standardEnemy.Status.CurrentDur, standardEnemy.Status.MaxDur);
             Type destroyed = CheckUnderZeroDurability(standardEnemy.Status.CurrentDur);
@@ -180,8 +189,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
                 return destroyed;
             }
             // 突撃型: 船に届いたら体当たりして自爆する（撃破扱いにはしない）
-            if (standardEnemy.RamAtk > 0f && !standardEnemy.IsHacked
-                && standardEnemy.GlobalPosition.DistanceTo(Get<IShip>().AimPointFrom(standardEnemy.GlobalPosition)) <= standardEnemy.RamDistance)
+            if (rams && hull.Distance(standardEnemy.GlobalPosition) <= standardEnemy.RamDistance)
             {
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 battleRepo.RequestShipDamage(standardEnemy.RamAtk);

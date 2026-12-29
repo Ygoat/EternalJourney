@@ -159,6 +159,7 @@ public class SaveRepo : ISaveRepo
             {
                 MasterVolume = Math.Clamp(settings.MasterVolume, 0f, 1f),
                 BgmVolume = Math.Clamp(settings.BgmVolume, 0f, 1f),
+                SeVolume = Math.Clamp(settings.SeVolume, 0f, 1f),
                 ResearchPolicy = Enum.IsDefined(settings.ResearchPolicy) ? settings.ResearchPolicy : ResearchPolicy.Balanced,
             },
             Records = records,

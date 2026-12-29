@@ -115,14 +115,9 @@ public partial class App : CanvasLayer, IApp
     private Chickensoft.Sync.Primitives.AutoValue<float>.Binding? _bgmVolumeBinding;
 
     /// <summary>
-    /// 全体の音量を反映するバス
+    /// 効果音の音量の購読
     /// </summary>
-    private const int MASTER_BUS = 0;
-
-    /// <summary>
-    /// BGM のバス名（default_bus_layout.tres）
-    /// </summary>
-    private const string BGM_BUS = "BGM";
+    private Chickensoft.Sync.Primitives.AutoValue<float>.Binding? _seVolumeBinding;
 
     /// <summary>
     /// NodeがReady状態になる前の初期処理
@@ -138,7 +133,6 @@ public partial class App : CanvasLayer, IApp
 
         // メニュー：スタートゲームシグナル受信時のイベント設定
         Menu.StartGame += OnStartGame;
-        Menu.QuickStart += OnQuickStart;
 
         // メニュー：デバッグモードゲームスタートシグナル受信時のイベント設定
         Menu.StartDebugGame += OnStartDebugGame;
@@ -149,6 +143,7 @@ public partial class App : CanvasLayer, IApp
         ProgressRepo = new ProgressRepo(SaveRepo, AppRepo);
         AppRepo.SetMasterVolume(SaveRepo.Settings.MasterVolume);
         AppRepo.SetBgmVolume(SaveRepo.Settings.BgmVolume);
+        AppRepo.SetSeVolume(SaveRepo.Settings.SeVolume);
 
         // アプリケーションロジックインスタンス化
         AppLogic = new AppLogic();
@@ -211,14 +206,20 @@ public partial class App : CanvasLayer, IApp
         _volumeBinding = AppRepo.MasterVolume.Bind();
         _volumeBinding.OnValue(volume =>
         {
-            SetBusVolume(MASTER_BUS, volume);
+            SetBusVolume(AudioBus.MASTER, volume);
             SaveRepo.SetSettings(SaveRepo.Settings with { MasterVolume = volume });
         });
         _bgmVolumeBinding = AppRepo.BgmVolume.Bind();
         _bgmVolumeBinding.OnValue(volume =>
         {
-            SetBusVolume(AudioServer.GetBusIndex(BGM_BUS), volume);
+            SetBusVolume(AudioBus.BGM, volume);
             SaveRepo.SetSettings(SaveRepo.Settings with { BgmVolume = volume });
+        });
+        _seVolumeBinding = AppRepo.SeVolume.Bind();
+        _seVolumeBinding.OnValue(volume =>
+        {
+            SetBusVolume(AudioBus.SE, volume);
+            SaveRepo.SetSettings(SaveRepo.Settings with { SeVolume = volume });
         });
 
         // 初期状態（SplashScreen）開始
@@ -228,8 +229,9 @@ public partial class App : CanvasLayer, IApp
     /// <summary>
     /// バスの音量を変える（0 のときはミュート）
     /// </summary>
-    private static void SetBusVolume(int bus, float volume)
+    private static void SetBusVolume(string name, float volume)
     {
+        int bus = AudioServer.GetBusIndex(name);
         AudioServer.SetBusMute(bus, volume <= 0f);
         AudioServer.SetBusVolumeDb(bus, Mathf.LinearToDb(Mathf.Max(volume, 0.0001f)));
     }
@@ -240,14 +242,6 @@ public partial class App : CanvasLayer, IApp
     public void OnStartGame()
     {
         AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.SelectLoadout));
-    }
-
-    /// <summary>
-    /// 前回の構成ですぐに出撃するイベント
-    /// </summary>
-    public void OnQuickStart()
-    {
-        AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.LastLoadout));
     }
 
     /// <summary>
@@ -277,10 +271,10 @@ public partial class App : CanvasLayer, IApp
         ProgressRepo.Touch();
         SaveRepo.Flush();
         Menu.StartGame -= OnStartGame;
-        Menu.QuickStart -= OnQuickStart;
         Menu.StartDebugGame -= OnStartDebugGame;
         _volumeBinding?.Dispose();
         _bgmVolumeBinding?.Dispose();
+        _seVolumeBinding?.Dispose();
         AppBinding.Dispose();
         ((System.IDisposable)AppLogic).Dispose();
         ProgressRepo.Dispose();

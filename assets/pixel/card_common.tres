@@ -1,0 +1,8 @@
+[gd_resource type="CanvasTexture" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/pixel/card_common.png" id="1_color"]
+[ext_resource type="Texture2D" path="res://assets/pixel/card_common_n.png" id="2_normal"]
+
+[resource]
+diffuse_texture = ExtResource("1_color")
+normal_texture = ExtResource("2_normal")

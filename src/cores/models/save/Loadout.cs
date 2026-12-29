@@ -56,10 +56,4 @@ public sealed record Loadout
         && WorkerIds.Count == CrewCatalog.WORKER_COUNT
         && WorkerIds.Distinct().Count() == WorkerIds.Count
         && WorkerIds.All(id => CrewCatalog.Workers.Any(c => c.Id == id));
-
-    /// <summary>
-    /// 構成の要約（例: 星雲 ・ 火炎 / 冷気 / 火炎 / 冷気 ・ Stun Wave）
-    /// </summary>
-    public string Summary() =>
-        $"{StageCatalog.Get(Stage).Name}\n{string.Join(" / ", Weapons.Select(w => WeaponCatalog.Get(w).Name))}\n{SpSkillCatalog.Get(SpSkill).Name}";
 }

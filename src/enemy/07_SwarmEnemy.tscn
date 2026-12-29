@@ -29,6 +29,7 @@ size = Vector2(24, 24)
 Kind = 5
 ExplosionRadius = 48.0
 ExplosionDamage = 5.0
+BodyRadius = 16.0
 ScoreValue = 5
 MovementStrategyResource = SubResource("Resource_move")
 Status = SubResource("Resource_status")

@@ -378,6 +378,12 @@ public interface IBattleRepo : IDisposable
     public void AddScrap(int amount);
 
     /// <summary>
+    /// エナジーコアを回収して SP を溜める（研究の SP 獲得の強化が乗る）
+    /// </summary>
+    /// <param name="amount">溜まる SP（%）</param>
+    public void AddEnergy(float amount);
+
+    /// <summary>
     /// 敵が倒されたことをバトルに通知する
     /// </summary>
     public void OnEnemyDestroyed(IBaseEnemy baseEnemy);
@@ -575,17 +581,12 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// 研究1回ごとのコスト増加量
     /// </summary>
-    public const int RESEARCH_COST_STEP = 5;
-
-    /// <summary>
-    /// 撃破1体あたりの基本SP獲得量（%）
-    /// </summary>
-    public const float BASE_SP_GAIN = 5f / 3f;
+    public const int RESEARCH_COST_STEP = 12;
 
     /// <summary>
     /// 敵の弾が船に与えるダメージの基本倍率（バランス調整用。SPスキルのデバフとは別に掛かる）
     /// </summary>
-    public const float ENEMY_BASE_ATK_MULTIPLIER = 0.5f;
+    public const float ENEMY_BASE_ATK_MULTIPLIER = 0.44f;
 
     /// <summary>
     /// <inheritdoc/>
@@ -880,6 +881,15 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public void AddEnergy(float amount)
+    {
+        _spPercent = Math.Min(100f, _spPercent + (amount * (1f + _research.Value.SpGainRate)));
+        SpPercentChanged?.Invoke(_spPercent);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     /// <summary>
     /// 研究中か（研究開始からカード選択まで）
     /// </summary>
@@ -993,8 +1003,6 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public void OnEnemyDestroyed(IBaseEnemy baseEnemy)
     {
-        _spPercent = Math.Min(100f, _spPercent + BASE_SP_GAIN * (1f + _research.Value.SpGainRate));
-        SpPercentChanged?.Invoke(_spPercent);
         NumEnemyDestroyedCountUp();
         _tally.EnemyDestroyed(baseEnemy);
         if (baseEnemy.IsPoisoned && baseEnemy.ExplosionRadius > 0f)

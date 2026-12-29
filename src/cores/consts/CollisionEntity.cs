@@ -9,6 +9,6 @@ public static class CollisionEntity
     public const uint PlayerBullet = 1u << 4;
     public const uint Radar = 1u << 5;
     public const uint EnemyBullet = 1u << 6;
-    public const uint Scrap = 1u << 7;
+    public const uint Pickup = 1u << 7;
     public const uint MagnetPulse = 1u << 8;
 }

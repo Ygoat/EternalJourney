@@ -69,6 +69,16 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// 図鑑ボタンを押した
         /// </summary>
         public readonly record struct CodexPressed;
+
+        /// <summary>
+        /// オプションボタンを押した
+        /// </summary>
+        public readonly record struct OptionsPressed;
+
+        /// <summary>
+        /// クイック出撃ボタンを押した
+        /// </summary>
+        public readonly record struct QuickLaunchPressed;
     }
 
     /// <summary>
@@ -100,9 +110,8 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// 前回の出撃の内容を表示する
         /// </summary>
         /// <param name="CanQuickStart">前回の構成ですぐ出撃できる</param>
-        /// <param name="LoadoutText">前回の構成の要約</param>
         /// <param name="RecordText">自己ベストの表示（まだなければ空）</param>
-        public readonly record struct ShowLastPlay(bool CanQuickStart, string LoadoutText, string RecordText);
+        public readonly record struct ShowLastPlay(bool CanQuickStart, string RecordText);
 
         /// <summary>
         /// 持っているコアの表示
@@ -130,12 +139,11 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
     /// </summary>
     public static Output.ShowLastPlay ToLastPlay(ISaveRepo saveRepo)
     {
-        Loadout? loadout = saveRepo.Loadout;
         PlayRecords records = saveRepo.Records;
         string record = records.TotalBattles > 0
             ? $"Best: {records.BestScore}   {TimeText.Format(records.BestTimeSeconds)}   Battles: {records.TotalBattles}"
             : "";
-        return new Output.ShowLastPlay(loadout is not null, loadout?.Summary() ?? "", record);
+        return new Output.ShowLastPlay(saveRepo.Loadout is not null, record);
     }
 }
 
@@ -203,7 +211,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// ボタンのフェードイン中
     /// </summary>
-    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>
+    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.QuickLaunchPressed>
     {
         public ButtonsIntro()
         {
@@ -226,6 +234,20 @@ public abstract partial record MenuState : LogicBlockState
             return To<Ready>();
         }
 
+        public Type On(in MenuLogic.Input.OptionsPressed input)
+        {
+            Output(new MenuLogic.Output.ShowAllNow());
+            Get<IAppRepo>().RequestOptions();
+            return To<Ready>();
+        }
+
+        public Type On(in MenuLogic.Input.QuickLaunchPressed input)
+        {
+            Output(new MenuLogic.Output.ShowAllNow());
+            Get<IAppRepo>().RequestBriefing();
+            return To<Ready>();
+        }
+
         public Type On(in MenuLogic.Input.Skip input)
         {
             Output(new MenuLogic.Output.ShowAllNow());
@@ -236,7 +258,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// 操作可能（背景でデモ戦闘が流れる）
     /// </summary>
-    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>
+    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.QuickLaunchPressed>
     {
         private AutoValue<ProgressData>.Binding? _progressBinding;
 
@@ -265,6 +287,18 @@ public abstract partial record MenuState : LogicBlockState
         public Type On(in MenuLogic.Input.CodexPressed input)
         {
             Get<IAppRepo>().RequestCodex();
+            return ToSelf();
+        }
+
+        public Type On(in MenuLogic.Input.OptionsPressed input)
+        {
+            Get<IAppRepo>().RequestOptions();
+            return ToSelf();
+        }
+
+        public Type On(in MenuLogic.Input.QuickLaunchPressed input)
+        {
+            Get<IAppRepo>().RequestBriefing();
             return ToSelf();
         }
     }

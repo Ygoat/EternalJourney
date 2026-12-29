@@ -159,6 +159,7 @@ public abstract partial record AppState : LogicBlockState
     {
         public MainMenu()
         {
+            this.OnEnter(() => Get<IAppRepo>().QuickLaunchRequested += OnQuickLaunchRequested);
             // この状態に入る時の処理
             this.OnEnter(
                 () =>
@@ -177,7 +178,10 @@ public abstract partial record AppState : LogicBlockState
                     Output(new AppLogic.Output.ShowMainMenu());
                 }
             );
+            this.OnExit(() => Get<IAppRepo>().QuickLaunchRequested -= OnQuickLaunchRequested);
         }
+
+        private void OnQuickLaunchRequested() => Input(new AppLogic.Input.StartGame(GameEntry.LastLoadout));
 
         public Type On(in AppLogic.Input.StartGame input)
         {

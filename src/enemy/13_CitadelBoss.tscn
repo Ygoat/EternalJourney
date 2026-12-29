@@ -37,6 +37,7 @@ size = Vector2(108, 150)
 script = ExtResource("4_script")
 ExplosionRadius = 230.0
 ExplosionDamage = 60.0
+BodyRadius = 76.0
 ScoreValue = 500
 MovementStrategyResource = SubResource("Resource_move")
 IsBoss = true

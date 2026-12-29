@@ -1,6 +1,7 @@
 """絵の設計図。name: (幅, 高さ, 組み立てる関数, 光の向きの強さ)"""
 import math
 from kit import poly, box, ring, cyl, tube, ball, rod, circle, mx, both
+from card_models import card_body, emblem_weapon, emblem_skill, emblem_sp
 
 def ship(accent="blue"):
     """accent は船の種類を表す差し色。部屋・砲座の位置はどの種類でも同じにする"""
@@ -508,10 +509,51 @@ def bullet_bomb(mat, shell):
         ball(0, 0, 3, 5, 5, 5, mat)
     return f
 
-def scrap():
-    """スクラップ: 金色の結晶"""
-    for pts, mat, z in (([(0, -7), (6, 0), (0, 7), (-6, 0)], "gold", 4),):
-        poly(pts, 0, z, mat, 0.8, top=0.45)
+def nut(x, y, r, z):
+    """六角ナット（角を大きく落とし、斜めの面で光らせる）"""
+    ring(circle(x, y, r, 6, .3), circle(x, y, r * .3, 6, .3), z, z + r * .8, "silver", r * .26)
+
+def gear(x, y, r, z, teeth=8):
+    """歯車（縁と軸受けを高くして、段差で光らせる）"""
+    for i in range(teeth):
+        a = i * math.tau / teeth
+        c, s = math.cos(a), math.sin(a)
+        px, py = x + r * .9 * c, y + r * .9 * s
+        w = r * .25
+        poly([(px - s * w - c * w, py + c * w - s * w), (px + s * w - c * w, py - c * w - s * w),
+              (px + s * w + c * w, py - c * w + s * w), (px - s * w + c * w, py + c * w + s * w)], z, z + r * .5, "silver", 0.6)
+    tube(x, y, r * .56, r * .9, z, z + r * .6, "silver", r * .16, n=20)
+    tube(x, y, r * .2, r * .62, z, z + r * .3, "silver", 0.2, n=20)
+    tube(x, y, r * .18, r * .42, z, z + r * .7, "silver", r * .1, n=12)
+
+def scrap_small():
+    """スクラップ（小）: ナット1つ"""
+    nut(0, 0, 7.4, 0)
+
+def scrap_medium():
+    """スクラップ（中）: 歯車"""
+    gear(0, 0, 8.8, 0)
+
+def scrap_large():
+    """スクラップ（大）: 割れた装甲板に、歯車とナットが付いた塊"""
+    poly([(-13, -7), (-3, -12), (5, -10), (4, -2), (10, 3), (5, 11), (-6, 12), (-9, 5), (-14, 2)], 0, 3.6, "silver", 1.6, top=.9)
+    for x, y in ((-9.6, -4.6), (-4, -8.4), (3.4, 7.6)):
+        cyl(x, y, 1.3, 3, 5, "steel", 0.4, n=8)
+    gear(5, -3.6, 8, 4)
+    nut(-5.4, 5, 5.2, 3.6)
+
+def orb(r, bands):
+    """エナジーコア: 光を抱えた金色の球。大きいほど、巻き付く輪が増える"""
+    def f():
+        ball(0, 0, 0, r, r, r, "orb")
+        ball(-r * .16, -r * .16, r * .42, r * .62, r * .62, r * .62, "ggold")
+        if bands >= 1:
+            tube(0, 0, r * 1.14, r * 1.36, -1, 1.6, "orb", 0.4)
+        if bands >= 2:
+            for i in range(4):
+                a = i * math.tau / 4 + math.tau / 8
+                ball(r * 1.25 * math.cos(a), r * 1.25 * math.sin(a), 2, 2.2, 2.2, 2.2, "ggold")
+    return f
 
 MODELS = {
     "ship": (168, 200, ship, 0.9),
@@ -542,7 +584,12 @@ MODELS = {
     "bullet_lance_enemy": (8, 24, bullet_lance("gred"), 0.0),
     "bullet_bomb_player": (22, 22, bullet_bomb("gcyan", "blue"), 0.6),
     "bullet_bomb_enemy": (22, 22, bullet_bomb("gorange", "red"), 0.6),
-    "scrap": (14, 16, scrap, 0.8),
+    "scrap_small": (18, 18, scrap_small, 0.8),
+    "scrap_medium": (22, 22, scrap_medium, 0.8),
+    "scrap_large": (32, 28, scrap_large, 0.8),
+    "energy_core_small": (14, 14, orb(5.8, 0), 0.7),
+    "energy_core_medium": (22, 22, orb(7.2, 1), 0.7),
+    "energy_core_large": (32, 32, orb(10, 2), 0.7),
     "gun_swarm": (4, 12, gun_swarm, 0.6),
     # タイトルのデモ用の縮小版（最後の値が倍率）
     "ship_icon": (72, 84, ship, 0.9, 0.42),
@@ -559,4 +606,14 @@ MODELS = {
     "gun_boss": (10, 16, gun_small(15, "bone"), 0.6),
     "bullet_player": (6, 14, bullet("gcyan", 3.4, 12), 0.0),
     "bullet_enemy": (6, 14, bullet("gred", 3.4, 12), 0.0),
+    # 研究カード（本体と、窓に浮かぶ紋章）
+    "card_common": (124, 244, card_body("common"), 0.9),
+    "card_rare": (124, 244, card_body("rare"), 0.9),
+    "card_epic": (124, 244, card_body("epic"), 0.9),
+    "card_legendary": (124, 244, card_body("legendary"), 0.9),
+    "card_evolution": (124, 244, card_body("evolution"), 0.9),
+    "emblem_ship": (54, 64, ship, 0.9, 0.31),
+    "emblem_weapon": (54, 60, emblem_weapon, 0.9),
+    "emblem_skill": (60, 60, emblem_skill, 0.9),
+    "emblem_sp": (60, 60, emblem_sp, 0.9),
 }

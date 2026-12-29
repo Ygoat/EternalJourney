@@ -42,30 +42,6 @@ public partial class SelectStageUILogic : LogicBlock, ISelectStageUILogic
         !open);
 
     /// <summary>
-    /// ステージの説明（開いていなければ、開く条件）
-    /// </summary>
-    public static InfoEntry Describe(StageDefinition stage, bool open)
-    {
-        string caption = $"STAGE {(int)stage.Id + 1}";
-        if (!open)
-        {
-            string previous = StageCatalog.Previous(stage.Id)?.Name ?? "";
-            return new InfoEntry("LOCKED / 未到達", "？？？", "", $"「{previous}」のボスを倒すと、ここへ出撃できる。", Array.Empty<InfoStat>());
-        }
-        return new InfoEntry(
-            caption,
-            stage.Name,
-            "",
-            $"{stage.Description}\nよく出る敵: {stage.FeaturedText}",
-            new[]
-            {
-                new InfoStat("ボス", stage.BossName),
-                new InfoStat("敵の強さ", $"x{stage.HpMultiplier:0.0}"),
-                new InfoStat("コア", $"x{stage.CoreMultiplier:0.0}"),
-            });
-    }
-
-    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -181,7 +157,7 @@ public abstract partial record SelectStageUIState : LogicBlockState
             StageDefinition stage = StageCatalog.All[_selected];
             bool open = CanEnter(stage.Id);
             Output(new SelectStageUILogic.Output.SelectionChanged(
-                _selected, new[] { SelectStageUILogic.Describe(stage, open) }, open));
+                _selected, new[] { EquipmentInfo.Stage(stage, open) }, open));
         }
     }
 }

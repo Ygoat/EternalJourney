@@ -45,7 +45,13 @@ public partial class ResearchLabLogic : LogicBlock, IResearchLabLogic
         /// </summary>
         /// <param name="CanResearch">スクラップが足りているか</param>
         /// <param name="CostText">研究室に表示するコスト文字列</param>
-        public readonly record struct AvailabilityChanged(bool CanResearch, string CostText);
+        /// <param name="Charge">必要なスクラップの溜まり具合（0〜1）</param>
+        public readonly record struct AvailabilityChanged(bool CanResearch, string CostText, float Charge);
+
+        /// <summary>
+        /// 必要なスクラップが溜まった瞬間（知らせの演出用）
+        /// </summary>
+        public readonly record struct Charged;
     }
 }
 
@@ -74,6 +80,11 @@ public abstract partial record ResearchLabState : LogicBlockState
         /// </summary>
         private int _cost;
 
+        /// <summary>
+        /// 直前に研究できる状態だったか（溜まった瞬間を見つける。OnEnterで初期化する）
+        /// </summary>
+        private bool _wasReady;
+
         public Watching()
         {
             this.OnEnter(() =>
@@ -81,6 +92,7 @@ public abstract partial record ResearchLabState : LogicBlockState
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 _scrap = battleRepo.Scrap.Value;
                 _cost = battleRepo.ResearchCost.Value;
+                _wasReady = false;
                 // 購読登録時に現在値が即時通知される
                 _scrapBinding = battleRepo.Scrap.Bind();
                 _scrapBinding.OnValue(v => { _scrap = v; Notify(); });
@@ -105,7 +117,13 @@ public abstract partial record ResearchLabState : LogicBlockState
         private void Notify()
         {
             bool canResearch = _scrap >= _cost;
-            Output(new ResearchLabLogic.Output.AvailabilityChanged(canResearch, $"LAB {_cost}"));
+            Output(new ResearchLabLogic.Output.AvailabilityChanged(
+                canResearch, $"LAB {_cost}", Math.Clamp((float)_scrap / _cost, 0f, 1f)));
+            if (canResearch && !_wasReady)
+            {
+                Output(new ResearchLabLogic.Output.Charged());
+            }
+            _wasReady = canResearch;
             // Auto モードでは、スクラップが足りたらすぐに研究を始める
             if (canResearch && Get<IBattleRepo>().AutoMode.Value)
             {

@@ -17,20 +17,21 @@ public static class WeaponSoundCatalog
     /// </summary>
     private const float START_GAIN_DB = -5f;
 
+    // 音量は、1挺で撃ち続けたときに同じ大きさに聞こえるよう揃えてある（測り方は tools/sound/loudness.py）
     private static readonly Dictionary<WeaponType, SoundCue> _shots = new()
     {
-        [WeaponType.Normal] = new(SETS + "shot_normal.tres", -4f),
-        [WeaponType.Penetrate] = new(SETS + "shot_penetrate.tres", -4.5f),
-        [WeaponType.Explosion] = new(SETS + "shot_explosion.tres", -2f),
-        [WeaponType.Scatter] = new(SETS + "shot_scatter.tres", -3f),
+        [WeaponType.Normal] = new(SETS + "shot_normal.tres", -10f),
+        [WeaponType.Penetrate] = new(SETS + "shot_penetrate.tres", -11f),
+        [WeaponType.Explosion] = new(SETS + "shot_explosion.tres", -8f),
+        [WeaponType.Scatter] = new(SETS + "shot_scatter.tres", -8f),
     };
 
     private static readonly Dictionary<WeaponType, (SoundCue Start, SoundCue Loop)> _beams = new()
     {
-        [WeaponType.Laser] = Beam("laser", -13f),
-        [WeaponType.PiercingLaser] = Beam("piercing", -12f),
+        [WeaponType.Laser] = Beam("laser", -8.5f),
+        [WeaponType.PiercingLaser] = Beam("piercing", -9.5f),
         [WeaponType.Flame] = Beam("flame", -10f),
-        [WeaponType.Cold] = Beam("cold", -11f),
+        [WeaponType.Cold] = Beam("cold", -11.5f),
     };
 
     private static (SoundCue Start, SoundCue Loop) Beam(string name, float loopGainDb) =>

@@ -80,7 +80,41 @@ public partial class ResearchLab : Node2D, IResearchLab
     /// </summary>
     [Export]
     public int FontSize { get; set; } = 26;
+
+    /// <summary>
+    /// 溜まり具合の変化が見た目に追いつくまでの時間（秒）
+    /// </summary>
+    [Export]
+    public float ChargeFade { get; set; } = 0.35f;
+
+    /// <summary>
+    /// コアが船体を照らす明るさ（溜まる途中の最大）
+    /// </summary>
+    [Export]
+    public float ChargingLight { get; set; } = 0.35f;
+
+    /// <summary>
+    /// コアが船体を照らす明るさ（研究できるとき）
+    /// </summary>
+    [Export]
+    public float ReadyLight { get; set; } = 1.3f;
     #endregion Exports
+
+    #region Nodes
+    /// <summary>
+    /// プラズマの絵（シェーダーで描く）
+    /// </summary>
+    [Node]
+    public ColorRect Plasma { get; set; } = default!;
+
+    /// <summary>
+    /// 船体を照らす光
+    /// </summary>
+    [Node]
+    public PointLight2D CoreLight { get; set; } = default!;
+    #endregion Nodes
+
+    private Tween? _chargeTween;
 
     #region Dependencies
     [Dependency]
@@ -103,8 +137,26 @@ public partial class ResearchLab : Node2D, IResearchLab
                 _drawColor = output.CanResearch ? AvailableColor : UnavailableColor;
                 _costText = output.CostText;
                 QueueRedraw();
+                ShowCharge(output.Charge, output.CanResearch);
+            })
+            .OnOutput((in ResearchLabLogic.Output.Charged _) =>
+            {
+                SparkBurst.Spawn(this, GlobalPosition, new Color(0.6f, 1f, 1f),
+                    count: 16, speed: 280f, lifetime: 0.45f, width: 2f, flashRadius: 40f);
             });
         ResearchLabLogic.Start<ResearchLabState.Watching>();
+    }
+
+    /// <summary>
+    /// プラズマと光の強さを、溜まり具合に合わせてなめらかに変える
+    /// </summary>
+    private void ShowCharge(float charge, bool ready)
+    {
+        _chargeTween?.Kill();
+        _chargeTween = CreateTween().SetParallel();
+        _chargeTween.TweenProperty(Plasma.Material, "shader_parameter/charge", charge, ChargeFade);
+        _chargeTween.TweenProperty(Plasma.Material, "shader_parameter/ready", ready ? 1f : 0f, ChargeFade);
+        _chargeTween.TweenProperty(CoreLight, "energy", ready ? ReadyLight : ChargingLight * charge, ChargeFade);
     }
 
     public override void _Input(InputEvent @event)
@@ -121,7 +173,6 @@ public partial class ResearchLab : Node2D, IResearchLab
 
     public override void _Draw()
     {
-        PixelFx.DrawDisc(this, Vector2.Zero, Radius, new Color(0f, 0f, 0f, 0.65f));
         if (RingTexture != null)
         {
             // 輪の画像は 1ドット = 1px で描かれているので、ドットの大きさだけ拡大する

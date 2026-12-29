@@ -1,0 +1,12 @@
+@startuml OptionsState
+state "OptionsState" as EternalJourney_Options_State_OptionsState {
+  state "Closed" as EternalJourney_Options_State_OptionsState_Closed
+  state "Open" as EternalJourney_Options_State_OptionsState_Open
+}
+
+EternalJourney_Options_State_OptionsState_Closed --> EternalJourney_Options_State_OptionsState_Open : Requested
+EternalJourney_Options_State_OptionsState_Open --> EternalJourney_Options_State_OptionsState_Closed : ClosePressed
+
+EternalJourney_Options_State_OptionsState_Closed : OnEnter → VisibilityChanged
+EternalJourney_Options_State_OptionsState_Closed : OnExit → VisibilityChanged
+@enduml

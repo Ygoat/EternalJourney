@@ -42,16 +42,6 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
         $"指揮官1名と作業クルー{CrewCatalog.WORKER_COUNT}名を選ぶ。作業クルーは銃座につき、武器の操作と修復を担う。");
 
     /// <summary>
-    /// クルー1人分の説明
-    /// </summary>
-    public static InfoEntry Describe(CrewDefinition crew) =>
-        new(crew.Role == CrewRole.Commander ? "COMMANDER" : "WORKER",
-            crew.Name,
-            CrewCatalog.PersonalityName(crew.Personality),
-            CrewCatalog.PassiveText(crew.Passive),
-            Array.Empty<InfoStat>());
-
-    /// <summary>
     /// 入力定義
     /// </summary>
     public static class Input
@@ -275,7 +265,7 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             crews.AddRange(_workers.Select(i => CrewCatalog.Workers[i]));
             return crews.Count == 0
                 ? new[] { SelectCrewUILogic.Guide }
-                : crews.Select(progressRepo.Trained).Select(SelectCrewUILogic.Describe).ToArray();
+                : crews.Select(progressRepo.Trained).Select(crew => EquipmentInfo.Crew(crew)).ToArray();
         }
 
         private bool CanConfirm =>

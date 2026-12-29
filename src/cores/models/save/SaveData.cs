@@ -57,6 +57,11 @@ public sealed record PlaySettings
     public float BgmVolume { get; init; } = 0.7f;
 
     /// <summary>
+    /// 効果音の音量（0〜1）
+    /// </summary>
+    public float SeVolume { get; init; } = 1f;
+
+    /// <summary>
     /// Auto モード（バトルで最後に選んだ状態を次のバトルへ引き継ぐ）
     /// </summary>
     public bool AutoMode { get; init; }

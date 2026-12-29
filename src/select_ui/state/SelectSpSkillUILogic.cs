@@ -36,30 +36,6 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         "SPゲージが満タンになると発動できる。衝撃波で周囲の敵をまとめて叩く。");
 
     /// <summary>
-    /// SPスキル1つ分の説明
-    /// </summary>
-    public static InfoEntry Describe(SpSkillDefinition def)
-    {
-        var stats = new List<InfoStat>();
-        if (def.Damage > 0f)
-        {
-            stats.Add(new InfoStat("DMG", $"{def.Damage:0}"));
-        }
-        float time = Math.Max(Math.Max(def.DebuffDuration, def.BarrierDuration), def.StatusDuration);
-        if (time > 0f)
-        {
-            stats.Add(new InfoStat("TIME", $"{time:0}s"));
-        }
-        string tag = def.HasBarrier ? "SHIELD"
-            : def.Hack ? "HACK"
-            : def.Spark ? "SPARK"
-            : def.Stun ? "STUN"
-            : def.HasDebuff ? "DEBUFF"
-            : "BURST";
-        return new InfoEntry("SP SKILL", def.Name, tag, def.Description, stats, def.IconPath);
-    }
-
-    /// <summary>
     /// 未選択を表すインデックス
     /// </summary>
     public const int NO_SELECTION = -1;
@@ -212,7 +188,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
             InfoEntry info = _locked != SelectSpSkillUILogic.NO_SELECTION
                 ? ProgressText.Locked(ProgressCatalog.IdOf(SpSkillCatalog.All[_locked].Type))
                 : selected
-                ? SelectSpSkillUILogic.Describe(SpSkillCatalog.All[_selected])
+                ? EquipmentInfo.SpSkill(SpSkillCatalog.All[_selected])
                 : SelectSpSkillUILogic.Guide;
             Output(new SelectSpSkillUILogic.Output.SelectionChanged(_selected, new[] { info }, selected));
         }
