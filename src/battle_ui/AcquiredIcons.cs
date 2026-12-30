@@ -1,5 +1,6 @@
 namespace EternalJourney.BattleUI;
 
+using System;
 using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
@@ -14,6 +15,16 @@ using Godot;
 public interface IAcquiredIcons : IVFlowContainer
 {
     /// <summary>
+    /// マウスが乗ったアイコンの変化（何番目か。離れたら null）
+    /// </summary>
+    event Action<int?>? Hovered;
+
+    /// <summary>
+    /// アイコンの範囲
+    /// </summary>
+    Rect2 AreaOf(int index);
+
+    /// <summary>
     /// アイコンを並べ直し、増えたものを弾ませる
     /// </summary>
     void ShowCards(IReadOnlyList<BattleUILogic.AcquiredCardIcon> cards);
@@ -26,6 +37,11 @@ public interface IAcquiredIcons : IVFlowContainer
 public partial class AcquiredIcons : VFlowContainer, IAcquiredIcons
 {
     public override void _Notification(int what) => this.Notify(what);
+
+    #region Signals
+    /// <inheritdoc/>
+    public event Action<int?>? Hovered;
+    #endregion Signals
 
     #region Exports
     /// <summary>
@@ -61,6 +77,9 @@ public partial class AcquiredIcons : VFlowContainer, IAcquiredIcons
 
     private readonly List<(BattleUILogic.AcquiredCardIcon Card, Panel Node)> _icons = new();
 
+    /// <inheritdoc/>
+    public Rect2 AreaOf(int index) => new(_icons[index].Node.GlobalPosition, _icons[index].Node.Size);
+
     public void ShowCards(IReadOnlyList<BattleUILogic.AcquiredCardIcon> cards)
     {
         for (int i = 0; i < cards.Count; i++)
@@ -70,7 +89,7 @@ public partial class AcquiredIcons : VFlowContainer, IAcquiredIcons
             {
                 continue;
             }
-            Panel icon = CreateIcon(cards[i]);
+            Panel icon = CreateIcon(cards[i], i);
             if (added)
             {
                 AddChild(icon);
@@ -79,6 +98,8 @@ public partial class AcquiredIcons : VFlowContainer, IAcquiredIcons
             else
             {
                 Panel old = _icons[i].Node;
+                // 消えるアイコンの説明を残さない
+                Hovered?.Invoke(null);
                 RemoveChild(old);
                 old.QueueFree();
                 AddChild(icon);
@@ -94,15 +115,18 @@ public partial class AcquiredIcons : VFlowContainer, IAcquiredIcons
         }
     }
 
-    private Panel CreateIcon(BattleUILogic.AcquiredCardIcon card)
+    private Panel CreateIcon(BattleUILogic.AcquiredCardIcon card, int index)
     {
         Color color = ResearchCardStyle.RarityColor(card.Rarity);
         var panel = new Panel
         {
             CustomMinimumSize = new Vector2(IconSize, IconSize),
             PivotOffset = new Vector2(IconSize, IconSize) / 2f,
-            MouseFilter = MouseFilterEnum.Ignore,
+            MouseFilter = MouseFilterEnum.Pass,
         };
+        // アイコンはこのノードと一緒に破棄されるため、購読解除は不要
+        panel.MouseEntered += () => Hovered?.Invoke(index);
+        panel.MouseExited += () => Hovered?.Invoke(null);
         panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
             BgColor = BackColor,

@@ -2,14 +2,15 @@ namespace EternalJourney.BattleUI;
 
 using System.Collections.Generic;
 using Chickensoft.AutoInject;
-using Chickensoft.LogicBlocks;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleUI.State;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Game.Domain;
 using EternalJourney.SkillButton;
 using EternalJourney.Skills;
@@ -51,6 +52,24 @@ public partial class BattleUI : Control, IBattleUI
     /// <summary>取得した研究カードのアイコン（画面の左に並べる）</summary>
     [Node]
     public IAcquiredIcons AcquiredIcons { get; set; } = default!;
+
+    /// <summary>
+    /// 取得した研究カードの説明の吹き出し
+    /// </summary>
+    [Node]
+    public IAcquiredDetail AcquiredDetail { get; set; } = default!;
+
+    [Node]
+    public HoverFade IconsFade { get; set; } = default!;
+
+    [Node]
+    public HoverFade SkillsFade { get; set; } = default!;
+
+    [Node]
+    public HoverFade GaugesFade { get; set; } = default!;
+
+    [Node]
+    public HoverFade BossFade { get; set; } = default!;
 
     /// <summary>スキルボタン1</summary>
     [Node]
@@ -314,7 +333,15 @@ public partial class BattleUI : Control, IBattleUI
             })
             .OnOutput((in BattleUILogic.Output.AcquiredCardsChanged output) =>
             {
+                _acquiredDetails = output.Details;
                 AcquiredIcons.ShowCards(output.Cards);
+            })
+            .OnOutput((in BattleUILogic.Output.HudFadeChanged output) =>
+            {
+                foreach (HoverFade fade in new[] { IconsFade, SkillsFade, GaugesFade, BossFade })
+                {
+                    fade.SetActive(output.Faded);
+                }
             })
             .OnOutput((in BattleUILogic.Output.ThreatChanged output) => ShowThreat(output.Text, output.Raised))
             .OnOutput((in BattleUILogic.Output.BossWarning output) =>
@@ -326,6 +353,7 @@ public partial class BattleUI : Control, IBattleUI
             .OnOutput((in BattleUILogic.Output.BossCleared _) => HideBossBar())
             .OnOutput((in BattleUILogic.Output.Dismissed _) => Dismiss());
         SPButton.Pressed += OnSPButtonPressed;
+        AcquiredIcons.Hovered += OnAcquiredHovered;
         AutoToggle.Toggled += OnAutoToggled;
         MenuButton.Pressed += OnMenuPressed;
         SPButton.Disabled = true;
@@ -466,6 +494,26 @@ public partial class BattleUI : Control, IBattleUI
         CreateTween().TweenProperty(this, "modulate:a", 0f, DismissDuration);
     }
 
+    /// <summary>
+    /// 取得した研究カードの説明（アイコンと同じ順）
+    /// </summary>
+    private IReadOnlyList<InfoEntry> _acquiredDetails = System.Array.Empty<InfoEntry>();
+
+    /// <summary>
+    /// マウスを乗せたアイコンの説明を出す
+    /// </summary>
+    private void OnAcquiredHovered(int? index)
+    {
+        if (index is int hovered)
+        {
+            AcquiredDetail.ShowFor(_acquiredDetails[hovered], AcquiredIcons.AreaOf(hovered));
+        }
+        else
+        {
+            AcquiredDetail.Hide();
+        }
+    }
+
     private void OnMenuPressed() => BattleUILogic.Input(new BattleUILogic.Input.MenuPressed());
 
     private void OnGameOver()
@@ -475,6 +523,7 @@ public partial class BattleUI : Control, IBattleUI
 
     public void OnExitTree()
     {
+        AcquiredIcons.Hovered -= OnAcquiredHovered;
         AutoToggle.Toggled -= OnAutoToggled;
         MenuButton.Pressed -= OnMenuPressed;
         BattleUIBinding.Dispose();

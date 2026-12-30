@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" uid="uid://dhlh7jjr8rcrq" path="res://assets/pixel/ui/bar_green.png" id="px_bar_green"]
 [ext_resource type="Texture2D" uid="uid://bea2wy36vov8h" path="res://assets/pixel/ui/bar_red.png" id="px_bar_red"]
 [ext_resource type="Texture2D" uid="uid://txqjubucijbe" path="res://assets/pixel/ui/bar_yellow.png" id="px_bar_yellow"]
+[ext_resource type="Script" path="res://src/common/effects/HoverFade.cs" id="18_fade"]
+[ext_resource type="PackedScene" path="res://src/battle_ui/AcquiredDetail.tscn" id="19_detail"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_warning"]
 font_size = 110
@@ -120,6 +122,10 @@ mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 6
 script = ExtResource("17_acquired")
+
+[node name="IconsFade" type="Node" parent="AcquiredIcons"]
+unique_name_in_owner = true
+script = ExtResource("18_fade")
 
 [node name="MarginContainer" type="MarginContainer" parent="." unique_id=1463732442]
 layout_mode = 1
@@ -260,6 +266,10 @@ mouse_filter = 2
 script = ExtResource("16_shine")
 StarCount = 4
 
+[node name="SkillsFade" type="Node" parent="MarginContainer/VBoxContainer5/HBoxContainer"]
+unique_name_in_owner = true
+script = ExtResource("18_fade")
+
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer5" unique_id=533589795]
 layout_mode = 2
 
@@ -339,7 +349,11 @@ text = "SP 0%"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BossBar" type="VBoxContainer" parent="." unique_id=1637897117]
+[node name="GaugesFade" type="Node" parent="MarginContainer/VBoxContainer5/VBoxContainer"]
+unique_name_in_owner = true
+script = ExtResource("18_fade")
+
+[node name="BossBar" type="Control" parent="." unique_id=1637897117]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -347,27 +361,29 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -190.0
-offset_top = 163.0
+offset_top = 176.0
 offset_right = 190.0
-offset_bottom = 237.0
+offset_bottom = 216.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_constants/separation = 2
 
-[node name="BossLabel" type="Label" parent="BossBar" unique_id=848815395]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.72, 1)
-theme_override_colors/font_outline_color = Color(0.3, 0.02, 0.05, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 30
-text = "BOSS"
-horizontal_alignment = 1
+[node name="BossGauge" type="Control" parent="BossBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
-[node name="BossHPBar" type="TextureProgressBar" parent="BossBar" unique_id=1325986663]
+[node name="BossHPBar" type="TextureProgressBar" parent="BossBar/BossGauge" unique_id=1325986663]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 28)
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 max_value = 1.0
 step = 0.001
@@ -379,6 +395,33 @@ stretch_margin_right = 4
 stretch_margin_bottom = 8
 texture_under = ExtResource("px_bar_back")
 texture_progress = ExtResource("px_bar_red")
+
+[node name="BossLabel" type="Label" parent="BossBar/BossGauge" unique_id=848815395]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -6.0
+offset_bottom = 6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.3, 0.02, 0.05, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 28
+text = "BOSS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BossFade" type="Node" parent="BossBar/BossGauge"]
+unique_name_in_owner = true
+script = ExtResource("18_fade")
+
+[node name="AcquiredDetail" parent="." instance=ExtResource("19_detail")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
 
 [node name="WarningOverlay" type="Control" parent="." unique_id=1297471033]
 unique_name_in_owner = true
