@@ -77,7 +77,8 @@ public partial class ChainBlastLogic : LogicBlock, IChainBlastLogic
         /// <param name="Kind">ダメージの種類（敵の爆発か、爆発弾によるものか）</param>
         /// <param name="Source">爆発した敵（自分には当てない。敵の撃破によらない爆発なら null）</param>
         /// <param name="SpreadsPoison">範囲の敵に毒を与えるか（進化「毒の連鎖」）</param>
-        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source, bool SpreadsPoison = false);
+        /// <param name="Weapon">起こした武器（敵の爆発や SP は null）</param>
+        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source, bool SpreadsPoison = false, WeaponType? Weapon = null);
     }
 }
 
@@ -114,7 +115,8 @@ public abstract partial record ChainBlastState : LogicBlockState
 
         public Type On(in ChainBlastLogic.Input.BlastRequested input)
         {
-            Output(new ChainBlastLogic.Output.Blast(input.Request.Position, input.Request.Radius, input.Request.Damage, DamageKind.Explosion, null));
+            BlastRequest request = input.Request;
+            Output(new ChainBlastLogic.Output.Blast(request.Position, request.Radius, request.Damage, request.Kind, request.Source, Weapon: request.Weapon));
             return ToSelf();
         }
 

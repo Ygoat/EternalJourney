@@ -45,6 +45,27 @@ public class EnemyLootTest : TestClass
         Scrap(stopAndGo).ShouldBeGreaterThan(Scrap(kamikaze));
     }
 
+    /// <summary>
+    /// リペアコアは確率で落ち、強い敵ほど出やすく大きい。ボスは必ず落とす
+    /// </summary>
+    [Test]
+    public void RepairCoresDropByChance()
+    {
+        EnemyLoot.Drops(PickupKind.Repair, EnemyKind.Normal, false, 0f, () => EnemyLoot.REPAIR - 0.001f)
+            .Single().Size.ShouldBe(PickupSize.Small);
+        EnemyLoot.Drops(PickupKind.Repair, EnemyKind.Normal, false, 0f, () => EnemyLoot.REPAIR).ShouldBeEmpty();
+        // 研究やスキルの上乗せで、出やすくなる
+        EnemyLoot.Drops(PickupKind.Repair, EnemyKind.Normal, false, 0.15f, () => EnemyLoot.REPAIR + 0.1f).Count.ShouldBe(1);
+        EnemyLoot.Drops(PickupKind.Repair, null, true, 0f, () => 0.999).Single().Size.ShouldBe(PickupSize.Large);
+
+        foreach (EnemyKind kind in Enum.GetValues<EnemyKind>())
+        {
+            EnemyLoot.RepairOf(kind, false).Chance.ShouldBeInRange(EnemyLoot.SWARM_REPAIR, EnemyLoot.HEAVY_REPAIR);
+            // ほかの回収物は抽選しない
+            EnemyLoot.Drops(PickupKind.Scrap, kind, false, 0f, () => 1.0).ShouldNotBeEmpty();
+        }
+    }
+
     [Test]
     public void LargerPiecesAreWorthMore()
     {

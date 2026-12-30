@@ -200,14 +200,14 @@ public interface IAppRepo : IDisposable
     void RequestBriefing();
 
     /// <summary>
-    /// 前回の構成での出撃を求められた時に発火するイベント
+    /// 出撃（始め方つき）を求められた時に発火するイベント
     /// </summary>
-    event Action? QuickLaunchRequested;
+    event Action<GameEntry>? LaunchRequested;
 
     /// <summary>
-    /// 前回の構成で出撃する
+    /// 出撃を求める（前回の構成のまま出るか、選択画面から始めるかを添える）
     /// </summary>
-    void RequestQuickLaunch();
+    void RequestLaunch(GameEntry entry);
 
     /// <summary>
     /// 格納庫を閉じたイベント
@@ -300,12 +300,12 @@ public class AppRepo : IAppRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public event Action? QuickLaunchRequested;
+    public event Action<GameEntry>? LaunchRequested;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void RequestQuickLaunch() => QuickLaunchRequested?.Invoke();
+    public void RequestLaunch(GameEntry entry) => LaunchRequested?.Invoke(entry);
 
     /// <summary>
     /// <inheritdoc/>

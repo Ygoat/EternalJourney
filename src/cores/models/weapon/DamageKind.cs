@@ -21,6 +21,11 @@ public enum DamageKind
     ChainBlast,
 
     /// <summary>
+    /// 粉砕・過熱で倒れた敵の破裂の巻き込み（相乗効果の上乗せとして数える。続けて粉砕は起きない）
+    /// </summary>
+    Burst,
+
+    /// <summary>
     /// レーザー
     /// </summary>
     Laser,

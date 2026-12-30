@@ -6,6 +6,10 @@
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_normal_hover.png" id="btn_normal_hover"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_normal_pressed.png" id="btn_normal_pressed"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_normal_disabled.png" id="btn_normal_disabled"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_danger_normal.png" id="btn_danger_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_danger_hover.png" id="btn_danger_hover"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_danger_pressed.png" id="btn_danger_pressed"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/button_danger_disabled.png" id="btn_danger_disabled"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_primary_normal.png" id="btn_primary_normal"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_primary_hover.png" id="btn_primary_hover"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/button_primary_pressed.png" id="btn_primary_pressed"]
@@ -89,6 +93,58 @@ content_margin_top = 8.0
 content_margin_right = 14.0
 content_margin_bottom = 14.0
 texture = ExtResource("btn_normal_disabled")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_danger_normal"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+texture = ExtResource("btn_danger_normal")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_danger_hover"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+texture = ExtResource("btn_danger_hover")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_danger_pressed"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("btn_danger_pressed")
+texture_margin_left = 24.0
+texture_margin_top = 26.0
+texture_margin_right = 24.0
+texture_margin_bottom = 22.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_danger_disabled"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+texture = ExtResource("btn_danger_disabled")
 texture_margin_left = 24.0
 texture_margin_top = 20.0
 texture_margin_right = 24.0
@@ -559,6 +615,12 @@ Label/colors/font_outline_color = Color(0.04, 0.06, 0.19, 1)
 Label/constants/outline_size = 4
 Panel/styles/panel = SubResource("StyleBox_panel")
 PanelContainer/styles/panel = SubResource("StyleBox_panel")
+DangerButton/base_type = &"Button"
+DangerButton/styles/disabled = SubResource("StyleBox_danger_disabled")
+DangerButton/styles/hover = SubResource("StyleBox_danger_hover")
+DangerButton/styles/hover_pressed = SubResource("StyleBox_danger_pressed")
+DangerButton/styles/normal = SubResource("StyleBox_danger_normal")
+DangerButton/styles/pressed = SubResource("StyleBox_danger_pressed")
 PrimaryButton/base_type = &"Button"
 PrimaryButton/styles/disabled = SubResource("StyleBox_primary_disabled")
 PrimaryButton/styles/hover = SubResource("StyleBox_primary_hover")

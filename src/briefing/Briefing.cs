@@ -10,6 +10,7 @@ using EternalJourney.App.Domain;
 using EternalJourney.Briefing.State;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.InfoPanel;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -20,7 +21,7 @@ public interface IBriefing : IControl
 }
 
 /// <summary>
-/// 出撃前の装備一覧（タイトルのクイック出撃から開く。何を並べるかは BriefingLogic が決める）
+/// 出撃前の装備一覧（タイトルのスタートから開く。何を並べるかは BriefingLogic が決める）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class Briefing : Control, IBriefing
@@ -57,11 +58,23 @@ public partial class Briefing : Control, IBriefing
     [Node]
     public HBoxContainer CrewList { get; set; } = default!;
 
+    /// <summary>
+    /// 成立した相乗効果の札
+    /// </summary>
+    [Node]
+    public ISynergyTags SynergyTags { get; set; } = default!;
+
     [Node]
     public IInfoPanel InfoPanel { get; set; } = default!;
 
     [Node]
     public IButton BackButton { get; set; } = default!;
+
+    /// <summary>
+    /// 構成を選び直すボタン
+    /// </summary>
+    [Node]
+    public IButton ChangeButton { get; set; } = default!;
 
     [Node]
     public IButton StartButton { get; set; } = default!;
@@ -93,7 +106,11 @@ public partial class Briefing : Control, IBriefing
         Logic.Set(ProgressRepo);
         Binding
             .OnOutput((in BriefingLogic.Output.VisibilityChanged output) => Visible = output.Visible)
-            .OnOutput((in BriefingLogic.Output.ItemsChanged output) => ShowTiles(output.Items))
+            .OnOutput((in BriefingLogic.Output.ItemsChanged output) =>
+            {
+                ShowTiles(output.Items);
+                SynergyTags.Show(output.Synergies);
+            })
             .OnOutput((in BriefingLogic.Output.SelectionChanged output) =>
             {
                 for (int i = 0; i < _tiles.Count; i++)
@@ -103,6 +120,7 @@ public partial class Briefing : Control, IBriefing
                 InfoPanel.SetEntries(new[] { output.Info });
             });
         BackButton.Pressed += OnBackPressed;
+        ChangeButton.Pressed += OnChangePressed;
         StartButton.Pressed += OnStartPressed;
         Logic.Start<BriefingState.Closed>();
     }
@@ -148,6 +166,7 @@ public partial class Briefing : Control, IBriefing
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         button.AddThemeFontSizeOverride("font_size", TileFontSize);
+        EffectColors.Tint(button, item.Info.Tone);
         // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
         button.MouseEntered += () => Logic.Input(new BriefingLogic.Input.ItemSelected(index));
         button.Pressed += () =>
@@ -161,11 +180,14 @@ public partial class Briefing : Control, IBriefing
 
     private void OnBackPressed() => Logic.Input(new BriefingLogic.Input.BackPressed());
 
+    private void OnChangePressed() => Logic.Input(new BriefingLogic.Input.ChangePressed());
+
     private void OnStartPressed() => Logic.Input(new BriefingLogic.Input.StartPressed());
 
     public void OnExitTree()
     {
         BackButton.Pressed -= OnBackPressed;
+        ChangeButton.Pressed -= OnChangePressed;
         StartButton.Pressed -= OnStartPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

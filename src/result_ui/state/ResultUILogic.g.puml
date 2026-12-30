@@ -13,6 +13,6 @@ EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : Tick
 EternalJourney_ResultUI_State_ResultUIState_Waiting --> EternalJourney_ResultUI_State_ResultUIState_Showing : Shown
 
-EternalJourney_ResultUI_State_ResultUIState_Showing : OnEnter → Achieved, CoresChanged, StageOpened, UpdateDisplay
+EternalJourney_ResultUI_State_ResultUIState_Showing : OnEnter → Achieved, CoresChanged, DamageShown, StageOpened, UpdateDisplay
 EternalJourney_ResultUI_State_ResultUIState_Showing : ShowCountdown() → CountdownChanged
 @enduml

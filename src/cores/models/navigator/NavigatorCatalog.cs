@@ -109,7 +109,7 @@ public static class NavigatorCatalog
         },
         [NavigatorGuidance.Skill] = new[]
         {
-            "持ち込むスキルを4つ選びましょう。",
+            "持ち込むスキルを4つ選びましょう。\n「合う」は、今の武器に効く印です。",
             "役割の違うスキルを組み合わせるのが\nおすすめです。",
         },
         [NavigatorGuidance.SpSkill] = new[]
@@ -119,7 +119,7 @@ public static class NavigatorCatalog
         },
         [NavigatorGuidance.Weapon] = new[]
         {
-            "4つの銃座に武器を載せましょう。\n相性の良い組もあります。",
+            "4つの銃座に武器を載せましょう。\n色枠の武器は、相性の良い相手です。",
             "火炎の毒にはレーザーが効きます。\n組み合わせてみますか？",
         },
         [NavigatorGuidance.Crew] = new[]

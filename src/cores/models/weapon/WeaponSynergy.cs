@@ -34,22 +34,42 @@ public static class WeaponSynergy
     /// <summary>
     /// 粉砕の威力の倍率
     /// </summary>
-    public const float SHATTER_DAMAGE = 2f;
+    public const float SHATTER_DAMAGE = 3f;
 
     /// <summary>
     /// ボスへの粉砕の威力の倍率
     /// </summary>
-    public const float SHATTER_BOSS_DAMAGE = 1.3f;
+    public const float SHATTER_BOSS_DAMAGE = 1.8f;
 
     /// <summary>
     /// 過熱の威力の倍率
     /// </summary>
-    public const float OVERHEAT_DAMAGE = 1.5f;
+    public const float OVERHEAT_DAMAGE = 4f;
+
+    /// <summary>
+    /// ボスへの過熱の威力の倍率
+    /// </summary>
+    public const float OVERHEAT_BOSS_DAMAGE = 2.5f;
 
     /// <summary>
     /// 誘爆の爆発半径の倍率
     /// </summary>
     public const float IGNITE_RADIUS = 1.5f;
+
+    /// <summary>
+    /// 粉砕・過熱で倒した敵が破裂する半径（px）
+    /// </summary>
+    public const float BURST_RADIUS = 140f;
+
+    /// <summary>
+    /// 破裂の威力（倒れた敵の最大耐久に対する割合。硬い敵ほど大きく巻き込む）
+    /// </summary>
+    public const float BURST_DAMAGE_RATE = 1f;
+
+    /// <summary>
+    /// 倒した敵が破裂するか（ボスは専用の演出があるので破裂しない）
+    /// </summary>
+    public static bool Bursts(SynergyType? synergy, bool isBoss) => !isBoss && synergy is SynergyType.Shatter or SynergyType.Overheat;
 
     /// <summary>
     /// そのダメージで起きる相乗効果（なければ null）
@@ -70,7 +90,7 @@ public static class WeaponSynergy
     public static float DamageMultiplier(SynergyType? synergy, bool isBoss) => synergy switch
     {
         SynergyType.Shatter => isBoss ? SHATTER_BOSS_DAMAGE : SHATTER_DAMAGE,
-        SynergyType.Overheat => OVERHEAT_DAMAGE,
+        SynergyType.Overheat => isBoss ? OVERHEAT_BOSS_DAMAGE : OVERHEAT_DAMAGE,
         _ => 1f,
     };
 
@@ -95,13 +115,92 @@ public static class WeaponSynergy
     /// </summary>
     private const int PARTNER_NAMES = 3;
 
-    private static bool Stuns(WeaponDefinition weapon) => weapon.Has(WeaponEffect.Stun);
+    /// <summary>
+    /// 敵を止める武器か
+    /// </summary>
+    public static bool Stuns(WeaponDefinition weapon) => weapon.Has(WeaponEffect.Stun);
 
-    private static bool Poisons(WeaponDefinition weapon) => weapon.Has(WeaponEffect.Poison);
+    /// <summary>
+    /// 敵に毒を与える武器か
+    /// </summary>
+    public static bool Poisons(WeaponDefinition weapon) => weapon.Has(WeaponEffect.Poison);
 
-    private static bool Explodes(WeaponDefinition weapon) => weapon.Kind == WeaponKind.Explosion;
+    /// <summary>
+    /// 爆発する武器か
+    /// </summary>
+    public static bool Explodes(WeaponDefinition weapon) => weapon.Kind == WeaponKind.Explosion;
 
-    private static bool IsLaser(WeaponDefinition weapon) => weapon.Kind == WeaponKind.Laser;
+    /// <summary>
+    /// レーザーの武器か
+    /// </summary>
+    public static bool IsLaser(WeaponDefinition weapon) => weapon.Kind == WeaponKind.Laser;
+
+    /// <summary>
+    /// 相乗効果の倍率の表示（誘爆は範囲の倍率。粉砕・過熱は倒した敵の破裂も添える）
+    /// </summary>
+    public static string RateText(SynergyType type) => type switch
+    {
+        SynergyType.Shatter => $"×{SHATTER_DAMAGE:0.#}＋破裂",
+        SynergyType.Overheat => $"×{OVERHEAT_DAMAGE:0.#}＋破裂",
+        SynergyType.Ignite => $"×{IGNITE_RADIUS:0.#}",
+        _ => "",
+    };
+
+    /// <summary>
+    /// 名前と倍率（「粉砕 爆発 ×3」のように、何が強くなるかを添える）
+    /// </summary>
+    public static string TagText(SynergyType type)
+    {
+        string target = type switch
+        {
+            SynergyType.Shatter => "爆発",
+            SynergyType.Overheat => "レーザー",
+            SynergyType.Ignite => "範囲",
+            _ => "",
+        };
+        return $"{NameOf(type)} {target} {RateText(type)}";
+    }
+
+    /// <summary>
+    /// 積んだ武器で起こせる相乗効果
+    /// </summary>
+    public static IReadOnlyList<SynergyType> Formed(IReadOnlyList<WeaponType> weapons)
+    {
+        WeaponDefinition[] defs = weapons.Select(WeaponCatalog.Get).ToArray();
+        var formed = new List<SynergyType>();
+        if (defs.Any(Stuns) && defs.Any(Explodes))
+        {
+            formed.Add(SynergyType.Shatter);
+        }
+        if (defs.Any(Poisons) && defs.Any(IsLaser))
+        {
+            formed.Add(SynergyType.Overheat);
+        }
+        if (defs.Any(Poisons))
+        {
+            formed.Add(SynergyType.Ignite);
+        }
+        return formed;
+    }
+
+    /// <summary>
+    /// 積んだ武器の相手になる武器か（相手になるなら、起きる相乗効果。粉砕と過熱だけを見る）
+    /// </summary>
+    /// <param name="mounted">積んだ武器</param>
+    /// <param name="candidate">これから積むかもしれない武器</param>
+    public static SynergyType? PartnerOf(IReadOnlyList<WeaponType> mounted, WeaponDefinition candidate)
+    {
+        WeaponDefinition[] defs = mounted.Select(WeaponCatalog.Get).ToArray();
+        if ((Explodes(candidate) && defs.Any(Stuns)) || (Stuns(candidate) && defs.Any(Explodes)))
+        {
+            return SynergyType.Shatter;
+        }
+        if ((IsLaser(candidate) && defs.Any(Poisons)) || (Poisons(candidate) && defs.Any(IsLaser)))
+        {
+            return SynergyType.Overheat;
+        }
+        return null;
+    }
 
     /// <summary>
     /// 相性のよい武器の説明（なければ空）
@@ -134,6 +233,6 @@ public static class WeaponSynergy
     {
         string[] names = WeaponCatalog.All.Where(w => w.Type != self && isPartner(w)).Select(w => w.Name).ToArray();
         string rest = names.Length > PARTNER_NAMES ? "など" : "";
-        return $"相性: {string.Join("・", names.Take(PARTNER_NAMES))}{rest}（{NameOf(synergy)}）";
+        return $"相性: {string.Join("・", names.Take(PARTNER_NAMES))}{rest}（{NameOf(synergy)} {RateText(synergy)}）";
     }
 }

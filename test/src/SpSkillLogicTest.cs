@@ -185,15 +185,15 @@ public class SpSkillLogicTest : TestClass
     [Test]
     public void EveryWaveIsShownInTheToneOfItsEffect()
     {
-        SpSkillCatalog.Get(SpSkillType.PlagueWave).Tone.ShouldBe(SpTone.Poison);
-        SpSkillCatalog.Get(SpSkillType.AbsoluteZero).Tone.ShouldBe(SpTone.Ice);
-        SpSkillCatalog.Get(SpSkillType.VampireWave).Tone.ShouldBe(SpTone.Blood);
-        SpSkillCatalog.Get(SpSkillType.MeteorRain).Tone.ShouldBe(SpTone.Fire);
+        SpSkillCatalog.Get(SpSkillType.PlagueWave).Tone.ShouldBe(EffectTone.Poison);
+        SpSkillCatalog.Get(SpSkillType.AbsoluteZero).Tone.ShouldBe(EffectTone.Freeze);
+        SpSkillCatalog.Get(SpSkillType.VampireWave).Tone.ShouldBe(EffectTone.Repair);
+        SpSkillCatalog.Get(SpSkillType.MeteorRain).Tone.ShouldBe(EffectTone.Blast);
 
         foreach ((SpSkillType type, int waves) in new[] { (SpSkillType.TripleWave, 3), (SpSkillType.Overclock, 1) })
         {
             using var repo = new BattleRepo();
-            var tones = new List<SpTone>();
+            var tones = new List<EffectTone>();
             SpSkillLogic logic = Create(repo, type);
             logic.Bind().OnOutput((in SpSkillLogic.Output.ShowWave output) => tones.Add(output.Tone));
             FillAndActivate(repo);
@@ -253,5 +253,5 @@ public partial class TouchedEnemy : BaseEnemy, IBaseEnemy
 
     public TouchedEnemy() => StatusEffectReceiverManager = new StatusEffectReceiverManager();
 
-    void IBaseEnemy.TakeDamage(float damage, Cores.Models.Weapon.DamageKind kind) => Damage += damage;
+    void IBaseEnemy.TakeDamage(float damage, Cores.Models.Weapon.DamageKind kind, Cores.Models.Weapon.WeaponType? weapon) => Damage += damage;
 }

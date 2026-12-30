@@ -3,6 +3,7 @@ namespace EternalJourney.SelectUI.State;
 using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.App.Domain;
 using EternalJourney.Game.Domain;
@@ -134,6 +135,56 @@ public class SelectWeaponUILogicTest : TestClass
         last().Slots.Count.ShouldBe(WeaponCatalog.SLOT_COUNT);
         last().Slots.ShouldAllBe(s => !s.Label.Contains(SelectWeaponUILogic.EMPTY_LABEL));
         last().Info.Count.ShouldBe(WeaponCatalog.SLOT_COUNT);
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 1つ積むと、相手になる武器に色の枠が付き、組が成立したら札が出る
+    /// </summary>
+    [Test]
+    public void PartnersAreMarkedAndFormedSynergiesAreListed()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out _);
+        SelectWeaponUILogic.Output.SynergyChanged shown = default;
+        TabView? tabs = null;
+        logic.Bind()
+            .OnOutput((in SelectWeaponUILogic.Output.SynergyChanged o) => shown = o)
+            .OnOutput((in SelectWeaponUILogic.Output.TabChanged o) => tabs = o.View);
+
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
+        shown.Marks[Index(WeaponType.Explosion)].ShouldBe(new TileMark(MarkTone.Shatter, "粉砕"));
+        shown.Marks[Index(WeaponType.Gatling)].Stands.ShouldBeFalse();
+        shown.Marks[Index(WeaponType.Cold)].Stands.ShouldBeFalse();
+        tabs!.Marks.ShouldContain(MarkTone.Shatter);
+        shown.Synergies.ShouldAllBe(tag => !tag.Stands);
+
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Explosion)));
+        shown.Synergies.ShouldContain(new TileMark(MarkTone.Shatter, "粉砕 爆発 ×3＋破裂"));
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 解放していない武器には、相性がよくても印を付けない
+    /// </summary>
+    [Test]
+    public void LockedPartnersAreNotMarked()
+    {
+        using var repo = new GameRepo();
+        using ProgressRepo progress = TestProgress.Fresh();
+        var logic = Create(repo, out _, progress);
+        SelectWeaponUILogic.Output.SynergyChanged shown = default;
+        logic.Bind().OnOutput((in SelectWeaponUILogic.Output.SynergyChanged o) => shown = o);
+
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Laser)));
+        for (int i = 0; i < WeaponCatalog.All.Count; i++)
+        {
+            if (shown.Marks[i].Stands)
+            {
+                progress.CanUse(Cores.Models.Progress.ProgressCatalog.IdOf(WeaponCatalog.All[i].Type)).ShouldBeTrue();
+            }
+        }
+        shown.Marks[Index(WeaponType.Flame)].Stands.ShouldBeTrue();
         logic.Dispose();
     }
 }

@@ -118,6 +118,11 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
     public ILabel RarityLabel { get; set; } = default!;
     #endregion Nodes
 
+    /// <summary>
+    /// 今の装備で効かないカードの暗さ
+    /// </summary>
+    private static readonly Color UselessColor = new(0.45f, 0.47f, 0.55f);
+
     private CardShine _shine;
 
     public void OnReady()
@@ -167,6 +172,8 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
         HintLabel.Text = view.Hint;
         HintLabel.Visible = view.Hint.Length > 0;
         RarityLabel.Text = view.RarityText;
+        // 今の装備で効かないカードは、見て分かるように暗くする
+        Body.Modulate = view.Works ? Colors.White : UselessColor;
         ValueLabel.Modulate = color.Lightened(0.35f);
         RarityLabel.Modulate = color.Lightened(0.25f);
 

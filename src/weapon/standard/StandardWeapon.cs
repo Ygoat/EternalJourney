@@ -246,6 +246,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         StandardBulletFactory.BulletScale = BulletScale;
         // 撃った機体を弾に覚えさせる（敵の武器なら持ち主の敵）
         StandardBulletFactory.Shooter = GetParent();
+        StandardBulletFactory.SourceWeapon = StationIndex >= 0 ? MountedType : null;
         StandardBulletFactory.SpreadDeg = SpreadDeg;
         StandardBulletFactory.PelletCount = PelletCount;
         StandardBulletFactory.MultiShotSpreadDeg = PelletSpreadDeg;

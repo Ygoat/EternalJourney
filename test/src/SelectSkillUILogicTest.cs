@@ -6,6 +6,7 @@ using Chickensoft.GoDotTest;
 using EternalJourney.Game.Domain;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Ui;
+using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
 
@@ -99,6 +100,38 @@ public class SelectSkillUILogicTest : TestClass
         logic.Input(new SelectSkillUILogic.Input.SkillToggled(2, true));
         logic.Input(new SelectSkillUILogic.Input.SelectButtonPressed());
         confirmed.ShouldBe(1);
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 武器を選び直すと相性の印が付け直され、選んだスキルは残る。ランダムは効かないものを引かない
+    /// </summary>
+    [Test]
+    public void MarksFollowTheSelectedWeapons()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out var last);
+        SelectSkillUILogic.Output.MarksChanged shown = default;
+        logic.Bind().OnOutput((in SelectSkillUILogic.Output.MarksChanged o) => shown = o);
+        int speed = SkillCatalog.All.ToList().FindIndex(s => s.Type == SkillType.BulletSpdUp);
+        logic.Input(new SelectSkillUILogic.Input.SkillToggled(speed, true));
+
+        repo.SetSelectedWeapons(Enumerable.Repeat(WeaponType.Gatling, 4).ToArray());
+        repo.NotifyWeaponSelected();
+        shown.Marks[speed].ShouldBe(new TileMark(MarkTone.Good, "合う"));
+
+        repo.SetSelectedWeapons(Enumerable.Repeat(WeaponType.Laser, 4).ToArray());
+        repo.NotifyWeaponSelected();
+        shown.Marks[speed].Tone.ShouldBe(MarkTone.Weak);
+        last().Selected[speed].ShouldBeTrue();
+        last().Info.Single().Stats.ShouldContain(new InfoStat("今の武器", "効かない"));
+
+        for (int i = 0; i < 50; i++)
+        {
+            logic.Input(new SelectSkillUILogic.Input.RandomPressed());
+            last().Selected.Count(s => s).ShouldBe(SelectSkillUILogic.MAX_SKILLS);
+            last().Selected.Where((s, n) => s && shown.Marks[n].Tone == MarkTone.Weak).ShouldBeEmpty();
+        }
         logic.Dispose();
     }
 }

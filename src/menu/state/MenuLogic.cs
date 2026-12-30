@@ -76,9 +76,9 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         public readonly record struct OptionsPressed;
 
         /// <summary>
-        /// クイック出撃ボタンを押した
+        /// スタートボタンを押した
         /// </summary>
-        public readonly record struct QuickLaunchPressed;
+        public readonly record struct StartPressed;
     }
 
     /// <summary>
@@ -109,9 +109,8 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// <summary>
         /// 前回の出撃の内容を表示する
         /// </summary>
-        /// <param name="CanQuickStart">前回の構成ですぐ出撃できる</param>
         /// <param name="RecordText">自己ベストの表示（まだなければ空）</param>
-        public readonly record struct ShowLastPlay(bool CanQuickStart, string RecordText);
+        public readonly record struct ShowLastPlay(string RecordText);
 
         /// <summary>
         /// 持っているコアの表示
@@ -143,7 +142,7 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         string record = records.TotalBattles > 0
             ? $"Best: {records.BestScore}   {TimeText.Format(records.BestTimeSeconds)}   Battles: {records.TotalBattles}"
             : "";
-        return new Output.ShowLastPlay(saveRepo.Loadout is not null, record);
+        return new Output.ShowLastPlay(record);
     }
 }
 
@@ -165,18 +164,34 @@ public abstract partial record MenuState : LogicBlockState
 
         public Type On(in MenuLogic.Input.Shown input)
         {
-            Output(MenuLogic.ToLastPlay(Get<ISaveRepo>()));
             NotifyProgress();
             return To<LogoIntro>();
         }
     }
 
     /// <summary>
-    /// コアと、受け取れる実績を表示に反映する
+    /// 出撃する（前回の構成があれば装備の一覧を挟み、なければ選択画面から始める）
+    /// </summary>
+    protected void Launch()
+    {
+        IAppRepo appRepo = Get<IAppRepo>();
+        if (Get<ISaveRepo>().Loadout is null)
+        {
+            appRepo.RequestLaunch(GameEntry.SelectLoadout);
+        }
+        else
+        {
+            appRepo.RequestBriefing();
+        }
+    }
+
+    /// <summary>
+    /// 自己ベストと、コアと、受け取れる実績を表示に反映する
     /// </summary>
     protected void NotifyProgress()
     {
         IProgressRepo repo = Get<IProgressRepo>();
+        Output(MenuLogic.ToLastPlay(Get<ISaveRepo>()));
         Output(new MenuLogic.Output.CoresChanged(ProgressText.Cores(repo.Progress.Value.Cores)));
         Output(new MenuLogic.Output.ClaimableChanged(MenuLogic.ClaimableText(repo.ClaimableAchievements.Count)));
     }
@@ -211,7 +226,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// ボタンのフェードイン中
     /// </summary>
-    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.QuickLaunchPressed>
+    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.StartPressed>
     {
         public ButtonsIntro()
         {
@@ -241,10 +256,10 @@ public abstract partial record MenuState : LogicBlockState
             return To<Ready>();
         }
 
-        public Type On(in MenuLogic.Input.QuickLaunchPressed input)
+        public Type On(in MenuLogic.Input.StartPressed input)
         {
             Output(new MenuLogic.Output.ShowAllNow());
-            Get<IAppRepo>().RequestBriefing();
+            Launch();
             return To<Ready>();
         }
 
@@ -258,7 +273,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// 操作可能（背景でデモ戦闘が流れる）
     /// </summary>
-    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.QuickLaunchPressed>
+    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.StartPressed>
     {
         private AutoValue<ProgressData>.Binding? _progressBinding;
 
@@ -266,7 +281,7 @@ public abstract partial record MenuState : LogicBlockState
         {
             this.OnEnter(() =>
             {
-                // 格納庫で使ったぶんや、留守中・実績の報酬をすぐに反映する
+                // 格納庫で使ったぶんや、留守中・実績の報酬、データの消去をすぐに反映する
                 _progressBinding = Get<IProgressRepo>().Progress.Bind();
                 _progressBinding.OnValue(_ => NotifyProgress());
             });
@@ -296,9 +311,9 @@ public abstract partial record MenuState : LogicBlockState
             return ToSelf();
         }
 
-        public Type On(in MenuLogic.Input.QuickLaunchPressed input)
+        public Type On(in MenuLogic.Input.StartPressed input)
         {
-            Get<IAppRepo>().RequestBriefing();
+            Launch();
             return ToSelf();
         }
     }

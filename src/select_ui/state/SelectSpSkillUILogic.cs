@@ -66,6 +66,11 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         public readonly record struct RandomPressed;
 
         /// <summary>
+        /// 積む武器が決まった（相性の印を付け直す）
+        /// </summary>
+        public readonly record struct WeaponsChanged;
+
+        /// <summary>
         /// 戻るボタン押下
         /// </summary>
         public readonly record struct BackPressed;
@@ -85,6 +90,12 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         /// 開いているタブの変化（選んでいる数もタブに出す）
         /// </summary>
         public readonly record struct TabChanged(TabView View);
+
+        /// <summary>
+        /// 積んでいる武器との相性の変化
+        /// </summary>
+        /// <param name="Marks">SPスキルごとの印（合うものは札、効かないものは暗くする）</param>
+        public readonly record struct MarksChanged(IReadOnlyList<TileMark> Marks);
 
         /// <summary>
         /// 選択状態の変化
@@ -110,7 +121,8 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
         IGet<SelectSpSkillUILogic.Input.SpSkillToggled>,
         IGet<SelectSpSkillUILogic.Input.ConfirmPressed>,
         IGet<SelectSpSkillUILogic.Input.RandomPressed>,
-        IGet<SelectSpSkillUILogic.Input.BackPressed>
+        IGet<SelectSpSkillUILogic.Input.BackPressed>,
+        IGet<SelectSpSkillUILogic.Input.WeaponsChanged>
     {
         /// <summary>
         /// 選択中のインデックス（OnEnterで初期化する）
@@ -134,6 +146,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
 
         public Idle()
         {
+            this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
             this.OnEnter(() =>
             {
                 _selected = SelectSpSkillUILogic.NO_SELECTION;
@@ -141,10 +154,24 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
                 _tab = 0;
                 _sheet = TileSheet.Create(
                     SpSkillCatalog.All, Enum.GetValues<SpSkillGroup>(), sp => sp.Group, SpSkillCatalog.GroupName,
-                    sp => new TileView(sp.Name, sp.IconPath, Locked: !CanUse(sp)));
+                    sp => new TileView(sp.Name, sp.IconPath, Locked: !CanUse(sp), Tone: sp.Tone));
                 Output(new SelectSpSkillUILogic.Output.Initialized(_sheet));
+                NotifyMarks();
                 NotifySelection();
             });
+            this.OnExit(() => Get<IGameRepo>().WeaponSelected -= OnWeaponSelected);
+        }
+
+        private void OnWeaponSelected() => Input(new SelectSpSkillUILogic.Input.WeaponsChanged());
+
+        /// <summary>
+        /// 武器を選び直したら、相性の印と説明を付け直す（選んだSPスキルは残す）
+        /// </summary>
+        public Type On(in SelectSpSkillUILogic.Input.WeaponsChanged input)
+        {
+            NotifyMarks();
+            NotifySelection();
+            return ToSelf();
         }
 
         public Type On(in SelectSpSkillUILogic.Input.TabPressed input)
@@ -181,7 +208,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
 
         public Type On(in SelectSpSkillUILogic.Input.RandomPressed input)
         {
-            int[] usable = Enumerable.Range(0, SpSkillCatalog.All.Count).Where(i => CanUse(SpSkillCatalog.All[i])).ToArray();
+            int[] usable = Enumerable.Range(0, SpSkillCatalog.All.Count).Where(i => CanUse(SpSkillCatalog.All[i]) && FitOf(i) != Fit.Weak).ToArray();
             _selected = usable[Get<Random>().Next(usable.Length)];
             _tab = _sheet.TabOf[_selected];
             _locked = SelectSpSkillUILogic.NO_SELECTION;
@@ -209,13 +236,21 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
 
         private bool CanUse(SpSkillDefinition def) => Get<IProgressRepo>().CanUse(ProgressCatalog.IdOf(def.Type));
 
+        private Fit FitOf(int index) => LoadoutFit.Of(SpSkillCatalog.All[index], Get<IGameRepo>().SelectedWeapons);
+
+        /// <summary>
+        /// 相性の印（まだ解放していないものには付けない）
+        /// </summary>
+        private void NotifyMarks() => Output(new SelectSpSkillUILogic.Output.MarksChanged(
+            SpSkillCatalog.All.Select((sp, i) => CanUse(sp) ? TileMark.Of(FitOf(i)) : default).ToArray()));
+
         private void NotifySelection()
         {
             bool selected = _selected != SelectSpSkillUILogic.NO_SELECTION;
             InfoEntry info = _locked != SelectSpSkillUILogic.NO_SELECTION
                 ? ProgressText.Locked(ProgressCatalog.IdOf(SpSkillCatalog.All[_locked].Type))
                 : selected
-                ? EquipmentInfo.SpSkill(SpSkillCatalog.All[_selected])
+                ? EquipmentInfo.SpSkill(SpSkillCatalog.All[_selected], FitOf(_selected))
                 : SelectSpSkillUILogic.Guide;
             Output(new SelectSpSkillUILogic.Output.TabChanged(_sheet.Show(_tab, i => i == _selected ? 1 : 0)));
             Output(new SelectSpSkillUILogic.Output.SelectionChanged(

@@ -33,6 +33,11 @@ public partial class ContinuousDamageArea : Area2D
     public DamageKind Kind { get; set; } = DamageKind.Spray;
 
     /// <summary>
+    /// 照射している船の武器（ダメージの内訳に使う）
+    /// </summary>
+    public WeaponType? SourceWeapon { get; set; }
+
+    /// <summary>
     /// 1回で効果を与える最大の敵数（0以下は制限なし＝貫通）。近い敵から優先する
     /// </summary>
     public int MaxTargets { get; set; }
@@ -86,7 +91,7 @@ public partial class ContinuousDamageArea : Area2D
             }
 
             hits.Add(area);
-            enemy.TakeDamage(Atk * multiplier, Kind);
+            enemy.TakeDamage(Atk * multiplier, Kind, SourceWeapon);
             if (PoisonEnabled)
             {
                 enemy.StatusEffectReceiverManager.Get<PoisonEffect>()?.Apply();

@@ -21,6 +21,11 @@ public interface ISaveStore
     /// 書き込む
     /// </summary>
     void Save(SaveData data);
+
+    /// <summary>
+    /// 控えも含めて、ファイルをすべて消す
+    /// </summary>
+    void Delete();
 }
 
 /// <summary>
@@ -83,6 +88,14 @@ public class SaveStore : ISaveStore
             File.Move(temp, _path);
         }
     });
+
+    public void Delete()
+    {
+        foreach (string suffix in new[] { "", BACKUP_SUFFIX, BROKEN_SUFFIX, TEMP_SUFFIX })
+        {
+            TryIo(() => File.Delete(_path + suffix));
+        }
+    }
 
     private static SaveData? Read(string path)
     {

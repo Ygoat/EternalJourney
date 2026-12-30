@@ -12,7 +12,7 @@ using Godot;
 
 /// <summary>
 /// 回収物ファクトリクラス
-/// 敵の撃破位置に、敵に応じた量の回収物（スクラップ・エナジーコア）を落とす（プール運用）
+/// 敵の撃破位置に、敵に応じた量の回収物（スクラップ・エナジーコア・リペアコア）を落とす（プール運用）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class PickupFactory : BaseFactory<Pickup>
@@ -86,7 +86,12 @@ public partial class PickupFactory : BaseFactory<Pickup>
     private void OnEnemyDestroyed(IBaseEnemy enemy)
     {
         Vector2 position = enemy.GlobalPosition;
-        IReadOnlyList<LootPiece> pieces = EnemyLoot.Pieces(Kind, EnemyLoot.For(enemy.Species, enemy.IsBoss));
+        IReadOnlyList<LootPiece> pieces = EnemyLoot.Drops(
+            Kind, enemy.Species, enemy.IsBoss, BattleRepo.Research.Value.RepairDropRate, BattleRepo.Roll);
+        if (pieces.Count == 0)
+        {
+            return;
+        }
         // 物理クエリのフラッシュ中にツリーを変更できないため遅延させる
         Callable.From(() => Drop(position, pieces)).CallDeferred();
     }

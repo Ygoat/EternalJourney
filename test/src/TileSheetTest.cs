@@ -36,5 +36,10 @@ public class TileSheetTest : TestClass
         TabView view = sheet.Show(1, i => i == 0 ? 2 : 0);
         string.Join("/", view.Labels).ShouldBe("T0 2/T1");
         string.Join("/", view.Visible).ShouldBe("False/False/True");
+        view.Marks.ShouldAllBe(mark => mark == MarkTone.None);
+
+        // 相性のよいタイルが入っているタブにも印が付く（効かない印は出さない）
+        TabView marked = sheet.Show(0, _ => 0, new[] { new TileMark(MarkTone.Weak), default, new TileMark(MarkTone.Shatter, "粉砕") });
+        marked.Marks.ShouldBe(new[] { MarkTone.None, MarkTone.Shatter });
     }
 }

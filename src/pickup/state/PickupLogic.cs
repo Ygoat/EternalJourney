@@ -236,13 +236,17 @@ public abstract partial record PickupState : LogicBlockState
     {
         IBattleRepo battleRepo = Get<IBattleRepo>();
         float amount = Get<Contents>().Amount;
-        if (Get<IPickup>().Kind == PickupKind.Scrap)
+        switch (Get<IPickup>().Kind)
         {
-            battleRepo.AddScrap((int)amount);
-        }
-        else
-        {
-            battleRepo.AddEnergy(amount);
+            case PickupKind.Scrap:
+                battleRepo.AddScrap((int)amount);
+                break;
+            case PickupKind.Repair:
+                battleRepo.RequestShipRepair(amount);
+                break;
+            default:
+                battleRepo.AddEnergy(amount);
+                break;
         }
         Output(new PickupLogic.Output.Collected());
         Output(new PickupLogic.Output.RemoveSelf());

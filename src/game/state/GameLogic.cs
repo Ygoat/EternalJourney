@@ -207,7 +207,7 @@ public abstract partial record GameState : LogicBlockState
 
         private void OnStageSelected() => Input(new GameLogic.Input.StageSelected());
 
-        public Type On(in GameLogic.Input.StageSelected input) => To<SelectSkillPhase>();
+        public Type On(in GameLogic.Input.StageSelected input) => To<SelectWeaponPhase>();
 
         private void OnBackRequested() => Input(new GameLogic.Input.Back());
 
@@ -219,6 +219,32 @@ public abstract partial record GameState : LogicBlockState
             Get<IAppRepo>().RequestGoToMenu();
             return ToSelf();
         }
+    }
+
+    /// <summary>
+    /// 武器選択フェーズ
+    /// </summary>
+    public record SelectWeaponPhase : GameState, IGet<GameLogic.Input.WeaponSelected>, IGet<GameLogic.Input.Back>
+    {
+        public SelectWeaponPhase()
+        {
+            this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
+            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
+            this.OnEnter(() => Output(new GameLogic.Output.ShowSelectWeapon()));
+            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
+            this.OnExit(() => Get<IGameRepo>().WeaponSelected -= OnWeaponSelected);
+        }
+
+        private void OnWeaponSelected() => Input(new GameLogic.Input.WeaponSelected());
+
+        public Type On(in GameLogic.Input.WeaponSelected input) => To<SelectSkillPhase>();
+
+        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+
+        /// <summary>
+        /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
+        /// </summary>
+        public Type On(in GameLogic.Input.Back input) => To<SelectStagePhase>();
     }
 
     /// <summary>
@@ -244,7 +270,7 @@ public abstract partial record GameState : LogicBlockState
         /// <summary>
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
         /// </summary>
-        public Type On(in GameLogic.Input.Back input) => To<SelectStagePhase>();
+        public Type On(in GameLogic.Input.Back input) => To<SelectWeaponPhase>();
     }
 
     /// <summary>
@@ -263,7 +289,7 @@ public abstract partial record GameState : LogicBlockState
 
         private void OnSpSkillSelected() => Input(new GameLogic.Input.SpSkillSelected());
 
-        public Type On(in GameLogic.Input.SpSkillSelected input) => To<SelectWeaponPhase>();
+        public Type On(in GameLogic.Input.SpSkillSelected input) => To<SelectCrewPhase>();
 
         private void OnBackRequested() => Input(new GameLogic.Input.Back());
 
@@ -271,32 +297,6 @@ public abstract partial record GameState : LogicBlockState
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
         /// </summary>
         public Type On(in GameLogic.Input.Back input) => To<SelectSkillPhase>();
-    }
-
-    /// <summary>
-    /// 武器選択フェーズ
-    /// </summary>
-    public record SelectWeaponPhase : GameState, IGet<GameLogic.Input.WeaponSelected>, IGet<GameLogic.Input.Back>
-    {
-        public SelectWeaponPhase()
-        {
-            this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
-            this.OnEnter(() => Get<IGameRepo>().BackRequested += OnBackRequested);
-            this.OnEnter(() => Output(new GameLogic.Output.ShowSelectWeapon()));
-            this.OnExit(() => Get<IGameRepo>().BackRequested -= OnBackRequested);
-            this.OnExit(() => Get<IGameRepo>().WeaponSelected -= OnWeaponSelected);
-        }
-
-        private void OnWeaponSelected() => Input(new GameLogic.Input.WeaponSelected());
-
-        public Type On(in GameLogic.Input.WeaponSelected input) => To<SelectCrewPhase>();
-
-        private void OnBackRequested() => Input(new GameLogic.Input.Back());
-
-        /// <summary>
-        /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
-        /// </summary>
-        public Type On(in GameLogic.Input.Back input) => To<SelectSpSkillPhase>();
     }
 
     /// <summary>
@@ -338,7 +338,7 @@ public abstract partial record GameState : LogicBlockState
         /// <summary>
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
         /// </summary>
-        public Type On(in GameLogic.Input.Back input) => To<SelectWeaponPhase>();
+        public Type On(in GameLogic.Input.Back input) => To<SelectSpSkillPhase>();
     }
 
     /// <summary>

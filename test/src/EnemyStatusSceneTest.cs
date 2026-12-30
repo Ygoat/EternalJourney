@@ -91,7 +91,7 @@ public class EnemyStatusSceneTest : TestClass
     }
 
     [Test]
-    public void ExplosionOnStunnedEnemyIsDoubled()
+    public void ExplosionOnStunnedEnemyShatters()
     {
         float before = _enemy.Status.CurrentDur;
         _enemy.TakeDamage(3f, DamageKind.Explosion);
@@ -101,8 +101,45 @@ public class EnemyStatusSceneTest : TestClass
         Effect<StunEffect>().Apply();
         before = _enemy.Status.CurrentDur;
         _enemy.TakeDamage(3f, DamageKind.Explosion);
-        (before - _enemy.Status.CurrentDur).ShouldBe(6f, 0.001f);
+        (before - _enemy.Status.CurrentDur).ShouldBe(9f, 0.001f);
         _synergies.ShouldBe(new[] { SynergyType.Shatter });
+    }
+
+    /// <summary>
+    /// 相乗効果で倒した敵だけが破裂する（1回だけ、自分には当てない）
+    /// </summary>
+    [Test]
+    public async Task EnemyKilledBySynergyBursts()
+    {
+        var blasts = new List<BlastRequest>();
+        _repo.BlastRequested += blasts.Add;
+        Effect<PoisonEffect>().Apply();
+
+        _enemy.TakeDamage(1e6f, DamageKind.Laser, WeaponType.Laser);
+        // 倒れたことは次の物理フレームで伝わる。それまでに毒などが当たっても印は消えない
+        _enemy.TakeDamage(1f, DamageKind.Poison);
+        await Frames(4);
+
+        blasts.Count.ShouldBe(1);
+        blasts[0].Kind.ShouldBe(DamageKind.Burst);
+        blasts[0].Weapon.ShouldBe(WeaponType.Laser);
+        blasts[0].Source.ShouldBe(_enemy);
+        blasts[0].Damage.ShouldBe(_enemy.Status.MaxDur * WeaponSynergy.BURST_DAMAGE_RATE, 0.001f);
+    }
+
+    [Test]
+    public async Task EnemyKilledWithoutSynergyDoesNotBurst()
+    {
+        var blasts = new List<BlastRequest>();
+        _repo.BlastRequested += blasts.Add;
+
+        _enemy.TakeDamage(1e6f, DamageKind.Laser, WeaponType.Laser);
+        // 倒れたことは次の物理フレームで伝わる。それまでに毒などが当たっても印は消えない
+        _enemy.TakeDamage(1f, DamageKind.Poison);
+        await Frames(4);
+
+        _enemy.IsInsideTree().ShouldBeFalse();
+        blasts.ShouldBeEmpty();
     }
 
     [Test]

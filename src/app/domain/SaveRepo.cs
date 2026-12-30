@@ -67,6 +67,11 @@ public interface ISaveRepo
     /// まだ書き込んでいない変更があれば書き込む
     /// </summary>
     void Flush();
+
+    /// <summary>
+    /// 設定のほかをすべて消す（控えのファイルからも戻せなくする）
+    /// </summary>
+    void Erase();
 }
 
 /// <summary>
@@ -146,6 +151,13 @@ public class SaveRepo : ISaveRepo
         {
             Write();
         }
+    }
+
+    public void Erase()
+    {
+        _data = new SaveData { Settings = _data.Settings };
+        _store?.Delete();
+        Write();
     }
 
     private void Write()

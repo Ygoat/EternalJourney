@@ -16,11 +16,6 @@ using Godot;
 public interface IMenu : IControl
 {
     /// <summary>
-    /// スタートゲームイベント
-    /// </summary>
-    public event Menu.StartGameEventHandler StartGame;
-
-    /// <summary>
     /// デバッグモードでゲームスタートするイベント
     /// </summary>
     public event Menu.StartDebugGameEventHandler StartDebugGame;
@@ -35,12 +30,6 @@ public partial class Menu : Control, IMenu
     public override void _Notification(int what) => this.Notify(what);
 
     #region Signals
-    /// <summary>
-    /// スタートゲームイベントシグナル
-    /// </summary>
-    [Signal]
-    public delegate void StartGameEventHandler();
-
     /// <summary>
     /// デバッグモードゲームスタートシグナル
     /// </summary>
@@ -100,12 +89,6 @@ public partial class Menu : Control, IMenu
     public IButton StartGameButton { get; set; } = default!;
 
     /// <summary>
-    /// 前回の構成の装備一覧を開くボタン（まだ出撃していなければ出さない）
-    /// </summary>
-    [Node]
-    public IButton QuickStartButton { get; set; } = default!;
-
-    /// <summary>
     /// 格納庫を開くボタン
     /// </summary>
     [Node]
@@ -142,10 +125,10 @@ public partial class Menu : Control, IMenu
     public ILabel RecordLabel { get; set; } = default!;
 
     /// <summary>
-    /// デバッグボタン
+    /// デバッグボタン（右上に置き、ほかのボタンと一緒に出し入れする）
     /// </summary>
     [Node]
-    public IButton DebugButton { get; set; } = default!;
+    public Button DebugButton { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -182,7 +165,6 @@ public partial class Menu : Control, IMenu
         _logoHome = Logo.Position;
         _buttonsHome = Buttons.Position;
         StartGameButton.Pressed += OnStartGamePressed;
-        QuickStartButton.Pressed += OnQuickStartPressed;
         HangarButton.Pressed += OnHangarPressed;
         CodexButton.Pressed += OnCodexPressed;
         OptionsButton.Pressed += OnOptionsPressed;
@@ -195,11 +177,7 @@ public partial class Menu : Control, IMenu
         Logic.Set(AppRepo);
         Logic.Set(ProgressRepo);
         Binding
-            .OnOutput((in MenuLogic.Output.ShowLastPlay output) =>
-            {
-                QuickStartButton.Visible = output.CanQuickStart;
-                RecordLabel.Text = output.RecordText;
-            })
+            .OnOutput((in MenuLogic.Output.ShowLastPlay output) => RecordLabel.Text = output.RecordText)
             .OnOutput((in MenuLogic.Output.CoresChanged output) => CoresLabel.Text = output.Text)
             .OnOutput((in MenuLogic.Output.ClaimableChanged output) => ClaimableLabel.Text = output.Text)
             .OnOutput((in MenuLogic.Output.Reset _) =>
@@ -208,6 +186,7 @@ public partial class Menu : Control, IMenu
                 Logo.Modulate = Transparent;
                 Buttons.Modulate = Transparent;
                 Buttons.Visible = false;
+                DebugButton.Visible = false;
                 TitleDemo.Stop();
             })
             .OnOutput((in MenuLogic.Output.FadeInLogo _) =>
@@ -216,6 +195,7 @@ public partial class Menu : Control, IMenu
             .OnOutput((in MenuLogic.Output.FadeInButtons _) =>
             {
                 Buttons.Visible = true;
+                DebugButton.Visible = true;
                 FadeIn(Buttons, _buttonsHome, SlideDistance, ButtonsFadeDuration,
                     () => Logic.Input(new MenuLogic.Input.ButtonsShown()));
             })
@@ -225,6 +205,7 @@ public partial class Menu : Control, IMenu
                 Logo.Position = _logoHome;
                 Logo.Modulate = Colors.White;
                 Buttons.Visible = true;
+                DebugButton.Visible = true;
                 Buttons.Position = _buttonsHome;
                 Buttons.Modulate = Colors.White;
             })
@@ -282,12 +263,7 @@ public partial class Menu : Control, IMenu
     /// <summary>
     /// スタートボタン押下イベントファンクション
     /// </summary>
-    public void OnStartGamePressed()
-    {
-        EmitSignal(SignalName.StartGame);
-    }
-
-    private void OnQuickStartPressed() => Logic.Input(new MenuLogic.Input.QuickLaunchPressed());
+    public void OnStartGamePressed() => Logic.Input(new MenuLogic.Input.StartPressed());
 
     private void OnHangarPressed() => Logic.Input(new MenuLogic.Input.HangarPressed());
 
@@ -307,7 +283,6 @@ public partial class Menu : Control, IMenu
     {
         VisibilityChanged -= OnVisibilityChanged;
         StartGameButton.Pressed -= OnStartGamePressed;
-        QuickStartButton.Pressed -= OnQuickStartPressed;
         HangarButton.Pressed -= OnHangarPressed;
         CodexButton.Pressed -= OnCodexPressed;
         OptionsButton.Pressed -= OnOptionsPressed;

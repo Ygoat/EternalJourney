@@ -57,6 +57,12 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     [Node]
     public IButton Slot3 { get; set; } = default!;
 
+    /// <summary>
+    /// 成立した相乗効果の札
+    /// </summary>
+    [Node]
+    public ISynergyTags SynergyTags { get; set; } = default!;
+
     [Node]
     public IButton RandomButton { get; set; } = default!;
 
@@ -110,6 +116,11 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
                 WeaponTabs.Build(output.Sheet);
             })
             .OnOutput((in SelectWeaponUILogic.Output.TabChanged output) => WeaponTabs.ShowTab(output.View))
+            .OnOutput((in SelectWeaponUILogic.Output.SynergyChanged output) =>
+            {
+                WeaponTabs.SetMarks(output.Marks);
+                SynergyTags.Show(output.Synergies);
+            })
             .OnOutput((in SelectWeaponUILogic.Output.SelectionChanged output) =>
             {
                 WeaponTabs.SetSelected(output.Equipped);

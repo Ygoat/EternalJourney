@@ -46,14 +46,15 @@ public class EvolutionCatalogTest : TestClass
         var cards = new[] { Card(ResearchCardType.ReloadUp, EvolutionCatalog.REQUIRED_CARDS) };
         for (int seed = 0; seed < 30; seed++)
         {
-            IReadOnlyList<ResearchCard> drawn = ResearchCardPicker.Draw(new Random(seed), 5, cards, weapons);
+            var ready = new ResearchContext(weapons, Array.Empty<SkillType>(), default, default, Acquired: cards);
+            IReadOnlyList<ResearchCard> drawn = ResearchCardPicker.Draw(new Random(seed), 5, ready);
             drawn.Count.ShouldBe(5);
             drawn.Count(c => c.Type == ResearchCardType.SplitBlast).ShouldBe(1);
             var context = new ResearchContext(weapons, Array.Empty<SkillType>(), default, default, ResearchPolicy.Defense);
             drawn[ResearchCardPicker.BestIndex(drawn, context)].Type.ShouldBe(ResearchCardType.SplitBlast);
         }
         // 条件を満たしていなければ、普通の抽選には出ない
-        ResearchCardPicker.Draw(new Random(1), 5, Array.Empty<AcquiredCard>(), weapons).ShouldAllBe(c => c.Rarity <= ResearchRarity.Legendary);
+        ResearchCardPicker.Draw(new Random(1), 5, new ResearchContext(weapons, Array.Empty<SkillType>(), default, default)).ShouldAllBe(c => c.Rarity <= ResearchRarity.Legendary);
     }
 
     [Test]

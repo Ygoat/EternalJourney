@@ -22,23 +22,24 @@ public class GameLogicBackTest : TestClass
         int skillScreenShown = 0;
         using var binding = logic.Bind();
         binding.OnOutput((in GameLogic.Output.ShowSelectSkill _) => skillScreenShown++);
-        logic.Start<GameState.SelectSkillPhase>();
+        logic.Start<GameState.SelectWeaponPhase>();
 
+        repo.NotifyWeaponSelected();
         repo.NotifySkillSelected();
         repo.NotifySpSkillSelected();
-        repo.NotifyWeaponSelected();
         logic.State.ShouldBeOfType<GameState.SelectCrewPhase>();
 
-        repo.RequestBack();
-        logic.State.ShouldBeOfType<GameState.SelectWeaponPhase>();
         repo.RequestBack();
         logic.State.ShouldBeOfType<GameState.SelectSpSkillPhase>();
         repo.RequestBack();
         logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
         repo.RequestBack();
+        logic.State.ShouldBeOfType<GameState.SelectWeaponPhase>();
+        repo.RequestBack();
         logic.State.ShouldBeOfType<GameState.SelectStagePhase>();
         repo.NotifyStageSelected();
-        logic.State.ShouldBeOfType<GameState.SelectSkillPhase>();
+        logic.State.ShouldBeOfType<GameState.SelectWeaponPhase>();
+        repo.NotifyWeaponSelected();
         // 戻ってきたときもスキル選択画面を出し直す
         skillScreenShown.ShouldBe(3);
         logic.Dispose();

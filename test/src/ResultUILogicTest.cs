@@ -136,4 +136,33 @@ public class ResultUILogicTest : TestClass
         display.Best.ShouldBe("Best: 900   03:20");
         display.NewRecord.ShouldBeFalse();
     }
+
+    /// <summary>
+    /// 与ダメージの内訳は多い順に並べ、一番働いた武器を目立たせる
+    /// </summary>
+    [Test]
+    public void DamageBreakdownRanksSourcesAndHighlightsTheBestWeapon()
+    {
+        ResultUILogic.ToDamage(null).Rows.ShouldBeEmpty();
+
+        var report = new DamageReport(new[]
+        {
+            new DamageShare("敵の誘爆", "", 500f, IsWeapon: false),
+            new DamageShare("レーザー", "", 300f, IsWeapon: true),
+            new DamageShare("火炎", "", 100f, IsWeapon: true),
+            new DamageShare("毒", "", 60f, IsWeapon: false),
+            new DamageShare("通常弾", "", 30f, IsWeapon: true),
+            new DamageShare("SP スキル", "", 10f, IsWeapon: false),
+        }, SynergyCount: 42, SynergyDamage: 180f);
+        ResultUILogic.Output.DamageShown shown = ResultUILogic.ToDamage(report);
+
+        shown.Rows.Count.ShouldBe(ResultUILogic.DAMAGE_ROWS);
+        shown.Rows[0].Ratio.ShouldBe(1f);
+        shown.Rows[0].Best.ShouldBeFalse();
+        shown.Rows[1].ShouldBe(new ResultUILogic.DamageRow("レーザー", "", 0.6f, "30%", Best: true));
+        shown.Rows[^1].Name.ShouldBe(ResultUILogic.OTHERS);
+        shown.Rows[^1].Share.ShouldBe("4%");
+        shown.Synergy.ShouldBe("相乗効果 42回 / 与ダメージの 18% を上乗せ");
+        ResultUILogic.ToDamage(report with { SynergyCount = 0 }).Synergy.ShouldContain("相乗効果なし");
+    }
 }

@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3 uid="uid://dda4wih6v7p3n"]
+[gd_scene load_steps=7 format=3 uid="uid://dda4wih6v7p3n"]
 
 [ext_resource type="Script" path="res://src/result_ui/ResultUI.cs" id="1_jc437"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="2_retry"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/result.tres" id="3_loadout"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/home.tres" id="4_home"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/hangar.tres" id="5_hangar"]
+[ext_resource type="Script" path="res://src/result_ui/DamageList.cs" id="6_damage"]
 
 [node name="ResultUI" type="Control"]
 layout_mode = 3
@@ -22,15 +23,15 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -300.0
-offset_top = -390.0
-offset_right = 300.0
-offset_bottom = 390.0
+offset_left = -328.0
+offset_top = -600.0
+offset_right = 328.0
+offset_bottom = 600.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 20
+theme_override_constants/margin_left = 0
 theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 20
+theme_override_constants/margin_right = 0
 theme_override_constants/margin_bottom = 20
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer"]
@@ -39,6 +40,7 @@ alignment = 1
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 16
 alignment = 1
 
@@ -73,6 +75,34 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 22
 text = "Threat LV 1   Kills 0   Boss 0"
+horizontal_alignment = 1
+
+[node name="DamagePanel" type="PanelContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/DamagePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Header" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer/DamagePanel/Rows"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "与ダメージの内訳"
+
+[node name="DamageList" type="VBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer/DamagePanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+script = ExtResource("6_damage")
+
+[node name="SynergyLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer/DamagePanel/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 1, 0.75, 1)
+theme_override_font_sizes/font_size = 20
 horizontal_alignment = 1
 
 [node name="CoresLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
@@ -130,18 +160,26 @@ layout_mode = 2
 text = "Change Loadout"
 icon = ExtResource("3_loadout")
 
-[node name="HangarButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="Places" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HangarButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Places"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 72)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
 text = "Hangar"
 icon = ExtResource("5_hangar")
 
-[node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Places"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 72)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
 text = "Back to Title"
 icon = ExtResource("4_home")

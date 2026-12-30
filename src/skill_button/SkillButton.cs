@@ -3,6 +3,8 @@ namespace EternalJourney.SkillButton;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using EternalJourney.Cores.Models.Skill;
+using EternalJourney.UiFx;
 using Godot;
 
 public interface ISkillButton : IControl
@@ -25,9 +27,9 @@ public interface ISkillButton : IControl
     void SetBaseCooldown(float seconds);
 
     /// <summary>
-    /// 割り当てたスキルのアイコンを設定する（テクスチャのパス）
+    /// 割り当てたスキルのアイコンを設定する（テクスチャのパスと、効果の系統の色）
     /// </summary>
-    void SetIcon(string iconPath);
+    void SetIcon(string iconPath, EffectTone tone);
 
     /// <summary>
     /// クールダウンをなくして、すぐ押せるようにする
@@ -72,7 +74,7 @@ public partial class SkillButton : Control, ISkillButton
     public ILabel CooldownLabel { get; set; } = default!;
 
     [Node]
-    public IButton Button { get; set; } = default!;
+    public Button Button { get; set; } = default!;
 
     [Node]
     public ILabel ButtonLabel { get; set; } = default!;
@@ -123,7 +125,11 @@ public partial class SkillButton : Control, ISkillButton
 
     public void SetLabel(string text) => ButtonLabel.Text = text;
 
-    public void SetIcon(string iconPath) => Button.Icon = GD.Load<Texture2D>(iconPath);
+    public void SetIcon(string iconPath, EffectTone tone)
+    {
+        Button.Icon = GD.Load<Texture2D>(iconPath);
+        EffectColors.Tint(Button, tone);
+    }
 
     public void Refresh()
     {

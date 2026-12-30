@@ -42,7 +42,7 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     /// <summary>
     /// 弾以外のダメージを受ける
     /// </summary>
-    public void TakeDamage(float damage, DamageKind kind);
+    public void TakeDamage(float damage, DamageKind kind, WeaponType? weapon = null);
 
     /// <summary>
     /// ボスか（撃破で次のボスまでの周期が始まる）
@@ -495,8 +495,8 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     protected IEnumerable<IStandardWeapon> ActiveGuns() =>
         GetChildren().OfType<IStandardWeapon>().Take(ActiveGunCount);
 
-    public void TakeDamage(float damage, DamageKind kind) =>
-        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.Damaged(damage, kind));
+    public void TakeDamage(float damage, DamageKind kind, WeaponType? weapon = null) =>
+        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.Damaged(damage, kind, weapon));
 
     private void OnPoisonTicked() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.PoisonTicked());
 

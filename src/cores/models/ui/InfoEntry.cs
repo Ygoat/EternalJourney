@@ -2,6 +2,7 @@ namespace EternalJourney.Cores.Models.Ui;
 
 using System;
 using System.Collections.Generic;
+using EternalJourney.Cores.Models.Skill;
 
 /// <summary>
 /// 説明パネルの数値欄（ラベルと値の組）
@@ -19,7 +20,9 @@ public readonly record struct InfoStat(string Label, string Value);
 /// <param name="Body">本文（空なら表示しない）</param>
 /// <param name="Stats">数値欄</param>
 /// <param name="IconPath">見出しの横に大きく出すアイコン（空なら出さない）</param>
-public sealed record InfoEntry(string Caption, string Title, string Tag, string Body, IReadOnlyList<InfoStat> Stats, string IconPath = "")
+/// <param name="Tone">効果の系統（アイコンとタグの色）</param>
+public sealed record InfoEntry(string Caption, string Title, string Tag, string Body, IReadOnlyList<InfoStat> Stats, string IconPath = "",
+    EffectTone Tone = EffectTone.None)
 {
     /// <summary>
     /// 何も選んでいないときの案内

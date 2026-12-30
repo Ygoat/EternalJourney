@@ -34,9 +34,9 @@ public class GameLogicEntryTest : TestClass
     {
         repo.NotifyStageSelected();
         repo.SetSelectedWeapons(Weapons);
+        repo.NotifyWeaponSelected();
         repo.NotifySkillSelected();
         repo.NotifySpSkillSelected();
-        repo.NotifyWeaponSelected();
         repo.NotifyCrewSelected();
     }
 

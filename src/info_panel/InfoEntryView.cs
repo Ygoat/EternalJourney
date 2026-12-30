@@ -3,7 +3,9 @@ namespace EternalJourney.InfoPanel;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Ui;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -110,6 +112,8 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
         InlineCaption.Visible = hasCaption && compact;
         Icon.Texture = entry.IconPath.Length > 0 ? GD.Load<Texture2D>(entry.IconPath) : null;
         Icon.Visible = Icon.Texture != null;
+        // 効果の系統の色は、アイコンとタグでそろえる
+        Icon.SelfModulate = EffectColors.Of(entry.Tone);
         if (compact)
         {
             Icon.CustomMinimumSize = new Vector2(CompactIconSize, CompactIconSize);
@@ -123,6 +127,15 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
         Title.Visible = entry.Title.Length > 0;
         TagLabel.Text = entry.Tag;
         Tag.Visible = entry.Tag.Length > 0;
+        if (entry.Tone != EffectTone.None)
+        {
+            Color color = EffectColors.Of(entry.Tone);
+            TagLabel.AddThemeColorOverride("font_color", color);
+            // 共有の枠を書き換えないよう、複製してから色を変える
+            var frame = (StyleBoxFlat)Tag.GetThemeStylebox("panel").Duplicate();
+            frame.BorderColor = color;
+            Tag.AddThemeStyleboxOverride("panel", frame);
+        }
         Body.Text = entry.Body;
         Body.Visible = entry.Body.Length > 0;
 

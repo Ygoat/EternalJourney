@@ -13,6 +13,7 @@ using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
 using EternalJourney.SpSkillEffectArea.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -114,7 +115,7 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         SpSkillLogic.Set(GameRepo);
         SpSkillBinding
             .OnOutput((in SpSkillLogic.Output.Burst _) => Burst())
-            .OnOutput((in SpSkillLogic.Output.ShowWave output) => ShowWave(ToneColor(output.Tone)))
+            .OnOutput((in SpSkillLogic.Output.ShowWave output) => ShowWave(EffectColors.Of(output.Tone)))
             .OnOutput((in SpSkillLogic.Output.AimBlast _) => AimBlast())
             .OnOutput((in SpSkillLogic.Output.ProcessingChanged output) => SetProcess(output.Enabled));
         AreaEntered += OnAreaEntered;
@@ -149,21 +150,6 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
     /// 2つ目の輪が追いかけるまでの時間（秒）
     /// </summary>
     private const float ECHO_DELAY = 0.12f;
-
-    /// <summary>
-    /// 衝撃波の色
-    /// </summary>
-    private static Color ToneColor(SpTone tone) => tone switch
-    {
-        SpTone.Fire => new Color(1f, 0.55f, 0.25f),
-        SpTone.Poison => new Color(0.45f, 1f, 0.4f),
-        SpTone.Hack => new Color(0.75f, 0.5f, 1f),
-        SpTone.Spark => new Color(1f, 0.95f, 0.45f),
-        SpTone.Blood => new Color(1f, 0.35f, 0.45f),
-        SpTone.Power => new Color(1f, 0.82f, 0.35f),
-        SpTone.Ice => new Color(0.6f, 0.9f, 1f),
-        _ => Colors.White,
-    };
 
     /// <summary>
     /// 衝撃波の輪を2つ、少しずらして広げる

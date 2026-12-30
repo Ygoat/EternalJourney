@@ -190,6 +190,7 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
 
         // 継続ダメージ判定に効果を伝える
         DamageArea.Atk = Atk;
+        DamageArea.SourceWeapon = MountedType;
         DamageArea.PoisonEnabled = PoisonEnabled;
         DamageArea.StunEnabled = StunEnabled;
 

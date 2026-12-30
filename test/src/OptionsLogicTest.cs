@@ -42,6 +42,56 @@ public class OptionsLogicTest : TestClass
         logic.Dispose();
     }
 
+    /// <summary>
+    /// データの消去は、2回続けて確かめてから行う
+    /// </summary>
+    [Test]
+    public void ErasingAsksTwiceBeforeAnythingIsLost()
+    {
+        using var appRepo = new AppRepo();
+        var saveRepo = new SaveRepo();
+        saveRepo.RecordBattle(new Cores.Models.Save.BattleResult(700, 65f, 1, 0, 2));
+        saveRepo.SetSettings(saveRepo.Settings with { BgmVolume = 0.3f });
+        using var progress = new ProgressRepo(saveRepo, appRepo);
+        var logic = new OptionsLogic();
+        logic.Set<IAppRepo>(appRepo);
+        logic.Set<IProgressRepo>(progress);
+        OptionsLogic.ErasePrompt? prompt = null;
+        string notice = "";
+        logic.Bind()
+            .OnOutput((in OptionsLogic.Output.PromptChanged o) => prompt = o.Prompt)
+            .OnOutput((in OptionsLogic.Output.NoticeChanged o) => notice = o.Text);
+        logic.Start<OptionsState.Closed>();
+        appRepo.RequestOptions();
+
+        // どちらの確認でやめても、何も消えない
+        logic.Input(new OptionsLogic.Input.ErasePressed());
+        prompt!.Question.ShouldBe("良いですか？");
+        logic.Input(new OptionsLogic.Input.Cancelled());
+        prompt.ShouldBeNull();
+        logic.Input(new OptionsLogic.Input.ErasePressed());
+        logic.Input(new OptionsLogic.Input.Confirmed());
+        prompt!.Question.ShouldBe("後悔はないですか？");
+        logic.Input(new OptionsLogic.Input.Cancelled());
+        saveRepo.Records.TotalBattles.ShouldBe(1);
+        notice.ShouldBeEmpty();
+
+        logic.Input(new OptionsLogic.Input.ErasePressed());
+        logic.Input(new OptionsLogic.Input.Confirmed());
+        logic.Input(new OptionsLogic.Input.Confirmed());
+        saveRepo.Records.TotalBattles.ShouldBe(0);
+        saveRepo.Loadout.ShouldBeNull();
+        saveRepo.Settings.BgmVolume.ShouldBe(0.3f);
+        prompt.ShouldBeNull();
+        notice.ShouldBe(OptionsLogic.ERASED_NOTICE);
+
+        // 開き直したら、知らせは残っていない
+        logic.Input(new OptionsLogic.Input.ClosePressed());
+        appRepo.RequestOptions();
+        notice.ShouldBeEmpty();
+        logic.Dispose();
+    }
+
     [Test]
     public void VolumesAreIndependentAndClamped()
     {

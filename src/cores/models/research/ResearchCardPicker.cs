@@ -3,7 +3,6 @@ namespace EternalJourney.Cores.Models.Research;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
 /// 研究カードの抽選
@@ -31,15 +30,21 @@ public static class ResearchCardPicker
     /// <summary>
     /// カードを count 枚抽選する。1回の抽選で同じ種類は出さない
     /// </summary>
-    public static IReadOnlyList<ResearchCard> Draw(Random rng, int count)
+    /// <param name="rng">乱数</param>
+    /// <param name="count">枚数</param>
+    /// <param name="works">今の装備で効くカードか（効くものを引ききるまで、効かないものは出さない。省くと区別しない）</param>
+    public static IReadOnlyList<ResearchCard> Draw(Random rng, int count, Func<ResearchCardType, bool>? works = null)
     {
+        // 効くカードかは引く前に決まるので、先に分けておく
+        var useful = ResearchCardCatalog.All.Where(d => works?.Invoke(d.Type) ?? true).Select(d => d.Type).ToHashSet();
         var result = new List<ResearchCard>(count);
         var used = new HashSet<ResearchCardType>();
         while (result.Count < count)
         {
+            bool exhausted = useful.IsSubsetOf(used);
             ResearchRarity rarity = DrawRarity(rng);
             List<ResearchCardDefinition> candidates = ResearchCardCatalog.All
-                .Where(d => !used.Contains(d.Type) && d.MinRarity <= rarity)
+                .Where(d => !used.Contains(d.Type) && d.MinRarity <= rarity && (exhausted || useful.Contains(d.Type)))
                 .ToList();
             if (candidates.Count == 0)
             {
@@ -58,17 +63,15 @@ public static class ResearchCardPicker
     }
 
     /// <summary>
-    /// カードを count 枚抽選し、進化の条件を満たしていれば1枚を進化カードに替える
+    /// 今の装備で効くカードから count 枚抽選し、進化の条件を満たしていれば1枚を進化カードに替える
     /// </summary>
     /// <param name="rng">乱数</param>
     /// <param name="count">枚数</param>
-    /// <param name="acquired">これまでに取ったカード</param>
-    /// <param name="weapons">積んでいる武器</param>
-    public static IReadOnlyList<ResearchCard> Draw(
-        Random rng, int count, IReadOnlyList<AcquiredCard> acquired, IReadOnlyList<WeaponType> weapons)
+    /// <param name="context">今の装備と、これまでの研究</param>
+    public static IReadOnlyList<ResearchCard> Draw(Random rng, int count, ResearchContext context)
     {
-        ResearchCard[] cards = Draw(rng, count).ToArray();
-        if (cards.Length > 0 && EvolutionCatalog.Ready(acquired, weapons) is EvolutionDefinition evolution)
+        ResearchCard[] cards = Draw(rng, count, type => ResearchCardScorer.Works(type, context)).ToArray();
+        if (cards.Length > 0 && EvolutionCatalog.Ready(context.Acquired ?? Array.Empty<AcquiredCard>(), context.Weapons) is EvolutionDefinition evolution)
         {
             cards[rng.Next(cards.Length)] = new ResearchCard(evolution.Type, ResearchRarity.Evolution);
         }

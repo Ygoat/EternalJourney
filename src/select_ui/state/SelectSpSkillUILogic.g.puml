@@ -8,7 +8,9 @@ EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle --> EternalJourney_Selec
 EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : RandomPressed
 EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : SpSkillToggled
 EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : TabPressed
+EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : WeaponsChanged
 
+EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : NotifyMarks() → MarksChanged
 EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : NotifySelection() → SelectionChanged, TabChanged
 EternalJourney_SelectUI_State_SelectSpSkillUIState_Idle : OnEnter → Initialized
 @enduml

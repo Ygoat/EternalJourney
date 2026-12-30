@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/select_ui/SelectWeaponUI.cs" id="1_weaponui"]
 [ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="90_info"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="91_back"]
 [ext_resource type="Script" path="res://src/ui_fx/TileTabs.cs" id="92_tabs"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/ship.png" id="px_ship"]
+[ext_resource type="Script" path="res://src/ui_fx/SynergyTags.cs" id="93_synergy"]
 
 [node name="SelectWeaponUI" type="Control"]
 layout_mode = 3
@@ -39,14 +40,14 @@ layout_mode = 2
 theme_override_constants/separation = 12
 script = ExtResource("92_tabs")
 Columns = 6
-TileSize = Vector2(91, 112)
+TileSize = Vector2(91, 100)
 TileFontSize = 15
 WrapAnywhere = true
 TileGap = 10
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 190)
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -54,38 +55,50 @@ size_flags_vertical = 3
 layout_mode = 2
 theme_type_variation = &"BayDeck"
 
-[node name="SlotArea" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Deck"]
+[node name="DeckRows" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Deck"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SynergyTags" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Deck/DeckRows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+script = ExtResource("93_synergy")
+
+[node name="SlotArea" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Deck/DeckRows"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="LeftSlots" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Deck/SlotArea"]
+[node name="LeftSlots" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Slot0" type="Button" parent="MarginContainer/VBoxContainer/Deck/SlotArea/LeftSlots"]
+[node name="Slot0" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/LeftSlots"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 68)
+custom_minimum_size = Vector2(214, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 toggle_mode = true
 text = "Slot0"
 icon_alignment = 0
 
-[node name="Slot1" type="Button" parent="MarginContainer/VBoxContainer/Deck/SlotArea/LeftSlots"]
+[node name="Slot1" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/LeftSlots"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 68)
+custom_minimum_size = Vector2(214, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 toggle_mode = true
 text = "Slot1"
 icon_alignment = 0
 
-[node name="ShipImage" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/SlotArea"]
+[node name="ShipImage" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 148)
+custom_minimum_size = Vector2(140, 132)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -93,24 +106,24 @@ texture = ExtResource("px_ship")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="RightSlots" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Deck/SlotArea"]
+[node name="RightSlots" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea"]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Slot2" type="Button" parent="MarginContainer/VBoxContainer/Deck/SlotArea/RightSlots"]
+[node name="Slot2" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/RightSlots"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 68)
+custom_minimum_size = Vector2(214, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 toggle_mode = true
 text = "Slot2"
 icon_alignment = 0
 
-[node name="Slot3" type="Button" parent="MarginContainer/VBoxContainer/Deck/SlotArea/RightSlots"]
+[node name="Slot3" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/RightSlots"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(214, 68)
+custom_minimum_size = Vector2(214, 60)
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 toggle_mode = true

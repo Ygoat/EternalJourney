@@ -129,4 +129,24 @@ public class ResearchCardPickerTest : TestClass
         ((float)counts[2] / n).ShouldBe(0.12f, 0.02f);
         ((float)counts[3] / n).ShouldBe(0.03f, 0.01f);
     }
+
+    /// <summary>
+    /// 今の装備で効くカードがある間は、効かないカードを引かない
+    /// </summary>
+    [Test]
+    public void DrawOnlyOffersCardsThatWork()
+    {
+        var context = new ResearchContext(
+            new[] { WeaponType.Normal }, new[] { SkillType.ShipAtkUp }, SpSkillType.Stun, default);
+        var rng = new Random(5);
+        for (int i = 0; i < 200; i++)
+        {
+            var cards = ResearchCardPicker.Draw(rng, 3, context);
+            cards.Count.ShouldBe(3);
+            cards.ShouldAllBe(card => ResearchCardScorer.Works(card.Type, context));
+            cards.ShouldNotContain(card => card.Type == ResearchCardType.ReachUp || card.Type == ResearchCardType.BlastRadiusUp);
+        }
+        // 効くものを引ききったら、枚数が減らないように残りから足す
+        ResearchCardPicker.Draw(rng, 3, type => type == ResearchCardType.AtkUp).Count.ShouldBe(3);
+    }
 }

@@ -7,6 +7,7 @@ state "BriefingState" as EternalJourney_Briefing_State_BriefingState {
 EternalJourney_Briefing_State_BriefingState_Closed --> EternalJourney_Briefing_State_BriefingState_Closed : Requested
 EternalJourney_Briefing_State_BriefingState_Closed --> EternalJourney_Briefing_State_BriefingState_Open : Requested
 EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Closed : BackPressed
+EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Closed : ChangePressed
 EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Closed : StartPressed
 EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Open : ItemSelected
 

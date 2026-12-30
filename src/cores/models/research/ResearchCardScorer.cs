@@ -57,6 +57,12 @@ public static class ResearchCardScorer
             ? EvolutionCatalog.Fits(evolution, context.Weapons) ? EVOLUTION_SCORE : 0f
             : Gain(card, context) * PolicyWeight(card.Type, context.Policy) * EvolutionWeight(card.Type, context);
 
+    /// <summary>
+    /// 今の装備で効く種類か（一番高いレアリティでも点数が 0 なら、効かない）
+    /// </summary>
+    public static bool Works(ResearchCardType type, ResearchContext context) =>
+        Score(new ResearchCard(type, ResearchRarity.Legendary), context) > 0f;
+
     private static float EvolutionWeight(ResearchCardType type, ResearchContext context) =>
         context.Acquired != null && EvolutionCatalog.Advances(type, context.Acquired, context.Weapons) ? ADVANCES_EVOLUTION : 1f;
 
@@ -97,7 +103,7 @@ public static class ResearchCardScorer
             ResearchCardType.StatusDurationUp =>
                 Percent(1f + next.StatusDurationRate - now.StatusDurationRate) * 0.3f * Fit(context, w => w.Has(STATUS_EFFECTS) ? 1f : 0f),
             ResearchCardType.ChainBlastUp => Percent(1f + next.ChainBlastRate - now.ChainBlastRate) * 0.12f,
-            ResearchCardType.KillHealUp => (next.KillHeal - now.KillHeal) * 2f,
+            ResearchCardType.KillHealUp => (next.RepairDropRate - now.RepairDropRate) * 200f,
             ResearchCardType.LastStand => Percent(1f + next.LastStandRate - now.LastStandRate) * 0.3f,
             _ => 0f,
         };

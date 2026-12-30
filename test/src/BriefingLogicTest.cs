@@ -79,7 +79,7 @@ public class BriefingLogicTest : TestClass
         logic.Input(new BriefingLogic.Input.ItemSelected(2));
         _info!.Title.ShouldBe("拡散弾");
         _info.Stats.ShouldContain(new InfoStat("LV", "5"));
-        _info.Stats.ShouldContain(new InfoStat("威力", "1.30 x5"));
+        _info.Stats.ShouldContain(new InfoStat("威力", "0.98 x5"));
         // 同じ項目を押しても出し直さない
         logic.Input(new BriefingLogic.Input.ItemSelected(2));
         _infoCount.ShouldBe(2);
@@ -92,7 +92,8 @@ public class BriefingLogicTest : TestClass
         using var appRepo = new AppRepo();
         BriefingLogic logic = Create(appRepo);
         int launched = 0;
-        appRepo.QuickLaunchRequested += () => launched++;
+        GameEntry? asked = null;
+        appRepo.LaunchRequested += entry => { launched++; asked = entry; };
 
         appRepo.RequestBriefing();
         logic.Input(new BriefingLogic.Input.BackPressed());
@@ -102,6 +103,14 @@ public class BriefingLogicTest : TestClass
         appRepo.RequestBriefing();
         logic.Input(new BriefingLogic.Input.StartPressed());
         launched.ShouldBe(1);
+        asked.ShouldBe(GameEntry.LastLoadout);
+        _visible.ShouldBeFalse();
+
+        // 編成し直すなら、選択画面から始める
+        appRepo.RequestBriefing();
+        logic.Input(new BriefingLogic.Input.ChangePressed());
+        launched.ShouldBe(2);
+        asked.ShouldBe(GameEntry.SelectLoadout);
         _visible.ShouldBeFalse();
         logic.Dispose();
     }
@@ -126,11 +135,11 @@ public class BriefingLogicTest : TestClass
         app.Set<IProgressRepo>(TestProgress.Fresh());
         app.Start<AppState.SplashScreen>();
         // スプラッシュ中はまだ受け付けない
-        appRepo.RequestQuickLaunch();
+        appRepo.RequestLaunch(GameEntry.LastLoadout);
         app.State.ShouldBeOfType<AppState.SplashScreen>();
 
         app.Input(new AppLogic.Input.SplashFinished());
-        appRepo.RequestQuickLaunch();
+        appRepo.RequestLaunch(GameEntry.LastLoadout);
         app.State.ShouldBeOfType<AppState.InGame>();
         appRepo.Entry.ShouldBe(GameEntry.LastLoadout);
         app.Dispose();
