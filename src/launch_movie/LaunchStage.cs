@@ -51,13 +51,17 @@ public partial class LaunchStage : Node3D
     private CrashSite? _site;
     private ShaderMaterial? _ground;
     private CpuParticles3D? _smolder;
-    private CpuParticles3D? _weld;
 
     /// <summary>
     /// 不時着の跡が残る範囲（船の進む側の端・滑り始めた側の端の z）と深さ
     /// </summary>
     private const float FURROW_FRONT = -2.6f;
     private const float FURROW_BACK = 26f;
+
+    /// <summary>
+    /// 再出撃のとき、溝が残っている手前の端（船は溝から引き上げて、平らな所に立たせてある）
+    /// </summary>
+    private const float FURROW_LEFT = 8.5f;
     private const float FURROW_DEPTH = 1.1f;
 
     /// <summary>
@@ -241,7 +245,7 @@ public partial class LaunchStage : Node3D
     }
 
     /// <summary>
-    /// 不時着の跡: 船が削った溝・船体の煙・直しているクルーの溶接の火花
+    /// 不時着の跡: 船が削った溝と、船体の煙（再出撃では修理が済んでいるので、溝だけが残る）
     /// </summary>
     private void AnimateWreck(float time, Vector3 ship)
     {
@@ -253,18 +257,13 @@ public partial class LaunchStage : Node3D
         {
             // 落ちるまでは平らで、船が滑った所までが掘れていく
             bool dug = !_plan.IsCrash || time >= _plan.IgnitionTime;
-            float front = _plan.IsCrash ? ship.Z + FURROW_FRONT : FURROW_FRONT;
+            float front = _plan.IsCrash ? ship.Z + FURROW_FRONT : FURROW_LEFT;
             _ground.SetShaderParameter("furrow", new Vector3(front, FURROW_BACK, dug ? FURROW_DEPTH : 0f));
         }
         if (_smolder != null)
         {
             _smolder.Position = _ship.Transform * new Vector3(1.1f, 0.6f, 1.4f);
-            // 出撃では、エンジンが掛かると煙が吹き飛ばされる
-            _smolder.Emitting = _plan.IsCrash || time < _plan.IgnitionTime + 0.5f;
-        }
-        if (_weld != null)
-        {
-            _weld.Emitting = time < _plan.IgnitionTime - 0.9f && Mathf.PosMod(time, 0.5f) < 0.3f;
+            _smolder.Emitting = true;
         }
     }
 
@@ -276,7 +275,7 @@ public partial class LaunchStage : Node3D
         float space = Mathf.SmoothStep(SPACE_FROM, SPACE_TO, height);
         _skyMaterial.SetShaderParameter("space", space);
         // 宇宙では船体が白く飛ばないよう、少し青暗くしてバトルの見え方に寄せる
-        _hull.SetShaderParameter("tint", (_site is null ? new Color(_look.Tint) : new Color(_look.Tint) * Scorched).Lerp(new Color("b4c0dc"), space));
+        _hull.SetShaderParameter("tint", (_plan.IsCrash ? new Color(_look.Tint) * Scorched : new Color(_look.Tint)).Lerp(new Color("b4c0dc"), space));
         Color fog = _fog.Lerp(new Color("04051a"), Mathf.SmoothStep(0f, 0.8f, space));
         foreach (ShaderMaterial material in _materials)
         {
@@ -444,8 +443,9 @@ public partial class LaunchStage : Node3D
         bool Open(float x, float z) => !wild || Mathf.Abs(x) > 6.5f && !(Mathf.Abs(x) < 13f && z is > -14f and < 13f) || z < -16f;
         if (wild && !_plan.IsCrash)
         {
-            // 船を直しているクルー
-            AddCrew(random, new Vector3[] { new(-3.5f, 0f, 3.6f), new(-4.1f, 0f, 1.2f), new(3.9f, 0f, 2.2f) }, working: true);
+            // 修理を終えた船を、仮の発着場で見送るクルー
+            Place(terrain.BuildPad(), props);
+            AddCrew(random, new Vector3[] { new(-4.6f, 0f, 3.2f), new(-5.1f, 0f, 2f), new(4.7f, 0f, 2.4f) });
         }
         switch (_look.Land)
         {
@@ -532,9 +532,9 @@ public partial class LaunchStage : Node3D
     }
 
     /// <summary>
-    /// 見送るクルーや、船を直すクルー（戦闘画面と同じドット絵の板）
+    /// 見送るクルー（戦闘画面と同じドット絵の板）
     /// </summary>
-    private void AddCrew(Random random, IReadOnlyList<Vector3> places, bool working = false)
+    private void AddCrew(Random random, IReadOnlyList<Vector3> places)
     {
         foreach (Vector3 place in places)
         {
@@ -550,7 +550,7 @@ public partial class LaunchStage : Node3D
                 Position = place + Vector3.Up * 0.46f,
             };
             AddChild(sprite);
-            _crew.Add((sprite, working || random.Next(2) != 0 ? 4 : 0, (float)random.NextDouble() * 2f));
+            _crew.Add((sprite, random.Next(2) != 0 ? 4 : 0, (float)random.NextDouble() * 2f));
         }
     }
 
@@ -678,9 +678,9 @@ public partial class LaunchStage : Node3D
                 p.Position = new Vector3(0f, 0f, 3f);
             });
         }
-        if (_site is not null)
+        if (_plan.IsCrash)
         {
-            BuildWreckParticles();
+            BuildWreckSmoke();
         }
         if (_look.DriftRow >= 0f)
         {
@@ -704,10 +704,9 @@ public partial class LaunchStage : Node3D
     }
 
     /// <summary>
-    /// 壊れた船体から出る黒い煙と、直している火花
+    /// 壊れた船体から出る黒い煙
     /// </summary>
-    private void BuildWreckParticles()
-    {
+    private void BuildWreckSmoke() =>
         _smolder = Puffs(PuffMaterial(LaunchRow.BASALT, LaunchRow.GLOW_ORANGE), 110, 1.9f, 1.15f, p =>
         {
             p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere;
@@ -717,23 +716,7 @@ public partial class LaunchStage : Node3D
             p.InitialVelocityMin = 1.6f;
             p.InitialVelocityMax = 3.4f;
             p.Gravity = new Vector3(0.7f, 0.6f, 0f);
-            // 出撃のムービーは、くすぶっているところから始まる
-            p.Preprocess = _plan.IsCrash ? 0f : 2f;
         });
-        if (_plan.IsCrash || _look.Land == LaunchLand.Ocean)
-        {
-            return;
-        }
-        _weld = Puffs(PuffMaterial(LaunchRow.GLOW_CYAN, minTone: 3f), 26, 0.45f, 0.13f, p =>
-        {
-            p.Direction = new Vector3(-0.6f, 1f, 0.4f);
-            p.Spread = 60f;
-            p.InitialVelocityMin = 2f;
-            p.InitialVelocityMax = 4.5f;
-            p.Gravity = new Vector3(0f, -9f, 0f);
-            p.Position = new Vector3(-2.9f, 0.7f, 3f);
-        });
-    }
 
     /// <summary>
     /// 火口から立ちのぼる噴煙

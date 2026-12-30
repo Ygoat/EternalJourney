@@ -40,7 +40,7 @@ public partial class NavigatorGuide : Control, INavigatorGuide
 
     #region Exports
     /// <summary>
-    /// 現れるのにかける時間（秒）
+    /// 現れる・去るのにかける時間（秒）
     /// </summary>
     [Export]
     public float Fade { get; set; } = 0.3f;
@@ -78,7 +78,7 @@ public partial class NavigatorGuide : Control, INavigatorGuide
         Binding
             .OnOutput((in NavigatorGuideLogic.Output.Appeared _) => Appear())
             .OnOutput((in NavigatorGuideLogic.Output.Spoken output) => ShowLine(output.Name, output.Line))
-            .OnOutput((in NavigatorGuideLogic.Output.Left _) => Hide());
+            .OnOutput((in NavigatorGuideLogic.Output.Left _) => Leave());
         Hide();
         Logic.Start<NavigatorGuideState.Away>();
     }
@@ -97,6 +97,19 @@ public partial class NavigatorGuide : Control, INavigatorGuide
         _appearTween = CreateTween();
         _appearTween.TweenProperty(this, "modulate", Colors.White, Fade);
         Screen.PowerOn();
+    }
+
+    /// <summary>
+    /// 現れたときと逆に消える（映像が乱れて画面が閉じ、枠ごと薄れる）。出撃ムービーの始まりに重なるので、Game ではムービーより手前に置く
+    /// </summary>
+    private void Leave()
+    {
+        Screen.Jolt();
+        Screen.PowerOff();
+        _appearTween?.Kill();
+        _appearTween = CreateTween();
+        _appearTween.TweenProperty(this, "modulate", Colors.Transparent, Fade).SetDelay(Mathf.Max(0f, Screen.PowerTime - Fade * 0.5f));
+        _appearTween.TweenCallback(Callable.From(Hide));
     }
 
     /// <summary>

@@ -21,21 +21,21 @@ anti_aliasing = false
 layout_mode = 3
 anchors_preset = 0
 offset_right = 720.0
-offset_bottom = 250.0
+offset_bottom = 276.0
 mouse_filter = 2
 script = ExtResource("1_guide")
 
 [node name="Frame" type="Control" parent="."]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 66.0
-offset_right = 704.0
-offset_bottom = 246.0
+offset_left = 32.0
+offset_top = 96.0
+offset_right = 688.0
+offset_bottom = 276.0
 mouse_filter = 2
 
 [node name="Panel" type="PanelContainer" parent="Frame"]
 layout_mode = 0
-offset_right = 688.0
+offset_right = 656.0
 offset_bottom = 180.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bubble")

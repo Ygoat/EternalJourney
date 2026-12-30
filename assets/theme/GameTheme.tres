@@ -24,6 +24,19 @@
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/check_on.png" id="check_on"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/check_off.png" id="check_off"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/knob.png" id="knob"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_normal.png" id="bay_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_hover.png" id="bay_hover"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_pressed.png" id="bay_pressed"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_disabled.png" id="bay_disabled"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_tab_normal.png" id="bay_tab_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_tab_hover.png" id="bay_tab_hover"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_tab_pressed.png" id="bay_tab_pressed"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_tab_disabled.png" id="bay_tab_disabled"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_shutter_normal.png" id="bay_shutter_normal"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_shutter_hover.png" id="bay_shutter_hover"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_shutter_pressed.png" id="bay_shutter_pressed"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_rack.png" id="bay_rack"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/bay_deck.png" id="bay_deck"]
 
 [sub_resource type="FontVariation" id="Font_main"]
 fallbacks = Array[Font]([ExtResource("2_font_ja")])
@@ -320,9 +333,200 @@ texture_margin_top = 6.0
 texture_margin_right = 4.0
 texture_margin_bottom = 8.0
 
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_normal"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_normal")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_hover"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_hover")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_pressed"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_pressed")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_disabled"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_disabled")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_tab_normal"]
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("bay_tab_normal")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_tab_hover"]
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("bay_tab_hover")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_tab_pressed"]
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("bay_tab_pressed")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_tab_disabled"]
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+texture = ExtResource("bay_tab_disabled")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 24.0
+texture_margin_bottom = 18.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_shutter_normal"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_shutter_normal")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_shutter_hover"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_shutter_hover")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_shutter_pressed"]
+content_margin_left = 7.0
+content_margin_top = 18.0
+content_margin_right = 7.0
+content_margin_bottom = 18.0
+texture = ExtResource("bay_shutter_pressed")
+texture_margin_left = 24.0
+texture_margin_top = 32.0
+texture_margin_right = 24.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_rack"]
+content_margin_left = 28.0
+content_margin_top = 28.0
+content_margin_right = 28.0
+content_margin_bottom = 28.0
+texture = ExtResource("bay_rack")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="StyleBox_bay_deck"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+texture = ExtResource("bay_deck")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
 [resource]
 default_font = SubResource("Font_main")
 default_font_size = 28
+BayButton/base_type = &"Button"
+BayButton/styles/disabled = SubResource("StyleBox_bay_disabled")
+BayButton/styles/hover = SubResource("StyleBox_bay_hover")
+BayButton/styles/hover_pressed = SubResource("StyleBox_bay_pressed")
+BayButton/styles/normal = SubResource("StyleBox_bay_normal")
+BayButton/styles/pressed = SubResource("StyleBox_bay_pressed")
+BayDeck/base_type = &"PanelContainer"
+BayDeck/styles/panel = SubResource("StyleBox_bay_deck")
+BayRack/base_type = &"PanelContainer"
+BayRack/styles/panel = SubResource("StyleBox_bay_rack")
+BayShutter/base_type = &"Button"
+BayShutter/styles/disabled = SubResource("StyleBox_bay_shutter_normal")
+BayShutter/styles/hover = SubResource("StyleBox_bay_shutter_hover")
+BayShutter/styles/hover_pressed = SubResource("StyleBox_bay_shutter_pressed")
+BayShutter/styles/normal = SubResource("StyleBox_bay_shutter_normal")
+BayShutter/styles/pressed = SubResource("StyleBox_bay_shutter_pressed")
+BayTab/base_type = &"Button"
+BayTab/styles/disabled = SubResource("StyleBox_bay_tab_disabled")
+BayTab/styles/hover = SubResource("StyleBox_bay_tab_hover")
+BayTab/styles/hover_pressed = SubResource("StyleBox_bay_tab_pressed")
+BayTab/styles/normal = SubResource("StyleBox_bay_tab_normal")
+BayTab/styles/pressed = SubResource("StyleBox_bay_tab_pressed")
 Button/colors/font_color = Color(1, 1, 1, 1)
 Button/colors/font_disabled_color = Color(0.64, 0.69, 0.78, 1)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)

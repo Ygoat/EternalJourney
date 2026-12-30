@@ -16,9 +16,19 @@ public interface INavigatorScreen : ITextureRect
     void PowerOn();
 
     /// <summary>
+    /// 画面を消す（点けたときと逆に、中央の横線へ閉じる）
+    /// </summary>
+    void PowerOff();
+
+    /// <summary>
     /// 映像を一瞬乱す（話し始めの合図）
     /// </summary>
     void Jolt();
+
+    /// <summary>
+    /// 画面が開ききる・閉じきるまでの時間（秒）
+    /// </summary>
+    float PowerTime { get; }
 }
 
 /// <summary>
@@ -31,7 +41,7 @@ public partial class NavigatorScreen : TextureRect, INavigatorScreen
 
     #region Exports
     /// <summary>
-    /// 画面が開ききるまでの時間（秒）
+    /// 画面が開ききる・閉じきるまでの時間（秒）
     /// </summary>
     [Export]
     public float PowerTime { get; set; } = 0.35f;
@@ -47,16 +57,19 @@ public partial class NavigatorScreen : TextureRect, INavigatorScreen
     private Tween? _joltTween;
 
     /// <inheritdoc/>
-    public void PowerOn() => Sweep(ref _powerTween, "power", 0f, 1f, PowerTime);
+    public void PowerOn() => Sweep(ref _powerTween, "power", 0f, 1f, PowerTime, Tween.EaseType.Out);
 
     /// <inheritdoc/>
-    public void Jolt() => Sweep(ref _joltTween, "jolt", 1f, 0f, JoltTime);
+    public void PowerOff() => Sweep(ref _powerTween, "power", 1f, 0f, PowerTime, Tween.EaseType.In);
 
-    private void Sweep(ref Tween? tween, string parameter, float from, float to, float time)
+    /// <inheritdoc/>
+    public void Jolt() => Sweep(ref _joltTween, "jolt", 1f, 0f, JoltTime, Tween.EaseType.Out);
+
+    private void Sweep(ref Tween? tween, string parameter, float from, float to, float time, Tween.EaseType ease)
     {
         string path = $"material:shader_parameter/{parameter}";
         tween?.Kill();
         tween = CreateTween();
-        tween.TweenProperty(this, path, to, time).From(from).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+        tween.TweenProperty(this, path, to, time).From(from).SetTrans(Tween.TransitionType.Cubic).SetEase(ease);
     }
 }

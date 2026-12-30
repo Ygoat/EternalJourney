@@ -135,7 +135,7 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
                 VerticalIconAlignment = VerticalAlignment.Top,
                 ToggleMode = true,
                 CustomMinimumSize = ButtonSize,
-                ThemeTypeVariation = "TileButton",
+                ThemeTypeVariation = "BayButton",
             };
             button.AddThemeFontSizeOverride("font_size", ButtonFontSize);
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要

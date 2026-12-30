@@ -3,13 +3,20 @@ namespace EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
-/// まだ解放していないタイルの見た目（絵と文字を暗くし、鍵を重ねる）
+/// まだ解放していないタイルの見た目（格納庫の戸を閉め、絵と文字を暗くし、鍵を重ねる）
 /// </summary>
 public static class TileLock
 {
     private const string LOCK_ICON = "res://assets/pixel/ui/lock.png";
 
     private const string BADGE_NAME = "LockBadge";
+
+    /// <summary>
+    /// 開いている区画と、戸の閉まった区画のテーマ
+    /// </summary>
+    private const string OPEN_STYLE = "BayButton";
+
+    private const string SHUT_STYLE = "BayShutter";
 
     private static readonly Color DimIcon = new(0.3f, 0.35f, 0.5f);
 
@@ -33,6 +40,7 @@ public static class TileLock
                 button.RemoveChild(badge);
                 badge.QueueFree();
                 SetDim(button, false);
+                button.ThemeTypeVariation = OPEN_STYLE;
             }
             return;
         }
@@ -41,6 +49,7 @@ public static class TileLock
             return;
         }
         SetDim(button, true);
+        button.ThemeTypeVariation = SHUT_STYLE;
         var icon = new TextureRect
         {
             Name = BADGE_NAME,

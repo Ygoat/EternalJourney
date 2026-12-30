@@ -142,7 +142,7 @@ public partial class Briefing : Control, IBriefing
             SizeFlagsStretchRatio = 1f,
             // 名前の長さで幅が変わらないようにする
             ClipText = true,
-            ThemeTypeVariation = "TileButton",
+            ThemeTypeVariation = "BayButton",
             IconAlignment = HorizontalAlignment.Center,
             VerticalIconAlignment = VerticalAlignment.Top,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
