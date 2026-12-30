@@ -1,11 +1,13 @@
-[gd_scene load_steps=3 format=3 uid="uid://bgnf65li06qc2"]
+[gd_scene load_steps=4 format=3 uid="uid://bgnf65li06qc2"]
 
 [ext_resource type="Script" path="res://src/sp_skill_effect_area/SpSkillEffectArea.cs" id="1_yxa0s"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/ring.png" id="2_ring"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_tq2gr"]
 
 [node name="SPSkillEffectArea" type="Area2D"]
 script = ExtResource("1_yxa0s")
+RingTexture = ExtResource("2_ring")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 unique_name_in_owner = true

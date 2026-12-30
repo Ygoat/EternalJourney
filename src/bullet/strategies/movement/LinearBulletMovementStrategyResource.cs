@@ -8,5 +8,23 @@ using Godot;
 [GlobalClass]
 public partial class LinearBulletMovementStrategyResource : BulletMovementStrategyResource
 {
-    public override IBulletMovementStrategy CreateStrategy() => new LinearBulletMovement();
+    /// <summary>
+    /// 撃った直後の速さの割合
+    /// </summary>
+    [Export]
+    public float StartSpeedRate { get; set; } = 1f;
+
+    /// <summary>
+    /// 速さが変わりきった後の割合（0 ならその場に止まる）
+    /// </summary>
+    [Export]
+    public float EndSpeedRate { get; set; } = 1f;
+
+    /// <summary>
+    /// 速さが変わりきるまでの時間（秒。0 なら最初から一定）
+    /// </summary>
+    [Export]
+    public float RampTime { get; set; }
+
+    public override IBulletMovementStrategy CreateStrategy() => new LinearBulletMovement(StartSpeedRate, EndSpeedRate, RampTime);
 }

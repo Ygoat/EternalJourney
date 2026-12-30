@@ -3,6 +3,7 @@ namespace EternalJourney.BattleEffects;
 using System;
 using System.Collections.Generic;
 using Chickensoft.AutoInject;
+using Chickensoft.Collections;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
@@ -133,6 +134,12 @@ public partial class BattleEffects : Node2D, IBattleEffects
 
     [Dependency]
     public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
+
+    /// <summary>
+    /// エンティティテーブル（0 が船）
+    /// </summary>
+    [Dependency]
+    public EntityTable<int> EntityTable => this.DependOn<EntityTable<int>>();
     #endregion Dependencies
 
     private readonly List<AudioStreamPlayer> _voices = new();
@@ -181,22 +188,25 @@ public partial class BattleEffects : Node2D, IBattleEffects
                         SpawnExplosion(output.Position, output.Size, output.Radius);
                         break;
                     case EffectKind.SpBurst:
-                        SpawnRing(SpBurstOrigin);
                         SpawnSpFlash(SpBurstOrigin);
                         break;
                     case EffectKind.ShipDamaged:
                         SpawnDamageFlash(output.Size);
+                        break;
+                    case EffectKind.HullBurst:
+                        SpawnHullBurst(output.Position, output.Size);
                         break;
                     default:
                         break;
                 }
             })
             .OnOutput((in BattleEffectsLogic.Output.PlaySound output) => PlaySound(SoundOf(output.Kind), GainOf(output.Kind)))
-            .OnOutput((in BattleEffectsLogic.Output.PlayWeaponSound output) => PlaySound(WeaponSound(output.Cue.Path), output.Cue.GainDb))
+            .OnOutput((in BattleEffectsLogic.Output.PlayWeaponSound output) => PlaySound(WeaponSound(output.Cue.Path), output.Cue.GainDb, output.Cue.Pitch))
             .OnOutput((in BattleEffectsLogic.Output.StartBeamSound output) => StartBeam(output.Type, output.Cue))
             .OnOutput((in BattleEffectsLogic.Output.StopBeamSound output) => StopBeam(output.Type))
             .OnOutput((in BattleEffectsLogic.Output.StopAllBeamSounds _) => StopAllBeams())
-            .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnSynergy(SynergyColor(output.Type), output.Text, output.Position))
+            .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnPopup(SynergyColor(output.Type), output.Text, output.Position))
+            .OnOutput((in BattleEffectsLogic.Output.ShowCritical output) => SpawnPopup(_criticalColor, output.Text, output.Position))
             .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
             .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
             {
@@ -316,7 +326,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     {
         if (!_beamVoices.TryGetValue(type, out AudioStreamPlayer? voice))
         {
-            voice = new AudioStreamPlayer { Stream = WeaponSound(cue.Path), VolumeDb = SILENT_DB, Bus = AudioBus.SE };
+            voice = new AudioStreamPlayer { Stream = WeaponSound(cue.Path), VolumeDb = SILENT_DB, PitchScale = cue.Pitch, Bus = AudioBus.SE };
             AddChild(voice);
             _beamVoices[type] = voice;
         }
@@ -369,7 +379,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     /// <summary>
     /// 空いている再生機で効果音を鳴らす（すべて使用中なら鳴らさない）
     /// </summary>
-    private void PlaySound(AudioStream? stream, float gainDb)
+    private void PlaySound(AudioStream? stream, float gainDb, float pitch = 1f)
     {
         if (stream == null)
         {
@@ -381,10 +391,21 @@ public partial class BattleEffects : Node2D, IBattleEffects
             {
                 voice.Stream = stream;
                 voice.VolumeDb = SoundVolumeDb + gainDb;
+                voice.PitchScale = pitch;
                 voice.Play();
                 return;
             }
         }
+    }
+
+    /// <summary>
+    /// 沈んでいく船体の爆発（船と一緒に動く位置に出す）
+    /// </summary>
+    private void SpawnHullBurst(Vector2 offset, float size)
+    {
+        Vector2 position = EntityTable.Get<INode2D>(0)!.GlobalPosition + offset;
+        ExplosionFx.Spawn(this, position, new ExplosionTextures(SmokeTexture, FireTexture, SparkTexture, FlashTexture), size);
+        FlashLights.Flash(this, position, new Color(1f, 0.6f, 0.25f), 90f + 70f * size, 1.6f, 0.4f);
     }
 
     /// <summary>
@@ -424,14 +445,19 @@ public partial class BattleEffects : Node2D, IBattleEffects
     };
 
     /// <summary>
-    /// 相乗効果の文字の大きさ
+    /// 相乗効果と会心の文字の大きさ
     /// </summary>
-    private const int SYNERGY_FONT_SIZE = 24;
+    private const int POPUP_FONT_SIZE = 24;
 
     /// <summary>
-    /// 相乗効果: 起きた位置に短い文字を浮かべ、専用の色の光と火花を出す
+    /// 会心の色（金）
     /// </summary>
-    private void SpawnSynergy(Color color, string text, Vector2 globalPosition)
+    private static readonly Color _criticalColor = new(1f, 0.82f, 0.25f);
+
+    /// <summary>
+    /// 相乗効果と会心: 起きた位置に短い文字を浮かべ、専用の色の光と火花を出す
+    /// </summary>
+    private void SpawnPopup(Color color, string text, Vector2 globalPosition)
     {
         SparkBurst.Spawn(this, globalPosition, color, count: 12, speed: 300f, lifetime: 0.35f, width: 2.5f, flashRadius: 26f);
         FlashLights.Flash(this, globalPosition, color, 110f, 1.8f, 0.35f);
@@ -441,11 +467,10 @@ public partial class BattleEffects : Node2D, IBattleEffects
             HorizontalAlignment = HorizontalAlignment.Center,
             Size = new Vector2(120f, 32f),
             PivotOffset = new Vector2(60f, 16f),
-            Scale = Vector2.One * 1.5f,
             ZIndex = 40,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        label.AddThemeFontSizeOverride("font_size", SYNERGY_FONT_SIZE);
+        label.AddThemeFontSizeOverride("font_size", POPUP_FONT_SIZE);
         label.AddThemeColorOverride("font_color", color.Lerp(Colors.White, 0.25f));
         label.AddThemeColorOverride("font_outline_color", new Color(0.03f, 0.03f, 0.08f));
         label.AddThemeConstantOverride("outline_size", 8);
@@ -454,31 +479,13 @@ public partial class BattleEffects : Node2D, IBattleEffects
         Vector2 viewSize = GetViewportRect().Size;
         label.GlobalPosition = new Vector2(
             Mathf.Clamp(globalPosition.X, 40f, viewSize.X - 40f), Mathf.Clamp(globalPosition.Y, 80f, viewSize.Y - 40f)) + new Vector2(-60f, -44f);
+        // 拡大は位置を決めたあとに掛ける（先に掛けると、中心を軸にした拡大のぶんだけ位置がずれる）
+        label.Scale = Vector2.One * 1.5f;
         Tween tween = label.CreateTween().SetParallel();
         tween.TweenProperty(label, "scale", Vector2.One, 0.12f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(label, "position:y", label.Position.Y - 34f, 0.7f).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
         tween.TweenProperty(label, "modulate:a", 0f, 0.25f).SetDelay(0.45f);
         tween.Chain().TweenCallback(Callable.From(label.QueueFree));
-    }
-
-    /// <summary>
-    /// SP の衝撃波の輪を広げる
-    /// </summary>
-    private void SpawnRing(Vector2 position)
-    {
-        var ring = new Sprite2D
-        {
-            Texture = RingTexture,
-            Material = PixelFx.Add,
-            Position = position,
-            Scale = Vector2.One * 0.1f,
-            Modulate = new Color(0.6f, 0.9f, 1f, 0.9f),
-        };
-        AddChild(ring);
-        Tween tween = ring.CreateTween().SetParallel();
-        tween.TweenProperty(ring, "scale", Vector2.One * 4f, 0.8).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
-        tween.TweenProperty(ring, "modulate:a", 0f, 0.8);
-        tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
     }
 
     /// <summary>
@@ -537,7 +544,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     }
 
     /// <summary>
-    /// SP発動: 画面が一瞬白く光り、光の粒が全方向へ飛び、2つ目の輪が追いかける
+    /// SP発動: 画面が一瞬白く光り、光の粒が全方向へ飛ぶ（衝撃波の輪は SpSkillEffectArea が出す）
     /// </summary>
     private void SpawnSpFlash(Vector2 position)
     {
@@ -559,13 +566,6 @@ public partial class BattleEffects : Node2D, IBattleEffects
 
         SparkBurst.Spawn(this, position, new Color(0.55f, 0.9f, 1f),
             count: 28, speed: 900f, lifetime: 0.6f, width: 3f, flashRadius: 60f);
-        GetTree().CreateTimer(0.12).Timeout += () =>
-        {
-            if (IsInsideTree())
-            {
-                SpawnRing(position);
-            }
-        };
     }
 
     public void OnExitTree()

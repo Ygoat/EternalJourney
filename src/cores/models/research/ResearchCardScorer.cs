@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Research;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Weapon;
 
@@ -77,18 +78,37 @@ public static class ResearchCardScorer
                 Percent(now.LockTimeMultiplier / next.LockTimeMultiplier) * 0.6f * Fit(context, LockFit),
             ResearchCardType.ShipDefUp => (next.ShipDef - now.ShipDef) * 1.6f,
             ResearchCardType.ShipMaxHpUp => (next.ShipMaxHp - now.ShipMaxHp) * 0.18f,
-            ResearchCardType.HealUp => context.Skills.Any(IsHeal) ? Percent(1f + next.HealRate - now.HealRate) * 0.7f : 0f,
+            ResearchCardType.HealUp => context.Skills.Any(skill => Of(skill)?.Heals == true) ? Percent(1f + next.HealRate - now.HealRate) * 0.7f : 0f,
             ResearchCardType.CooldownDown =>
                 context.Skills.Count > 0 ? Percent(now.CooldownMultiplier / next.CooldownMultiplier) : 0f,
             ResearchCardType.BuffDurationUp =>
-                (next.BuffDuration - now.BuffDuration) * 7f * Share(context.Skills, IsBuff),
+                (next.BuffDuration - now.BuffDuration) * 7f * Share(context.Skills, skill => Of(skill)?.CanExtend == true),
             ResearchCardType.SpGainUp => Percent(1f + next.SpGainRate - now.SpGainRate) * 0.5f,
             ResearchCardType.SpDamageUp =>
                 SpSkillCatalog.Get(context.SpSkill).Damage > 0f ? Percent(1f + next.SpDamageRate - now.SpDamageRate) * 0.25f : 0f,
             ResearchCardType.ScrapRangeUp => Percent(1f + next.ScrapRangeRate - now.ScrapRangeRate) * 0.3f,
+            ResearchCardType.ScrapGainUp => Percent(1f + next.ScrapGainRate - now.ScrapGainRate) * 0.8f,
+            ResearchCardType.CritUp => Percent(1f + next.CritRate - now.CritRate),
+            ResearchCardType.BossDamageUp => Percent(1f + next.BossDamageRate - now.BossDamageRate) * 0.35f,
+            ResearchCardType.BlastRadiusUp =>
+                Percent(1f + next.BlastRadiusRate - now.BlastRadiusRate) * 0.8f * Fit(context, w => w.Kind == WeaponKind.Explosion ? 1f : 0f),
+            ResearchCardType.PoisonUp =>
+                Percent(1f + next.PoisonRate - now.PoisonRate) * 0.2f * Fit(context, w => w.Has(WeaponEffect.Poison) ? 1f : 0f),
+            ResearchCardType.StatusDurationUp =>
+                Percent(1f + next.StatusDurationRate - now.StatusDurationRate) * 0.3f * Fit(context, w => w.Has(STATUS_EFFECTS) ? 1f : 0f),
+            ResearchCardType.ChainBlastUp => Percent(1f + next.ChainBlastRate - now.ChainBlastRate) * 0.12f,
+            ResearchCardType.KillHealUp => (next.KillHeal - now.KillHeal) * 2f,
+            ResearchCardType.LastStand => Percent(1f + next.LastStandRate - now.LastStandRate) * 0.3f,
             _ => 0f,
         };
     }
+
+    /// <summary>
+    /// 敵に状態異常を掛ける働き
+    /// </summary>
+    private const WeaponEffect STATUS_EFFECTS = WeaponEffect.Poison | WeaponEffect.Stun | WeaponEffect.Hack | WeaponEffect.Spark;
+
+    private static SkillDefinition? Of(SkillType type) => type == SkillType.None ? null : SkillCatalog.Get(type);
 
     private static float PolicyWeight(ResearchCardType type, ResearchPolicy policy)
     {
@@ -98,8 +118,11 @@ public static class ResearchCardScorer
         }
         bool attack = type is ResearchCardType.AtkUp or ResearchCardType.FireRateUp or ResearchCardType.MultiShot
             or ResearchCardType.PierceUp or ResearchCardType.BulletSizeUp or ResearchCardType.ReachUp
-            or ResearchCardType.ReloadUp or ResearchCardType.SpDamageUp;
-        bool defense = type is ResearchCardType.ShipDefUp or ResearchCardType.ShipMaxHpUp or ResearchCardType.HealUp;
+            or ResearchCardType.ReloadUp or ResearchCardType.SpDamageUp or ResearchCardType.CritUp
+            or ResearchCardType.BossDamageUp or ResearchCardType.BlastRadiusUp or ResearchCardType.PoisonUp
+            or ResearchCardType.ChainBlastUp or ResearchCardType.LastStand;
+        bool defense = type is ResearchCardType.ShipDefUp or ResearchCardType.ShipMaxHpUp or ResearchCardType.HealUp
+            or ResearchCardType.KillHealUp;
         if (!attack && !defense)
         {
             // 冷却短縮・SP効率などはどちらの方針でも中くらいに扱う
@@ -116,53 +139,43 @@ public static class ResearchCardScorer
     /// <summary>
     /// 積んでいる武器全体で、カードがどれだけ効くか（0〜1 の平均）
     /// </summary>
-    private static float Fit(ResearchContext context, Func<WeaponType, float> fit) =>
-        context.Weapons.Count == 0 ? 0f : context.Weapons.Average(fit);
+    private static float Fit(ResearchContext context, Func<WeaponDefinition, float> fit) =>
+        context.Weapons.Count == 0 ? 0f : context.Weapons.Average(type => fit(WeaponCatalog.Get(type)));
 
     private static float Share<T>(IReadOnlyList<T> items, Func<T, bool> match) =>
         items.Count == 0 ? 0f : items.Count(match) / (float)items.Count;
 
-    private static float UsesBullets(WeaponType type) =>
-        type is WeaponType.Normal or WeaponType.Penetrate or WeaponType.Explosion or WeaponType.Scatter ? 1f : 0f;
+    /// <summary>
+    /// 弾を撃つ武器か（照射・放射の武器は弾を持たない）
+    /// </summary>
+    private static float UsesBullets(WeaponDefinition weapon) => weapon.Kind is WeaponKind.Bullet or WeaponKind.Explosion ? 1f : 0f;
 
     /// <summary>
-    /// 爆発弾は溜めの時間で撃つ速さが決まるので、連射強化はほとんど効かない
+    /// 溜める武器は溜めの時間で撃つ速さが決まるので、連射強化はほとんど効かない
     /// </summary>
-    private static float FireRateFit(WeaponType type) => type == WeaponType.Explosion ? 0.1f : 0.8f;
+    private static float FireRateFit(WeaponDefinition weapon) => weapon.TraitType == WeaponTraitType.Charge ? 0.1f : 0.8f;
 
     /// <summary>
-    /// 拡散弾はもともと5発撃つので、1発増えても伸びは小さい
+    /// もともと何発も撃つ武器は、1発増えても伸びが小さい
     /// </summary>
-    private static float MultiShotFit(WeaponType type) => type == WeaponType.Scatter ? 0.25f : UsesBullets(type);
+    private static float MultiShotFit(WeaponDefinition weapon) => weapon.Spec.Pellets > 1 ? 0.25f : UsesBullets(weapon);
 
     /// <summary>
-    /// 貫通弾はもともと貫通し、爆発弾は最初の敵で爆発しなくなるので、どちらも得が小さい
+    /// もともと貫く弾と、最初の敵で爆発しなくなる爆発弾は、どちらも得が小さい
     /// </summary>
-    private static float PierceFit(WeaponType type) => type switch
-    {
-        WeaponType.Normal or WeaponType.Scatter => 1f,
-        WeaponType.Penetrate => 0.15f,
-        _ => 0f,
-    };
+    private static float PierceFit(WeaponDefinition weapon) =>
+        weapon.Kind != WeaponKind.Bullet ? 0f : weapon.Has(WeaponEffect.Pierce) ? 0.15f : 1f;
 
-    private static float ReachFit(WeaponType type) =>
-        type is WeaponType.Laser or WeaponType.PiercingLaser or WeaponType.Flame or WeaponType.Cold ? 1f : 0f;
+    private static float ReachFit(WeaponDefinition weapon) => weapon.Kind is WeaponKind.Laser or WeaponKind.Flame ? 1f : 0f;
 
     /// <summary>
     /// 撃てない時間があるのは、リロード・オーバーヒート・チャージの武器（バッテリーは充電の速さで決まるので効かない）
     /// </summary>
-    private static float LockFit(WeaponType type) => type switch
+    private static float LockFit(WeaponDefinition weapon) => weapon.TraitType switch
     {
-        WeaponType.Explosion => 1.5f,
-        WeaponType.Normal or WeaponType.Scatter => 0.6f,
-        WeaponType.Flame or WeaponType.Cold => 0.3f,
+        WeaponTraitType.Charge => 1.5f,
+        WeaponTraitType.Reload => 0.6f,
+        WeaponTraitType.Overheat => 0.3f,
         _ => 0f,
     };
-
-    private static bool IsHeal(SkillType type) => type is SkillType.Heal or SkillType.Regen;
-
-    /// <summary>
-    /// 効果延長が効くスキルか（回復系の長さは延びない）
-    /// </summary>
-    private static bool IsBuff(SkillType type) => type != SkillType.None && !IsHeal(type);
 }

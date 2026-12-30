@@ -1,6 +1,7 @@
 namespace EternalJourney.WeaponMount;
 
 using System;
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -81,7 +82,14 @@ public partial class WeaponMount : Node2D, IWeaponMount
         Logic.Set(BattleRepo);
         Logic.Set(GameRepo);
         Logic.Set(ProgressRepo);
-        Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.Type, output.ScenePath, output.AtkMultiplier));
+        Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.Type, output.ScenePath, output.AtkMultiplier))
+            .OnOutput((in WeaponMountLogic.Output.StandDown _) =>
+            {
+                foreach (IStationWeapon weapon in GetChildren().OfType<IStationWeapon>())
+                {
+                    weapon.StandDown();
+                }
+            });
         Logic.Start<WeaponMountState.Waiting>();
     }
 

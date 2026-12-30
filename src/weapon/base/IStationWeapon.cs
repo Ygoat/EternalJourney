@@ -21,4 +21,9 @@ public interface IStationWeapon
     /// 船に積んだ武器の種類（効果音の区別に使う。敵の武器では使わない）
     /// </summary>
     WeaponType MountedType { get; set; }
+
+    /// <summary>
+    /// 撃つのをやめる（船が撃墜された）
+    /// </summary>
+    void StandDown();
 }

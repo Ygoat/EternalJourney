@@ -30,6 +30,11 @@ public interface ISkillButton : IControl
     void SetIcon(string iconPath);
 
     /// <summary>
+    /// クールダウンをなくして、すぐ押せるようにする
+    /// </summary>
+    void Refresh();
+
+    /// <summary>
     /// クールダウンが明けて押せる状態か
     /// </summary>
     bool IsReady { get; }
@@ -119,6 +124,15 @@ public partial class SkillButton : Control, ISkillButton
     public void SetLabel(string text) => ButtonLabel.Text = text;
 
     public void SetIcon(string iconPath) => Button.Icon = GD.Load<Texture2D>(iconPath);
+
+    public void Refresh()
+    {
+        if (Button.Disabled)
+        {
+            Timer.Stop();
+            OnTimerTimeout();
+        }
+    }
 
     public bool IsReady => !Button.Disabled;
 

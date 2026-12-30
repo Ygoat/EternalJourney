@@ -272,4 +272,29 @@ public class BattleEffectsLogicTest : TestClass
         BattleEffectsLogic.ExplosionSize(1f).ShouldBe(0.5f);
         BattleEffectsLogic.ExplosionSize(10000f).ShouldBe(4f);
     }
+
+    [Test]
+    public void SinkingShipKeepsBurstingAndStaysQuietOtherwise()
+    {
+        using var repo = new BattleRepo();
+        using var appRepo = new AppRepo();
+        var (logic, sounds, effects) = Create(repo);
+        logic.Set<IAppRepo>(appRepo);
+        appRepo.PlayBgm(BgmTrack.Battle);
+        repo.SinkShip();
+        appRepo.Bgm.Value.ShouldBe(BgmTrack.None);
+        logic.State.ShouldBeOfType<BattleEffectsState.Sinking>();
+        sounds.ShouldBe(new[] { SoundKind.GameOver });
+        int before = effects.FindAll(kind => kind == EffectKind.HullBurst).Count;
+        for (int i = 0; i < 10; i++)
+        {
+            logic.Input(new BattleEffectsLogic.Input.Tick(BattleEffectsLogic.HULL_BURST_INTERVAL));
+        }
+        effects.FindAll(kind => kind == EffectKind.HullBurst).Count.ShouldBeInRange(before + 9, before + 11);
+        repo.NotifyShipHpChanged(0f, 100f);
+        repo.NotifyGameOver();
+        sounds.FindAll(kind => kind == SoundKind.GameOver).Count.ShouldBe(1);
+        sounds.ShouldNotContain(SoundKind.Damaged);
+        logic.Dispose();
+    }
 }

@@ -1,6 +1,7 @@
 namespace EternalJourney.App.Domain;
 
 using System;
+using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
@@ -21,6 +22,16 @@ public interface ISaveRepo
     /// 前回の出撃の構成（まだない・使えない場合は null）
     /// </summary>
     Loadout? Loadout { get; }
+
+    /// <summary>
+    /// 不時着している場所（撃墜された後、次に飛び立つまで。それ以外は null）
+    /// </summary>
+    CrashSite? CrashSite { get; }
+
+    /// <summary>
+    /// 不時着している場所を保存する（飛び立ったら null にする）
+    /// </summary>
+    void SetCrashSite(CrashSite? site);
 
     /// <summary>
     /// 自己ベストと累計の記録
@@ -79,6 +90,18 @@ public class SaveRepo : ISaveRepo
     public PlaySettings Settings => _data.Settings;
 
     public Loadout? Loadout => _data.Loadout;
+
+    public CrashSite? CrashSite => _data.CrashSite;
+
+    public void SetCrashSite(CrashSite? site)
+    {
+        if (site == _data.CrashSite)
+        {
+            return;
+        }
+        _data = _data with { CrashSite = site };
+        Write();
+    }
 
     public PlayRecords Records => _data.Records;
 
@@ -164,6 +187,7 @@ public class SaveRepo : ISaveRepo
             },
             Records = records,
             Loadout = loadout,
+            CrashSite = data.CrashSite is CrashSite site && Enum.IsDefined(site) ? site : null,
             Progress = progress,
         };
     }

@@ -7,7 +7,7 @@ using EternalJourney.Cores.Models.Launch;
 using Godot;
 
 /// <summary>
-/// 出撃ムービー1本分の立体の舞台。種類に合わせて景色を組み立て、時刻に合わせて船・カメラ・噴射を動かす。
+/// 出撃・不時着ムービー1本分の立体の舞台。種類に合わせて景色を組み立て、時刻に合わせて船・カメラ・噴射を動かす。
 /// 表示だけで、進行の判断は持たない
 /// </summary>
 public partial class LaunchStage : Node3D
@@ -43,7 +43,27 @@ public partial class LaunchStage : Node3D
     private CpuParticles3D _trail = default!;
     private CpuParticles3D? _splash;
     private Color _fog;
-    private bool _splashed;
+    private int _splashes;
+
+    /// <summary>
+    /// 不時着の場所（ふだんの出撃なら null）
+    /// </summary>
+    private CrashSite? _site;
+    private ShaderMaterial? _ground;
+    private CpuParticles3D? _smolder;
+    private CpuParticles3D? _weld;
+
+    /// <summary>
+    /// 不時着の跡が残る範囲（船の進む側の端・滑り始めた側の端の z）と深さ
+    /// </summary>
+    private const float FURROW_FRONT = -2.6f;
+    private const float FURROW_BACK = 26f;
+    private const float FURROW_DEPTH = 1.1f;
+
+    /// <summary>
+    /// 不時着した船体の焦げた色
+    /// </summary>
+    private static readonly Color Scorched = new("a88c84");
 
     /// <summary>
     /// 動きの予定（音を合わせるのに使う）
@@ -65,7 +85,9 @@ public partial class LaunchStage : Node3D
         _look = LaunchLook.Of(scene);
         _ramps = GD.Load<Texture2D>(ASSETS + "ramps.png");
         _fog = new Color(_look.Fog);
-        var random = new Random((int)scene * 31 + 7);
+        _site = CrashCatalog.SiteOf(scene);
+        // 不時着と、そこからの出撃は、同じ場所に見えるよう同じ種で作る
+        var random = new Random((_site is CrashSite site ? 100 + (int)site : (int)scene) * 31 + 7);
 
         BuildSky();
         AddChild(new DirectionalLight3D
@@ -107,7 +129,7 @@ public partial class LaunchStage : Node3D
         float hover = Mathf.Clamp(position.Y - 1f, 0f, 1f);
         position += new Vector3(Mathf.Sin(time * 5.3f), Mathf.Sin(time * 7.1f), 0f) * 0.05f * hover;
         // 最後はカメラを置いて、画面の上へ飛び去る
-        _ship.Position = position + new Basis(Vector3.Up, Mathf.DegToRad(turn.Y)) * Vector3.Forward * LaunchPlan.LeadAt(time);
+        _ship.Position = position + new Basis(Vector3.Up, Mathf.DegToRad(turn.Y)) * Vector3.Forward * _plan.LeadOf(time);
         _ship.RotationDegrees = new Vector3(turn.X, turn.Y, turn.Z);
 
         foreach ((ShaderMaterial material, bool down) in _flames)
@@ -123,7 +145,7 @@ public partial class LaunchStage : Node3D
     private void AnimateCamera(float time, Vector3 ship, float heading)
     {
         LaunchShot shot = _plan.Shots[_plan.ShotIndexAt(time)];
-        bool ascent = shot == _plan.Shots[^1];
+        bool ascent = shot.TopView;
         var yaw = new Basis(Vector3.Up, Mathf.DegToRad(heading));
         Vector3 eye = shot.Position.At(time);
         if (ascent)
@@ -137,17 +159,17 @@ public partial class LaunchStage : Node3D
         Vector3 target = shot.Target.At(time) + (shot.LookAtShip ? ship : Vector3.Zero);
         // 点火と、海から飛び出した直後は大きく揺らす
         float kick = 0f;
-        foreach (float moment in new[] { _plan.IgnitionTime, _look.Land == LaunchLand.Ocean ? 1.3f : -9f })
+        foreach (float moment in _plan.Jolts.Append(_plan.IgnitionTime).Append(_scene == LaunchScene.OceanBurst ? 1.3f : -9f))
         {
             float since = time - moment;
             kick = Mathf.Max(kick, moment > 0f && since > 0f ? Mathf.Exp(-since * 2.2f) : 0f);
         }
-        float shake = ascent ? 0.01f : 0.02f + 0.13f * kick;
+        float shake = ascent ? 0.01f : 0.02f + (_plan.IsCrash ? 0.3f : 0.13f) * kick;
         eye += new Vector3(Mathf.Sin(time * 61f), Mathf.Sin(time * 53f + 1f), Mathf.Sin(time * 47f + 2f)) * shake;
         // 突き抜ける雲は上昇のカットだけに出す（下から見ると板の並びに見え、太陽も隠すため）
         if (_clouds != null)
         {
-            _clouds.Visible = ascent;
+            _clouds.Visible = shot.Clouds;
         }
         _camera.Fov = shot.Fov;
         _camera.LookAtFromPosition(eye, target, ascent ? yaw * Vector3.Forward : Vector3.Up);
@@ -173,9 +195,11 @@ public partial class LaunchStage : Node3D
 
         _glow.LightEnergy = 1.1f * Mathf.Max(thrust.X, thrust.Y) * (0.85f + 0.15f * Mathf.Sin(time * 60f));
         _dust.Position = new Vector3(ship.X, ground + 0.3f, ship.Z + (_plan.Turn.At(time).Y > 90f ? -2f : 2f));
-        _dust.Emitting = push > 0.12f && (_look.Land != LaunchLand.Plateau || Mathf.Abs(ship.Z) < 26f);
+        bool sliding = _plan.IsCrash && time >= _plan.IgnitionTime && time < LaunchPlan.CRASH_REST;
+        _dust.Emitting = (push > 0.12f || sliding) && (_look.Land != LaunchLand.Plateau || Mathf.Abs(ship.Z) < 26f);
         _trail.Position = _ship.Transform * new Vector3(0f, 0f, 3.6f);
-        _trail.Emitting = thrust.X > 1.2f && height > 3f;
+        _trail.Emitting = thrust.X > 1.2f && height > 3f && !_plan.IsCrash;
+        AnimateWreck(time, ship);
 
         if (_sea == null)
         {
@@ -183,22 +207,64 @@ public partial class LaunchStage : Node3D
         }
         _sea.SetShaderParameter("ship_at", new Vector2(ship.X, ship.Z));
         _sea.SetShaderParameter("shadow", Mathf.Clamp(Mathf.Abs(height) / 12f + (height < 0f ? 1f : 0f), 0f, 1f));
-        if (_scene == LaunchScene.OceanBurst)
+        if (_plan.IsCrash)
+        {
+            // 落ちるたびに水柱が上がり、滑った跡が泡立つ
+            float since = time - _plan.IgnitionTime;
+            _sea.SetShaderParameter("wake", since > 0f ? Mathf.Clamp(1.6f - since * 0.5f, 0.25f, 1f) : 0f);
+            _sea.SetShaderParameter("ring", since > 0f ? since * 8f : -1f);
+            int splashes = (time >= _plan.IgnitionTime ? 1 : 0) + _plan.Jolts.Count(jolt => time >= jolt);
+            if (splashes > _splashes && _splash != null)
+            {
+                _splashes = splashes;
+                _splash.Position = new Vector3(ship.X, 0f, ship.Z);
+                _splash.Restart();
+            }
+        }
+        else if (_scene == LaunchScene.OceanBurst)
         {
             // 海中から近づくと海面が泡立ち、飛び出すと波紋が広がる
             float boil = Mathf.Clamp(time / 1.1f, 0f, 1f) * 2.6f;
             float spread = Mathf.Max(0f, time - 1.25f) * 9f;
             _sea.SetShaderParameter("ship_at", new Vector2(0f, 3f));
             _sea.SetShaderParameter("ring", boil + spread);
-            if (!_splashed && time > 1.2f && _splash != null)
+            if (_splashes == 0 && time > 1.2f && _splash != null)
             {
-                _splashed = true;
+                _splashes = 1;
                 _splash.Emitting = true;
             }
         }
         else
         {
             _sea.SetShaderParameter("wake", Mathf.Clamp(1.3f - height / 6f, 0f, 1f));
+        }
+    }
+
+    /// <summary>
+    /// 不時着の跡: 船が削った溝・船体の煙・直しているクルーの溶接の火花
+    /// </summary>
+    private void AnimateWreck(float time, Vector3 ship)
+    {
+        if (_site is null)
+        {
+            return;
+        }
+        if (_ground != null)
+        {
+            // 落ちるまでは平らで、船が滑った所までが掘れていく
+            bool dug = !_plan.IsCrash || time >= _plan.IgnitionTime;
+            float front = _plan.IsCrash ? ship.Z + FURROW_FRONT : FURROW_FRONT;
+            _ground.SetShaderParameter("furrow", new Vector3(front, FURROW_BACK, dug ? FURROW_DEPTH : 0f));
+        }
+        if (_smolder != null)
+        {
+            _smolder.Position = _ship.Transform * new Vector3(1.1f, 0.6f, 1.4f);
+            // 出撃では、エンジンが掛かると煙が吹き飛ばされる
+            _smolder.Emitting = _plan.IsCrash || time < _plan.IgnitionTime + 0.5f;
+        }
+        if (_weld != null)
+        {
+            _weld.Emitting = time < _plan.IgnitionTime - 0.9f && Mathf.PosMod(time, 0.5f) < 0.3f;
         }
     }
 
@@ -210,7 +276,7 @@ public partial class LaunchStage : Node3D
         float space = Mathf.SmoothStep(SPACE_FROM, SPACE_TO, height);
         _skyMaterial.SetShaderParameter("space", space);
         // 宇宙では船体が白く飛ばないよう、少し青暗くしてバトルの見え方に寄せる
-        _hull.SetShaderParameter("tint", new Color(_look.Tint).Lerp(new Color("b4c0dc"), space));
+        _hull.SetShaderParameter("tint", (_site is null ? new Color(_look.Tint) : new Color(_look.Tint) * Scorched).Lerp(new Color("b4c0dc"), space));
         Color fog = _fog.Lerp(new Color("04051a"), Mathf.SmoothStep(0f, 0.8f, space));
         foreach (ShaderMaterial material in _materials)
         {
@@ -349,6 +415,7 @@ public partial class LaunchStage : Node3D
         {
             LaunchScene.WastelandLava => 20f,
             LaunchScene.ForestMist => 4f,
+            _ when _site is not null => 10f,
             _ => -28f,
         };
         float runway = scene == LaunchScene.PlateauNight ? 26f : 0f;
@@ -358,7 +425,7 @@ public partial class LaunchStage : Node3D
             return;
         }
 
-        using var terrain = new LaunchTerrain(_look.Land, middle, runway, (int)scene + 3);
+        using var terrain = new LaunchTerrain(_look.Land, middle, runway, _site is null ? (int)scene + 3 : 40 + (int)_site, strip: _site is not null);
         (float top, float side, float patch, float patches, float strata, float cracks) = _look.Land switch
         {
             LaunchLand.Plateau => (LaunchRow.SAND, LaunchRow.STRATA, LaunchRow.DUST, 0.36f, 1f, 0f),
@@ -366,39 +433,60 @@ public partial class LaunchStage : Node3D
             LaunchLand.Lava => (LaunchRow.BASALT, LaunchRow.BASALT, LaunchRow.ASH, 0.28f, 0.5f, 1f),
             _ => (LaunchRow.GRASS, LaunchRow.TRUNK, LaunchRow.LEAF, 0.45f, 0.4f, 0f),
         };
-        Place(terrain.BuildGround(), Paint("launch_ground",
-            ("row_top", top), ("row_side", side), ("row_patch", patch), ("patches", patches), ("strata", strata), ("cracks", _look.Land == LaunchLand.Lava ? cracks : 0f)));
+        _ground = Paint("launch_ground",
+            ("row_top", top), ("row_side", side), ("row_patch", patch), ("patches", patches), ("strata", strata), ("cracks", _look.Land == LaunchLand.Lava ? cracks : 0f));
+        Place(terrain.BuildGround(), _ground);
 
         ShaderMaterial props = Paint("launch_mesh");
         ShaderMaterial leaves = Paint("launch_mesh", ("sway", 0.02f), ("variety", 0.5f), ("grain", 1.3f), ("texel_scale", 7f));
+        // 不時着の場所には発着場がなく、滑ってくる船とカメラの通り道を空ける
+        bool wild = _site is not null;
+        bool Open(float x, float z) => !wild || Mathf.Abs(x) > 6.5f && !(Mathf.Abs(x) < 13f && z is > -14f and < 13f) || z < -16f;
+        if (wild && !_plan.IsCrash)
+        {
+            // 船を直しているクルー
+            AddCrew(random, new Vector3[] { new(-3.5f, 0f, 3.6f), new(-4.1f, 0f, 1.2f), new(3.9f, 0f, 2.2f) }, working: true);
+        }
         switch (_look.Land)
         {
             case LaunchLand.Plateau:
-                Place(terrain.BuildPad(), props);
+                if (!wild)
+                {
+                    Place(terrain.BuildPad(), props);
+                }
                 Plant(LaunchTerrain.BuildRock(1, LaunchRow.STRATA), props, terrain.Scatter(random, 5f, 60f, 0.3f, 1.5f,
-                    (x, z, _) => Mathf.Sqrt(x * x + z * z) > 8f && (runway == 0f || Mathf.Abs(x) > 6f || z < -28f)));
+                    (x, z, _) => Open(x, z) && Mathf.Sqrt(x * x + z * z) > 8f && (runway == 0f || Mathf.Abs(x) > 6f || z < -28f)));
                 Plant(LaunchTerrain.BuildDeadTree(2), props, terrain.Scatter(random, 11f, 50f, 0.6f, 1f,
-                    (x, z, y) => y > -4f && Mathf.Sqrt(x * x + z * z) > 8f && Mathf.Abs(x) > 6f));
-                AddCrew(random, runway > 0f
-                    ? new Vector3[] { new(-5.6f, 0f, -6f), new(-6.3f, 0f, -7f), new(6.6f, 0f, -11f) }
-                    : new Vector3[] { new(3.4f, 0f, 5.6f), new(4.1f, 0f, 4.4f), new(-5.6f, 0f, 2.6f) });
+                    (x, z, y) => Open(x, z) && y > -4f && Mathf.Sqrt(x * x + z * z) > 8f && Mathf.Abs(x) > 6f));
+                if (!wild)
+                {
+                    AddCrew(random, runway > 0f
+                        ? new Vector3[] { new(-5.6f, 0f, -6f), new(-6.3f, 0f, -7f), new(6.6f, 0f, -11f) }
+                        : new Vector3[] { new(3.4f, 0f, 5.6f), new(4.1f, 0f, 4.4f), new(-5.6f, 0f, 2.6f) });
+                }
                 break;
             case LaunchLand.Ruins:
             {
-                Place(terrain.BuildPad(), props);
+                if (!wild)
+                {
+                    Place(terrain.BuildPad(), props);
+                }
                 ShaderMaterial walls = Paint("launch_mesh", ("windows", 1f), ("grain", 0.8f), ("texel_scale", 5f));
-                List<Transform3D> sites = terrain.Scatter(random, 9f, 56f, 0.8f, 1.15f, (x, z, _) => Mathf.Sqrt(x * x + z * z) > 11f && !(Mathf.Abs(x) < 14f && z is > 0f and < 24f)); // カメラの通り道は空ける
+                List<Transform3D> sites = terrain.Scatter(random, 9f, 56f, 0.8f, 1.15f, (x, z, _) => Open(x, z) && (!wild || Mathf.Abs(x) > 15f || z < -22f) && Mathf.Sqrt(x * x + z * z) > 11f && !(Mathf.Abs(x) < 14f && z is > 0f and < 24f)); // カメラの通り道は空ける
                 for (int kind = 0; kind < 5; kind++)
                 {
                     Plant(LaunchTerrain.BuildTower(kind + 20), walls, sites.Where((_, i) => i % 5 == kind).ToArray());
                 }
-                Plant(LaunchTerrain.BuildRock(5, LaunchRow.CONCRETE), props, terrain.Scatter(random, 3.4f, 40f, 0.2f, 0.8f, (x, z, _) => Mathf.Sqrt(x * x + z * z) > 6f && (z < 2f || x > 2f)));
-                AddCrew(random, new Vector3[] { new(-2.6f, 0f, 6.2f), new(-1.8f, 0f, 6.8f), new(5.6f, 0f, 2f) });
+                Plant(LaunchTerrain.BuildRock(5, LaunchRow.CONCRETE), props, terrain.Scatter(random, 3.4f, 40f, 0.2f, 0.8f, (x, z, _) => Open(x, z) && Mathf.Sqrt(x * x + z * z) > 6f && (wild || z < 2f || x > 2f)));
+                if (!wild)
+                {
+                    AddCrew(random, new Vector3[] { new(-2.6f, 0f, 6.2f), new(-1.8f, 0f, 6.8f), new(5.6f, 0f, 2f) });
+                }
                 break;
             }
             case LaunchLand.Lava:
-                Plant(LaunchTerrain.BuildRock(8, LaunchRow.BASALT), props, terrain.Scatter(random, 4.2f, 62f, 0.3f, 2.2f, (x, z, _) => Mathf.Abs(x) > 5f));
-                Plant(LaunchTerrain.BuildDeadTree(4), props, terrain.Scatter(random, 9f, 50f, 0.7f, 1.3f, (x, z, y) => Mathf.Abs(x) > 5f && y < 6f));
+                Plant(LaunchTerrain.BuildRock(8, LaunchRow.BASALT), props, terrain.Scatter(random, 4.2f, 62f, 0.3f, 2.2f, (x, z, _) => Open(x, z) && Mathf.Abs(x) > 5f));
+                Plant(LaunchTerrain.BuildDeadTree(4), props, terrain.Scatter(random, 9f, 50f, 0.7f, 1.3f, (x, z, y) => Open(x, z) && Mathf.Abs(x) > 5f && y < 6f));
                 AddSmokeColumn(new Vector3(20f, 34f, 92f));
                 break;
             default:
@@ -406,7 +494,7 @@ public partial class LaunchStage : Node3D
                 bool river = _look.Land == LaunchLand.River;
                 bool Free(float x, float z, float y) => river
                     ? Mathf.Abs(x - LaunchTerrain.RiverX(z)) > 6.4f
-                    : Mathf.Sqrt(x * x + z * z) > 7.4f;
+                    : Open(x, z) && Mathf.Sqrt(x * x + z * z) > 7.4f;
                 if (river)
                 {
                     AddSea(170f, -0.2f, LaunchRow.TEAL, new Vector3(0f, 0f, middle));
@@ -414,8 +502,11 @@ public partial class LaunchStage : Node3D
                 }
                 else
                 {
-                    Place(terrain.BuildPad(), props);
-                    AddCrew(random, new Vector3[] { new(-5.2f, 0f, 2.6f), new(5.4f, 0f, 1.4f) });
+                    if (!wild)
+                    {
+                        Place(terrain.BuildPad(), props);
+                        AddCrew(random, new Vector3[] { new(-5.2f, 0f, 2.6f), new(5.4f, 0f, 1.4f) });
+                    }
                     AddBirds(random);
                 }
                 List<Transform3D> spots = terrain.Scatter(random, 3f, 64f, 0.85f, river ? 2f : 1.3f, Free);
@@ -427,7 +518,7 @@ public partial class LaunchStage : Node3D
                 }
                 Plant(LaunchTerrain.BuildRock(3, LaunchRow.ASH), props, terrain.Scatter(random, 4f, 40f, 0.3f, 1f, (x, z, _) => river
                     ? Mathf.Abs(x - LaunchTerrain.RiverX(z)) is > 3.4f and < 6.4f
-                    : Mathf.Sqrt(x * x + z * z) is > 5.6f and < 9f));
+                    : Open(x, z) && Mathf.Sqrt(x * x + z * z) is > 5.6f and < 9f));
                 break;
             }
         }
@@ -441,9 +532,9 @@ public partial class LaunchStage : Node3D
     }
 
     /// <summary>
-    /// 見送るクルー（戦闘画面と同じドット絵の板）
+    /// 見送るクルーや、船を直すクルー（戦闘画面と同じドット絵の板）
     /// </summary>
-    private void AddCrew(Random random, IReadOnlyList<Vector3> places)
+    private void AddCrew(Random random, IReadOnlyList<Vector3> places, bool working = false)
     {
         foreach (Vector3 place in places)
         {
@@ -459,7 +550,7 @@ public partial class LaunchStage : Node3D
                 Position = place + Vector3.Up * 0.46f,
             };
             AddChild(sprite);
-            _crew.Add((sprite, random.Next(2) == 0 ? 0 : 4, (float)random.NextDouble() * 2f));
+            _crew.Add((sprite, working || random.Next(2) != 0 ? 4 : 0, (float)random.NextDouble() * 2f));
         }
     }
 
@@ -587,6 +678,10 @@ public partial class LaunchStage : Node3D
                 p.Position = new Vector3(0f, 0f, 3f);
             });
         }
+        if (_site is not null)
+        {
+            BuildWreckParticles();
+        }
         if (_look.DriftRow >= 0f)
         {
             // 風に舞う砂・灰・火の粉・木の葉
@@ -606,6 +701,38 @@ public partial class LaunchStage : Node3D
                 p.Emitting = true;
             });
         }
+    }
+
+    /// <summary>
+    /// 壊れた船体から出る黒い煙と、直している火花
+    /// </summary>
+    private void BuildWreckParticles()
+    {
+        _smolder = Puffs(PuffMaterial(LaunchRow.BASALT, LaunchRow.GLOW_ORANGE), 110, 1.9f, 1.15f, p =>
+        {
+            p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere;
+            p.EmissionSphereRadius = 0.5f;
+            p.Direction = new Vector3(0.25f, 1f, 0.1f);
+            p.Spread = 16f;
+            p.InitialVelocityMin = 1.6f;
+            p.InitialVelocityMax = 3.4f;
+            p.Gravity = new Vector3(0.7f, 0.6f, 0f);
+            // 出撃のムービーは、くすぶっているところから始まる
+            p.Preprocess = _plan.IsCrash ? 0f : 2f;
+        });
+        if (_plan.IsCrash || _look.Land == LaunchLand.Ocean)
+        {
+            return;
+        }
+        _weld = Puffs(PuffMaterial(LaunchRow.GLOW_CYAN, minTone: 3f), 26, 0.45f, 0.13f, p =>
+        {
+            p.Direction = new Vector3(-0.6f, 1f, 0.4f);
+            p.Spread = 60f;
+            p.InitialVelocityMin = 2f;
+            p.InitialVelocityMax = 4.5f;
+            p.Gravity = new Vector3(0f, -9f, 0f);
+            p.Position = new Vector3(-2.9f, 0.7f, 3f);
+        });
     }
 
     /// <summary>
@@ -634,8 +761,8 @@ public partial class LaunchStage : Node3D
     {
         ShaderMaterial material = Paint("launch_puff", ("sheet", GD.Load<Texture2D>(ASSETS + "cloud.png")), ("frames", 3f), ("row", LaunchRow.CLOUD), ("near_cut", 15f));
         // 船の通り道の雲だけを厚くする。船に被らないよう、中心は空ける
-        Vector3 from = _plan.Ship.At(LaunchPlan.ASCENT_START);
-        Vector3 to = _plan.Ship.At(LaunchPlan.DURATION);
+        Vector3 from = _plan.Ship.At(_plan.IsCrash ? 2.3f : LaunchPlan.ASCENT_START);
+        Vector3 to = _plan.Ship.At(_plan.IsCrash ? 0f : LaunchPlan.LAUNCH_DURATION);
         var places = new List<Transform3D>();
         for (int i = 0; i < 90; i++)
         {

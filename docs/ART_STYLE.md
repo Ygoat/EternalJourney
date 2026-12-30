@@ -16,6 +16,7 @@
 - 画像は `assets/pixel/fx/`。512px の平らな形で描き、材質 `fx_mix.tres`（通常）／`fx_add.tres`（加算）のシェーダーが、**表示の倍率に関係なく 2px のドットに揃える**
 - コードで線や円を描くときは `PixelFx`（`src/common/effects/PixelFx.cs`）の `DrawDot`・`DrawDisc`・`DrawRing` を使う。`DrawCircle`・`DrawArc` は使わない
 
+- SP スキルの衝撃波の輪は、効果で色を分ける（`SpTone`）: 攻撃=橙、凍結・スタン=水色、毒=緑、妨害=紫、感電=黄、吸収=赤、強化と守り=金
 - SP が満タンの知らせは `ShineFx`（`src/common/effects/ShineFx.cs`）を重ねて輝かせる。点滅はさせない
 
 ### 研究コア（船の中央の LAB）
@@ -154,6 +155,8 @@ tools/art/build.sh ship         # 指定した絵だけ
 | ファイル | 作るもの |
 | --- | --- |
 | `models.py` | 船・敵・砲・弾（Blender で描き出してドットに変換） |
+| `arsenal.py` | 武器22種の砲と弾14種の立体モデル（`models.py` から呼ばれる） |
+| `arsenal_icons.py` | スキルと SP スキルのアイコン43種（`ui.py` から呼ばれる） |
 | `card_models.py` | 研究カードの本体と紋章（`models.py` から呼ばれる） |
 | `stage_thumbs.py` | ステージ選択画面の絵（背景だけを撮った画像から切り出す） |
 | `fx.py` | 爆発・煙・火花・バリアなどの効果 |

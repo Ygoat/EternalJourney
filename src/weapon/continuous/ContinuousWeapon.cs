@@ -321,6 +321,11 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     }
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void StandDown() => Radar.SetActive(false);
+
+    /// <summary>
     /// 敵を捕捉しているか
     /// </summary>
     private bool HasTarget() => Radar.OnAreaEnemies.Count > 0;

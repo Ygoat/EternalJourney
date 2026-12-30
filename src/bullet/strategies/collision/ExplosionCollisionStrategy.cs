@@ -20,13 +20,6 @@ public class ExplosionCollisionStrategy : IBulletCollisionStrategy
     public float BlastDuration => _blastDuration;
 
     /// <summary>
-    /// 初期化
-    /// </summary>
-    public void Initialize()
-    {
-    }
-
-    /// <summary>
     /// 敵に与えるダメージの種類
     /// </summary>
     public DamageKind DamageKind => DamageKind.Explosion;
@@ -45,11 +38,4 @@ public class ExplosionCollisionStrategy : IBulletCollisionStrategy
     /// 耐久値枯渇時は爆風フェーズへ
     /// </summary>
     public OnDepletedAction GetOnDepletedAction() => OnDepletedAction.Blast;
-
-    /// <summary>
-    /// リセット
-    /// </summary>
-    public void Reset()
-    {
-    }
 }

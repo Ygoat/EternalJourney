@@ -14,6 +14,7 @@ EternalJourney_Bullet_Standard_State_BulletState_InFlight --> EternalJourney_Bul
 
 EternalJourney_Bullet_Standard_State_BulletState_Blast : OnBlastTimerTimeout → RemoveSelf
 EternalJourney_Bullet_Standard_State_BulletState_EmitWait : OnEmit → CurrentDurChange, SpdUpdated
+EternalJourney_Bullet_Standard_State_BulletState_InFlight : ApplyHitPerks() → Chain, Ricochet
 EternalJourney_Bullet_Standard_State_BulletState_InFlight : CheckUnderZeroDurability() → Collapse, RemoveSelf
 EternalJourney_Bullet_Standard_State_BulletState_InFlight : OnEnemyHit → CurrentDurChange
 EternalJourney_Bullet_Standard_State_BulletState_InFlight : OnMiss → RemoveSelf

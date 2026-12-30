@@ -38,16 +38,19 @@ text = "
 "
 
 [node name="ThrusterLeft" parent="." instance=ExtResource("11_thruster")]
+unique_name_in_owner = true
 z_index = -1
 ExhaustEnabled = true
 position = Vector2(-128, 150)
 
 [node name="ThrusterRight" parent="." instance=ExtResource("11_thruster")]
+unique_name_in_owner = true
 z_index = -1
 ExhaustEnabled = true
 position = Vector2(124, 150)
 
 [node name="ThrusterMain" parent="." instance=ExtResource("11_thruster")]
+unique_name_in_owner = true
 z_index = -1
 ExhaustEnabled = true
 position = Vector2(0, 178)

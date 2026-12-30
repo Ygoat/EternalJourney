@@ -9,7 +9,6 @@ using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
-using EternalJourney.Skills;
 
 /// <summary>
 /// スキル選択UIロジックインターフェース
@@ -46,6 +45,11 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
     public static class Input
     {
         /// <summary>
+        /// タブの押下
+        /// </summary>
+        public readonly record struct TabPressed(int Tab);
+
+        /// <summary>
         /// スキルトグル
         /// </summary>
         public readonly record struct SkillToggled(int Index, bool Pressed);
@@ -72,9 +76,14 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
     public static class Output
     {
         /// <summary>
-        /// スキルの表示名
+        /// タイルの一覧
         /// </summary>
-        public readonly record struct Initialized(IReadOnlyList<string> Names, IReadOnlyList<string> Icons);
+        public readonly record struct Initialized(TileSheet Sheet);
+
+        /// <summary>
+        /// 開いているタブの変化（選んでいる数もタブに出す）
+        /// </summary>
+        public readonly record struct TabChanged(TabView View);
 
         /// <summary>
         /// 選択状態の変化
@@ -96,12 +105,18 @@ public abstract partial record SelectSkillUIState : LogicBlockState
     /// 待機
     /// </summary>
     public record Idle : SelectSkillUIState,
+        IGet<SelectSkillUILogic.Input.TabPressed>,
         IGet<SelectSkillUILogic.Input.SkillToggled>,
         IGet<SelectSkillUILogic.Input.RandomPressed>,
         IGet<SelectSkillUILogic.Input.SelectButtonPressed>,
         IGet<SelectSkillUILogic.Input.BackPressed>
     {
-        // 選択状態（選んだ順。OnEnterで初期化する）
+        private static readonly TileSheet _sheet = TileSheet.Create(
+            SkillCatalog.All, Enum.GetValues<SkillGroup>(), skill => skill.Group, SkillCatalog.GroupName,
+            skill => new TileView(skill.Name, skill.IconPath));
+
+        // 選択状態（選んだ順）と開いているタブ。OnEnterで初期化する
+        private int _tab;
         private readonly List<int> _selected = new();
         private IReadOnlyList<InfoEntry> _info = new[] { SelectSkillUILogic.Guide };
 
@@ -109,25 +124,31 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         {
             this.OnEnter(() =>
             {
+                _tab = 0;
                 _selected.Clear();
                 _info = new[] { SelectSkillUILogic.Guide };
-                Output(new SelectSkillUILogic.Output.Initialized(
-                    SkillRegistry.SelectableSkills.Select(SkillInfo.GetName).ToArray(),
-                    SkillRegistry.SelectableSkills.Select(SkillInfo.GetIcon).ToArray()));
+                Output(new SelectSkillUILogic.Output.Initialized(_sheet));
                 NotifySelection();
             });
         }
 
+        public Type On(in SelectSkillUILogic.Input.TabPressed input)
+        {
+            _tab = input.Tab;
+            NotifySelection();
+            return ToSelf();
+        }
+
         public Type On(in SelectSkillUILogic.Input.SkillToggled input)
         {
-            if (input.Index < 0 || input.Index >= SkillRegistry.SelectableSkills.Length)
+            if (input.Index < 0 || input.Index >= SkillCatalog.All.Count)
             {
                 return ToSelf();
             }
             if (input.Pressed && !_selected.Contains(input.Index) && _selected.Count < SelectSkillUILogic.MAX_SKILLS)
             {
                 _selected.Add(input.Index);
-                SkillType skill = SkillRegistry.SelectableSkills[input.Index];
+                SkillType skill = SkillCatalog.All[input.Index].Type;
                 _info = new[] { EquipmentInfo.Skill(skill, $"SKILL {_selected.Count}/{SelectSkillUILogic.MAX_SKILLS}", compact: false) };
             }
             else if (!input.Pressed)
@@ -146,11 +167,12 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         public Type On(in SelectSkillUILogic.Input.RandomPressed input)
         {
             _selected.Clear();
-            _selected.AddRange(RandomPick.Distinct(Get<Random>(), SkillRegistry.SelectableSkills.Length, SelectSkillUILogic.MAX_SKILLS));
+            _selected.AddRange(RandomPick.Distinct(Get<Random>(), SkillCatalog.All.Count, SelectSkillUILogic.MAX_SKILLS));
             _info = _selected
                 .Select((index, order) => EquipmentInfo.Skill(
-                    SkillRegistry.SelectableSkills[index], $"SKILL {order + 1}/{SelectSkillUILogic.MAX_SKILLS}", compact: true))
+                    SkillCatalog.All[index].Type, $"SKILL {order + 1}/{SelectSkillUILogic.MAX_SKILLS}", compact: true))
                 .ToArray();
+            _tab = _sheet.TabOf[_selected[0]];
             NotifySelection();
             return ToSelf();
         }
@@ -162,7 +184,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
                 return ToSelf();
             }
             IGameRepo gameRepo = Get<IGameRepo>();
-            gameRepo.SetSelectedSkills(_selected.Select(i => SkillRegistry.SelectableSkills[i]).ToList());
+            gameRepo.SetSelectedSkills(_selected.Select(i => SkillCatalog.All[i].Type).ToList());
             gameRepo.NotifySkillSelected();
             return ToSelf();
         }
@@ -175,7 +197,8 @@ public abstract partial record SelectSkillUIState : LogicBlockState
 
         private void NotifySelection()
         {
-            bool[] selected = Enumerable.Range(0, SkillRegistry.SelectableSkills.Length).Select(_selected.Contains).ToArray();
+            bool[] selected = Enumerable.Range(0, SkillCatalog.All.Count).Select(_selected.Contains).ToArray();
+            Output(new SelectSkillUILogic.Output.TabChanged(_sheet.Show(_tab, i => _selected.Contains(i) ? 1 : 0)));
             Output(new SelectSkillUILogic.Output.SelectionChanged(selected, _info, _selected.Count > 0));
         }
     }

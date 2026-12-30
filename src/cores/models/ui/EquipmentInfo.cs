@@ -54,13 +54,12 @@ public static class EquipmentInfo
     /// <summary>
     /// スキル1つ分の説明（compact のときは本文を省く）
     /// </summary>
-    public static InfoEntry Skill(SkillType skill, string caption, bool compact) =>
-        new(caption,
-            SkillInfo.GetName(skill),
-            SkillInfo.GetTag(skill),
-            compact ? "" : SkillInfo.GetDescription(skill),
-            new[] { new InfoStat("CT", $"{SkillInfo.GetCooldown(skill):0}秒") },
-            SkillInfo.GetIcon(skill));
+    public static InfoEntry Skill(SkillType type, string caption, bool compact)
+    {
+        SkillDefinition skill = SkillCatalog.Get(type);
+        return new InfoEntry(caption, skill.Name, skill.Tag, compact ? "" : skill.FullDescription,
+            new[] { new InfoStat("CT", $"{skill.Cooldown:0}秒") }, skill.IconPath);
+    }
 
     /// <summary>
     /// SPスキル1つ分の説明
@@ -68,22 +67,23 @@ public static class EquipmentInfo
     public static InfoEntry SpSkill(SpSkillDefinition def)
     {
         var stats = new List<InfoStat>();
-        if (def.Damage > 0f)
+        if (def.Burst is { Damage: > 0f } burst)
         {
-            stats.Add(new InfoStat("DMG", $"{def.Damage:0}"));
+            stats.Add(new InfoStat("DMG", burst.Waves > 1 ? $"{burst.Damage:0} x{burst.Waves}" : $"{burst.Damage:0}"));
         }
-        float time = Math.Max(Math.Max(def.DebuffDuration, def.BarrierDuration), def.StatusDuration);
-        if (time > 0f)
+        if (def.Barrage is SpBarrage barrage)
         {
-            stats.Add(new InfoStat("TIME", $"{time:0}秒"));
+            stats.Add(new InfoStat("爆発", $"{barrage.Damage:0} x{barrage.Count}"));
         }
-        string tag = def.HasBarrier ? "SHIELD"
-            : def.Hack ? "HACK"
-            : def.Spark ? "SPARK"
-            : def.Stun ? "STUN"
-            : def.HasDebuff ? "DEBUFF"
-            : "BURST";
-        return new InfoEntry("SP SKILL", def.Name, tag, def.Description, stats, def.IconPath);
+        if (def.Heal > 0f)
+        {
+            stats.Add(new InfoStat("回復", $"{def.Heal:0}"));
+        }
+        if (def.DisplayDuration > 0f)
+        {
+            stats.Add(new InfoStat("TIME", $"{def.DisplayDuration:0}秒"));
+        }
+        return new InfoEntry("SP SKILL", def.Name, def.Tag, def.Description, stats, def.IconPath);
     }
 
     /// <summary>
@@ -190,7 +190,7 @@ public static class EquipmentInfo
         }));
         slots.Add(new(EquipmentSection.Skill, sp.Name, SpSkill(sp)));
         slots.AddRange(loadout.Skills.Select(skill =>
-            new EquipmentSlot(EquipmentSection.Skill, SkillInfo.GetName(skill), Skill(skill, "SKILL", compact: false))));
+            new EquipmentSlot(EquipmentSection.Skill, SkillCatalog.Get(skill).Name, Skill(skill, "SKILL", compact: false))));
         slots.AddRange(CrewCatalog.Commanders.Where(crew => crew.Id == loadout.CommanderId)
             .Concat(loadout.WorkerIds.SelectMany(id => CrewCatalog.Workers.Where(crew => crew.Id == id)))
             .Select(crew =>

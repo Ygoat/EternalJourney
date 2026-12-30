@@ -28,6 +28,7 @@ public partial class ShipLogic : LogicBlock, IShipLogic
     {
         // ステートを事前確保
         Set(new ShipState.Alive());
+        Set(new ShipState.Sinking());
     }
 
 
@@ -50,6 +51,11 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         /// 画面の中央に着いた
         /// </summary>
         public readonly record struct Arrived;
+
+        /// <summary>
+        /// HP がなくなった
+        /// </summary>
+        public readonly record struct HullBroken;
     }
 
     /// <summary>
@@ -63,9 +69,9 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         public readonly record struct HpChanged(float CurrentHp, float MaxHp);
 
         /// <summary>
-        /// 撃沈
+        /// 撃墜された（火を噴きながら画面の下へ落ちていく）
         /// </summary>
-        public readonly record struct Dead;
+        public readonly record struct Sink;
 
         /// <summary>
         /// 画面の下から中央へ入ってくる
@@ -94,7 +100,8 @@ public abstract partial record ShipState : LogicBlockState
     /// <summary>
     /// 生存状態
     /// </summary>
-    public record Alive : ShipState, IGet<ShipLogic.Input.Damaged>, IGet<ShipLogic.Input.Healed>, IGet<ShipLogic.Input.Arrived>
+    public record Alive : ShipState, IGet<ShipLogic.Input.Damaged>, IGet<ShipLogic.Input.Healed>,
+        IGet<ShipLogic.Input.Arrived>, IGet<ShipLogic.Input.HullBroken>
     {
         /// <summary>
         /// 研究効果の購読用バインディング
@@ -107,9 +114,19 @@ public abstract partial record ShipState : LogicBlockState
         private AutoValue<bool>.Binding? _barrierBinding;
 
         /// <summary>
+        /// 防御の下限（守りを捨てるスキルでも、受けるダメージは2倍まで）
+        /// </summary>
+        private const float MIN_DEF = -50f;
+
+        /// <summary>
         /// 適用済みの研究による最大HP加算値（OnEnterで初期化する）
         /// </summary>
         private float _appliedMaxHpBonus;
+
+        /// <summary>
+        /// 敵を倒したときの回復量（強化なし）
+        /// </summary>
+        private const float KILL_HEAL = 10f;
 
         /// <summary>
         /// 研究による防御加算値（OnEnterで初期化する）
@@ -184,6 +201,8 @@ public abstract partial record ShipState : LogicBlockState
             return ToSelf();
         }
 
+        public Type On(in ShipLogic.Input.HullBroken input) => To<Sinking>();
+
         public Type On(in ShipLogic.Input.Damaged input)
         {
             ApplyDamage(input.Damage);
@@ -198,7 +217,9 @@ public abstract partial record ShipState : LogicBlockState
 
         private void OnAreaEntered(Area2D area)
         {
-            if (area is IBaseBullet bullet)
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            // 回避: ときどき弾が当たっても傷つかない
+            if (area is IBaseBullet bullet && battleRepo.Roll() >= battleRepo.Research.Value.DodgeChance)
             {
                 ApplyDamage(DamageFromEnemy(bullet.Status.Atk));
             }
@@ -216,15 +237,15 @@ public abstract partial record ShipState : LogicBlockState
         {
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IShip ship = Get<IShip>();
-            float shipDef = ship.Status.Def + battleRepo.ShipDefBonus + _researchDef;
+            float shipDef = ship.Status.Def + battleRepo.Buff.ShipDef + _researchDef;
             // 時間経過の脅威レベルで敵の攻撃は強くなる
-            return enemyAtk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.EnemyAtkMultiplier
-                * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + shipDef));
+            return enemyAtk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.Buff.EnemyAtkMultiplier
+                * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + Math.Max(MIN_DEF, shipDef)));
         }
 
         private void OnEnemyDestroyed(IBaseEnemy _)
         {
-            ApplyHeal(10f);
+            ApplyHeal(KILL_HEAL + Get<IBattleRepo>().Research.Value.KillHeal);
         }
 
         private void OnHealRequested(float amount)
@@ -232,22 +253,19 @@ public abstract partial record ShipState : LogicBlockState
             ApplyHeal(amount);
         }
 
-        private bool _isDead = false;
-
         private void ApplyDamage(float damage)
         {
-            // バリア中は被弾しない
-            if (Get<IBattleRepo>().ShipBarrier.Value)
+            IShip ship = Get<IShip>();
+            // バリア中と、HP がなくなった後は被弾しない
+            if (Get<IBattleRepo>().ShipBarrier.Value || ship.Status.CurrentDur <= 0f)
             {
                 return;
             }
-            IShip ship = Get<IShip>();
             ship.Status.CurrentDur = Math.Max(0f, ship.Status.CurrentDur - damage);
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
-            if (ship.Status.CurrentDur <= 0f && !_isDead)
+            if (ship.Status.CurrentDur <= 0f)
             {
-                _isDead = true;
-                Output(new ShipLogic.Output.Dead());
+                Input(new ShipLogic.Input.HullBroken());
             }
         }
 
@@ -256,6 +274,21 @@ public abstract partial record ShipState : LogicBlockState
             IShip ship = Get<IShip>();
             ship.Status.CurrentDur = Math.Min(ship.Status.MaxDur, ship.Status.CurrentDur + amount);
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
+        }
+    }
+
+    /// <summary>
+    /// 撃墜された（もう被弾も回復もしない。ゲームオーバーは終わりの演出が伝える）
+    /// </summary>
+    public record Sinking : ShipState
+    {
+        public Sinking()
+        {
+            this.OnEnter(() =>
+            {
+                Output(new ShipLogic.Output.Sink());
+                Get<IBattleRepo>().SinkShip();
+            });
         }
     }
 }

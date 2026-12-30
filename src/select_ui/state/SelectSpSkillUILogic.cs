@@ -33,7 +33,7 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
     /// </summary>
     public static readonly InfoEntry Guide = InfoEntry.Guide(
         "切り札を1つ選べ",
-        "SPゲージが満タンになると発動できる。衝撃波で周囲の敵をまとめて叩く。");
+        "SPゲージが満タンになると発動できる。攻撃・妨害・強化から1つだけ持っていける。");
 
     /// <summary>
     /// 未選択を表すインデックス
@@ -45,6 +45,11 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
     /// </summary>
     public static class Input
     {
+        /// <summary>
+        /// タブの押下
+        /// </summary>
+        public readonly record struct TabPressed(int Tab);
+
         /// <summary>
         /// SPスキルボタンのトグル
         /// </summary>
@@ -72,20 +77,22 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
     public static class Output
     {
         /// <summary>
-        /// 選択肢の表示名
+        /// タイルの一覧
         /// </summary>
-        /// <param name="Names">名前</param>
-        /// <param name="Icons">アイコン</param>
-        /// <param name="Locked">まだ解放していないか</param>
-        public readonly record struct Initialized(IReadOnlyList<string> Names, IReadOnlyList<string> Icons, IReadOnlyList<bool> Locked);
+        public readonly record struct Initialized(TileSheet Sheet);
+
+        /// <summary>
+        /// 開いているタブの変化（選んでいる数もタブに出す）
+        /// </summary>
+        public readonly record struct TabChanged(TabView View);
 
         /// <summary>
         /// 選択状態の変化
         /// </summary>
-        /// <param name="SelectedIndex">選択中のインデックス（未選択は NO_SELECTION）</param>
+        /// <param name="Selected">SPスキルごとの選択状態</param>
         /// <param name="Info">説明パネルの表示内容</param>
         /// <param name="CanConfirm">決定できるか</param>
-        public readonly record struct SelectionChanged(int SelectedIndex, IReadOnlyList<InfoEntry> Info, bool CanConfirm);
+        public readonly record struct SelectionChanged(IReadOnlyList<bool> Selected, IReadOnlyList<InfoEntry> Info, bool CanConfirm);
     }
 }
 
@@ -99,6 +106,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
     /// 選択待ち
     /// </summary>
     public record Idle : SelectSpSkillUIState,
+        IGet<SelectSpSkillUILogic.Input.TabPressed>,
         IGet<SelectSpSkillUILogic.Input.SpSkillToggled>,
         IGet<SelectSpSkillUILogic.Input.ConfirmPressed>,
         IGet<SelectSpSkillUILogic.Input.RandomPressed>,
@@ -114,18 +122,36 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
         /// </summary>
         private int _locked = SelectSpSkillUILogic.NO_SELECTION;
 
+        /// <summary>
+        /// タブとタイル（解放の状態を写すので、OnEnterで作り直す）
+        /// </summary>
+        private TileSheet _sheet = default!;
+
+        /// <summary>
+        /// 開いているタブ（OnEnterで初期化する）
+        /// </summary>
+        private int _tab;
+
         public Idle()
         {
             this.OnEnter(() =>
             {
                 _selected = SelectSpSkillUILogic.NO_SELECTION;
                 _locked = SelectSpSkillUILogic.NO_SELECTION;
-                Output(new SelectSpSkillUILogic.Output.Initialized(
-                    SpSkillCatalog.All.Select(d => d.Name).ToArray(),
-                    SpSkillCatalog.All.Select(d => d.IconPath).ToArray(),
-                    SpSkillCatalog.All.Select(d => !CanUse(d)).ToArray()));
+                _tab = 0;
+                _sheet = TileSheet.Create(
+                    SpSkillCatalog.All, Enum.GetValues<SpSkillGroup>(), sp => sp.Group, SpSkillCatalog.GroupName,
+                    sp => new TileView(sp.Name, sp.IconPath, Locked: !CanUse(sp)));
+                Output(new SelectSpSkillUILogic.Output.Initialized(_sheet));
                 NotifySelection();
             });
+        }
+
+        public Type On(in SelectSpSkillUILogic.Input.TabPressed input)
+        {
+            _tab = input.Tab;
+            NotifySelection();
+            return ToSelf();
         }
 
         public Type On(in SelectSpSkillUILogic.Input.SpSkillToggled input)
@@ -157,6 +183,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
         {
             int[] usable = Enumerable.Range(0, SpSkillCatalog.All.Count).Where(i => CanUse(SpSkillCatalog.All[i])).ToArray();
             _selected = usable[Get<Random>().Next(usable.Length)];
+            _tab = _sheet.TabOf[_selected];
             _locked = SelectSpSkillUILogic.NO_SELECTION;
             NotifySelection();
             return ToSelf();
@@ -190,7 +217,9 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
                 : selected
                 ? EquipmentInfo.SpSkill(SpSkillCatalog.All[_selected])
                 : SelectSpSkillUILogic.Guide;
-            Output(new SelectSpSkillUILogic.Output.SelectionChanged(_selected, new[] { info }, selected));
+            Output(new SelectSpSkillUILogic.Output.TabChanged(_sheet.Show(_tab, i => i == _selected ? 1 : 0)));
+            Output(new SelectSpSkillUILogic.Output.SelectionChanged(
+                Enumerable.Range(0, SpSkillCatalog.All.Count).Select(i => i == _selected).ToArray(), new[] { info }, selected));
         }
     }
 }

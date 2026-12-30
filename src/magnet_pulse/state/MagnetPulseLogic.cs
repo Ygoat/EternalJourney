@@ -87,7 +87,8 @@ public abstract partial record MagnetPulseState : LogicBlockState
         public Type On(in MagnetPulseLogic.Input.PhysicsProcess input)
         {
             _elapsed += (float)input.Delta;
-            return _elapsed >= Get<MagnetPulseLogic.Settings>().Interval
+            // 撃墜された船は、もう集めない
+            return _elapsed >= Get<MagnetPulseLogic.Settings>().Interval && !Get<IBattleRepo>().ShipSunk.Value
                 ? To<Expanding>()
                 : ToSelf();
         }
@@ -115,7 +116,7 @@ public abstract partial record MagnetPulseState : LogicBlockState
             float range = Get<IBattleRepo>().Research.Value.ScrapRangeMultiplier;
             _radius += settings.ExpandSpeed * range * (float)input.Delta;
 
-            if (_radius >= settings.MaxRadius * range)
+            if (_radius >= settings.MaxRadius * range || Get<IBattleRepo>().ShipSunk.Value)
             {
                 return To<Waiting>();
             }

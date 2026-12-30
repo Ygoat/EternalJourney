@@ -27,6 +27,10 @@ public class SelectSpSkillUILogicTest : TestClass
         return (logic, repo);
     }
 
+    private static int Selected(SelectSpSkillUILogic.Output.SelectionChanged output) => output.Selected.ToList().IndexOf(true);
+
+    private static int Index(SpSkillType type) => SpSkillCatalog.All.ToList().FindIndex(d => d.Type == type);
+
     [Test]
     public void StartsWithNoSelectionAndCannotConfirm()
     {
@@ -34,7 +38,7 @@ public class SelectSpSkillUILogicTest : TestClass
         int notified = 0;
         repo.SpSkillSelected += () => notified++;
 
-        last().SelectedIndex.ShouldBe(SelectSpSkillUILogic.NO_SELECTION);
+        Selected(last()).ShouldBe(SelectSpSkillUILogic.NO_SELECTION);
         last().CanConfirm.ShouldBeFalse();
         last().Info.ShouldBe(new[] { SelectSpSkillUILogic.Guide });
 
@@ -51,14 +55,14 @@ public class SelectSpSkillUILogicTest : TestClass
         logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(0, true));
         logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(2, true));
 
-        last().SelectedIndex.ShouldBe(2);
+        Selected(last()).ShouldBe(2);
         last().CanConfirm.ShouldBeTrue();
         last().Info.Single().Title.ShouldBe(SpSkillCatalog.All[2].Name);
         last().Info.Single().Body.ShouldBe(SpSkillCatalog.All[2].Description);
 
         // 選択中のものを押し直すと未選択に戻る
         logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(2, false));
-        last().SelectedIndex.ShouldBe(SelectSpSkillUILogic.NO_SELECTION);
+        Selected(last()).ShouldBe(SelectSpSkillUILogic.NO_SELECTION);
         logic.Dispose();
     }
 
@@ -69,7 +73,7 @@ public class SelectSpSkillUILogicTest : TestClass
 
         logic.Input(new SelectSpSkillUILogic.Input.RandomPressed());
 
-        last().SelectedIndex.ShouldBeInRange(0, SpSkillCatalog.All.Count - 1);
+        Selected(last()).ShouldBeInRange(0, SpSkillCatalog.All.Count - 1);
         last().CanConfirm.ShouldBeTrue();
         logic.Dispose();
     }
@@ -79,16 +83,16 @@ public class SelectSpSkillUILogicTest : TestClass
     {
         using ProgressRepo progress = TestProgress.Fresh();
         var (logic, _) = Create(out var last, progress);
-        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(1, true));
+        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(Index(SpSkillType.Stun), true));
 
-        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(5, true));
-        last().SelectedIndex.ShouldBe(1);
+        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(Index(SpSkillType.Hack), true));
+        Selected(last()).ShouldBe(Index(SpSkillType.Stun));
         last().Info.Single().Caption.ShouldContain("LOCKED");
 
         for (int i = 0; i < 20; i++)
         {
             logic.Input(new SelectSpSkillUILogic.Input.RandomPressed());
-            last().SelectedIndex.ShouldBeInRange(0, 1);
+            new[] { SpSkillType.Stun, SpSkillType.BigDamage }.ShouldContain(SpSkillCatalog.All[Selected(last())].Type);
         }
         logic.Dispose();
     }

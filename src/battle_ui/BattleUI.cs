@@ -171,6 +171,18 @@ public partial class BattleUI : Control, IBattleUI
     [Export]
     public float WarningDuration { get; set; } = 3f;
 
+    /// <summary>
+    /// 撃墜されたときに、表示が消えるまでの時間（秒）
+    /// </summary>
+    [Export]
+    public float DismissDuration { get; set; } = 0.35f;
+
+    /// <summary>
+    /// 表示を消した後、下のボタンを押せないように覆う透明な板
+    /// </summary>
+    [Node]
+    public IControl MouseShield { get; set; } = default!;
+
     /// <summary>バトルUIロジック</summary>
     public IBattleUILogic BattleUILogic { get; set; } = default!;
 
@@ -179,7 +191,17 @@ public partial class BattleUI : Control, IBattleUI
 
     private Dictionary<SkillType, ISkillNode> _skills = default!;
 
-    public ISkillNode GetSkill(SkillType type) => _skills[type];
+    /// <summary>スキルのノード（選んだものだけを、使うときに作る）</summary>
+    public ISkillNode GetSkill(SkillType type)
+    {
+        if (!_skills.TryGetValue(type, out ISkillNode? skill))
+        {
+            var node = new SkillNode { Definition = SkillCatalog.Get(type) };
+            AddChild(node);
+            _skills[type] = skill = node;
+        }
+        return skill;
+    }
 
     /// <summary>バトルリポジトリ</summary>
     [Dependency] public IBattleRepo BattleRepo => this.DependOn<IBattleRepo>();
@@ -193,16 +215,11 @@ public partial class BattleUI : Control, IBattleUI
     public void Initialize()
     {
         _skills = new Dictionary<SkillType, ISkillNode>();
-        foreach (var type in SkillRegistry.SelectableSkills)
-            _skills[type] = SkillRegistry.CreateNode(type);
-        _skills[SkillType.Heal] = SkillRegistry.CreateNode(SkillType.Heal);
     }
 
     public void OnReady()
     {
         ZIndex = 100;
-        foreach (var skill in _skills.Values)
-            AddChild((Node)skill);
     }
 
     public void Setup()
@@ -268,6 +285,13 @@ public partial class BattleUI : Control, IBattleUI
                     button.SetCooldownMultiplier(output.Multiplier);
                 }
             })
+            .OnOutput((in BattleUILogic.Output.SkillsRefreshed _) =>
+            {
+                foreach (ISkillButton button in new[] { SkillButton1, SkillButton2, SkillButton3, SkillButton4 })
+                {
+                    button.Refresh();
+                }
+            })
             .OnOutput((in BattleUILogic.Output.AcquiredCardsChanged output) =>
             {
                 SetAcquiredCards(output.Rows);
@@ -279,7 +303,8 @@ public partial class BattleUI : Control, IBattleUI
                 PlayWarning(output.Title, output.Subtitle);
             })
             .OnOutput((in BattleUILogic.Output.BossHpChanged output) => ShowBossHp(output.Ratio))
-            .OnOutput((in BattleUILogic.Output.BossCleared _) => HideBossBar());
+            .OnOutput((in BattleUILogic.Output.BossCleared _) => HideBossBar())
+            .OnOutput((in BattleUILogic.Output.Dismissed _) => Dismiss());
         SPButton.Pressed += OnSPButtonPressed;
         AutoToggle.Toggled += OnAutoToggled;
         MenuButton.Pressed += OnMenuPressed;
@@ -432,6 +457,16 @@ public partial class BattleUI : Control, IBattleUI
         Tween tween = CreateTween();
         tween.TweenProperty(BossBar, "modulate:a", 0f, 0.5f);
         tween.TweenCallback(Callable.From(() => BossBar.Visible = false));
+    }
+
+    /// <summary>
+    /// すべての表示を消し、ボタンも押せなくする（船が撃墜された）
+    /// </summary>
+    private void Dismiss()
+    {
+        AlarmSound.VolumeDb = -80f;
+        MouseShield.Show();
+        CreateTween().TweenProperty(this, "modulate:a", 0f, DismissDuration);
     }
 
     private void OnMenuPressed() => BattleUILogic.Input(new BattleUILogic.Input.MenuPressed());

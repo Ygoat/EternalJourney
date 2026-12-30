@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Audio;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
@@ -30,6 +32,11 @@ public enum EffectKind
     /// 船の被弾（画面の縁が赤く光る。Size は強さ 0〜1）
     /// </summary>
     ShipDamaged,
+
+    /// <summary>
+    /// 船体の爆発（Position は船の中心からのずれ）
+    /// </summary>
+    HullBurst,
 }
 
 /// <summary>
@@ -70,6 +77,7 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     {
         // ステートを事前確保
         Set(new BattleEffectsState.Active());
+        Set(new BattleEffectsState.Sinking());
     }
 
     /// <summary>
@@ -134,6 +142,16 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     };
 
     /// <summary>
+    /// 会心の表示の間隔（秒）
+    /// </summary>
+    public const double CRITICAL_INTERVAL = 0.5;
+
+    /// <summary>
+    /// 会心の文字
+    /// </summary>
+    public const string CRITICAL_TEXT = "会心";
+
+    /// <summary>
     /// 同じ相乗効果の文字を出す間隔（秒。続けて起きるので間引く）
     /// </summary>
     public const float SYNERGY_INTERVAL = 1f;
@@ -144,6 +162,11 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     public static class Input
     {
         /// <summary>
+        /// 船が撃墜された
+        /// </summary>
+        public readonly record struct ShipSunk;
+
+        /// <summary>
         /// 時間経過（再生間隔の制限に使う）
         /// </summary>
         public readonly record struct Tick(double Delta);
@@ -153,6 +176,16 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     /// 爆発の見た目の大きさの基準になる爆発半径（px）
     /// </summary>
     public const float EXPLOSION_BASE_RADIUS = 70f;
+
+    /// <summary>
+    /// 大技の爆発の、見た目の大きさの倍率
+    /// </summary>
+    public const float HEAVY_BLAST_SCALE = 1.7f;
+
+    /// <summary>
+    /// 大技の爆発の揺れ（大きさ1あたりの px）
+    /// </summary>
+    public const float HEAVY_BLAST_SHAKE = 1.6f;
 
     /// <summary>
     /// 爆発半径に応じた見た目の大きさの倍率
@@ -168,6 +201,24 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     /// 大きな爆発の揺れの強さ（大きさ1あたり）
     /// </summary>
     public const float BIG_EXPLOSION_SHAKE = 3f;
+
+    /// <summary>
+    /// 沈んでいく船体が爆発を繰り返す間隔（秒）
+    /// </summary>
+    public const float HULL_BURST_INTERVAL = 0.16f;
+
+    /// <summary>
+    /// 船体の爆発が起きる範囲（中心からのずれの最大。px）
+    /// </summary>
+    public static readonly Vector2 HullBurstRange = new(110f, 140f);
+
+    /// <summary>
+    /// 撃墜された瞬間の揺れ（強さと秒）と、時間を遅くする演出（実時間の秒と速さ）
+    /// </summary>
+    public const float SINK_SHAKE = 26f;
+    public const float SINK_SHAKE_DURATION = 0.9f;
+    public const float SINK_STOP_DURATION = 0.45f;
+    public const float SINK_STOP_TIME_SCALE = 0.15f;
 
     /// <summary>
     /// 出力定義
@@ -226,6 +277,13 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         /// <param name="Text">出す文字</param>
         /// <param name="Position">起きた位置</param>
         public readonly record struct ShowSynergy(SynergyType Type, string Text, Vector2 Position);
+
+        /// <summary>
+        /// 会心が出た（短い文字と光を出す）
+        /// </summary>
+        /// <param name="Text">出す文字</param>
+        /// <param name="Position">当たった位置</param>
+        public readonly record struct ShowCritical(string Text, Vector2 Position);
     }
 }
 
@@ -238,8 +296,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
     /// <summary>
     /// 演出中（バトルの間ずっと）
     /// </summary>
-    public record Active : BattleEffectsState, IGet<BattleEffectsLogic.Input.Tick>
+    public record Active : BattleEffectsState, IGet<BattleEffectsLogic.Input.Tick>, IGet<BattleEffectsLogic.Input.ShipSunk>
     {
+        private AutoValue<bool>.Binding? _sunkBinding;
+
         // 経過時間と、効果音ごとの最後に鳴らした時刻（OnEnterで初期化する）
         private double _time;
         private readonly Dictionary<SoundKind, double> _lastPlayed = new();
@@ -251,6 +311,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private double _lastHitStop = double.MinValue;
         private double _lastKillStop = double.MinValue;
         private readonly Dictionary<SynergyType, double> _lastSynergy = new();
+        private double _lastCritical = double.MinValue;
 
         public Active()
         {
@@ -264,12 +325,13 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 _lastHitStop = double.MinValue;
                 _lastKillStop = double.MinValue;
                 _lastSynergy.Clear();
+                _lastCritical = double.MinValue;
                 IBattleRepo repo = Get<IBattleRepo>();
                 repo.EnemyDamaged += OnEnemyDamaged;
                 repo.EnemyDestroyed += OnEnemyDestroyed;
                 repo.EnemyCrashed += OnEnemyDestroyed;
                 repo.SPActivated += OnSpActivated;
-                repo.ResearchChanged += OnResearchChanged;
+                repo.ResearchCardApplied += OnResearchCardApplied;
                 repo.ShipHpChanged += OnShipHpChanged;
                 repo.GameOverOccurred += OnGameOver;
                 repo.BossWarning += OnBossWarning;
@@ -277,7 +339,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.PlayerWeaponFired += OnPlayerWeaponFired;
                 repo.PlayerBeamChanged += OnPlayerBeamChanged;
                 repo.SynergyTriggered += OnSynergyTriggered;
+                repo.CriticalHit += OnCriticalHit;
                 repo.BlastRequested += OnBlastRequested;
+                _sunkBinding = repo.ShipSunk.Bind();
+                _sunkBinding.OnValue(OnSunkChanged);
             });
             this.OnExit(() =>
             {
@@ -286,7 +351,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.EnemyCrashed -= OnEnemyDestroyed;
                 repo.EnemyDestroyed -= OnEnemyDestroyed;
                 repo.SPActivated -= OnSpActivated;
-                repo.ResearchChanged -= OnResearchChanged;
+                repo.ResearchCardApplied -= OnResearchCardApplied;
                 repo.ShipHpChanged -= OnShipHpChanged;
                 repo.BossDefeated -= OnBossDefeated;
                 repo.BossWarning -= OnBossWarning;
@@ -294,7 +359,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.PlayerWeaponFired -= OnPlayerWeaponFired;
                 repo.PlayerBeamChanged -= OnPlayerBeamChanged;
                 repo.SynergyTriggered -= OnSynergyTriggered;
+                repo.CriticalHit -= OnCriticalHit;
                 repo.BlastRequested -= OnBlastRequested;
+                _sunkBinding?.Dispose();
+                _sunkBinding = null;
             });
         }
 
@@ -303,6 +371,16 @@ public abstract partial record BattleEffectsState : LogicBlockState
             _time += input.Delta;
             return ToSelf();
         }
+
+        private void OnSunkChanged(bool sunk)
+        {
+            if (sunk)
+            {
+                Input(new BattleEffectsLogic.Input.ShipSunk());
+            }
+        }
+
+        public Type On(in BattleEffectsLogic.Input.ShipSunk input) => To<Sinking>();
 
         private void OnEnemyDestroyed(IBaseEnemy enemy)
         {
@@ -345,7 +423,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
             Play(SoundKind.SpActivated);
         }
 
-        private void OnResearchChanged() => Play(SoundKind.CardSelected);
+        private void OnResearchCardApplied(ResearchCard card) => Play(SoundKind.CardSelected);
 
         private void OnShipHpChanged(float current, float max)
         {
@@ -421,6 +499,17 @@ public abstract partial record BattleEffectsState : LogicBlockState
             Output(new BattleEffectsLogic.Output.PlayWeaponSound(cue));
         }
 
+        private void OnCriticalHit(IBaseEnemy enemy)
+        {
+            // 連射する武器では毎秒何度も起きるので、間隔を空けて出す
+            if (_time - _lastCritical < BattleEffectsLogic.CRITICAL_INTERVAL)
+            {
+                return;
+            }
+            _lastCritical = _time;
+            Output(new BattleEffectsLogic.Output.ShowCritical(BattleEffectsLogic.CRITICAL_TEXT, enemy.GlobalPosition));
+        }
+
         private void OnSynergyTriggered(SynergyType type, IBaseEnemy enemy)
         {
             if (_lastSynergy.TryGetValue(type, out double last) && _time - last < BattleEffectsLogic.SYNERGY_INTERVAL)
@@ -431,8 +520,16 @@ public abstract partial record BattleEffectsState : LogicBlockState
             Output(new BattleEffectsLogic.Output.ShowSynergy(type, WeaponSynergy.NameOf(type), enemy.GlobalPosition));
         }
 
-        private void OnBlastRequested(BlastRequest request) => Output(new BattleEffectsLogic.Output.PlayEffect(
-            EffectKind.Explosion, request.Position, BattleEffectsLogic.ExplosionSize(request.Radius), request.Radius));
+        private void OnBlastRequested(BlastRequest request)
+        {
+            float size = BattleEffectsLogic.ExplosionSize(request.Radius) * (request.Heavy ? BattleEffectsLogic.HEAVY_BLAST_SCALE : 1f);
+            Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, request.Position, size, request.Radius));
+            if (request.Heavy)
+            {
+                Output(new BattleEffectsLogic.Output.ScreenShake(BattleEffectsLogic.HEAVY_BLAST_SHAKE * size, 0.15f));
+                Play(SoundKind.EnemyDestroyed);
+            }
+        }
 
         /// <summary>
         /// 最小の再生間隔を守って効果音を鳴らす
@@ -448,5 +545,48 @@ public abstract partial record BattleEffectsState : LogicBlockState
             _lastPlayed[kind] = _time;
             Output(new BattleEffectsLogic.Output.PlaySound(kind));
         }
+    }
+    /// <summary>
+    /// 船が沈んでいる（船体が爆発を繰り返す。敵や武器の演出はもう出さない）
+    /// </summary>
+    public record Sinking : BattleEffectsState, IGet<BattleEffectsLogic.Input.Tick>
+    {
+        private double _untilBurst;
+
+        public Sinking()
+        {
+            this.OnEnter(() =>
+            {
+                _untilBurst = 0;
+                Get<IBattleRepo>().GameOverOccurred += OnGameOver;
+                Get<IAppRepo>().PlayBgm(BgmTrack.None);
+                Output(new BattleEffectsLogic.Output.StopAllBeamSounds());
+                Output(new BattleEffectsLogic.Output.PlaySound(SoundKind.GameOver));
+                Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.ShipDamaged, Vector2.Zero));
+                Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.HullBurst, Vector2.Zero, 6f));
+                Output(new BattleEffectsLogic.Output.ScreenShake(BattleEffectsLogic.SINK_SHAKE, BattleEffectsLogic.SINK_SHAKE_DURATION));
+                Output(new BattleEffectsLogic.Output.HitStop(BattleEffectsLogic.SINK_STOP_DURATION, BattleEffectsLogic.SINK_STOP_TIME_SCALE));
+            });
+            this.OnExit(() => Get<IBattleRepo>().GameOverOccurred -= OnGameOver);
+        }
+
+        public Type On(in BattleEffectsLogic.Input.Tick input)
+        {
+            _untilBurst -= input.Delta;
+            if (_untilBurst > 0)
+            {
+                return ToSelf();
+            }
+            _untilBurst += BattleEffectsLogic.HULL_BURST_INTERVAL;
+            Vector2 range = BattleEffectsLogic.HullBurstRange;
+            var random = Random.Shared;
+            var offset = new Vector2(
+                ((float)random.NextDouble() * 2f - 1f) * range.X, ((float)random.NextDouble() * 2f - 1f) * range.Y);
+            Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.HullBurst, offset, 1.8f + (float)random.NextDouble() * 2f));
+            Output(new BattleEffectsLogic.Output.PlaySound(SoundKind.EnemyDestroyed));
+            return ToSelf();
+        }
+
+        private void OnGameOver() => Output(new BattleEffectsLogic.Output.StopShake());
     }
 }

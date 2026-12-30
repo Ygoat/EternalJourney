@@ -134,11 +134,12 @@ public abstract partial record ContinuousWeaponState : LogicBlockState
         public Type On(in ContinuousWeaponLogic.Input.PhysicsProcess input)
         {
             ContinuousWeaponLogic.Settings settings = Get<ContinuousWeaponLogic.Settings>();
-            ResearchBonus research = Get<IBattleRepo>().Research.Value;
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            ResearchBonus research = battleRepo.Research.Value;
             float delta = (float)input.Delta;
-            // 研究効果（射程延長・連射強化）を反映する
+            // 研究とスキルの効果（射程延長・連射強化）を反映する
             float maxReach = settings.MaxReach * research.ReachMultiplier;
-            float damageInterval = settings.DamageInterval * research.FireIntervalMultiplier;
+            float damageInterval = settings.DamageInterval * research.FireIntervalMultiplier / (1f + battleRepo.Buff.FireRate);
 
             // 到達距離は一定速度で伸び、最大距離と障害物の手前で止まる
             _reach = Math.Min(_reach + settings.ExtendSpeed * delta, maxReach);

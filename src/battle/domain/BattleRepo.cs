@@ -7,6 +7,7 @@ using Chickensoft.Sync.Primitives;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
@@ -71,9 +72,14 @@ public interface IBattleRepo : IDisposable
     public IAutoValue<bool> ShipBarrier { get; }
 
     /// <summary>
-    /// 船のバリアを張る／消す
+    /// 船が撃墜されたか（沈んでいく演出が終わるとゲームオーバーになる）
     /// </summary>
-    public void SetShipBarrier(bool active);
+    public IAutoValue<bool> ShipSunk { get; }
+
+    /// <summary>
+    /// 船が撃墜された：交戦を終え、以後は研究も SP も受け付けない
+    /// </summary>
+    public void SinkShip();
 
     /// <summary>
     /// 敵が船に体当たりして自爆したイベント（撃破扱いにはしない）
@@ -156,25 +162,36 @@ public interface IBattleRepo : IDisposable
     public void RequestMenu();
 
     /// <summary>
-    /// 毒ダメージ
+    /// 毒ダメージ（研究・スキルの強化込み）
     /// </summary>
-    public float PoisonDamage { get; set; }
-
-    public float ShipAtkBonus { get; set; }
-    public float ShipSpdMultiplier { get; set; }
-    public float ShipDefBonus { get; set; }
-
-    public float WeaponAtkMultiplier { get; set; }
-    public float WeaponSpdMultiplier { get; set; }
+    public float PoisonDamage { get; }
 
     /// <summary>
-    /// 武器速度乗数変更イベント
+    /// 今掛かっている、時間で切れる効果（スキル・SPスキル）の合計
     /// </summary>
-    public event Action? WeaponSpdMultiplierChanged;
+    public BattleBuff Buff { get; }
 
-    public float BulletAtkMultiplier { get; set; }
-    public float BulletSpdMultiplier { get; set; }
-    public float BulletDefBonus { get; set; }
+    /// <summary>
+    /// 時間で切れる効果の変化イベント
+    /// </summary>
+    public event Action? BuffChanged;
+
+    /// <summary>
+    /// 時間で切れる効果を掛ける。同じ掛け元の効果は置き換わる（default を渡すと解除）
+    /// </summary>
+    /// <param name="source">掛け元の名前（スキルの種類など）</param>
+    /// <param name="buff">効果</param>
+    public void SetBuff(string source, BattleBuff buff);
+
+    /// <summary>
+    /// スキルの待ち時間をなくす要求のイベント
+    /// </summary>
+    public event Action? SkillRefreshRequested;
+
+    /// <summary>
+    /// すべてのスキルの待ち時間をなくす
+    /// </summary>
+    public void RequestSkillRefresh();
 
     /// <summary>
     /// スコア
@@ -207,7 +224,7 @@ public interface IBattleRepo : IDisposable
     public void SetAutoMode(bool enabled);
 
     /// <summary>
-    /// 研究による累計強化値
+    /// 今効いている強化の合計（船の種類・恒久強化・研究カードと、スキルなどで一時的に掛かっているもの）
     /// </summary>
     public IAutoValue<ResearchBonus> Research { get; }
 
@@ -222,7 +239,7 @@ public interface IBattleRepo : IDisposable
     public event Action? ResearchStarted;
 
     /// <summary>
-    /// 研究による強化値の変化イベント（AutoValue を購読しないプール運用ノード向け）
+    /// 強化の合計の変化イベント（AutoValue を購読しないプール運用ノード向け）
     /// </summary>
     public event Action? ResearchChanged;
 
@@ -248,6 +265,21 @@ public interface IBattleRepo : IDisposable
     public void ApplyResearchCard(ResearchCard card);
 
     /// <summary>
+    /// 船の減っているHP
+    /// </summary>
+    public float ShipMissingHp { get; }
+
+    /// <summary>
+    /// 0 以上 1 未満の乱数（会心・回避・状態異常の判定。テストで差し替える）
+    /// </summary>
+    public Func<double> Roll { get; set; }
+
+    /// <summary>
+    /// 会心が出たイベント
+    /// </summary>
+    public event Action<IBaseEnemy>? CriticalHit;
+
+    /// <summary>
     /// 研究カードを選んだイベント
     /// </summary>
     public event Action<ResearchCard>? ResearchCardApplied;
@@ -256,26 +288,6 @@ public interface IBattleRepo : IDisposable
     /// SPスキルのダメージ（研究効果込み）を計算する
     /// </summary>
     public float CalcSpSkillDamage(float baseDamage);
-
-    /// <summary>
-    /// 敵の攻撃力倍率（SPスキルのデバフ）
-    /// </summary>
-    public float EnemyAtkMultiplier { get; }
-
-    /// <summary>
-    /// 敵の発射間隔倍率（SPスキルのデバフ）
-    /// </summary>
-    public float EnemyFireIntervalMultiplier { get; }
-
-    /// <summary>
-    /// 敵へのデバフを設定する（解除時は 1, 1 を渡す）
-    /// </summary>
-    public void SetEnemyDebuff(float atkMultiplier, float fireIntervalMultiplier);
-
-    /// <summary>
-    /// 敵へのデバフの変化イベント（プール運用される敵武器向け）
-    /// </summary>
-    public event Action? EnemyDebuffChanged;
 
     /// <summary>
     /// 弾丸がヒットした際に呼び出されるイベント
@@ -525,27 +537,86 @@ public class BattleRepo : IBattleRepo
     public void RequestReinforcement(EnemyKind kind) => ReinforcementRequested?.Invoke(kind);
 
     /// <summary>
-    /// 毒ダメージ
+    /// 毒の1回のダメージ（強化なし）
     /// </summary>
-    public float PoisonDamage { get; set; } = 2.5f;
+    public const float BASE_POISON_DAMAGE = 2.5f;
 
-    public float ShipAtkBonus { get; set; } = 0.0f;
-    public float ShipSpdMultiplier { get; set; } = 1.0f;
-    public float ShipDefBonus { get; set; } = 0.0f;
+    /// <summary>
+    /// 会心の威力の倍率
+    /// </summary>
+    public const float CRIT_DAMAGE = 2f;
 
-    public float WeaponAtkMultiplier { get; set; } = 1.0f;
+    /// <summary>
+    /// 逆境の強化が働く、船のHPの割合
+    /// </summary>
+    public const float LAST_STAND_HP_RATIO = 0.5f;
 
-    private float _weaponSpdMultiplier = 1.0f;
-    public float WeaponSpdMultiplier
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float PoisonDamage => BASE_POISON_DAMAGE * (1f + _research.Value.PoisonRate);
+
+    /// <summary>
+    /// 掛け元ごとの、時間で切れる効果
+    /// </summary>
+    private readonly Dictionary<string, BattleBuff> _buffs = new();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public BattleBuff Buff { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? BuffChanged;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetBuff(string source, BattleBuff buff)
     {
-        get => _weaponSpdMultiplier;
-        set { _weaponSpdMultiplier = value; WeaponSpdMultiplierChanged?.Invoke(); }
+        if (buff.IsActive)
+        {
+            _buffs[source] = buff;
+        }
+        else if (!_buffs.Remove(source))
+        {
+            return;
+        }
+        BattleBuff previous = Buff;
+        Buff = _buffs.Values.Aggregate(default(BattleBuff), (total, next) => total + next);
+        _shipBarrier.Value = Buff.Barrier > 0;
+        if (Buff.Bonus != previous.Bonus)
+        {
+            UpdateResearch();
+        }
+        BuffChanged?.Invoke();
     }
-    public event Action? WeaponSpdMultiplierChanged;
 
-    public float BulletAtkMultiplier { get; set; } = 1.0f;
-    public float BulletSpdMultiplier { get; set; } = 1.0f;
-    public float BulletDefBonus { get; set; } = 0.0f;
+    /// <summary>
+    /// 船の種類・恒久強化・研究カードによる、試合の間ずっと続く強化
+    /// </summary>
+    private ResearchBonus _permanentBonus;
+
+    /// <summary>
+    /// 続く強化と、時間で切れる強化を合わせて公開し直す
+    /// </summary>
+    private void UpdateResearch()
+    {
+        _research.Value = _permanentBonus + Buff.Bonus;
+        ResearchChanged?.Invoke();
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? SkillRefreshRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestSkillRefresh() => SkillRefreshRequested?.Invoke();
 
     private float _spPercent = 0f;
     public float SpPercent => _spPercent;
@@ -619,7 +690,18 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void SetShipBarrier(bool active) => _shipBarrier.Value = active;
+    public IAutoValue<bool> ShipSunk => _shipSunk;
+
+    private readonly AutoValue<bool> _shipSunk = new(false);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SinkShip()
+    {
+        _engaged.Value = false;
+        _shipSunk.Value = true;
+    }
 
     /// <summary>
     /// <inheritdoc/>
@@ -834,6 +916,7 @@ public class BattleRepo : IBattleRepo
     /// <param name="startingBonus">試合の始めから掛かっている強化（恒久強化・船の種類）</param>
     public BattleRepo(ResearchBonus startingBonus = default)
     {
+        _permanentBonus = startingBonus;
         _research = new AutoValue<ResearchBonus>(startingBonus);
         _numEnemyDestroyed = new AutoValue<int>(0);
         _score = new AutoValue<int>(0);
@@ -871,11 +954,20 @@ public class BattleRepo : IBattleRepo
     }
 
     /// <summary>
+    /// スクラップ増量の、まだ足していない端数
+    /// </summary>
+    private float _scrapCarry;
+
+    /// <summary>
     /// <inheritdoc/>
     /// </summary>
     public void AddScrap(int amount)
     {
-        _scrap.Value = _scrap.Value + amount;
+        // 増量の端数は次に持ち越す
+        float gained = amount * (1f + _research.Value.ScrapGainRate) + _scrapCarry;
+        int whole = (int)MathF.Floor(gained + 0.0001f);
+        _scrapCarry = gained - whole;
+        _scrap.Value = _scrap.Value + whole;
     }
 
     /// <summary>
@@ -912,7 +1004,7 @@ public class BattleRepo : IBattleRepo
     {
         int cost = _researchCost.Value;
         // 研究は同時に1つまで（カードを選ぶまで次の研究は始めない）
-        if (_researchInProgress || _scrap.Value < cost)
+        if (_researchInProgress || _shipSunk.Value || _scrap.Value < cost)
         {
             return false;
         }
@@ -941,8 +1033,8 @@ public class BattleRepo : IBattleRepo
             list.Add(new AcquiredCard(card.Type, card.Rarity, 1));
         }
         _acquiredCards.Value = list;
-        _research.Value = _research.Value.Apply(card);
-        ResearchChanged?.Invoke();
+        _permanentBonus = _permanentBonus.Apply(card);
+        UpdateResearch();
         ResearchCardApplied?.Invoke(card);
     }
 
@@ -956,31 +1048,6 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public float CalcSpSkillDamage(float baseDamage) =>
         baseDamage * (1f + _research.Value.SpDamageRate);
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public float EnemyAtkMultiplier { get; private set; } = 1f;
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public float EnemyFireIntervalMultiplier { get; private set; } = 1f;
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public event Action? EnemyDebuffChanged;
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public void SetEnemyDebuff(float atkMultiplier, float fireIntervalMultiplier)
-    {
-        EnemyAtkMultiplier = atkMultiplier;
-        EnemyFireIntervalMultiplier = fireIntervalMultiplier;
-        EnemyDebuffChanged?.Invoke();
-    }
 
     /// <summary>
     /// <inheritdoc/>
@@ -1014,7 +1081,7 @@ public class BattleRepo : IBattleRepo
 
     public void ActivateSP()
     {
-        if (_spPercent < 100f) return;
+        if (_spPercent < 100f || _shipSunk.Value) return;
         SPActivated?.Invoke();
         _spPercent = 0f;
         SpPercentChanged?.Invoke(_spPercent);
@@ -1033,6 +1100,8 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public void NotifyShipHpChanged(float currentHp, float maxHp)
     {
+        ShipMissingHp = Math.Max(0f, maxHp - currentHp);
+        _shipHpRatio = maxHp > 0f ? currentHp / maxHp : 1f;
         ShipHpChanged?.Invoke(currentHp, maxHp);
     }
 
@@ -1105,10 +1174,51 @@ public class BattleRepo : IBattleRepo
         SynergyTriggered?.Invoke(type, enemy);
     }
 
+    /// <summary>
+    /// 船の残りHPの割合
+    /// </summary>
+    private float _shipHpRatio = 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Func<double> Roll { get; set; } = Random.Shared.NextDouble;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<IBaseEnemy>? CriticalHit;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float ShipMissingHp { get; private set; }
+
+    /// <summary>
+    /// ボス特効・逆境・会心による威力の倍率
+    /// </summary>
+    private float SpecialMultiplier(IBaseEnemy enemy, DamageKind kind)
+    {
+        ResearchBonus bonus = _research.Value;
+        float multiplier = enemy.IsBoss ? 1f + bonus.BossDamageRate : 1f;
+        if (_shipHpRatio <= LAST_STAND_HP_RATIO)
+        {
+            multiplier *= 1f + bonus.LastStandRate;
+        }
+        // 敵どうしの誘爆は自分の攻撃ではないので、会心は起きない
+        if (bonus.CritRate > 0f && kind != DamageKind.ChainBlast && Roll() < bonus.CritRate)
+        {
+            multiplier *= CRIT_DAMAGE;
+            CriticalHit?.Invoke(enemy);
+        }
+        return multiplier;
+    }
+
     private float Hit(IBaseEnemy enemy, float atk, DamageKind kind, float bulletDef, float enemyDef)
     {
         SynergyType? synergy = WeaponSynergy.OnHit(kind, enemy.IsStunned, enemy.IsPoisoned);
-        float damage = atk * enemy.DamageTakenScale * WeaponSynergy.DamageMultiplier(synergy, enemy.IsBoss);
+        float damage = atk * enemy.DamageTakenScale * WeaponSynergy.DamageMultiplier(synergy, enemy.IsBoss)
+            * SpecialMultiplier(enemy, kind);
         if (synergy is SynergyType type && damage > 0f)
         {
             NotifySynergy(type, enemy);
@@ -1129,7 +1239,8 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void RequestBlast(BlastRequest request) => BlastRequested?.Invoke(request);
+    public void RequestBlast(BlastRequest request) =>
+        BlastRequested?.Invoke(request with { Radius = request.Radius * _research.Value.BlastRadiusMultiplier });
 
     /// <summary>
     /// <inheritdoc/>
@@ -1137,9 +1248,9 @@ public class BattleRepo : IBattleRepo
     public float ReduceEnemyDurability(
         float curDurability, float bulletAtk, float bulletDef, float enemyDef, DamageKind kind = DamageKind.Bullet)
     {
-        float baseDamage = (bulletAtk * BulletAtkMultiplier) * WeaponAtkMultiplier;
-        float shipCorrected = baseDamage * (1f + ShipAtkBonus) * (1f + _research.Value.AtkRate);
-        float effectiveDef = Math.Max(0f, enemyDef - (bulletDef + BulletDefBonus));
+        float baseDamage = bulletAtk * (1f + Buff.BulletAtk) * (1f + Buff.WeaponAtk);
+        float shipCorrected = baseDamage * (1f + Buff.ShipAtk) * (1f + _research.Value.AtkRate);
+        float effectiveDef = Math.Max(0f, enemyDef - (bulletDef + Buff.ArmorPierce));
         float finalDamage = shipCorrected * (100f / (100f + effectiveDef));
         EnemyDamaged?.Invoke(finalDamage, kind);
         return curDurability - finalDamage;
@@ -1171,6 +1282,7 @@ public class BattleRepo : IBattleRepo
                 _paused.Dispose();
                 _threatLevel.Dispose();
                 _shipBarrier.Dispose();
+                _shipSunk.Dispose();
                 _engaged.Dispose();
                 _research.Dispose();
                 _acquiredCards.Dispose();

@@ -1,14 +1,15 @@
 namespace EternalJourney.SpSkillEffectArea;
 
 using System;
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
-using EternalJourney.Common.StatusEffect;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
-using EternalJourney.Cores.Models.Weapon;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
 using EternalJourney.SpSkillEffectArea.State;
@@ -59,6 +60,12 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
     /// </summary>
     [Export]
     public float ExpandDuration { get; set; } = 1f;
+
+    /// <summary>
+    /// 衝撃波の輪の絵（512px）
+    /// </summary>
+    [Export]
+    public Texture2D? RingTexture { get; set; }
     #endregion Exports
 
     #region Nodes
@@ -75,20 +82,19 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
     #endregion Dependencies
 
     /// <summary>
-    /// 発生中の衝撃波のダメージ
+    /// 降り注ぐ爆発が、狙った敵からずれる距離（px）
     /// </summary>
-    private float _burstDamage;
+    private const float BLAST_SCATTER = 45f;
 
     /// <summary>
-    /// 発生中の衝撃波がスタンを伴うか
+    /// 敵がいないときに爆発を落とす範囲（船からの距離、px）
     /// </summary>
-    private bool _burstStun;
+    private const float BLAST_AREA = 420f;
 
-    private bool _burstHack;
-
-    private bool _burstSpark;
-
-    private float _statusDuration;
+    /// <summary>
+    /// 狙う敵を選ぶときに調べる数
+    /// </summary>
+    private const int BLAST_CANDIDATES = 24;
 
     public void Setup()
     {
@@ -107,13 +113,9 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         SpSkillLogic.Set(BattleRepo);
         SpSkillLogic.Set(GameRepo);
         SpSkillBinding
-            .OnOutput((in SpSkillLogic.Output.Burst output) =>
-            {
-                _burstHack = output.Hack;
-                _burstSpark = output.Spark;
-                _statusDuration = output.StatusDuration;
-                Burst(output.Damage, output.Stun);
-            })
+            .OnOutput((in SpSkillLogic.Output.Burst _) => Burst())
+            .OnOutput((in SpSkillLogic.Output.ShowWave output) => ShowWave(ToneColor(output.Tone)))
+            .OnOutput((in SpSkillLogic.Output.AimBlast _) => AimBlast())
             .OnOutput((in SpSkillLogic.Output.ProcessingChanged output) => SetProcess(output.Enabled));
         AreaEntered += OnAreaEntered;
         SpSkillLogic.Start<SpSkillState.Ready>();
@@ -124,10 +126,8 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
     /// <summary>
     /// 衝撃波を広げる
     /// </summary>
-    private void Burst(float damage, bool stun)
+    private void Burst()
     {
-        _burstDamage = damage;
-        _burstStun = stun;
         var shape = (CircleShape2D)CollisionShape2D.Shape;
         shape.Radius = StartRadius;
         SetDeferred(Area2D.PropertyName.Monitoring, true);
@@ -140,41 +140,79 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         }));
     }
 
-    private void OnAreaEntered(Area2D area)
+    /// <summary>
+    /// 輪の絵の半径（px）
+    /// </summary>
+    private const float RING_TEXTURE_RADIUS = 256f;
+
+    /// <summary>
+    /// 2つ目の輪が追いかけるまでの時間（秒）
+    /// </summary>
+    private const float ECHO_DELAY = 0.12f;
+
+    /// <summary>
+    /// 衝撃波の色
+    /// </summary>
+    private static Color ToneColor(SpTone tone) => tone switch
     {
-        if (area is not IBaseEnemy enemy)
+        SpTone.Fire => new Color(1f, 0.55f, 0.25f),
+        SpTone.Poison => new Color(0.45f, 1f, 0.4f),
+        SpTone.Hack => new Color(0.75f, 0.5f, 1f),
+        SpTone.Spark => new Color(1f, 0.95f, 0.45f),
+        SpTone.Blood => new Color(1f, 0.35f, 0.45f),
+        SpTone.Power => new Color(1f, 0.82f, 0.35f),
+        SpTone.Ice => new Color(0.6f, 0.9f, 1f),
+        _ => Colors.White,
+    };
+
+    /// <summary>
+    /// 衝撃波の輪を2つ、少しずらして広げる
+    /// </summary>
+    private void ShowWave(Color color)
+    {
+        FlashLights.Flash(this, GlobalPosition, color, 420f, 1.6f, 0.45f);
+        SpawnRing(color, 0f);
+        SpawnRing(new Color(color, 0.7f), ECHO_DELAY);
+    }
+
+    private void SpawnRing(Color color, float delay)
+    {
+        var ring = new Sprite2D
         {
-            return;
-        }
-        enemy.TakeDamage(_burstDamage, DamageKind.Sp);
-        if (_burstStun)
-        {
-            enemy.StatusEffectReceiverManager.Get<StunEffect>()?.Apply();
-        }
-        if (_burstHack)
-        {
-            ApplyTimed(enemy.StatusEffectReceiverManager.Get<HackEffect>());
-        }
-        if (_burstSpark)
-        {
-            ApplyTimed(enemy.StatusEffectReceiverManager.Get<SparkEffect>());
-        }
+            Texture = RingTexture,
+            Material = PixelFx.Add,
+            Scale = Vector2.One * (StartRadius / RING_TEXTURE_RADIUS),
+            Modulate = color,
+        };
+        AddChild(ring);
+        // 当たり判定と同じ速さで広げる
+        Tween tween = ring.CreateTween().SetParallel();
+        tween.TweenProperty(ring, "scale", Vector2.One * (MaxRadius / RING_TEXTURE_RADIUS), ExpandDuration).SetDelay(delay);
+        tween.TweenProperty(ring, "modulate:a", 0f, ExpandDuration).SetDelay(delay).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Cubic);
+        tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
     }
 
     /// <summary>
-    /// 時間で切れる状態異常を、SPスキルの持続時間で掛ける
+    /// 画面にいる敵からランダムに1体を選び、少しずらして爆発を落とす。敵がいなければ船のまわりに落とす
     /// </summary>
-    private void ApplyTimed(TimedStatusEffect? effect)
+    private void AimBlast()
     {
-        if (effect == null)
+        Rect2 screen = GetViewportRect();
+        Area2D[] targets = EnemyQuery.Near(GetWorld2D(), GlobalPosition, MaxRadius, BLAST_CANDIDATES)
+            .Where(area => screen.HasPoint(area.GlobalPosition))
+            .ToArray();
+        float reach = targets.Length > 0 ? BLAST_SCATTER : BLAST_AREA;
+        Vector2 center = targets.Length > 0 ? targets[(int)(GD.Randi() % targets.Length)].GlobalPosition : GlobalPosition;
+        Vector2 offset = Vector2.FromAngle((float)GD.RandRange(0.0, Mathf.Tau)) * reach * (float)GD.Randf();
+        SpSkillLogic.Input(new SpSkillLogic.Input.BlastAimed(center + offset));
+    }
+
+    private void OnAreaEntered(Area2D area)
+    {
+        if (area is IBaseEnemy enemy)
         {
-            return;
+            SpSkillLogic.Input(new SpSkillLogic.Input.EnemyTouched(enemy));
         }
-        if (_statusDuration > 0f)
-        {
-            effect.Duration = _statusDuration;
-        }
-        effect.Apply();
     }
 
     public void OnExitTree()

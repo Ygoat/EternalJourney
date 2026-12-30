@@ -20,10 +20,10 @@ public class CatalogIconPathTest : TestClass
     [Test]
     public void AllIconPathsPointToExistingResources()
     {
-        var paths = Enum.GetValues<SkillType>().Where(t => t != SkillType.None).Select(SkillInfo.GetIcon)
+        var paths = SkillCatalog.All.Select(d => d.IconPath)
             .Concat(SpSkillCatalog.All.Select(d => d.IconPath))
             .Concat(Enum.GetValues<ResearchTarget>().Select(ResearchCardCatalog.TargetIcon))
-            .Concat(WeaponCatalog.All.Select(d => d.IconPath))
+            .Concat(WeaponCatalog.All.SelectMany(d => new[] { d.IconPath, d.ScenePath }))
             .Concat(CrewCatalog.Commanders.Concat(CrewCatalog.Workers).SelectMany(d => new[] { d.SpritePath, d.IconPath }))
             .Concat(ProgressCatalog.All.Select(d => d.IconPath))
             .Concat(CodexCatalog.All.Select(d => d.IconPath))

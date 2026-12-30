@@ -111,7 +111,7 @@ public partial class Pickup : Area2D, IPickup, IPoolable
     /// 落下速度（px/秒）
     /// </summary>
     [Export]
-    public float FallSpeed { get; set; } = 120f;
+    public float FallSpeed { get; set; } = 360f;
 
     /// <summary>
     /// 吸引開始時の速度（px/秒）

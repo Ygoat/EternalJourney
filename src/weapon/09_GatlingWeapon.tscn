@@ -1,0 +1,38 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" path="res://src/weapon/standard/StandardWeapon.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="PackedScene" path="res://src/bullet/04_GatlingBullet.tscn" id="3_bullet"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_gatling.tres" id="4_gun"]
+[ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_trait"]
+
+[sub_resource type="Resource" id="Resource_trait"]
+script = ExtResource("9_trait")
+Type = 2
+Capacity = 100.0
+CostPerShot = 1.25
+RecoverRate = 30.0
+RecoverDelay = 0.3
+LockTime = 2.4
+
+[sub_resource type="Resource" id="Resource_status"]
+script = ExtResource("2_status")
+MaxDur = 0.0
+CurrentDur = 0.0
+Atk = 0.0
+Spd = 0.05
+Def = 0.0
+Size = 0.0
+
+[node name="09_GatlingWeapon" instance=ExtResource("1_base")]
+TraitConfig = SubResource("Resource_trait")
+RotationSpeed = 0.05
+Status = SubResource("Resource_status")
+SpreadDeg = 13.0
+BulletScale = 0.8
+
+[node name="StandardBulletFactory" parent="." index="4"]
+BulletScene = ExtResource("3_bullet")
+
+[node name="Sprite2D" parent="." index="3"]
+texture = ExtResource("4_gun")

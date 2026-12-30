@@ -13,7 +13,7 @@ using EternalJourney.Game.Domain;
 public interface ILaunchMovieLogic : ILogicBlock;
 
 /// <summary>
-/// 出撃ムービーの進行（再生 → 画面を溶かしてバトルへつなぐ → 片付け）
+/// 出撃・不時着ムービーの進行（再生 → 画面を溶かしてバトルや結果画面へつなぐ → 片付け）
 /// </summary>
 [Meta]
 public partial class LaunchMovieLogic : LogicBlock, ILaunchMovieLogic
@@ -142,7 +142,7 @@ public abstract partial record LaunchMovieState : LogicBlockState
     }
 
     /// <summary>
-    /// 最後の絵を残したまま、始まったバトルの画面へ溶けていく
+    /// 最後の絵を残したまま、次の画面（出撃ならバトル、不時着なら結果）へ溶けていく
     /// </summary>
     public record Dissolving : LaunchMovieState, IGet<LaunchMovieLogic.Input.Process>
     {
@@ -153,7 +153,14 @@ public abstract partial record LaunchMovieState : LogicBlockState
             this.OnEnter(() =>
             {
                 _elapsed = 0f;
-                Get<IGameRepo>().NotifyLaunchFinished();
+                if (CrashCatalog.IsCrash(Get<Playing>().Scene))
+                {
+                    Get<IGameRepo>().NotifyCrashFinished();
+                }
+                else
+                {
+                    Get<IGameRepo>().NotifyLaunchFinished();
+                }
             });
         }
 

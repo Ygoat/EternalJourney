@@ -33,6 +33,7 @@ public partial class GameLogic : LogicBlock, IGameLogic
         Set(new GameState.BattleInitPhase());
         Set(new GameState.LaunchPhase());
         Set(new GameState.BattleRunningPhase());
+        Set(new GameState.CrashPhase());
         Set(new GameState.BattleEndingPhase());
         Set(new GameState.ResultPhase());
     }
@@ -79,6 +80,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// 出撃ムービー終了
         /// </summary>
         public readonly record struct LaunchFinished;
+
+        /// <summary>
+        /// 不時着ムービー終了
+        /// </summary>
+        public readonly record struct CrashFinished;
 
         /// <summary>
         /// ゲームオーバー
@@ -132,6 +138,11 @@ public partial class GameLogic : LogicBlock, IGameLogic
         /// 出撃ムービーを流す
         /// </summary>
         public readonly record struct PlayLaunchMovie(LaunchScene Scene);
+
+        /// <summary>
+        /// 不時着ムービーを流す
+        /// </summary>
+        public readonly record struct PlayCrashMovie(LaunchScene Scene);
 
         /// <summary>
         /// バトル開始
@@ -353,7 +364,7 @@ public abstract partial record GameState : LogicBlockState
     }
 
     /// <summary>
-    /// 出撃ムービーを流すフェーズ（どのムービーかはランダム）
+    /// 出撃ムービーを流すフェーズ（どのムービーかはランダム。不時着していれば、その場所から飛び立つ）
     /// </summary>
     public record LaunchPhase : GameState, IGet<GameLogic.Input.LaunchFinished>
     {
@@ -364,7 +375,12 @@ public abstract partial record GameState : LogicBlockState
             {
                 IAppRepo appRepo = Get<IAppRepo>();
                 appRepo.PlayBgm(StageTrack);
-                Output(new GameLogic.Output.PlayLaunchMovie(appRepo.NextLaunchScene()));
+                ISaveRepo saveRepo = Get<ISaveRepo>();
+                LaunchScene scene = saveRepo.CrashSite is CrashSite site
+                    ? CrashCatalog.RelaunchSceneOf(site)
+                    : appRepo.NextLaunchScene();
+                saveRepo.SetCrashSite(null);
+                Output(new GameLogic.Output.PlayLaunchMovie(scene));
             });
             this.OnExit(() => Get<IGameRepo>().LaunchFinished -= OnLaunchFinished);
         }
@@ -405,8 +421,30 @@ public abstract partial record GameState : LogicBlockState
                 gameRepo.SetOutcome(Get<ISaveRepo>().RecordBattle(gameRepo.Result));
             }
             gameRepo.SetReward(Get<IProgressRepo>().AddBattle(gameRepo.Result));
-            return To<BattleEndingPhase>();
+            return gameRepo.Result.Sunk ? To<CrashPhase>() : To<BattleEndingPhase>();
         }
+    }
+
+    /// <summary>
+    /// 撃墜された船が近くの惑星へ不時着するムービーを流すフェーズ（次の出撃は、この場所から始まる）
+    /// </summary>
+    public record CrashPhase : GameState, IGet<GameLogic.Input.CrashFinished>
+    {
+        public CrashPhase()
+        {
+            this.OnEnter(() => Get<IGameRepo>().CrashFinished += OnCrashFinished);
+            this.OnEnter(() =>
+            {
+                CrashSite site = Get<IAppRepo>().NextCrashSite(Get<IGameRepo>().SelectedStage);
+                Get<ISaveRepo>().SetCrashSite(site);
+                Output(new GameLogic.Output.PlayCrashMovie(CrashCatalog.CrashSceneOf(site)));
+            });
+            this.OnExit(() => Get<IGameRepo>().CrashFinished -= OnCrashFinished);
+        }
+
+        private void OnCrashFinished() => Input(new GameLogic.Input.CrashFinished());
+
+        public Type On(in GameLogic.Input.CrashFinished input) => To<BattleEndingPhase>();
     }
 
     /// <summary>

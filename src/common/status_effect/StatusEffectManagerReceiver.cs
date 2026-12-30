@@ -2,6 +2,7 @@ namespace EternalJourney.Common.StatusEffect;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -67,6 +68,17 @@ public partial class StatusEffectReceiverManager : Node, IStatusEffectReceiverMa
     /// 型で状態異常インスタンスを取得する（ジェネリック版）
     /// </summary>
     public T? Get<T>() where T : StatusEffect => Get(typeof(T)) as T;
+
+    /// <summary>
+    /// 効果時間の倍率を決める（研究・スキルによる延長）
+    /// </summary>
+    public void SetDurationScale(Func<float> scale)
+    {
+        foreach (TimedStatusEffect effect in _effects.Values.OfType<TimedStatusEffect>())
+        {
+            effect.DurationScale = scale;
+        }
+    }
 
     public virtual void RemoveAll()
     {

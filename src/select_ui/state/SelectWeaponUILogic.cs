@@ -36,6 +36,11 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     public const int EMPTY = -1;
 
     /// <summary>
+    /// タイルの1行に入る文字数
+    /// </summary>
+    public const int TILE_NAME_CHARS = 5;
+
+    /// <summary>
     /// 銃座を選んでいない
     /// </summary>
     public const int NO_SLOT = -1;
@@ -70,6 +75,11 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     public static class Input
     {
         /// <summary>
+        /// タブの押下
+        /// </summary>
+        public readonly record struct TabPressed(int Tab);
+
+        /// <summary>
         /// 武器ボタン押下
         /// </summary>
         public readonly record struct WeaponPressed(int Index);
@@ -101,17 +111,16 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     public static class Output
     {
         /// <summary>
-        /// 武器ボタンの表示
+        /// 武器の一覧
         /// </summary>
-        /// <param name="WeaponNames">武器の名前</param>
-        /// <param name="WeaponIcons">武器のアイコン</param>
-        /// <param name="Locked">武器ごとに、まだ解放していないか</param>
+        /// <param name="Sheet">武器のタブとタイル</param>
         /// <param name="ShipIcon">乗っている船の絵</param>
-        public readonly record struct Initialized(
-            IReadOnlyList<string> WeaponNames,
-            IReadOnlyList<string> WeaponIcons,
-            IReadOnlyList<bool> Locked,
-            string ShipIcon);
+        public readonly record struct Initialized(TileSheet Sheet, string ShipIcon);
+
+        /// <summary>
+        /// 開いているタブの変化（選んでいる数もタブに出す）
+        /// </summary>
+        public readonly record struct TabChanged(TabView View);
 
         /// <summary>
         /// 選択状態の変化
@@ -147,6 +156,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
     /// 選択待ち
     /// </summary>
     public record Idle : SelectWeaponUIState,
+        IGet<SelectWeaponUILogic.Input.TabPressed>,
         IGet<SelectWeaponUILogic.Input.WeaponPressed>,
         IGet<SelectWeaponUILogic.Input.SlotPressed>,
         IGet<SelectWeaponUILogic.Input.RandomPressed>,
@@ -158,6 +168,16 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         private int _active = SelectWeaponUILogic.NO_SLOT;
         private IReadOnlyList<InfoEntry> _info = new[] { SelectWeaponUILogic.Guide };
 
+        /// <summary>
+        /// タブとタイル（解放の状態を写すので、OnEnterで作り直す）
+        /// </summary>
+        private TileSheet _sheet = default!;
+
+        /// <summary>
+        /// 開いているタブ（OnEnterで初期化する）
+        /// </summary>
+        private int _tab;
+
         public Idle()
         {
             this.OnEnter(() =>
@@ -165,13 +185,20 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 Array.Fill(_slots, SelectWeaponUILogic.EMPTY);
                 _active = SelectWeaponUILogic.NO_SLOT;
                 _info = new[] { SelectWeaponUILogic.Guide };
-                Output(new SelectWeaponUILogic.Output.Initialized(
-                    WeaponCatalog.All.Select(d => d.Name).ToArray(),
-                    WeaponCatalog.All.Select(d => d.IconPath).ToArray(),
-                    WeaponCatalog.All.Select(d => !CanUse(d)).ToArray(),
-                    Get<IProgressRepo>().Ship.IconPath));
+                _tab = 0;
+                _sheet = TileSheet.Create(
+                    WeaponCatalog.All, WeaponCatalog.Kinds, weapon => weapon.Kind, WeaponCatalog.KindName,
+                    weapon => new TileView(TileSheet.BreakName(weapon.Name, SelectWeaponUILogic.TILE_NAME_CHARS), weapon.IconPath, Locked: !CanUse(weapon)));
+                Output(new SelectWeaponUILogic.Output.Initialized(_sheet, Get<IProgressRepo>().Ship.IconPath));
                 NotifySelection();
             });
+        }
+
+        public Type On(in SelectWeaponUILogic.Input.TabPressed input)
+        {
+            _tab = input.Tab;
+            NotifySelection();
+            return ToSelf();
         }
 
         public Type On(in SelectWeaponUILogic.Input.WeaponPressed input)
@@ -223,6 +250,8 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             {
                 _active = input.Slot;
                 int weapon = _slots[input.Slot];
+                // 付け替える相手を探しやすいよう、いま入っている武器のタブを開く
+                _tab = weapon == SelectWeaponUILogic.EMPTY ? _tab : _sheet.TabOf[weapon];
                 _info = new[]
                 {
                     weapon == SelectWeaponUILogic.EMPTY
@@ -277,6 +306,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         {
             bool[] equipped = Enumerable.Range(0, WeaponCatalog.All.Count).Select(i => _slots.Contains(i)).ToArray();
             SelectWeaponUILogic.SlotView[] slots = _slots.Select(SelectWeaponUILogic.ToSlotView).ToArray();
+            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_tab, i => _slots.Count(weapon => weapon == i))));
             Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, slots, _active, _info, CanConfirm));
         }
     }

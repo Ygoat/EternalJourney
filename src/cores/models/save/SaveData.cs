@@ -1,5 +1,6 @@
 namespace EternalJourney.Cores.Models.Save;
 
+using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 
@@ -29,6 +30,11 @@ public sealed record SaveData
     /// 前回の出撃の構成（まだ出撃していなければ null）
     /// </summary>
     public Loadout? Loadout { get; init; }
+
+    /// <summary>
+    /// 不時着している場所（撃墜されて、まだ飛び立っていない時だけ。次の出撃はここから始まる）
+    /// </summary>
+    public CrashSite? CrashSite { get; init; }
 
     /// <summary>
     /// 記録

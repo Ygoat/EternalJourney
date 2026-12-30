@@ -76,6 +76,18 @@ public partial class Ship : BaseEntity, IShip
     public float EntryDuration { get; set; } = 2.2f;
 
     /// <summary>
+    /// 撃墜されてから、画面の下へ落ちきるまでの時間（秒）
+    /// </summary>
+    [Export]
+    public float SinkDuration { get; set; } = 3f;
+
+    /// <summary>
+    /// 落ちていくときの傾き（度）
+    /// </summary>
+    [Export]
+    public float SinkTiltDeg { get; set; } = 24f;
+
+    /// <summary>
     /// 船体の輪郭の、中心から縁までの大きさ（px。左右の推進器まで含む絵の大きさ）
     /// </summary>
     [Export]
@@ -124,6 +136,14 @@ public partial class Ship : BaseEntity, IShip
     /// </summary>
     [Node("Sprite2D/PixelGlow")]
     public ISprite2D Glow { get; set; } = default!;
+    [Node]
+    public Node2D ThrusterLeft { get; set; } = default!;
+
+    [Node]
+    public Node2D ThrusterRight { get; set; } = default!;
+
+    [Node]
+    public Node2D ThrusterMain { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -179,10 +199,7 @@ public partial class Ship : BaseEntity, IShip
         ShipBinding
             .OnOutput((in ShipLogic.Output.HpChanged o) =>
                 BattleRepo.NotifyShipHpChanged(o.CurrentHp, o.MaxHp))
-            .OnOutput((in ShipLogic.Output.Dead _) =>
-            {
-                BattleRepo.NotifyGameOver();
-            })
+            .OnOutput((in ShipLogic.Output.Sink _) => Sink())
             .OnOutput((in ShipLogic.Output.Enter _) => EnterFromBelow())
             .OnOutput((in ShipLogic.Output.SkinChanged o) =>
             {
@@ -227,6 +244,26 @@ public partial class Ship : BaseEntity, IShip
         tween.TweenProperty(SpaceDrift, "Offset", Vector2.Zero, EntryDuration).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
         // Input の戻り値は Godot の型に変換できないので、値を返さない形で渡す
         tween.TweenCallback(Callable.From(() => { ShipLogic.Input(new ShipLogic.Input.Arrived()); }));
+    }
+
+    /// <summary>
+    /// 推進器が止まり、傾きながら画面の下へ落ちて、闇に溶けていく
+    /// </summary>
+    private void Sink()
+    {
+        // 被弾の処理中に呼ばれるので、当たり判定はフレームの終わりに外す
+        SetDeferred(CollisionObject2D.PropertyName.CollisionLayer, 0);
+        SetDeferred(CollisionObject2D.PropertyName.CollisionMask, 0);
+        ThrusterLeft.Hide();
+        ThrusterRight.Hide();
+        ThrusterMain.Modulate = new Color(1f, 0.55f, 0.35f, 0.6f);
+
+        Tween tween = CreateTween().SetParallel();
+        tween.TweenProperty(SpaceDrift, "Offset", new Vector2(-36f, EntryDistance), SinkDuration)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        tween.TweenProperty(SpaceDrift, "TiltDeg", SinkTiltDeg, SinkDuration).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        tween.TweenProperty(this, "modulate", new Color(0.35f, 0.25f, 0.28f, 0f), SinkDuration * 0.45f).SetDelay(SinkDuration * 0.5f);
+        tween.TweenProperty(ThrusterMain, "modulate:a", 0f, SinkDuration * 0.4f);
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ import math
 import os
 import sys
 from PIL import Image, ImageChops, ImageDraw
+import arsenal_icons
 import buttons
 
 DOT = 2
@@ -171,6 +172,7 @@ def icons():
         x, y = 8.5 + 7.2 * math.cos(a * math.pi / 4), 8.5 + 7.2 * math.sin(a * math.pi / 4)
         gear.box(round(x - 1.5), round(y - 1.5), round(x + 1.5), round(y + 1.5))
     o["options"] = gear.box(4, 13, 13, 14, G).oval(6, 6, 11, 11, N)
+    o.update(arsenal_icons.build(I, W, G, N, star_pts, bullet, ship, gun, shield, cross))
     return o
 
 def lock():
@@ -254,7 +256,9 @@ atlas = ExtResource("1_sheet")
 region = Rect2({x * DOT}, {y * DOT}, {18 * DOT}, {18 * DOT})
 ''')
     save(sheet, f"{ui}/icons.png")
-    for g in ("normal", "penetrate", "explosion", "laser", "piercing", "flame", "cold", "scatter"):
+    for g in ("normal", "penetrate", "explosion", "laser", "piercing", "flame", "cold", "scatter",
+              "gatling", "sniper", "homing", "boomerang", "wave", "ricochet", "virus", "leech", "thunder", "missile", "multimissile",
+              "mine", "cluster", "napalm", "cryo", "plasma", "freeze", "corrosion", "tesla", "mega", "toxic", "torch"):
         save(Image.open(f"{root}/assets/pixel/gun_{g}.png").convert("RGBA"), f"{ui}/gun_{g}.png")
     for kind in ("", "_heavy", "_assault"):
         save(Image.open(f"{root}/assets/pixel/ship{kind}_icon.png").convert("RGBA"), f"{ui}/ship{kind}.png")

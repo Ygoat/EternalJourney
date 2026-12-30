@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
@@ -75,7 +76,8 @@ public partial class ChainBlastLogic : LogicBlock, IChainBlastLogic
         /// <param name="Damage">爆心でのダメージ</param>
         /// <param name="Kind">ダメージの種類（敵の爆発か、爆発弾によるものか）</param>
         /// <param name="Source">爆発した敵（自分には当てない。敵の撃破によらない爆発なら null）</param>
-        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source);
+        /// <param name="SpreadsPoison">範囲の敵に毒を与えるか（進化「毒の連鎖」）</param>
+        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source, bool SpreadsPoison = false);
     }
 }
 
@@ -119,10 +121,18 @@ public abstract partial record ChainBlastState : LogicBlockState
         public Type On(in ChainBlastLogic.Input.EnemyDestroyed input)
         {
             IBaseEnemy enemy = input.Enemy;
+            ResearchBonus research = Get<IBattleRepo>().Research.Value;
             if (enemy.ExplosionRadius > 0f && enemy.ExplosionDamage > 0f)
             {
                 float radius = WeaponSynergy.BlastRadius(enemy.ExplosionRadius, enemy.IsPoisoned);
-                Output(new ChainBlastLogic.Output.Blast(enemy.GlobalPosition, radius, enemy.ExplosionDamage, DamageKind.ChainBlast, enemy));
+                Output(new ChainBlastLogic.Output.Blast(
+                    enemy.GlobalPosition, radius, enemy.ExplosionDamage * (1f + research.ChainBlastRate), DamageKind.ChainBlast, enemy));
+            }
+            // 進化「毒の連鎖」: 毒を受けた敵が倒れると、まわりの敵へ毒が広がる
+            if (enemy.IsPoisoned && research.Has(Evolution.Plague))
+            {
+                Output(new ChainBlastLogic.Output.Blast(
+                    enemy.GlobalPosition, EvolutionCatalog.PLAGUE_RADIUS, 0f, DamageKind.Poison, enemy, SpreadsPoison: true));
             }
             return ToSelf();
         }

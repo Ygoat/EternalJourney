@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using Godot;
@@ -120,7 +121,7 @@ public class CodexLogicTest : TestClass
         view.Entries.Items.Count(item => item.Known).ShouldBe(1);
         view.Selection.Selected.ShouldBe(CodexLogic.NO_SELECTION);
         logic.Input(new CodexLogic.Input.TabPressed(CodexTab.Weapon));
-        view.Entries.Count.ShouldBe("発見 3 / 8");
+        view.Entries.Count.ShouldBe($"発見 3 / {WeaponCatalog.All.Count}");
         logic.Dispose();
     }
 }

@@ -112,6 +112,11 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         public readonly record struct SpPercentChanged(float Ratio, string Text, bool Ready);
 
         /// <summary>
+        /// スキルの待ち時間がなくなった（SPスキル）
+        /// </summary>
+        public readonly record struct SkillsRefreshed;
+
+        /// <summary>
         /// スキルのクールダウン倍率変化（研究効果）
         /// </summary>
         public readonly record struct SkillCooldownChanged(float Multiplier);
@@ -147,6 +152,11 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// ボスの耐久ゲージ
         /// </summary>
         public readonly record struct BossHpChanged(float Ratio);
+
+        /// <summary>
+        /// 船が撃墜された（表示をすべて消す）
+        /// </summary>
+        public readonly record struct Dismissed;
 
         /// <summary>
         /// ボスを倒した（ゲージを消す）
@@ -214,9 +224,10 @@ public abstract partial record BattleUIState : LogicBlockState
             var skills = Get<IGameRepo>().SelectedSkills;
             for (int i = 0; i < slots.Length && i < skills.Count; i++)
             {
-                slots[i].SetLabel(SkillInfo.GetName(skills[i]));
-                slots[i].SetBaseCooldown(SkillInfo.GetCooldown(skills[i]));
-                slots[i].SetIcon(SkillInfo.GetIcon(skills[i]));
+                SkillDefinition skill = SkillCatalog.Get(skills[i]);
+                slots[i].SetLabel(skill.Name);
+                slots[i].SetBaseCooldown(skill.Cooldown);
+                slots[i].SetIcon(skill.IconPath);
                 slots[i].Activated += battleUI.GetSkill(skills[i]).Activate;
             }
             SpSkillDefinition sp = SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill);
@@ -269,6 +280,8 @@ public abstract partial record BattleUIState : LogicBlockState
 
         private AutoValue<int>.Binding? _threatBinding;
 
+        private AutoValue<bool>.Binding? _sunkBinding;
+
         /// <summary>
         /// 直前の脅威レベル（上がったときだけ目立たせる。OnEnterで初期化する）
         /// </summary>
@@ -306,12 +319,15 @@ public abstract partial record BattleUIState : LogicBlockState
                 _lastThreat = -1;
                 _threatBinding = battleRepo.ThreatLevel.Bind();
                 _threatBinding.OnValue(OnThreatChanged);
+                _sunkBinding = battleRepo.ShipSunk.Bind();
+                _sunkBinding.OnValue(OnSunkChanged);
                 battleRepo.BossWarning += OnBossWarning;
                 battleRepo.BossHpChanged += OnBossHpChanged;
                 battleRepo.BossDefeated += OnBossDefeated;
                 battleRepo.ShipHpChanged += OnShipHpChanged;
                 battleRepo.GameOverOccurred += OnGameOver;
                 battleRepo.SpPercentChanged += OnSpPercentChanged;
+                battleRepo.SkillRefreshRequested += OnSkillRefreshRequested;
             });
             this.OnExit(() =>
             {
@@ -328,12 +344,15 @@ public abstract partial record BattleUIState : LogicBlockState
                 _autoBinding = null;
                 _threatBinding?.Dispose();
                 _threatBinding = null;
+                _sunkBinding?.Dispose();
+                _sunkBinding = null;
                 battleRepo.BossWarning -= OnBossWarning;
                 battleRepo.BossHpChanged -= OnBossHpChanged;
                 battleRepo.BossDefeated -= OnBossDefeated;
                 battleRepo.ShipHpChanged -= OnShipHpChanged;
                 battleRepo.GameOverOccurred -= OnGameOver;
                 battleRepo.SpPercentChanged -= OnSpPercentChanged;
+                battleRepo.SkillRefreshRequested -= OnSkillRefreshRequested;
             });
         }
 
@@ -341,6 +360,16 @@ public abstract partial record BattleUIState : LogicBlockState
         {
             Output(new BattleUILogic.Output.ThreatChanged(EnemyWave.LevelText(level), _lastThreat >= 0 && level > _lastThreat));
             _lastThreat = level;
+        }
+
+        private void OnSkillRefreshRequested() => Output(new BattleUILogic.Output.SkillsRefreshed());
+
+        private void OnSunkChanged(bool sunk)
+        {
+            if (sunk)
+            {
+                Output(new BattleUILogic.Output.Dismissed());
+            }
         }
 
         private void OnBossWarning() =>
@@ -379,7 +408,8 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.BossDefeatedCount,
                 battleRepo.ThreatLevel.Value + 1,
                 battleRepo.Stage.Id,
-                battleRepo.Findings));
+                battleRepo.Findings,
+                battleRepo.ShipSunk.Value));
             Get<IGameRepo>().NotifyGameOver();
             Output(new BattleUILogic.Output.GameOver());
         }

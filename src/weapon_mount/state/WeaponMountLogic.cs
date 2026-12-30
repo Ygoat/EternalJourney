@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Weapon;
@@ -51,6 +52,11 @@ public partial class WeaponMountLogic : LogicBlock, IWeaponMountLogic
         /// <param name="ScenePath">武器シーンのパス</param>
         /// <param name="AtkMultiplier">威力の倍率</param>
         public readonly record struct Mount(int Slot, WeaponType Type, string ScenePath, float AtkMultiplier);
+
+        /// <summary>
+        /// すべての武器が撃つのをやめる
+        /// </summary>
+        public readonly record struct StandDown;
     }
 }
 
@@ -81,6 +87,8 @@ public abstract partial record WeaponMountState : LogicBlockState
     /// </summary>
     public record Mounted : WeaponMountState
     {
+        private AutoValue<bool>.Binding? _sunkBinding;
+
         public Mounted()
         {
             this.OnEnter(() =>
@@ -92,7 +100,22 @@ public abstract partial record WeaponMountState : LogicBlockState
                     Output(new WeaponMountLogic.Output.Mount(
                         slot, type, WeaponCatalog.Get(type).ScenePath, Get<IProgressRepo>().WeaponAtkMultiplier(type)));
                 }
+                _sunkBinding = Get<IBattleRepo>().ShipSunk.Bind();
+                _sunkBinding.OnValue(OnSunkChanged);
             });
+            this.OnExit(() =>
+            {
+                _sunkBinding?.Dispose();
+                _sunkBinding = null;
+            });
+        }
+
+        private void OnSunkChanged(bool sunk)
+        {
+            if (sunk)
+            {
+                Output(new WeaponMountLogic.Output.StandDown());
+            }
         }
     }
 }

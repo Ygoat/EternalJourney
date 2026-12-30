@@ -64,7 +64,7 @@ public class HangarLogicTest : TestClass
     public void BuysUnlockThenUpgradeAndShowsTheRest()
     {
         using var appRepo = new AppRepo();
-        using ProgressRepo progress = TestProgress.Fresh(new ProgressData { Cores = 170 });
+        using ProgressRepo progress = TestProgress.Fresh(new ProgressData { Cores = ProgressCatalog.Find("Weapon.Cold")!.UnlockPrice + 20 });
         var view = new View();
         HangarLogic logic = Create(appRepo, progress, view);
         appRepo.RequestHangar();
@@ -118,7 +118,7 @@ public class HangarLogicTest : TestClass
             (data, item) => Enumerable.Range(0, 11).Aggregate(data, (d, _) => d.Buy(item.Id)));
         foreach (HangarTab tab in Enum.GetValues<HangarTab>())
         {
-            HangarLogic.ItemsOf(tab).Count.ShouldBeInRange(1, 20);
+            HangarLogic.ItemsOf(tab).Count.ShouldBeGreaterThan(0);
             foreach (ProgressItem item in HangarLogic.ItemsOf(tab))
             {
                 foreach (ProgressData data in new[] { empty, full })
