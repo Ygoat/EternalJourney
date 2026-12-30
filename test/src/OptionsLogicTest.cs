@@ -3,6 +3,7 @@ namespace EternalJourney.Options.State;
 using System.Collections.Generic;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Research;
 using Godot;
 using Shouldly;
@@ -10,6 +11,8 @@ using Shouldly;
 public class OptionsLogicTest : TestClass
 {
     public OptionsLogicTest(Node testScene) : base(testScene) { }
+
+    private static readonly bool[] FitsFullHd = { true, true, false, false, true };
 
     private static (OptionsPanelLogic Logic, Dictionary<VolumeKind, string> Shown) CreatePanel(AppRepo appRepo, ISaveRepo saveRepo)
     {
@@ -114,6 +117,30 @@ public class OptionsLogicTest : TestClass
         logic.Dispose();
     }
 
+    /// <summary>
+    /// 画面の大きさは、モニターに収まるものだけを選べる
+    /// </summary>
+    [Test]
+    public void WindowSizeIsAppliedAndLimitedToTheScreen()
+    {
+        using var appRepo = new AppRepo();
+        (OptionsPanelLogic logic, _) = CreatePanel(appRepo, new SaveRepo());
+        OptionsPanelLogic.Output.WindowSizeShown shown = default;
+        logic.Bind().OnOutput((in OptionsPanelLogic.Output.WindowSizeShown o) => shown = o);
+
+        logic.Input(new OptionsPanelLogic.Input.Shown(1920, 1040));
+        shown.Available.ShouldBe(FitsFullHd);
+        logic.Input(new OptionsPanelLogic.Input.Shown(3840, 2080));
+        shown.Available.ShouldAllBe(available => available);
+
+        logic.Input(new OptionsPanelLogic.Input.WindowSizeSelected(WindowSize.Medium));
+        appRepo.WindowSize.Value.ShouldBe(WindowSize.Medium);
+        shown.Text.ShouldBe("540 x 960");
+        logic.Input(new OptionsPanelLogic.Input.WindowSizeSelected(WindowSize.Fullscreen));
+        shown.Text.ShouldBe("全画面");
+        logic.Dispose();
+    }
+
     [Test]
     public void PolicyIsSavedAndReloadedWhenShown()
     {
@@ -129,7 +156,7 @@ public class OptionsLogicTest : TestClass
 
         // もう一方の設定画面で変えた方針も、表示し直したときに反映する
         saveRepo.SetSettings(saveRepo.Settings with { ResearchPolicy = ResearchPolicy.Attack });
-        logic.Input(new OptionsPanelLogic.Input.Shown());
+        logic.Input(new OptionsPanelLogic.Input.Shown(1920, 1040));
         shown.ShouldBe(ResearchPolicy.Attack);
         logic.Dispose();
     }

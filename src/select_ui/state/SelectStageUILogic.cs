@@ -107,7 +107,7 @@ public abstract partial record SelectStageUIState : LogicBlockState
             {
                 // 前回と同じステージを選んだ状態で始める
                 IAppRepo appRepo = Get<IAppRepo>();
-                Loadout? last = appRepo.IsDebugMode ? appRepo.DebugLoadout : Get<ISaveRepo>().Loadout;
+                Loadout? last = Get<IGameRepo>().Draft ?? (appRepo.IsDebugMode ? appRepo.DebugLoadout : Get<ISaveRepo>().Loadout);
                 StageId stage = last?.Stage ?? StageId.Asteroid;
                 _selected = CanEnter(stage) ? (int)stage : 0;
                 Output(new SelectStageUILogic.Output.Initialized(

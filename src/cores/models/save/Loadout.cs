@@ -56,4 +56,15 @@ public sealed record Loadout
         && WorkerIds.Count == CrewCatalog.WORKER_COUNT
         && WorkerIds.Distinct().Count() == WorkerIds.Count
         && WorkerIds.All(id => CrewCatalog.Workers.Any(c => c.Id == id));
+
+    /// <summary>
+    /// 中身が同じ構成か（一覧の中身まで比べる）
+    /// </summary>
+    public bool SameAs(Loadout other) =>
+        Stage == other.Stage
+        && SpSkill == other.SpSkill
+        && CommanderId == other.CommanderId
+        && Skills.SequenceEqual(other.Skills)
+        && Weapons.SequenceEqual(other.Weapons)
+        && WorkerIds.SequenceEqual(other.WorkerIds);
 }

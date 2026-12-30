@@ -52,16 +52,15 @@ public partial class TitleDemo : Node2D, ITitleDemo
     /// 自機の定位置
     /// </summary>
     [Export]
-    public Vector2 ShipHome { get; set; } = new(360f, 660f);
+    public Vector2 ShipHome { get; set; } = new(360f, 650f);
 
     /// <summary>
-    /// 敵が留まる位置
+    /// 敵が留まる位置（自機の前後は空け、左右だけに置く）
     /// </summary>
     [Export]
     public Vector2[] Slots { get; set; } =
     {
-        new(110f, 420f), new(610f, 440f), new(130f, 880f), new(590f, 860f),
-        new(360f, 400f), new(70f, 650f), new(650f, 640f), new(360f, 930f),
+        new(112f, 460f), new(608f, 478f), new(86f, 650f), new(634f, 636f), new(120f, 836f), new(600f, 826f),
     };
 
     /// <summary>
@@ -168,6 +167,11 @@ public partial class TitleDemo : Node2D, ITitleDemo
 
     private readonly HashSet<int> _arrived = new();
 
+    /// <summary>
+    /// 自機ではなく、進む向きに機首を向けている敵
+    /// </summary>
+    private readonly HashSet<int> _cruising = new();
+
     private readonly List<Shot> _shots = new();
 
     /// <summary>
@@ -222,6 +226,8 @@ public partial class TitleDemo : Node2D, ITitleDemo
             .OnOutput((in TitleDemoLogic.Output.ShipEnter output) => EnterShip(output.From, output.To))
             .OnOutput((in TitleDemoLogic.Output.SpawnEnemy output) =>
                 SpawnEnemy(output.Id, output.From, output.To, output.Variant))
+            .OnOutput((in TitleDemoLogic.Output.FlyBy output) => FlyBy(output))
+            .OnOutput((in TitleDemoLogic.Output.Retreat output) => Retreat(output.Id, output.To))
             .OnOutput((in TitleDemoLogic.Output.ShipFire output) => FireFromShip(output.TargetId, output.Turret))
             .OnOutput((in TitleDemoLogic.Output.EnemyFire output) => FireFromEnemy(output.Id))
             .OnOutput((in TitleDemoLogic.Output.DestroyEnemy output) => DestroyEnemy(output.Id));
@@ -252,8 +258,11 @@ public partial class TitleDemo : Node2D, ITitleDemo
                 float phase = id * 1.3f;
                 enemy.Position = home + new Vector2(Mathf.Sin(_time * 1.6f + phase) * 26f, Mathf.Cos(_time * 1.2f + phase) * 16f);
             }
-            // 機首（+X）を常に自機へ向ける
-            enemy.Rotation = (Ship.Position - enemy.Position).Angle();
+            // 機首（+X）を自機へ向ける
+            if (!_cruising.Contains(id))
+            {
+                enemy.Rotation = (Ship.Position - enemy.Position).Angle();
+            }
         }
         AimTurrets(dt);
         UpdateShots(dt);
@@ -291,19 +300,27 @@ public partial class TitleDemo : Node2D, ITitleDemo
         }));
     }
 
-    private void SpawnEnemy(int id, Vector2 from, Vector2 to, int variant)
+    private Node2D AddEnemy(int id, Vector2 from, int variant)
     {
         var enemy = (Node2D)EnemyTemplate.Duplicate();
         enemy.Visible = true;
         enemy.Position = from;
-        enemy.SetMeta("home", to);
         if (EnemyTextures.Length > 0)
         {
             enemy.GetNode<Sprite2D>("Hull").Texture = EnemyTextures[variant % EnemyTextures.Length];
         }
         Actors.AddChild(enemy);
         _enemies[id] = enemy;
+        return enemy;
+    }
 
+    /// <summary>
+    /// 横に留まる敵を出す
+    /// </summary>
+    private void SpawnEnemy(int id, Vector2 from, Vector2 to, int variant)
+    {
+        Node2D enemy = AddEnemy(id, from, variant);
+        enemy.SetMeta("home", to);
         Tween tween = enemy.CreateTween();
         tween.TweenProperty(enemy, "position", to, EnemyEnterDuration)
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
@@ -312,6 +329,62 @@ public partial class TitleDemo : Node2D, ITitleDemo
             _arrived.Add(id);
             Logic.Input(new TitleDemoLogic.Input.EnemyArrived(id));
         }));
+    }
+
+    /// <summary>
+    /// 横を弧に沿って通り、画面の外へ抜ける敵を出す
+    /// </summary>
+    private void FlyBy(TitleDemoLogic.Output.FlyBy flight)
+    {
+        int id = flight.Id;
+        Node2D enemy = AddEnemy(id, flight.From, flight.Variant);
+        if (!flight.FacesShip)
+        {
+            _cruising.Add(id);
+            enemy.Rotation = (flight.Via - flight.From).Angle();
+        }
+        Tween tween = enemy.CreateTween();
+        tween.TweenMethod(Callable.From<float>(t =>
+        {
+            Vector2 next = TitleDemoLogic.PointOn(flight.From, flight.Via, flight.To, t);
+            if (!flight.FacesShip && next.DistanceSquaredTo(enemy.Position) > 0.01f)
+            {
+                enemy.Rotation = (next - enemy.Position).Angle();
+            }
+            enemy.Position = next;
+        }), 0f, 1f, flight.Duration);
+        tween.TweenCallback(Callable.From(() => RemoveEnemy(id)));
+    }
+
+    /// <summary>
+    /// 留まっていた敵が向きを変えて、画面の外へ引き上げる
+    /// </summary>
+    private void Retreat(int id, Vector2 to)
+    {
+        if (!_enemies.TryGetValue(id, out Node2D? enemy))
+        {
+            return;
+        }
+        _arrived.Remove(id);
+        _cruising.Add(id);
+        float heading = enemy.Rotation + Mathf.AngleDifference(enemy.Rotation, (to - enemy.Position).Angle());
+        Tween tween = enemy.CreateTween();
+        tween.TweenProperty(enemy, "rotation", heading, 0.35f);
+        tween.TweenProperty(enemy, "position", to, 0.8f).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad);
+        tween.TweenCallback(Callable.From(() => RemoveEnemy(id)));
+    }
+
+    /// <summary>
+    /// 画面の外へ去った敵を片付ける
+    /// </summary>
+    private void RemoveEnemy(int id)
+    {
+        if (_enemies.Remove(id, out Node2D? enemy))
+        {
+            enemy.QueueFree();
+        }
+        _cruising.Remove(id);
+        Logic.Input(new TitleDemoLogic.Input.EnemyLeft(id));
     }
 
     private void FireFromShip(int targetId, int turretIndex)
@@ -449,6 +522,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
             return;
         }
         _arrived.Remove(id);
+        _cruising.Remove(id);
         ExplosionFx.Spawn(Actors, enemy.GlobalPosition,
             new ExplosionTextures(SmokeTexture, FireTexture, SparkTexture, FlashTexture), ExplosionSize);
         enemy.QueueFree();
@@ -466,6 +540,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
         }
         _enemies.Clear();
         _arrived.Clear();
+        _cruising.Clear();
         _shots.Clear();
         for (int i = 0; i < _turretTargets.Length; i++)
         {

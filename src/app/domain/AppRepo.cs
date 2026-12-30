@@ -3,6 +3,7 @@ namespace EternalJourney.App.Domain;
 using System;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Stages;
@@ -110,6 +111,26 @@ public interface IAppRepo : IDisposable
     void SetSeVolume(float volume);
 
     /// <summary>
+    /// 画面の大きさ
+    /// </summary>
+    IAutoValue<WindowSize> WindowSize { get; }
+
+    /// <summary>
+    /// 画面の大きさを変える
+    /// </summary>
+    void SetWindowSize(WindowSize size);
+
+    /// <summary>
+    /// ゲームを終える要求イベント
+    /// </summary>
+    event Action? QuitRequested;
+
+    /// <summary>
+    /// ゲームを終えるよう要求する
+    /// </summary>
+    void RequestQuit();
+
+    /// <summary>
     /// 流している BGM
     /// </summary>
     IAutoValue<BgmTrack> Bgm { get; }
@@ -190,12 +211,22 @@ public interface IAppRepo : IDisposable
     void RequestOptions();
 
     /// <summary>
-    /// 出撃前の装備一覧を開くよう求められた時に発火するイベント
+    /// ビルドの編成を開く要求イベント（枠の番号つき）
+    /// </summary>
+    event Action<int>? BuildEditRequested;
+
+    /// <summary>
+    /// 枠に入れるビルドの編成を開くよう要求する（今の画面の上に重ねて開く）
+    /// </summary>
+    void RequestBuildEdit(int slot);
+
+    /// <summary>
+    /// 出撃前のビルド選びを開くよう求められた時に発火するイベント
     /// </summary>
     event Action? BriefingRequested;
 
     /// <summary>
-    /// 出撃前の装備一覧を開く
+    /// 出撃前のビルド選びを開く
     /// </summary>
     void RequestBriefing();
 
@@ -286,6 +317,16 @@ public class AppRepo : IAppRepo
     /// <inheritdoc/>
     /// </summary>
     public void RequestOptions() => OptionsRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<int>? BuildEditRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestBuildEdit(int slot) => BuildEditRequested?.Invoke(slot);
 
     /// <summary>
     /// <inheritdoc/>
@@ -436,6 +477,28 @@ public class AppRepo : IAppRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public IAutoValue<WindowSize> WindowSize => _windowSize;
+
+    private readonly AutoValue<WindowSize> _windowSize = new(default);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetWindowSize(WindowSize size) => _windowSize.Value = size;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? QuitRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestQuit() => QuitRequested?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public IAutoValue<BgmTrack> Bgm => _bgm;
 
     private readonly AutoValue<BgmTrack> _bgm = new(BgmTrack.None);
@@ -485,6 +548,7 @@ public class AppRepo : IAppRepo
         _masterVolume.Dispose();
         _bgmVolume.Dispose();
         _seVolume.Dispose();
+        _windowSize.Dispose();
         _bgm.Dispose();
         _stage.Dispose();
         GC.SuppressFinalize(this);

@@ -1,0 +1,27 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://src/select_ui/SelectStageUI.tscn" id="1_stage"]
+[ext_resource type="PackedScene" path="res://src/select_ui/SelectWeaponUI.tscn" id="2_weapon"]
+[ext_resource type="PackedScene" path="res://src/select/SelectSkill.tscn" id="3_skill"]
+[ext_resource type="PackedScene" path="res://src/select_ui/SelectSpSkillUI.tscn" id="4_sp"]
+[ext_resource type="PackedScene" path="res://src/select_ui/SelectCrewUI.tscn" id="5_crew"]
+[ext_resource type="PackedScene" path="res://src/navigator/NavigatorGuide.tscn" id="6_navi"]
+
+[node name="BuildScreens" type="Node2D"]
+
+[node name="Stage" parent="." instance=ExtResource("1_stage")]
+visible = false
+
+[node name="Weapon" parent="." instance=ExtResource("2_weapon")]
+visible = false
+
+[node name="Skill" parent="." instance=ExtResource("3_skill")]
+visible = false
+
+[node name="SpSkill" parent="." instance=ExtResource("4_sp")]
+visible = false
+
+[node name="Crew" parent="." instance=ExtResource("5_crew")]
+visible = false
+
+[node name="NavigatorGuide" parent="." instance=ExtResource("6_navi")]

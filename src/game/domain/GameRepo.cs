@@ -122,6 +122,16 @@ public interface IGameRepo : IDisposable
     void ApplyLoadout(Loadout loadout);
 
     /// <summary>
+    /// 選択画面を開いたときに、あらかじめ選んでおく構成（なければ何も選ばずに始める）
+    /// </summary>
+    Loadout? Draft { get; }
+
+    /// <summary>
+    /// あらかじめ選んでおく構成を決める（選択画面を作る前に呼ぶ）
+    /// </summary>
+    void SetDraft(Loadout? draft);
+
+    /// <summary>
     /// バトルの結果
     /// </summary>
     BattleResult Result { get; }
@@ -351,6 +361,16 @@ public class GameRepo : IGameRepo
         SelectedCommander = CrewCatalog.Commanders.First(crew => crew.Id == loadout.CommanderId);
         SelectedWorkers = loadout.WorkerIds.Select(id => CrewCatalog.Workers.First(crew => crew.Id == id)).ToArray();
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Loadout? Draft { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetDraft(Loadout? draft) => Draft = draft;
 
     /// <summary>
     /// <inheritdoc/>

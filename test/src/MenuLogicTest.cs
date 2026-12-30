@@ -16,6 +16,8 @@ public class MenuLogicTest : TestClass
 
     private static readonly string[] SkippedIntro = { "Reset", "Logo", "All", "Demo" };
 
+    private static readonly string[] Destinations = { "Quick", nameof(GameEntry.SelectLoadout), "Quit" };
+
     private static readonly string[] Replayed = { "Logo" };
 
     private static MenuLogic Create(List<string> outputs, IAppRepo? appRepo = null, IProgressRepo? progress = null, ISaveRepo? saveRepo = null)
@@ -92,10 +94,10 @@ public class MenuLogicTest : TestClass
         logic.Input(new MenuLogic.Input.Shown());
         cores.ShouldBe("1,234");
         // ロゴが出ている間はボタンがまだない
-        logic.Input(new MenuLogic.Input.HangarPressed());
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Hangar));
         requested.ShouldBe(0);
         logic.Input(new MenuLogic.Input.LogoShown());
-        logic.Input(new MenuLogic.Input.HangarPressed());
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Hangar));
         requested.ShouldBe(1);
         logic.State.ShouldBeOfType<MenuState.Ready>();
 
@@ -114,42 +116,36 @@ public class MenuLogicTest : TestClass
 
         logic.Input(new MenuLogic.Input.Shown());
         logic.Input(new MenuLogic.Input.LogoShown());
-        logic.Input(new MenuLogic.Input.OptionsPressed());
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Options));
         requested.ShouldBe(1);
         logic.State.ShouldBeOfType<MenuState.Ready>();
-        logic.Input(new MenuLogic.Input.OptionsPressed());
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Options));
         requested.ShouldBe(2);
         logic.Dispose();
     }
 
     /// <summary>
-    /// スタートは1つだけ。前回の構成があれば装備の一覧を挟み、なければ選択画面から始める
+    /// スタートは選択画面から、クイックスタートはビルド選びから始める。終了はそのまま閉じる
     /// </summary>
     [Test]
-    public void StartGoesToBriefingOnlyWithALastLoadout()
+    public void EachStartHasItsOwnDestinationAndQuitCloses()
     {
-        foreach (bool played in new[] { false, true })
-        {
-            using var appRepo = new AppRepo();
-            var saveRepo = new SaveRepo();
-            if (played)
-            {
-                saveRepo.SetLoadout(new EternalJourney.Game.Domain.GameRepo().ToLoadout());
-            }
-            int briefings = 0;
-            var launches = new List<GameEntry>();
-            appRepo.BriefingRequested += () => briefings++;
-            appRepo.LaunchRequested += launches.Add;
-            var logic = Create(new List<string>(), appRepo, saveRepo: saveRepo);
-            logic.Input(new MenuLogic.Input.Shown());
-            logic.Input(new MenuLogic.Input.LogoShown());
-            logic.Input(new MenuLogic.Input.StartPressed());
+        using var appRepo = new AppRepo();
+        var saveRepo = new SaveRepo();
+        saveRepo.SetLoadout(new EternalJourney.Game.Domain.GameRepo().ToLoadout());
+        var opened = new List<string>();
+        appRepo.BriefingRequested += () => opened.Add("Quick");
+        appRepo.LaunchRequested += entry => opened.Add($"{entry}");
+        appRepo.QuitRequested += () => opened.Add("Quit");
+        MenuLogic logic = Create(new List<string>(), appRepo, saveRepo: saveRepo);
+        logic.Input(new MenuLogic.Input.Shown());
+        logic.Input(new MenuLogic.Input.LogoShown());
 
-            briefings.ShouldBe(played ? 1 : 0);
-            launches.Count.ShouldBe(played ? 0 : 1);
-            launches.ShouldAllBe(entry => entry == GameEntry.SelectLoadout);
-            logic.Dispose();
-        }
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.QuickStart));
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Start));
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Quit));
+        opened.ShouldBe(Destinations);
+        logic.Dispose();
     }
 
     /// <summary>

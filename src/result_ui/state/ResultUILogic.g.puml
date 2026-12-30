@@ -2,17 +2,26 @@
 state "ResultUIState" as EternalJourney_ResultUI_State_ResultUIState {
   state "InHangar" as EternalJourney_ResultUI_State_ResultUIState_InHangar
   state "Leaving" as EternalJourney_ResultUI_State_ResultUIState_Leaving
+  state "SavingBuild" as EternalJourney_ResultUI_State_ResultUIState_SavingBuild
   state "Showing" as EternalJourney_ResultUI_State_ResultUIState_Showing
   state "Waiting" as EternalJourney_ResultUI_State_ResultUIState_Waiting
 }
 
 EternalJourney_ResultUI_State_ResultUIState_InHangar --> EternalJourney_ResultUI_State_ResultUIState_Showing : HangarClosed
+EternalJourney_ResultUI_State_ResultUIState_SavingBuild --> EternalJourney_ResultUI_State_ResultUIState_SavingBuild : SlotSelected
+EternalJourney_ResultUI_State_ResultUIState_SavingBuild --> EternalJourney_ResultUI_State_ResultUIState_Showing : SaveCancelled
+EternalJourney_ResultUI_State_ResultUIState_SavingBuild --> EternalJourney_ResultUI_State_ResultUIState_Showing : SaveConfirmed
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_InHangar : HangarPressed
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Leaving : TitlePressed
+EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_SavingBuild : SavePressed
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : HangarPressed
+EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : SavePressed
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : Tick
 EternalJourney_ResultUI_State_ResultUIState_Waiting --> EternalJourney_ResultUI_State_ResultUIState_Showing : Shown
 
-EternalJourney_ResultUI_State_ResultUIState_Showing : OnEnter → Achieved, CoresChanged, DamageShown, StageOpened, UpdateDisplay
+EternalJourney_ResultUI_State_ResultUIState_SavingBuild : OnEnter → SlotsShown
+EternalJourney_ResultUI_State_ResultUIState_SavingBuild : OnExit → SlotsShown
+EternalJourney_ResultUI_State_ResultUIState_SavingBuild : Select() → SlotChanged
+EternalJourney_ResultUI_State_ResultUIState_Showing : OnEnter → Achieved, CoresChanged, DamageShown, SaveChanged, StageOpened, UpdateDisplay
 EternalJourney_ResultUI_State_ResultUIState_Showing : ShowCountdown() → CountdownChanged
 @enduml

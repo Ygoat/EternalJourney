@@ -36,7 +36,7 @@ HitTexture = ExtResource("px_star")
 [node name="Ship" type="Node2D" parent="."]
 unique_name_in_owner = true
 visible = false
-position = Vector2(360, 660)
+position = Vector2(360, 650)
 scale = Vector2(0.55, 0.55)
 
 [node name="ThrusterLeft" parent="Ship" instance=ExtResource("3_thruster")]

@@ -174,6 +174,10 @@ def icons():
         gear.box(round(x - 1.5), round(y - 1.5), round(x + 1.5), round(y + 1.5))
     o["options"] = gear.box(4, 13, 13, 14, G).oval(6, 6, 11, 11, N)
     o.update(arsenal_icons.build(I, W, G, N, star_pts, bullet, ship, gun, shield, cross))
+    # 後から足したものは末尾に置く（並びを変えると、ほかのアイコンの切り出し位置もすべて変わる）
+    o["quick"] = I().poly((1, 2), (1, 15), (8, 8.5)).poly((9, 2), (9, 15), (16, 8.5)).poly((1, 11), (1, 15), (5, 11), c=G).poly((9, 11), (9, 15), (13, 11), c=G)
+    o["quit"] = I().box(1, 1, 10, 16).box(3, 3, 8, 14, N).box(8, 6, 10, 11, N).box(5, 7, 12, 10).poly((12, 4), (12, 13), (17, 8.5)).box(1, 15, 10, 16, G)
+    o["save"] = I().box(1, 1, 16, 16).box(14, 1, 16, 2, N).box(4, 1, 12, 6, G).box(9, 2, 10, 5).box(4, 9, 13, 16, N).box(5, 10, 12, 16).box(6, 12, 11, 12, N).box(6, 14, 11, 14, N)
     return o
 
 def lock():

@@ -9,14 +9,16 @@ state "TitleDemoState" as EternalJourney_TitleDemo_State_TitleDemoState {
 
 EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : EnemyArrived
 EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : EnemyHit
+EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : EnemyLeft
 EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : Tick
 EternalJourney_TitleDemo_State_TitleDemoState_Idle --> EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering : Begin
 EternalJourney_TitleDemo_State_TitleDemoState_Running --> EternalJourney_TitleDemo_State_TitleDemoState_Idle : Stop
 EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : ShipArrived
 
+EternalJourney_TitleDemo_State_TitleDemoState_Battling : Advance() → Retreat
 EternalJourney_TitleDemo_State_TitleDemoState_Battling : OnEnemyHit → DestroyEnemy
 EternalJourney_TitleDemo_State_TitleDemoState_Battling : OnTick → EnemyFire, ShipFire
-EternalJourney_TitleDemo_State_TitleDemoState_Battling : Spawn() → SpawnEnemy
+EternalJourney_TitleDemo_State_TitleDemoState_Battling : Spawn() → FlyBy, SpawnEnemy
 EternalJourney_TitleDemo_State_TitleDemoState_Idle : OnEnter → Cleared
 EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering : OnEnter → ShipEnter
 @enduml

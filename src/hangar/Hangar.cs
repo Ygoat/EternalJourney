@@ -7,6 +7,8 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.BuildPicker;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Hangar.State;
 using EternalJourney.InfoPanel;
 using EternalJourney.UiFx;
@@ -46,6 +48,18 @@ public partial class Hangar : Control, IHangar
     public int TileFontSize { get; set; } = 17;
 
     /// <summary>
+    /// 説明の欄の高さ
+    /// </summary>
+    [Export]
+    public float InfoHeight { get; set; } = 220f;
+
+    /// <summary>
+    /// 説明の欄の高さ（ビルドのタブ。装備を全部書くので広く取る）
+    /// </summary>
+    [Export]
+    public float BuildInfoHeight { get; set; } = 314f;
+
+    /// <summary>
     /// 買えたときにコアの数が光る色
     /// </summary>
     [Export]
@@ -69,6 +83,9 @@ public partial class Hangar : Control, IHangar
     public IButton UnlockTab { get; set; } = default!;
 
     [Node]
+    public IButton BuildTab { get; set; } = default!;
+
+    [Node]
     public IScrollContainer Scroll { get; set; } = default!;
 
     /// <summary>
@@ -83,11 +100,23 @@ public partial class Hangar : Control, IHangar
     [Node]
     public IGridContainer ItemList { get; set; } = default!;
 
+    /// <summary>
+    /// ビルドの枠を並べる所
+    /// </summary>
+    [Node]
+    public IBuildList BuildList { get; set; } = default!;
+
     [Node]
     public IInfoPanel InfoPanel { get; set; } = default!;
 
     [Node]
     public IButton ActionButton { get; set; } = default!;
+
+    /// <summary>
+    /// ビルドを消すボタン（ビルドのタブだけに出す）
+    /// </summary>
+    [Node]
+    public IButton ClearButton { get; set; } = default!;
 
     [Node]
     public IButton BackButton { get; set; } = default!;
@@ -96,6 +125,9 @@ public partial class Hangar : Control, IHangar
     #region Dependencies
     [Dependency]
     public IAppRepo AppRepo => this.DependOn<IAppRepo>(() => new AppRepo());
+
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
 
     [Dependency]
     public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
@@ -110,7 +142,7 @@ public partial class Hangar : Control, IHangar
     /// <summary>
     /// タブのボタン（HangarTab の順）
     /// </summary>
-    private IButton[] Tabs => new[] { ShipTab, WeaponTab, CrewTab, UnlockTab };
+    private IButton[] Tabs => new[] { ShipTab, WeaponTab, CrewTab, UnlockTab, BuildTab };
 
     private Action[] _tabHandlers = Array.Empty<Action>();
 
@@ -123,6 +155,7 @@ public partial class Hangar : Control, IHangar
     public void OnResolved()
     {
         Logic.Set(AppRepo);
+        Logic.Set(SaveRepo);
         Logic.Set(ProgressRepo);
         Binding
             .OnOutput((in HangarLogic.Output.VisibilityChanged output) => Visible = output.Visible)
@@ -134,9 +167,16 @@ public partial class Hangar : Control, IHangar
                 {
                     _tiles[i].SetPressedNoSignal(i == output.Selected);
                 }
+                BuildList.Select(output.Selected);
                 InfoPanel.SetEntries(new[] { output.Info });
                 ActionButton.Text = output.ActionText;
                 ActionButton.Disabled = !output.CanAct;
+            })
+            .OnOutput((in HangarLogic.Output.BuildsShown output) => ShowBuilds(output.Builds))
+            .OnOutput((in HangarLogic.Output.ClearChanged output) =>
+            {
+                ClearButton.Text = output.Text;
+                ClearButton.Visible = output.Text.Length > 0;
             })
             .OnOutput((in HangarLogic.Output.Succeeded output) => PlaySucceeded(output.Index));
 
@@ -149,6 +189,8 @@ public partial class Hangar : Control, IHangar
             tabs[i].Pressed += _tabHandlers[i];
         }
         ActionButton.Pressed += OnActionPressed;
+        ClearButton.Pressed += OnClearPressed;
+        BuildList.SlotPressed += OnItemPressed;
         BackButton.Pressed += OnBackPressed;
         Logic.Start<HangarState.Closed>();
     }
@@ -158,11 +200,7 @@ public partial class Hangar : Control, IHangar
     /// </summary>
     private void ShowItems(HangarTab tab, IReadOnlyList<HangarLogic.ItemView> items)
     {
-        IButton[] tabs = Tabs;
-        for (int i = 0; i < tabs.Length; i++)
-        {
-            tabs[i].SetPressedNoSignal(i == (int)tab);
-        }
+        SelectTab(tab);
         if (_shownTab != tab || _tiles.Count != items.Count)
         {
             RebuildTiles(items);
@@ -174,6 +212,32 @@ public partial class Hangar : Control, IHangar
             _tiles[i].Icon = GD.Load<Texture2D>(items[i].IconPath);
             TileLock.Apply(_tiles[i], items[i].Locked);
         }
+    }
+
+    /// <summary>
+    /// ビルドの枠を並べる（ほかのタブのタイルは片付ける）
+    /// </summary>
+    private void ShowBuilds(IReadOnlyList<BuildSlotView> builds)
+    {
+        SelectTab(HangarTab.Build);
+        if (_shownTab != HangarTab.Build)
+        {
+            RebuildTiles(Array.Empty<HangarLogic.ItemView>());
+            _shownTab = HangarTab.Build;
+        }
+        BuildList.ShowSlots(builds);
+    }
+
+    private void SelectTab(HangarTab tab)
+    {
+        IButton[] tabs = Tabs;
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            tabs[i].SetPressedNoSignal(i == (int)tab);
+        }
+        BuildList.Visible = tab == HangarTab.Build;
+        ItemList.Visible = tab != HangarTab.Build;
+        InfoPanel.CustomMinimumSize = new Vector2(0f, tab == HangarTab.Build ? BuildInfoHeight : InfoHeight);
     }
 
     private void RebuildTiles(IReadOnlyList<HangarLogic.ItemView> items)
@@ -218,7 +282,7 @@ public partial class Hangar : Control, IHangar
         };
         button.AddThemeFontSizeOverride("font_size", TileFontSize);
         // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
-        button.Pressed += () => Logic.Input(new HangarLogic.Input.ItemPressed(index));
+        button.Pressed += () => OnItemPressed(index);
         return button;
     }
 
@@ -239,6 +303,10 @@ public partial class Hangar : Control, IHangar
         _tween.TweenMethod(Callable.From<Color>(color => CoresLabel.Modulate = color), SpendFlash, Colors.White, 0.4f);
     }
 
+    private void OnItemPressed(int index) => Logic.Input(new HangarLogic.Input.ItemPressed(index));
+
+    private void OnClearPressed() => Logic.Input(new HangarLogic.Input.ClearPressed());
+
     private void OnActionPressed() => Logic.Input(new HangarLogic.Input.ActionPressed());
 
     private void OnBackPressed() => Logic.Input(new HangarLogic.Input.ClosePressed());
@@ -251,6 +319,8 @@ public partial class Hangar : Control, IHangar
             tabs[i].Pressed -= _tabHandlers[i];
         }
         ActionButton.Pressed -= OnActionPressed;
+        ClearButton.Pressed -= OnClearPressed;
+        BuildList.SlotPressed -= OnItemPressed;
         BackButton.Pressed -= OnBackPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

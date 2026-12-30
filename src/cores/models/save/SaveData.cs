@@ -1,5 +1,7 @@
 namespace EternalJourney.Cores.Models.Save;
 
+using System.Collections.Generic;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
@@ -30,6 +32,11 @@ public sealed record SaveData
     /// 前回の出撃の構成（まだ出撃していなければ null）
     /// </summary>
     public Loadout? Loadout { get; init; }
+
+    /// <summary>
+    /// 保存しておくビルド（空の枠は null）
+    /// </summary>
+    public IReadOnlyList<Loadout?> Builds { get; init; } = BuildSlots.Empty;
 
     /// <summary>
     /// 不時着している場所（撃墜されて、まだ飛び立っていない時だけ。次の出撃はここから始まる）
@@ -76,6 +83,11 @@ public sealed record PlaySettings
     /// Auto モードで研究カードを選ぶ方針
     /// </summary>
     public ResearchPolicy ResearchPolicy { get; init; }
+
+    /// <summary>
+    /// 画面の大きさ
+    /// </summary>
+    public WindowSize WindowSize { get; init; }
 }
 
 /// <summary>

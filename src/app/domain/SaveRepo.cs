@@ -1,6 +1,8 @@
 namespace EternalJourney.App.Domain;
 
 using System;
+using System.Collections.Generic;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
@@ -22,6 +24,21 @@ public interface ISaveRepo
     /// 前回の出撃の構成（まだない・使えない場合は null）
     /// </summary>
     Loadout? Loadout { get; }
+
+    /// <summary>
+    /// 保存しておくビルド（いつも BuildSlots.COUNT 個。空の枠は null）
+    /// </summary>
+    IReadOnlyList<Loadout?> Builds { get; }
+
+    /// <summary>
+    /// ビルドを枠に保存する（null なら枠を空ける）
+    /// </summary>
+    void SetBuild(int slot, Loadout? build);
+
+    /// <summary>
+    /// ビルドの枠の中身が変わったイベント
+    /// </summary>
+    event Action? BuildsChanged;
 
     /// <summary>
     /// 不時着している場所（撃墜された後、次に飛び立つまで。それ以外は null）
@@ -96,6 +113,17 @@ public class SaveRepo : ISaveRepo
 
     public Loadout? Loadout => _data.Loadout;
 
+    public IReadOnlyList<Loadout?> Builds => _data.Builds;
+
+    public event Action? BuildsChanged;
+
+    public void SetBuild(int slot, Loadout? build)
+    {
+        _data = _data with { Builds = _data.Builds.With(slot, build) };
+        Write();
+        BuildsChanged?.Invoke();
+    }
+
     public CrashSite? CrashSite => _data.CrashSite;
 
     public void SetCrashSite(CrashSite? site)
@@ -158,6 +186,7 @@ public class SaveRepo : ISaveRepo
         _data = new SaveData { Settings = _data.Settings };
         _store?.Delete();
         Write();
+        BuildsChanged?.Invoke();
     }
 
     private void Write()
@@ -196,9 +225,11 @@ public class SaveRepo : ISaveRepo
                 BgmVolume = Math.Clamp(settings.BgmVolume, 0f, 1f),
                 SeVolume = Math.Clamp(settings.SeVolume, 0f, 1f),
                 ResearchPolicy = Enum.IsDefined(settings.ResearchPolicy) ? settings.ResearchPolicy : ResearchPolicy.Balanced,
+                WindowSize = Enum.IsDefined(settings.WindowSize) ? settings.WindowSize : WindowSize.Small,
             },
             Records = records,
             Loadout = loadout,
+            Builds = BuildSlots.Sanitize(data.Builds),
             CrashSite = data.CrashSite is CrashSite site && Enum.IsDefined(site) ? site : null,
             Progress = progress,
         };

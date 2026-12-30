@@ -1,15 +1,34 @@
 @startuml HangarState
 state "HangarState" as EternalJourney_Hangar_State_HangarState {
   state "Closed" as EternalJourney_Hangar_State_HangarState_Closed
-  state "Open" as EternalJourney_Hangar_State_HangarState_Open
+  state "Showing" as EternalJourney_Hangar_State_HangarState_Showing {
+    state "Builds" as EternalJourney_Hangar_State_HangarState_Builds
+    state "ClearingBuild" as EternalJourney_Hangar_State_HangarState_ClearingBuild
+    state "Open" as EternalJourney_Hangar_State_HangarState_Open
+  }
 }
 
+EternalJourney_Hangar_State_HangarState_Builds --> EternalJourney_Hangar_State_HangarState_Builds : ActionPressed
+EternalJourney_Hangar_State_HangarState_Builds --> EternalJourney_Hangar_State_HangarState_Builds : BuildsChanged
+EternalJourney_Hangar_State_HangarState_Builds --> EternalJourney_Hangar_State_HangarState_Builds : ClearPressed
+EternalJourney_Hangar_State_HangarState_Builds --> EternalJourney_Hangar_State_HangarState_Builds : ItemPressed
+EternalJourney_Hangar_State_HangarState_Builds --> EternalJourney_Hangar_State_HangarState_ClearingBuild : ClearPressed
+EternalJourney_Hangar_State_HangarState_ClearingBuild --> EternalJourney_Hangar_State_HangarState_Builds : ActionPressed
+EternalJourney_Hangar_State_HangarState_ClearingBuild --> EternalJourney_Hangar_State_HangarState_Builds : ClearPressed
+EternalJourney_Hangar_State_HangarState_ClearingBuild --> EternalJourney_Hangar_State_HangarState_Builds : ItemPressed
 EternalJourney_Hangar_State_HangarState_Closed --> EternalJourney_Hangar_State_HangarState_Open : Requested
-EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Closed : ClosePressed
 EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Open : ActionPressed
 EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Open : ItemPressed
 EternalJourney_Hangar_State_HangarState_Open --> EternalJourney_Hangar_State_HangarState_Open : TabPressed
+EternalJourney_Hangar_State_HangarState_Showing --> EternalJourney_Hangar_State_HangarState_Builds : TabPressed
+EternalJourney_Hangar_State_HangarState_Showing --> EternalJourney_Hangar_State_HangarState_Closed : ClosePressed
+EternalJourney_Hangar_State_HangarState_Showing --> EternalJourney_Hangar_State_HangarState_Open : TabPressed
 
+EternalJourney_Hangar_State_HangarState_Builds : NotifySelection() → ClearChanged, SelectionChanged
+EternalJourney_Hangar_State_HangarState_Builds : OnExit → ClearChanged
+EternalJourney_Hangar_State_HangarState_Builds : Refresh() → BuildsShown
+EternalJourney_Hangar_State_HangarState_ClearingBuild : OnEnter → ClearChanged, SelectionChanged
+EternalJourney_Hangar_State_HangarState_ClearingBuild : OnExit → ClearChanged
 EternalJourney_Hangar_State_HangarState_Closed : OnEnter → VisibilityChanged
 EternalJourney_Hangar_State_HangarState_Open : NotifySelection() → SelectionChanged
 EternalJourney_Hangar_State_HangarState_Open : OnActionPressed → Succeeded

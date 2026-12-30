@@ -13,9 +13,9 @@ public class ResultUILogicTest : TestClass
 {
     public ResultUILogicTest(Node testScene) : base(testScene) { }
 
-    private static ResultUILogic Create(GameRepo gameRepo, AppRepo appRepo, bool auto, List<GameEntry> restarts)
+    private static ResultUILogic Create(GameRepo gameRepo, AppRepo appRepo, bool auto, List<GameEntry> restarts, SaveRepo? saves = null)
     {
-        var saveRepo = new SaveRepo();
+        SaveRepo saveRepo = saves ?? new SaveRepo();
         saveRepo.SetSettings(saveRepo.Settings with { AutoMode = auto });
         appRepo.GameRestartRequested += restarts.Add;
         var logic = new ResultUILogic();
@@ -108,6 +108,62 @@ public class ResultUILogicTest : TestClass
         logic.Input(new ResultUILogic.Input.Tick(1f));
         restarts.ShouldBe(new[] { GameEntry.LastLoadout });
         logic.Dispose();
+    }
+
+    /// <summary>
+    /// 結果画面から、今の構成を枠に保存できる。選んでいる間は秒読みを止める
+    /// </summary>
+    [Test]
+    public void BuildCanBeSavedToASlot()
+    {
+        using var gameRepo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var restarts = new List<GameEntry>();
+        var saveRepo = new SaveRepo();
+        saveRepo.SetLoadout(gameRepo.ToLoadout());
+        saveRepo.SetBuild(0, gameRepo.ToLoadout() with { CommanderId = 2 });
+        ResultUILogic logic = Create(gameRepo, appRepo, auto: true, restarts, saveRepo);
+        ResultUILogic.Output.SaveChanged button = default;
+        ResultUILogic.Output.SlotChanged slot = default;
+        bool open = false;
+        logic.Bind()
+            .OnOutput((in ResultUILogic.Output.SaveChanged o) => button = o)
+            .OnOutput((in ResultUILogic.Output.SlotChanged o) => slot = o)
+            .OnOutput((in ResultUILogic.Output.SlotsShown o) => open = o.Visible);
+        gameRepo.NotifyBattleEnded();
+        button.ShouldBe(new ResultUILogic.Output.SaveChanged("ビルドを保存", true));
+
+        // 空いている枠から選び始め、中身のある枠は上書きになる
+        logic.Input(new ResultUILogic.Input.SavePressed());
+        open.ShouldBeTrue();
+        slot.Slot.ShouldBe(1);
+        slot.ActionText.ShouldBe("保存する");
+        logic.Input(new ResultUILogic.Input.SlotSelected(0));
+        slot.ActionText.ShouldBe("上書きする");
+        logic.Input(new ResultUILogic.Input.Tick(100f));
+        restarts.ShouldBeEmpty();
+        logic.Input(new ResultUILogic.Input.SaveCancelled());
+        open.ShouldBeFalse();
+        saveRepo.Builds[1].ShouldBeNull();
+
+        logic.Input(new ResultUILogic.Input.SavePressed());
+        logic.Input(new ResultUILogic.Input.SlotSelected(4));
+        logic.Input(new ResultUILogic.Input.SaveConfirmed());
+        open.ShouldBeFalse();
+        saveRepo.Builds[4]!.SameAs(saveRepo.Loadout!).ShouldBeTrue();
+        button.Text.ShouldBe("保存済み: ビルド 5");
+        logic.Input(new ResultUILogic.Input.Tick(ResultUILogic.AUTO_REDEPLOY_DELAY + 1f));
+        restarts.Count.ShouldBe(1);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void DebugBattlesCannotBeSavedAsABuild()
+    {
+        var saveRepo = new SaveRepo();
+        saveRepo.SetLoadout(new GameRepo().ToLoadout());
+        ResultUILogic.ToSave(saveRepo, debug: true).CanSave.ShouldBeFalse();
+        ResultUILogic.ToSave(new SaveRepo(), debug: false).CanSave.ShouldBeFalse();
     }
 
     [Test]

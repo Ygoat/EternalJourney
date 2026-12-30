@@ -7,8 +7,10 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Progress;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
+using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -189,7 +191,13 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         {
             this.OnEnter(() =>
             {
-                Array.Fill(_slots, SelectWeaponUILogic.EMPTY);
+                Loadout? draft = Get<IGameRepo>().Draft;
+                for (int slot = 0; slot < _slots.Length; slot++)
+                {
+                    _slots[slot] = draft is null
+                        ? SelectWeaponUILogic.EMPTY
+                        : WeaponCatalog.All.IndexWhere(weapon => weapon.Type == draft.Weapons[slot] && CanUse(weapon));
+                }
                 _active = SelectWeaponUILogic.NO_SLOT;
                 _info = new[] { SelectWeaponUILogic.Guide };
                 _tab = 0;

@@ -6,6 +6,7 @@ using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
@@ -137,8 +138,13 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
             this.OnEnter(() =>
             {
-                _tab = 0;
                 _selected.Clear();
+                if (Get<IGameRepo>().Draft is Loadout draft)
+                {
+                    _selected.AddRange(draft.Skills.Take(SelectSkillUILogic.MAX_SKILLS)
+                        .Select(type => SkillCatalog.All.IndexWhere(skill => skill.Type == type)));
+                }
+                _tab = _selected.Count > 0 ? _sheet.TabOf[_selected[0]] : 0;
                 _info = new[] { SelectSkillUILogic.Guide };
                 Output(new SelectSkillUILogic.Output.Initialized(_sheet));
                 NotifyMarks();

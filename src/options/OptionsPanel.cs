@@ -1,11 +1,13 @@
 namespace EternalJourney.Options;
 
 using System;
+using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Options.State;
 using Godot;
@@ -58,6 +60,18 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
 
     [Node]
     public IButton PolicyDefense { get; set; } = default!;
+
+    /// <summary>
+    /// 選んでいる画面の大きさ
+    /// </summary>
+    [Node]
+    public ILabel WindowSizeValue { get; set; } = default!;
+
+    /// <summary>
+    /// 画面の大きさのボタンを並べる所
+    /// </summary>
+    [Node]
+    public HBoxContainer WindowSizeRow { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -67,6 +81,11 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
     [Dependency]
     public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
     #endregion Dependencies
+
+    /// <summary>
+    /// 画面の大きさのボタン（WindowSize の順）
+    /// </summary>
+    private readonly List<Button> _windowSizes = new();
 
     public void Setup()
     {
@@ -79,7 +98,17 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
         Logic.Set(AppRepo);
         Logic.Set(SaveRepo);
 
+        BuildWindowSizes();
         Binding
+            .OnOutput((in OptionsPanelLogic.Output.WindowSizeShown output) =>
+            {
+                WindowSizeValue.Text = output.Text;
+                for (int i = 0; i < _windowSizes.Count; i++)
+                {
+                    _windowSizes[i].SetPressedNoSignal(i == (int)output.Size);
+                    _windowSizes[i].Disabled = !output.Available[i];
+                }
+            })
             .OnOutput((in OptionsPanelLogic.Output.VolumeShown output) =>
             {
                 (IHSlider slider, ILabel label) = output.Kind switch
@@ -110,6 +139,27 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
         VisibilityChanged += OnVisibilityChanged;
     }
 
+    private void BuildWindowSizes()
+    {
+        foreach (WindowSizeDefinition def in WindowSizes.All)
+        {
+            var button = new Button
+            {
+                Name = $"Window{def.Size}",
+                Text = def.Name,
+                ToggleMode = true,
+                ThemeTypeVariation = "SlimButton",
+                CustomMinimumSize = new Vector2(0f, 52f),
+                SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            };
+            button.AddThemeFontSizeOverride("font_size", 20);
+            // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
+            button.Pressed += () => Logic.Input(new OptionsPanelLogic.Input.WindowSizeSelected(def.Size));
+            WindowSizeRow.AddChild(button);
+            _windowSizes.Add(button);
+        }
+    }
+
     private void OnMasterChanged(double value) => ChangeVolume(VolumeKind.Master, value);
 
     private void OnBgmChanged(double value) => ChangeVolume(VolumeKind.Bgm, value);
@@ -129,7 +179,8 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
     {
         if (IsVisibleInTree())
         {
-            Logic.Input(new OptionsPanelLogic.Input.Shown());
+            Vector2I usable = DisplayServer.ScreenGetUsableRect().Size;
+            Logic.Input(new OptionsPanelLogic.Input.Shown(usable.X, usable.Y));
         }
     }
 

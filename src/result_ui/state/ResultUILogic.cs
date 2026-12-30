@@ -9,6 +9,7 @@ using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 
@@ -34,6 +35,7 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         Set(new ResultUIState.Waiting());
         Set(new ResultUIState.Showing());
         Set(new ResultUIState.InHangar());
+        Set(new ResultUIState.SavingBuild());
         Set(new ResultUIState.Leaving());
     }
 
@@ -96,6 +98,26 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// 格納庫が閉じた
         /// </summary>
         public readonly record struct HangarClosed;
+
+        /// <summary>
+        /// 今の構成をビルドとして保存する枠を選ぶ
+        /// </summary>
+        public readonly record struct SavePressed;
+
+        /// <summary>
+        /// 保存先の枠を選んだ
+        /// </summary>
+        public readonly record struct SlotSelected(int Slot);
+
+        /// <summary>
+        /// 選んだ枠に保存する
+        /// </summary>
+        public readonly record struct SaveConfirmed;
+
+        /// <summary>
+        /// 保存せずに戻る
+        /// </summary>
+        public readonly record struct SaveCancelled;
     }
 
     /// <summary>
@@ -141,6 +163,23 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// 再出撃までの秒読み（空なら出さない）
         /// </summary>
         public readonly record struct CountdownChanged(string Text);
+
+        /// <summary>
+        /// ビルドを保存するボタンの表示
+        /// </summary>
+        /// <param name="Text">ボタンの文字（保存済みなら、どの枠にあるか）</param>
+        /// <param name="CanSave">保存できるか（デバッグモードでは保存しない）</param>
+        public readonly record struct SaveChanged(string Text, bool CanSave);
+
+        /// <summary>
+        /// 保存先を選ぶ画面を出す／隠す
+        /// </summary>
+        public readonly record struct SlotsShown(bool Visible, IReadOnlyList<BuildSlotView> Slots);
+
+        /// <summary>
+        /// 選んでいる保存先
+        /// </summary>
+        public readonly record struct SlotChanged(int Slot, InfoEntry Info, string ActionText);
     }
 
     /// <summary>
@@ -206,6 +245,16 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     };
 
     /// <summary>
+    /// ビルドを保存するボタンの表示
+    /// </summary>
+    public static Output.SaveChanged ToSave(ISaveRepo saveRepo, bool debug)
+    {
+        int saved = saveRepo.Builds.Find(saveRepo.Loadout);
+        return new Output.SaveChanged(
+            saved >= 0 ? $"保存済み: {BuildInfo.NameOf(saved)}" : "ビルドを保存", !debug && saveRepo.Loadout is not null);
+    }
+
+    /// <summary>
     /// 秒読みの表示
     /// </summary>
     public static string CountdownText(float left) => $"Next battle in {(int)MathF.Ceiling(Math.Max(0f, left))}";
@@ -242,6 +291,7 @@ public abstract partial record ResultUIState : LogicBlockState
         IGet<ResultUILogic.Input.RetryPressed>,
         IGet<ResultUILogic.Input.LoadoutPressed>,
         IGet<ResultUILogic.Input.HangarPressed>,
+        IGet<ResultUILogic.Input.SavePressed>,
         IGet<ResultUILogic.Input.TitlePressed>
     {
         /// <summary>
@@ -267,6 +317,7 @@ public abstract partial record ResultUIState : LogicBlockState
                     gameRepo.Reward.Cores, Get<IProgressRepo>().Progress.Value.Cores, Get<IAppRepo>().IsDebugMode));
                 Output(new ResultUILogic.Output.StageOpened(ResultUILogic.StageOpenedText(gameRepo.Reward.OpenedStage)));
                 Output(new ResultUILogic.Output.Achieved(ResultUILogic.AchievedText(gameRepo.Reward.Achieved)));
+                Output(ResultUILogic.ToSave(Get<ISaveRepo>(), Get<IAppRepo>().IsDebugMode));
                 ShowCountdown();
             });
         }
@@ -295,6 +346,12 @@ public abstract partial record ResultUIState : LogicBlockState
         /// </summary>
         public Type On(in ResultUILogic.Input.HangarPressed input) =>
             Get<IAppRepo>().IsDebugMode ? ToSelf() : To<InHangar>();
+
+        /// <summary>
+        /// 保存先を選んでいる間は秒読みを止める
+        /// </summary>
+        public Type On(in ResultUILogic.Input.SavePressed input) =>
+            Get<IAppRepo>().IsDebugMode || Get<ISaveRepo>().Loadout is null ? ToSelf() : To<SavingBuild>();
 
         public Type On(in ResultUILogic.Input.TitlePressed input)
         {
@@ -337,6 +394,57 @@ public abstract partial record ResultUIState : LogicBlockState
         private void OnHangarClosed() => Input(new ResultUILogic.Input.HangarClosed());
 
         public Type On(in ResultUILogic.Input.HangarClosed input) => To<Showing>();
+    }
+
+    /// <summary>
+    /// 今の構成を保存する枠を選んでいる（終えたら結果の表示に戻り、秒読みを最初からやり直す）
+    /// </summary>
+    public record SavingBuild : ResultUIState,
+        IGet<ResultUILogic.Input.SlotSelected>,
+        IGet<ResultUILogic.Input.SaveConfirmed>,
+        IGet<ResultUILogic.Input.SaveCancelled>
+    {
+        /// <summary>
+        /// 選んでいる枠（OnEnterで初期化する）
+        /// </summary>
+        private int _slot;
+
+        public SavingBuild()
+        {
+            this.OnEnter(() =>
+            {
+                IReadOnlyList<Loadout?> builds = Get<ISaveRepo>().Builds;
+                Output(new ResultUILogic.Output.SlotsShown(true, BuildInfo.Views(builds)));
+                // 空いている枠を選んだ状態で始める（空きがなければ先頭）
+                Select(Math.Max(0, builds.IndexWhere(build => build is null)));
+            });
+            this.OnExit(() => Output(new ResultUILogic.Output.SlotsShown(false, Array.Empty<BuildSlotView>())));
+        }
+
+        private void Select(int slot)
+        {
+            _slot = slot;
+            Loadout? build = Get<ISaveRepo>().Builds[slot];
+            Output(build is null
+                ? new ResultUILogic.Output.SlotChanged(
+                    slot, InfoEntry.Guide($"{BuildInfo.NameOf(slot)}に保存する", "今のバトルの武器・スキル・SP・クルー・ステージをまとめて残す。"), "保存する")
+                : new ResultUILogic.Output.SlotChanged(slot, BuildInfo.Describe(BuildInfo.NameOf(slot), build), "上書きする"));
+        }
+
+        public Type On(in ResultUILogic.Input.SlotSelected input)
+        {
+            Select(input.Slot);
+            return ToSelf();
+        }
+
+        public Type On(in ResultUILogic.Input.SaveConfirmed input)
+        {
+            ISaveRepo saveRepo = Get<ISaveRepo>();
+            saveRepo.SetBuild(_slot, saveRepo.Loadout);
+            return To<Showing>();
+        }
+
+        public Type On(in ResultUILogic.Input.SaveCancelled input) => To<Showing>();
     }
 
     /// <summary>
