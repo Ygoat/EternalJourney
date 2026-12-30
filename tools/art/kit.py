@@ -99,6 +99,28 @@ def rod(x0, y0, x1, y1, r, z, mat):
     o = _finish(bm, mat, 0, smooth=False)
     return o
 
+def _skin(rings, mat, bevel=0):
+    """同じ点数の輪をつないで立体にし、両端をふさぐ"""
+    bm = bmesh.new()
+    v = [[bm.verts.new((x, -y, z)) for x, y, z in pts] for pts in rings]
+    n = len(v[0])
+    for a, b in zip(v, v[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    bm.faces.new(v[0])
+    bm.faces.new(v[-1])
+    return _finish(bm, mat, bevel)
+
+def prism(points, offset, mat, bevel=0):
+    """空間の多角形（x, y, z）を offset の向きに押し出した板。傾いた装甲板や翼に使う"""
+    dx, dy, dz = offset
+    return _skin([points, [(x + dx, y + dy, z + dz) for x, y, z in points]], mat, bevel)
+
+def loft(sections, mat, bevel=0):
+    """断面（y, [(x, z), ...]）を前から後ろへつないだ胴体"""
+    return _skin([[(x, y, z) for x, z in shape] for y, shape in sections], mat, bevel)
+
 def mx(points):
     """左右反転"""
     return [(-x, y) for x, y in reversed(points)]

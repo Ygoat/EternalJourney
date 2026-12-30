@@ -38,7 +38,10 @@
 - `src/launch_movie/`。360×640 の `SubViewport` に 3D で描き、Nearest で2倍に拡大する（ほかの絵と同じ 1ドット = 2px）
 - 光の強さを `assets/launch/ramps.png` の5色に落とし、境目を市松で混ぜる。行番号は `LaunchLook.cs` の `LaunchRow` と揃える
 - 半透明は使わない。画面全体のぼかしが半透明より先に描かれ、上書きされるため。薄くするときは市松で抜く
-- **ムービーの船には天井を付ける**。バトル中は中が見えるように外して見せているだけ
+- **ムービーとタイトル画面の船には天井を付ける**。バトル中は中が見えるように外して見せているだけ
+- 天井の形は `tools/art/canopy.py` に1つだけ持ち、ムービーの立体とタイトルの絵（`ship_small`）の両方に使う。前から順に、とがった艦首・V字の風防の艦橋・光る炉心（研究コアの真上）・矢じり形の灯り・尾翼。左右はV字に並ぶ装甲板
+- 船の種類ごとの違いは `canopy.py` の `Style` で決める（重装型は厚い艦首と重ねた装甲で翼なし、強襲型は二股の刃と橙の灯り）。砲座と推進器の上には何も置かない
+- ムービーの色の表の行番号は `palette.py` の `LAUNCH` で固定する。パレットに材質を足しても、ここの並びは変えない
 - 船の立体モデルは船の種類ごとにある（`assets/launch/ship.glb`・`ship_heavy.glb`・`ship_assault.glb`）。どれを使うかは `ShipCatalog` の `ModelPath` で決まる
 - 景色を足すときは `LaunchScene`（種類）・`LaunchLook`（色）・`LaunchPlan`（動きとカメラ）に1つずつ足す。最後のカットは共通で、真上からの眺めで船が画面の上へ飛び去る。続くバトルでは、船が画面の下から入ってくる（`src/battle_opening/`）
 
@@ -258,6 +261,6 @@ tools/art/build.sh ship         # 指定した絵だけ
 | `buttons.py` | ボタン（`ui.py` から呼ばれる） |
 | `bay.py` | 格納庫の区画・タブ・鉄骨の枠・甲板（`ui.py` から呼ばれる） |
 | `launch.py` | 出撃ムービーの色の表・煙・雲（`assets/launch/`） |
-| `launch_ship.py` | 出撃ムービーの船の立体モデル（3種）。`models.py` の船に天井と船底を足す |
+| `launch_ship.py` | 出撃ムービーの船の立体モデル（3種）。`models.py` の船に、`canopy.py` の天井と船底を足す |
 
 `fx.py`・`crew.py`・`navigator.py`・`ui.py` は、名前を指定したときも毎回すべて作り直す。

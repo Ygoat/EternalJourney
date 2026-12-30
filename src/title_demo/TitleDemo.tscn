@@ -1,9 +1,11 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://src/title_demo/TitleDemo.cs" id="1_demo"]
 [ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="3_thruster"]
 [ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="13_flicker"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ship_small.png" id="px_ship_small"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ship_small_g.png" id="px_ship_small_g"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glow"]
 [ext_resource type="Texture2D" path="res://assets/pixel/gun_normal_small.png" id="px_gun_normal_small"]
 [ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="px_fx_add_t"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/muzzle.png" id="px_muzzle"]
@@ -50,10 +52,17 @@ position = Vector2(0, 178)
 scale = Vector2(1.6, 1.4)
 
 [node name="Sprite2D" type="Sprite2D" parent="Ship"]
+self_modulate = Color(0.78, 0.81, 0.88, 1)
 texture_filter = 1
 position = Vector2(0, 0)
 scale = Vector2(3.6364, 3.6364)
 texture = ExtResource("px_ship_small")
+
+[node name="PixelGlow" type="Sprite2D" parent="Ship/Sprite2D"]
+texture_filter = 2
+modulate = Color(1, 1, 1, 0.55)
+material = ExtResource("px_glow")
+texture = ExtResource("px_ship_small_g")
 
 [node name="Turret0" type="Node2D" parent="Ship"]
 position = Vector2(-90, -154)

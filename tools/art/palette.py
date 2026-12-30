@@ -31,3 +31,7 @@ MATERIALS = {
     "rorb":   (_h("0f5a34", "1f9a48", "44d668", "86f48c", "dcffd0"), False),   # リペアコア
 }
 NAMES = list(MATERIALS)
+
+# 出撃ムービーの色の表（ramps.png）に載せる材質。行番号がゲーム側の LaunchRow と結び付くので、並びを変えたり途中に足したりしない
+LAUNCH = ["hull", "blue", "navy", "teal", "steel", "gold", "purple", "red", "green", "orange", "bone", "skin",
+          "gcyan", "gred", "gorange", "ggreen", "gpurple"]

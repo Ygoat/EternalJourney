@@ -5,7 +5,7 @@ import os
 import random
 import sys
 from PIL import Image
-from palette import MATERIALS
+from palette import LAUNCH, MATERIALS
 
 # 地形などの色（暗い順に5色）。船の材質（palette.py）の後ろに続けて並べる
 EXTRA = {
@@ -31,13 +31,13 @@ def _rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 def ramps(dst):
-    rows = [(c, glow) for c, glow in MATERIALS.values()] + [([_rgb(h) for h in c], n in GLOW) for n, c in EXTRA.items()]
+    rows = [(c, glow) for c, glow in (MATERIALS[n] for n in LAUNCH)] + [([_rgb(h) for h in c], n in GLOW) for n, c in EXTRA.items()]
     im = Image.new("RGBA", (5, len(rows)))
     for y, (colors, glow) in enumerate(rows):
         for x, c in enumerate(colors):
             im.putpixel((x, y), tuple(c) + (128 if glow else 255,))      # 透明度が半分の行は自分で光る
     im.save(f"{dst}/ramps.png")
-    return {n: len(MATERIALS) + i for i, n in enumerate(EXTRA)}
+    return {n: len(LAUNCH) + i for i, n in enumerate(EXTRA)}
 
 def blobs(w, h, count, spread, r0, r1, seed, flat=1.0):
     """丸を集めたもくもく。明るさ（0〜4）を赤に入れる"""
