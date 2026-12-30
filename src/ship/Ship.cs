@@ -136,6 +136,13 @@ public partial class Ship : BaseEntity, IShip
     /// </summary>
     [Node("Sprite2D/PixelGlow")]
     public ISprite2D Glow { get; set; } = default!;
+
+    /// <summary>
+    /// 被弾したときに輪郭を光らせるシールド
+    /// </summary>
+    [Node]
+    public ShipShield Shield { get; set; } = default!;
+
     [Node]
     public Node2D ThrusterLeft { get; set; } = default!;
 
@@ -205,7 +212,9 @@ public partial class Ship : BaseEntity, IShip
             {
                 Sprite.Texture = GD.Load<Texture2D>(o.SpritePath);
                 Glow.Texture = GD.Load<Texture2D>(o.GlowPath);
+                Shield.Texture = Sprite.Texture;
             })
+            .OnOutput((in ShipLogic.Output.ShieldHit o) => Shield.Strike(o.Position))
             .OnOutput((in ShipLogic.Output.BarrierChanged o) => SetBarrierVisible(o.Active));
 
         ShipLogic.Start<ShipState.Alive>();

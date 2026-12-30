@@ -29,6 +29,11 @@ public sealed partial record ResearchCardDefinition(
     public float ValueOf(ResearchRarity rarity) => Values[(int)rarity];
 
     /// <summary>
+    /// 小さく並べるときの絵（種類ごとに違う）
+    /// </summary>
+    public string IconPath => ResearchCardCatalog.IconOf(Type);
+
+    /// <summary>
     /// 効果説明文
     /// </summary>
     public string Describe(ResearchRarity rarity) =>
@@ -159,6 +164,48 @@ public static class ResearchCardCatalog
         ResearchRarity.Evolution => "進化",
         _ => "?",
     };
+
+    /// <summary>
+    /// 種類ごとの絵の名前。同じ働きのスキル・SPと絵をそろえ、種類どうしでは重ねない
+    /// </summary>
+    private static readonly Dictionary<ResearchCardType, string> _icons = new()
+    {
+        [ResearchCardType.AtkUp] = "skill_weapon_atk",
+        [ResearchCardType.FireRateUp] = "skill_weapon_spd",
+        [ResearchCardType.MultiShot] = "skill_multi_shot",
+        [ResearchCardType.PierceUp] = "skill_bullet_spd",
+        [ResearchCardType.ReachUp] = "skill_long_range",
+        [ResearchCardType.ShipDefUp] = "armor",
+        [ResearchCardType.ShipMaxHpUp] = "hull",
+        [ResearchCardType.CooldownDown] = "sp_refresh",
+        [ResearchCardType.BuffDurationUp] = "sp_overclock",
+        [ResearchCardType.HealUp] = "skill_heal",
+        [ResearchCardType.SpGainUp] = "skill_sp_charge",
+        [ResearchCardType.SpDamageUp] = "sp_big_damage",
+        [ResearchCardType.BulletSizeUp] = "skill_big_shot",
+        [ResearchCardType.ReloadUp] = "skill_reload",
+        [ResearchCardType.ScrapRangeUp] = "magnet",
+        [ResearchCardType.CritUp] = "skill_critical",
+        [ResearchCardType.BossDamageUp] = "skill_boss",
+        [ResearchCardType.BlastRadiusUp] = "skill_blast",
+        [ResearchCardType.PoisonUp] = "skill_venom",
+        [ResearchCardType.StatusDurationUp] = "sp_stun",
+        [ResearchCardType.ChainBlastUp] = "skill_chain",
+        [ResearchCardType.LastStand] = "skill_last_stand",
+        [ResearchCardType.KillHealUp] = "skill_emergency",
+        [ResearchCardType.ScrapGainUp] = "skill_scrap",
+        [ResearchCardType.OmniShot] = "skill_evolve_shot",
+        [ResearchCardType.SplitBlast] = "sp_carpet",
+        [ResearchCardType.BranchBeam] = "skill_evolve_beam",
+        [ResearchCardType.RingSpray] = "sp_solar",
+        [ResearchCardType.ChainLightning] = "sp_thunder",
+        [ResearchCardType.Plague] = "sp_plague",
+    };
+
+    /// <summary>
+    /// 種類ごとの絵（テクスチャのパス）
+    /// </summary>
+    public static string IconOf(ResearchCardType type) => $"res://assets/icons/ui/{_icons[type]}.tres";
 
     /// <summary>
     /// 強化対象のアイコン（テクスチャのパス）

@@ -4,10 +4,10 @@
 [ext_resource type="PackedScene" path="res://src/info_panel/InfoEntryView.tscn" id="2_entry"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-content_margin_left = 26.0
-content_margin_top = 18.0
-content_margin_right = 22.0
-content_margin_bottom = 18.0
+content_margin_left = 22.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
 bg_color = Color(0.03, 0.06, 0.12, 0.9)
 border_width_left = 5
 border_width_top = 1

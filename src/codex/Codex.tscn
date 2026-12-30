@@ -34,7 +34,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 72
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 32
 
@@ -58,7 +58,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "実績"
 
@@ -68,7 +68,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "敵"
 
@@ -78,7 +78,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "ボス"
 
@@ -88,7 +88,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "武器"
 
@@ -98,7 +98,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "カード"
 
@@ -106,7 +106,7 @@ text = "カード"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.85, 1, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
@@ -132,31 +132,32 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
-columns = 4
+columns = 3
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 312)
+custom_minimum_size = Vector2(0, 290)
 layout_mode = 2
 
 [node name="ClaimButton" type="Button" parent="MarginContainer/VBoxContainer"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 76)
+custom_minimum_size = Vector2(600, 80)
 layout_mode = 2
 size_flags_horizontal = 4
 disabled = true
+theme_override_font_sizes/font_size = 32
 text = "受け取れる報酬はありません"
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 64)
+custom_minimum_size = Vector2(152, 64)
 layout_mode = 0
 offset_left = 32.0
 offset_top = 16.0
-offset_right = 152.0
+offset_right = 184.0
 offset_bottom = 80.0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 26
 text = "Back"
 icon = ExtResource("3_back")
 

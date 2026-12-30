@@ -24,7 +24,8 @@ public class EnemyWaveTest : TestClass
     {
         EnemyWave.Unlocked(0).ShouldBe(new[] { EnemyKind.Normal });
         EnemyWave.Unlocked(2).ShouldBe(new[] { EnemyKind.Normal, EnemyKind.SineWave, EnemyKind.StopAndGo, EnemyKind.Swarm });
-        EnemyWave.Unlocked(EnemyWave.MAX_LEVEL).Count.ShouldBe(Enum.GetValues<EnemyKind>().Length);
+        // 分裂体だけは、分裂機を倒したときにしか出ない
+        EnemyWave.Unlocked(EnemyWave.MAX_LEVEL).ShouldBe(Enum.GetValues<EnemyKind>().Where(kind => kind != EnemyKind.Fragment));
     }
 
     [Test]
@@ -80,6 +81,19 @@ public class EnemyWaveTest : TestClass
         EnemyWave.FormationOffsets(EnemyKind.Swarm).Distinct().Count().ShouldBe(EnemyWave.GroupSize(EnemyKind.Swarm));
         EnemyWave.FormationOffsets(EnemyKind.Column).Count.ShouldBe(EnemyWave.GroupSize(EnemyKind.Column));
         EnemyWave.FormationOffsets(EnemyKind.Normal).Count.ShouldBe(1);
+    }
+
+    [Test]
+    public void OnlySplittersSplit()
+    {
+        foreach (EnemyKind kind in Enum.GetValues<EnemyKind>())
+        {
+            (EnemyWave.SplitOf(kind) != null).ShouldBe(kind == EnemyKind.Splitter);
+        }
+        EnemyWave.SplitOf(null).ShouldBeNull();
+        EnemyWave.SplitOf(EnemyKind.Splitter).ShouldBe((EnemyKind.Fragment, EnemyWave.SPLIT_COUNT));
+        EnemyWave.SplitOffsets(EnemyWave.SPLIT_COUNT).Distinct().Count().ShouldBe(EnemyWave.SPLIT_COUNT);
+        EnemyWave.AppearLevel(EnemyKind.Fragment).ShouldBe(EnemyWave.UnlockLevel(EnemyKind.Splitter));
     }
 
     [Test]

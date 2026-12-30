@@ -20,9 +20,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 296
+theme_override_constants/margin_top = 248
 theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 104
+theme_override_constants/margin_bottom = 100
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
@@ -30,51 +30,54 @@ theme_override_constants/separation = 20
 
 [node name="Rack" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_type_variation = &"BayRack"
+theme_type_variation = &"BayPager"
 
 [node name="SpSkillTabs" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Rack"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 script = ExtResource("92_tabs")
-TileSize = Vector2(112, 136)
-TileFontSize = 16
-TileGap = 10
+TileSize = Vector2(182, 194)
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 340)
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
+size_flags_vertical = 3
 
 [node name="Buttons" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 100.0
+offset_left = 32.0
 offset_top = -84.0
-offset_right = 620.0
-offset_bottom = -20.0
+offset_right = 688.0
+offset_bottom = -16.0
 grow_vertical = 0
-theme_override_constants/separation = 40
+theme_override_constants/separation = 20
 
 [node name="RandomButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 text = "Random"
 
 [node name="ConfirmButton" type="Button" parent="Buttons"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 disabled = true
 text = "Select"
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
-offset_left = 172.0
+offset_left = 200.0
 offset_top = 18.0
 offset_right = 688.0
 offset_bottom = 78.0
@@ -84,12 +87,12 @@ vertical_alignment = 1
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 64)
+custom_minimum_size = Vector2(152, 64)
 layout_mode = 0
 offset_left = 32.0
 offset_top = 16.0
-offset_right = 152.0
+offset_right = 184.0
 offset_bottom = 80.0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 26
 text = "Back"
 icon = ExtResource("91_back")

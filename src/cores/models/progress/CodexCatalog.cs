@@ -73,7 +73,7 @@ public static class CodexCatalog
         var entries = new List<CodexEntry>();
         entries.AddRange(EnemyCatalog.All.Select(enemy => new CodexEntry(
             IdOf(enemy.Kind), CodexKind.Enemy, enemy.Name, enemy.Trait, enemy.Description, enemy.IconPath,
-            $"脅威 LV {EnemyWave.UnlockLevel(enemy.Kind) + 1} ごろから現れる。倒すと載る")));
+            $"脅威 LV {EnemyWave.AppearLevel(enemy.Kind) + 1} ごろから現れる。倒すと載る")));
         entries.AddRange(StageCatalog.All.Select(stage => (Stage: stage, Boss: EnemyCatalog.Get(stage.Boss))).Select(pair => new CodexEntry(
             IdOf(pair.Boss.Kind), CodexKind.Boss, pair.Stage.BossName, pair.Boss.Trait,
             $"{pair.Stage.Name}のボス。{pair.Boss.Description}", pair.Boss.IconPath,
@@ -83,7 +83,7 @@ public static class CodexCatalog
             "格納庫（Hangar）で解放すると載る")));
         entries.AddRange(ResearchCardCatalog.All.Concat(ResearchCardCatalog.Evolutions).Select(card => new CodexEntry(
             IdOf(card.Type), CodexKind.Card, card.Name, ResearchCardCatalog.TargetLabel(card.Target), DescribeCard(card),
-            ResearchCardCatalog.TargetIcon(card.Target),
+            card.IconPath,
             EvolutionCatalog.Find(card.Type) is null
                 ? "研究で選ぶと載る"
                 : $"同じ系統の研究カードを{EvolutionCatalog.REQUIRED_CARDS}枚集めると現れる進化")));

@@ -1,8 +1,12 @@
 namespace EternalJourney.BattleMenu.State;
 
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Ui;
 using Godot;
 using Shouldly;
 
@@ -130,6 +134,35 @@ public class BattleMenuLogicTest : TestClass
         logic.State.ShouldBeOfType<BattleMenuState.Unavailable>();
         battleRepo.RequestMenu();
         battleRepo.Paused.Value.ShouldBeFalse();
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 開くと「システム」から始まり、「バトル」に切り替えると研究の効果が並ぶ
+    /// </summary>
+    [Test]
+    public void BattleTabListsAcquiredResearch()
+    {
+        using var battleRepo = new BattleRepo();
+        using var appRepo = new AppRepo();
+        var logic = Create(battleRepo, appRepo);
+        var tabs = new List<BattleMenuTab>();
+        IReadOnlyList<InfoEntry> entries = System.Array.Empty<InfoEntry>();
+        logic.Bind()
+            .OnOutput((in BattleMenuLogic.Output.TabChanged o) => tabs.Add(o.Tab))
+            .OnOutput((in BattleMenuLogic.Output.ResearchShown o) => entries = o.Entries);
+
+        logic.Input(new BattleMenuLogic.Input.MenuPressed());
+        logic.Input(new BattleMenuLogic.Input.TabPressed(BattleMenuTab.Battle));
+        tabs.ShouldBe(new[] { BattleMenuTab.System, BattleMenuTab.Battle });
+        entries.ShouldBe(new[] { AcquiredResearch.Guide });
+
+        logic.Input(new BattleMenuLogic.Input.ResumePressed());
+        battleRepo.ApplyResearchCard(new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Rare));
+        logic.Input(new BattleMenuLogic.Input.MenuPressed());
+        tabs[^1].ShouldBe(BattleMenuTab.System);
+        logic.Input(new BattleMenuLogic.Input.TabPressed(BattleMenuTab.Battle));
+        entries.Single().Title.ShouldBe("攻撃力増強");
         logic.Dispose();
     }
 }

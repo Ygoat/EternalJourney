@@ -5,6 +5,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using EternalJourney.Enemy.Base;
 using EternalJourney.Enemy.Summoner.State;
 using EternalJourney.Enemy.Standard;
 using EternalJourney.Weapon.Standard;
@@ -53,7 +54,7 @@ public partial class SummonerEnemy : StandardEnemy, ISummonerEnemy
     /// 盾
     /// </summary>
     [Node]
-    public SummonerShield Shield { get; set; } = default!;
+    public EnemyShield Shield { get; set; } = default!;
 
     /// <summary>
     /// 増援を呼ぶときの格納口の光

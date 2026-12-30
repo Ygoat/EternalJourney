@@ -51,6 +51,12 @@ public class CodexCatalogTest : TestClass
             ["08_KamikazeEnemy"] = EnemyKind.Kamikaze,
             ["09_HeavyEnemy"] = EnemyKind.Heavy,
             ["10_ColumnEnemy"] = EnemyKind.Column,
+            ["14_GuardianEnemy"] = EnemyKind.Guardian,
+            ["15_SquadEnemy"] = EnemyKind.Squad,
+            ["16_SplitterEnemy"] = EnemyKind.Splitter,
+            ["17_FragmentEnemy"] = EnemyKind.Fragment,
+            ["18_LancerEnemy"] = EnemyKind.Lancer,
+            ["19_LeechEnemy"] = EnemyKind.Leech,
         };
         foreach ((string scene, EnemyKind kind) in scenes)
         {

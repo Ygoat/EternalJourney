@@ -80,9 +80,10 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// <param name="RarityText">レアリティの表記</param>
     /// <param name="Hint">進化までの枚数（関係ないカードは空。効かないカードはその旨）</param>
     /// <param name="Works">今の装備で効くか（効かないカードは暗くする）</param>
+    /// <param name="IconPath">種類の絵</param>
     public readonly record struct CardView(
         ResearchRarity Rarity, ResearchTarget Target, string TargetText, string Name,
-        string Value, string Effect, string RarityText, string Hint, bool Works);
+        string Value, string Effect, string RarityText, string Hint, bool Works, string IconPath);
 
     /// <summary>
     /// カードを出すときの音（流れている BGM の調に合わせる）
@@ -120,7 +121,7 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
             views[i] = new CardView(
                 card.Rarity, def.Target, ResearchCardCatalog.TargetLabel(def.Target), def.Name,
                 def.DescribeValue(card.Rarity), def.DescribeSubject(), card.Rarity.ToString().ToUpperInvariant(),
-                works ? EvolutionCatalog.HintFor(card.Type, acquired, context.Weapons) : USELESS_HINT, works);
+                works ? EvolutionCatalog.HintFor(card.Type, acquired, context.Weapons) : USELESS_HINT, works, def.IconPath);
         }
         return views;
     }

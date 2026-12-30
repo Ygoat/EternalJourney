@@ -101,7 +101,7 @@ public class CodexLogicTest : TestClass
         appRepo.RequestCodex();
 
         logic.Input(new CodexLogic.Input.TabPressed(CodexTab.Enemy));
-        view.Entries.Count.ShouldBe("発見 1 / 9");
+        view.Entries.Count.ShouldBe($"発見 1 / {System.Enum.GetValues<EternalJourney.Cores.Models.Enemy.EnemyKind>().Length}");
         view.Entries.Items[0].ShouldBe(new CodexLogic.EntryView("斥候機", "res://assets/pixel/ui/enemy_normal.png", true));
         view.Entries.Items[1].Label.ShouldBe(CodexLogic.UNKNOWN);
         view.Selection.Selected.ShouldBe(CodexLogic.NO_SELECTION);

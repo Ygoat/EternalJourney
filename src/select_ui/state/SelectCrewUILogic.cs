@@ -31,11 +31,6 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
     }
 
     /// <summary>
-    /// 未選択を表すインデックス
-    /// </summary>
-    public const int NO_SELECTION = -1;
-
-    /// <summary>
     /// 何も選んでいないときの案内
     /// </summary>
     public static readonly InfoEntry Guide = InfoEntry.Guide(
@@ -48,14 +43,21 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
     public static class Input
     {
         /// <summary>
-        /// 指揮官ボタンのトグル
+        /// タブの押下
         /// </summary>
-        public readonly record struct CommanderToggled(int Index, bool Pressed);
+        public readonly record struct TabPressed(int Tab);
 
         /// <summary>
-        /// 作業クルーボタンのトグル
+        /// ページ送り（1: 次へ / -1: 前へ）
         /// </summary>
-        public readonly record struct WorkerToggled(int Index, bool Pressed);
+        public readonly record struct PageTurned(int Step);
+
+        /// <summary>
+        /// クルーのボタンのトグル
+        /// </summary>
+        /// <param name="Index">候補の番号（Candidates の順）</param>
+        /// <param name="Pressed">押したあとの状態</param>
+        public readonly record struct CrewToggled(int Index, bool Pressed);
 
         /// <summary>
         /// 決定ボタン押下
@@ -79,25 +81,43 @@ public partial class SelectCrewUILogic : LogicBlock, ISelectCrewUILogic
     public static class Output
     {
         /// <summary>
-        /// 候補の表示名と絵、まだ解放していないか
+        /// 候補の一覧
         /// </summary>
-        public readonly record struct Initialized(
-            IReadOnlyList<string> CommanderNames, IReadOnlyList<string> CommanderIcons, IReadOnlyList<bool> CommanderLocked,
-            IReadOnlyList<string> WorkerNames, IReadOnlyList<string> WorkerIcons, IReadOnlyList<bool> WorkerLocked);
+        public readonly record struct Initialized(TileSheet Sheet);
+
+        /// <summary>
+        /// 開いているタブ・ページの変化（選んだ人数もタブに出す）
+        /// </summary>
+        public readonly record struct TabChanged(TabView View);
 
         /// <summary>
         /// 選択状態の変化
         /// </summary>
-        /// <param name="CommanderIndex">選択中の指揮官（未選択は NO_SELECTION）</param>
-        /// <param name="WorkerSelected">作業クルーごとの選択状態</param>
+        /// <param name="Selected">候補ごとの選択状態</param>
         /// <param name="Info">説明パネルの表示内容</param>
         /// <param name="CanConfirm">決定できるか</param>
-        public readonly record struct SelectionChanged(
-            int CommanderIndex,
-            IReadOnlyList<bool> WorkerSelected,
-            IReadOnlyList<InfoEntry> Info,
-            bool CanConfirm);
+        public readonly record struct SelectionChanged(IReadOnlyList<bool> Selected, IReadOnlyList<InfoEntry> Info, bool CanConfirm);
     }
+
+    /// <summary>
+    /// 候補（指揮官 → 作業クルーの順）
+    /// </summary>
+    public static readonly IReadOnlyList<CrewDefinition> Candidates = CrewCatalog.Commanders.Concat(CrewCatalog.Workers).ToArray();
+
+    /// <summary>
+    /// タブに並べる役割
+    /// </summary>
+    public static readonly IReadOnlyList<CrewRole> Roles = new[] { CrewRole.Commander, CrewRole.Worker };
+
+    /// <summary>
+    /// タブの名前
+    /// </summary>
+    public static string RoleName(CrewRole role) => role == CrewRole.Commander ? "指揮官" : "作業クルー";
+
+    /// <summary>
+    /// 役割ごとに乗せる人数
+    /// </summary>
+    public static int SeatsOf(CrewRole role) => role == CrewRole.Commander ? 1 : CrewCatalog.WORKER_COUNT;
 
     /// <summary>
     /// 候補の表示名（名前と個性）
@@ -116,101 +136,119 @@ public abstract partial record SelectCrewUIState : LogicBlockState
     /// 選択待ち
     /// </summary>
     public record Idle : SelectCrewUIState,
-        IGet<SelectCrewUILogic.Input.CommanderToggled>,
-        IGet<SelectCrewUILogic.Input.WorkerToggled>,
+        IGet<SelectCrewUILogic.Input.TabPressed>,
+        IGet<SelectCrewUILogic.Input.PageTurned>,
+        IGet<SelectCrewUILogic.Input.CrewToggled>,
         IGet<SelectCrewUILogic.Input.ConfirmPressed>,
         IGet<SelectCrewUILogic.Input.RandomPressed>,
         IGet<SelectCrewUILogic.Input.BackPressed>
     {
-        // 選択状態（OnEnterで初期化する）
-        private int _commander = SelectCrewUILogic.NO_SELECTION;
-        private readonly List<int> _workers = new();
+        /// <summary>
+        /// 選んだ候補（選んだ順。OnEnterで初期化する）
+        /// </summary>
+        private readonly List<int> _selected = new();
 
         /// <summary>
         /// 押された未解放のクルー（なければ null）
         /// </summary>
         private CrewDefinition? _locked;
 
+        /// <summary>
+        /// タブとタイル（解放の状態を写すので、OnEnterで作り直す）
+        /// </summary>
+        private TileSheet _sheet = default!;
+
+        /// <summary>
+        /// 開いているタブとページ（OnEnterで初期化する）
+        /// </summary>
+        private TilePlace _place;
+
         public Idle()
         {
             this.OnEnter(() =>
             {
-                _commander = SelectCrewUILogic.NO_SELECTION;
-                _workers.Clear();
+                _selected.Clear();
                 if (Get<IGameRepo>().Draft is Loadout draft)
                 {
-                    _commander = CrewCatalog.Commanders.IndexWhere(crew => crew.Id == draft.CommanderId && CanUse(crew));
-                    _workers.AddRange(draft.WorkerIds
-                        .Select(id => CrewCatalog.Workers.IndexWhere(crew => crew.Id == id && CanUse(crew)))
+                    _selected.AddRange(draft.WorkerIds.Append(draft.CommanderId)
+                        .Select(id => SelectCrewUILogic.Candidates.IndexWhere(crew => crew.Id == id && CanUse(crew)))
                         .Where(index => index >= 0));
                 }
                 _locked = null;
-                Output(new SelectCrewUILogic.Output.Initialized(
-                    CrewCatalog.Commanders.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
-                    CrewCatalog.Commanders.Select(c => c.IconPath).ToArray(),
-                    CrewCatalog.Commanders.Select(c => !CanUse(c)).ToArray(),
-                    CrewCatalog.Workers.Select(SelectCrewUILogic.ButtonLabel).ToArray(),
-                    CrewCatalog.Workers.Select(c => c.IconPath).ToArray(),
-                    CrewCatalog.Workers.Select(c => !CanUse(c)).ToArray()));
+                _place = default;
+                _sheet = TileSheet.Create(
+                    SelectCrewUILogic.Candidates, SelectCrewUILogic.Roles, crew => crew.Role, SelectCrewUILogic.RoleName,
+                    crew => new TileView(SelectCrewUILogic.ButtonLabel(crew), crew.IconPath, Locked: !CanUse(crew)));
+                Output(new SelectCrewUILogic.Output.Initialized(_sheet));
                 NotifySelection();
             });
         }
 
-        public Type On(in SelectCrewUILogic.Input.CommanderToggled input)
+        public Type On(in SelectCrewUILogic.Input.TabPressed input)
         {
-            if (input.Index < 0 || input.Index >= CrewCatalog.Commanders.Count)
-            {
-                return ToSelf();
-            }
-            if (ShowLocked(CrewCatalog.Commanders[input.Index]))
-            {
-                return ToSelf();
-            }
-            if (input.Pressed)
-            {
-                // 指揮官は1名だけ（前の選択は外れる）
-                _commander = input.Index;
-            }
-            else if (input.Index == _commander)
-            {
-                _commander = SelectCrewUILogic.NO_SELECTION;
-            }
+            _place = new TilePlace(input.Tab);
             NotifySelection();
             return ToSelf();
         }
 
-        public Type On(in SelectCrewUILogic.Input.WorkerToggled input)
+        public Type On(in SelectCrewUILogic.Input.PageTurned input)
         {
-            if (input.Index < 0 || input.Index >= CrewCatalog.Workers.Count)
-            {
-                return ToSelf();
-            }
-            if (ShowLocked(CrewCatalog.Workers[input.Index]))
-            {
-                return ToSelf();
-            }
-            if (input.Pressed && !_workers.Contains(input.Index) && _workers.Count < CrewCatalog.WORKER_COUNT)
-            {
-                _workers.Add(input.Index);
-            }
-            else if (!input.Pressed)
-            {
-                _workers.Remove(input.Index);
-            }
-            // 5人目は選択状態に戻さない（NotifySelection で押下が解除される）
+            _place = _sheet.Turn(_place, input.Step);
             NotifySelection();
             return ToSelf();
+        }
+
+        public Type On(in SelectCrewUILogic.Input.CrewToggled input)
+        {
+            if (input.Index < 0 || input.Index >= SelectCrewUILogic.Candidates.Count)
+            {
+                return ToSelf();
+            }
+            CrewDefinition crew = SelectCrewUILogic.Candidates[input.Index];
+            // 未解放のクルーは選択を変えず、解放のしかたを案内する
+            _locked = CanUse(crew) ? null : crew;
+            if (_locked is null)
+            {
+                if (!input.Pressed)
+                {
+                    _selected.Remove(input.Index);
+                }
+                else if (!_selected.Contains(input.Index))
+                {
+                    Board(crew, input.Index);
+                }
+            }
+            // 5人目の作業クルーは選択状態に戻さない（NotifySelection で押下が解除される）
+            NotifySelection();
+            return ToSelf();
+        }
+
+        /// <summary>
+        /// 空きがあれば乗せる。指揮官は1名だけなので、前の指揮官と入れ替える
+        /// </summary>
+        private void Board(CrewDefinition crew, int index)
+        {
+            if (crew.Role == CrewRole.Commander)
+            {
+                _selected.RemoveAll(i => SelectCrewUILogic.Candidates[i].Role == CrewRole.Commander);
+            }
+            if (CountOf(crew.Role) < SelectCrewUILogic.SeatsOf(crew.Role))
+            {
+                _selected.Add(index);
+            }
         }
 
         public Type On(in SelectCrewUILogic.Input.RandomPressed input)
         {
             Random rng = Get<Random>();
-            int[] commanders = Usable(CrewCatalog.Commanders);
-            int[] workers = Usable(CrewCatalog.Workers);
             _locked = null;
-            _commander = commanders[rng.Next(commanders.Length)];
-            _workers.Clear();
-            _workers.AddRange(RandomPick.Distinct(rng, workers.Length, CrewCatalog.WORKER_COUNT).Select(i => workers[i]));
+            _selected.Clear();
+            foreach (CrewRole role in SelectCrewUILogic.Roles)
+            {
+                int[] usable = Enumerable.Range(0, SelectCrewUILogic.Candidates.Count)
+                    .Where(i => SelectCrewUILogic.Candidates[i].Role == role && CanUse(SelectCrewUILogic.Candidates[i])).ToArray();
+                _selected.AddRange(RandomPick.Distinct(rng, usable.Length, SelectCrewUILogic.SeatsOf(role)).Select(i => usable[i]));
+            }
             NotifySelection();
             return ToSelf();
         }
@@ -221,10 +259,11 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             {
                 return ToSelf();
             }
+            CrewDefinition[] crews = _selected.Select(i => SelectCrewUILogic.Candidates[i]).ToArray();
             IGameRepo gameRepo = Get<IGameRepo>();
             gameRepo.SetSelectedCrew(
-                CrewCatalog.Commanders[_commander],
-                _workers.Select(i => CrewCatalog.Workers[i]).ToArray());
+                crews.Single(crew => crew.Role == CrewRole.Commander),
+                crews.Where(crew => crew.Role == CrewRole.Worker).ToArray());
             gameRepo.NotifyCrewSelected();
             return ToSelf();
         }
@@ -237,26 +276,12 @@ public abstract partial record SelectCrewUIState : LogicBlockState
 
         private bool CanUse(CrewDefinition crew) => Get<IProgressRepo>().CanUse(ProgressCatalog.IdOfCrew(crew.Id));
 
-        private int[] Usable(IReadOnlyList<CrewDefinition> crews) =>
-            Enumerable.Range(0, crews.Count).Where(i => CanUse(crews[i])).ToArray();
+        private int CountOf(CrewRole role) => _selected.Count(i => SelectCrewUILogic.Candidates[i].Role == role);
+
+        private bool CanConfirm => SelectCrewUILogic.Roles.All(role => CountOf(role) == SelectCrewUILogic.SeatsOf(role));
 
         /// <summary>
-        /// 未解放のクルーなら、選択を変えずに解放のしかたを案内する
-        /// </summary>
-        /// <returns>未解放だったか</returns>
-        private bool ShowLocked(CrewDefinition crew)
-        {
-            _locked = CanUse(crew) ? null : crew;
-            if (_locked is null)
-            {
-                return false;
-            }
-            NotifySelection();
-            return true;
-        }
-
-        /// <summary>
-        /// 選んだクルー（指揮官 → 作業クルーの順）の説明。誰も選んでいなければ案内
+        /// 選んだクルーの説明（最後に選んだ1人をいちばん上に出す）。誰も選んでいなければ案内
         /// </summary>
         private InfoEntry[] BuildInfo()
         {
@@ -265,24 +290,18 @@ public abstract partial record SelectCrewUIState : LogicBlockState
                 return new[] { ProgressText.Locked(ProgressCatalog.IdOfCrew(locked.Id)) };
             }
             IProgressRepo progressRepo = Get<IProgressRepo>();
-            var crews = new List<CrewDefinition>();
-            if (_commander != SelectCrewUILogic.NO_SELECTION)
-            {
-                crews.Add(CrewCatalog.Commanders[_commander]);
-            }
-            crews.AddRange(_workers.Select(i => CrewCatalog.Workers[i]));
-            return crews.Count == 0
+            return _selected.Count == 0
                 ? new[] { SelectCrewUILogic.Guide }
-                : crews.Select(progressRepo.Trained).Select(crew => EquipmentInfo.Crew(crew)).ToArray();
+                : Enumerable.Reverse(_selected).Select(i => EquipmentInfo.Crew(progressRepo.Trained(SelectCrewUILogic.Candidates[i]))).ToArray();
         }
-
-        private bool CanConfirm =>
-            _commander != SelectCrewUILogic.NO_SELECTION && _workers.Count == CrewCatalog.WORKER_COUNT;
 
         private void NotifySelection()
         {
-            bool[] selected = Enumerable.Range(0, CrewCatalog.Workers.Count).Select(_workers.Contains).ToArray();
-            Output(new SelectCrewUILogic.Output.SelectionChanged(_commander, selected, BuildInfo(), CanConfirm));
+            bool[] selected = Enumerable.Range(0, SelectCrewUILogic.Candidates.Count).Select(_selected.Contains).ToArray();
+            string[] labels = SelectCrewUILogic.Roles
+                .Select(role => $"{SelectCrewUILogic.RoleName(role)} {CountOf(role)}/{SelectCrewUILogic.SeatsOf(role)}").ToArray();
+            Output(new SelectCrewUILogic.Output.TabChanged(_sheet.Show(_place, _ => 0) with { Labels = labels }));
+            Output(new SelectCrewUILogic.Output.SelectionChanged(selected, BuildInfo(), CanConfirm));
         }
     }
 }

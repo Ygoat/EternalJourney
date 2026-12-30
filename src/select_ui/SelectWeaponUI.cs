@@ -145,6 +145,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             targets[i].Pressed += _slotHandlers[i];
         }
         WeaponTabs.TabPressed += OnTabPressed;
+        WeaponTabs.PageTurned += OnPageTurned;
         WeaponTabs.TileToggled += OnWeaponToggled;
         RandomButton.Pressed += OnRandomPressed;
         BackButton.Pressed += OnBackPressed;
@@ -153,6 +154,8 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     }
 
     private void OnTabPressed(int tab) => Logic.Input(new SelectWeaponUILogic.Input.TabPressed(tab));
+
+    private void OnPageTurned(int step) => Logic.Input(new SelectWeaponUILogic.Input.PageTurned(step));
 
     private void OnWeaponToggled(int index, bool pressed) => Logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(index));
 
@@ -170,6 +173,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             targets[i].Pressed -= _slotHandlers[i];
         }
         WeaponTabs.TabPressed -= OnTabPressed;
+        WeaponTabs.PageTurned -= OnPageTurned;
         WeaponTabs.TileToggled -= OnWeaponToggled;
         RandomButton.Pressed -= OnRandomPressed;
         BackButton.Pressed -= OnBackPressed;

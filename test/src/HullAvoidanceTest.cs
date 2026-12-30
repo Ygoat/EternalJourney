@@ -28,6 +28,19 @@ public class HullAvoidanceTest : TestClass
     }
 
     [Test]
+    public void ShotsStopAtTheOutline()
+    {
+        for (int i = 0; i < 24; i++)
+        {
+            Vector2 from = HULL.Center + Vector2.Right.Rotated(Mathf.Tau * i / 24f) * 500f;
+            Vector2 at = HULL.EntryPoint(from, HULL.Center + new Vector2(60f, -40f));
+            HULL.Distance(at).ShouldBe(0f, 0.6f);
+        }
+        // 船をかすめもしないなら、狙った位置のまま
+        HULL.EntryPoint(Vector2.Zero, new Vector2(700f, 0f)).ShouldBe(new Vector2(700f, 0f));
+    }
+
+    [Test]
     public void EnemiesFromEveryDirectionGoAroundTheHullAndLeave()
     {
         const float BODY = 28f;

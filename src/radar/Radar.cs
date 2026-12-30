@@ -7,6 +7,7 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Enemy.Base;
 using EternalJourney.Radar.State;
 using Godot;
 
@@ -140,7 +141,9 @@ public partial class Radar : Area2D, IRadar
 
         OnAreaEnemies = GetOverlappingAreas()
             .Where(e => (e.CollisionLayer & TargetMask) != 0)
-            .OrderBy(enemy => GlobalPosition.DistanceTo(enemy.GlobalPosition))
+            // 射撃を引きつける敵（盾持ち型）がいれば、近さより先に選ぶ
+            .OrderByDescending(enemy => enemy is IBaseEnemy { DrawsFire: true })
+            .ThenBy(enemy => GlobalPosition.DistanceTo(enemy.GlobalPosition))
             .ToList();
         // ロジックブロックにオーバーラップしている敵のArea2Dノードリストを入力
         RadarLogic.Input(new RadarLogic.Input.PhysicProcess(GetOverlappingAreas().ToList<Node2D>()));

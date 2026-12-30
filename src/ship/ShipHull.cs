@@ -34,7 +34,41 @@ public readonly record struct ShipHull(Vector2 Center, float Rotation, Vector2 H
         return (outward * side).Rotated(Rotation);
     }
 
-    private Vector2 ToLocal(Vector2 position) => (position - Center).Rotated(-Rotation);
+    /// <summary>
+    /// 外から狙って撃ったとき、最初に船体の縁へ当たる位置（当たらなければ狙った位置）
+    /// </summary>
+    public Vector2 EntryPoint(Vector2 from, Vector2 aim)
+    {
+        Vector2 dir = from.DirectionTo(aim);
+        float length = from.DistanceTo(aim);
+        float at = 0f;
+        for (int i = 0; i < ENTRY_STEPS && at < length; i++)
+        {
+            float gap = Distance(from + (dir * at));
+            if (gap <= 0.5f)
+            {
+                return from + (dir * at);
+            }
+            // 縁までの距離だけ進んでも、縁を飛び越えることはない
+            at += gap;
+        }
+        return aim;
+    }
+
+    /// <summary>
+    /// 縁を探すときに進む回数の上限
+    /// </summary>
+    private const int ENTRY_STEPS = 32;
+
+    /// <summary>
+    /// 船体の中心から見た位置を、画面の位置に直す
+    /// </summary>
+    public Vector2 ToGlobal(Vector2 local) => Center + local.Rotated(Rotation);
+
+    /// <summary>
+    /// 画面の位置を、船体の中心から見た位置に直す（船の傾きも除く）
+    /// </summary>
+    public Vector2 ToLocal(Vector2 position) => (position - Center).Rotated(-Rotation);
 
     /// <summary>
     /// 角の丸みの中心から見た位置（右下の角に折りたたんだもの）

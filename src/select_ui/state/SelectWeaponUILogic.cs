@@ -40,7 +40,7 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     /// <summary>
     /// タイルの1行に入る文字数
     /// </summary>
-    public const int TILE_NAME_CHARS = 5;
+    public const int TILE_NAME_CHARS = 7;
 
     /// <summary>
     /// 銃座を選んでいない
@@ -67,7 +67,7 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     /// <summary>
     /// 銃座1つ分の表示
     /// </summary>
-    /// <param name="Label">ボタンの文字（銃座名と武器名）</param>
+    /// <param name="Label">ボタンの文字（武器名。場所は船の絵の四隅に置いて示す）</param>
     /// <param name="IconPath">武器のアイコン（空なら出さない）</param>
     public readonly record struct SlotView(string Label, string IconPath);
 
@@ -80,6 +80,11 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         /// タブの押下
         /// </summary>
         public readonly record struct TabPressed(int Tab);
+
+        /// <summary>
+        /// ページ送り（1: 次へ / -1: 前へ）
+        /// </summary>
+        public readonly record struct PageTurned(int Step);
 
         /// <summary>
         /// 武器ボタン押下
@@ -120,7 +125,7 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         public readonly record struct Initialized(TileSheet Sheet, string ShipIcon);
 
         /// <summary>
-        /// 開いているタブの変化（選んでいる数もタブに出す）
+        /// 開いているタブ・ページの変化（選んでいる数もタブに出す）
         /// </summary>
         public readonly record struct TabChanged(TabView View);
 
@@ -148,11 +153,11 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     }
 
     /// <summary>
-    /// 銃座のボタン表示（銃座名と武器名）
+    /// 銃座のボタン表示
     /// </summary>
-    public static SlotView ToSlotView(int weapon, int slot) => weapon == EMPTY
-        ? new SlotView($"{WeaponCatalog.SlotName(slot)}\n{EMPTY_LABEL}", "")
-        : new SlotView($"{WeaponCatalog.SlotName(slot)}\n{WeaponCatalog.All[weapon].Name}", WeaponCatalog.All[weapon].IconPath);
+    public static SlotView ToSlotView(int weapon) => weapon == EMPTY
+        ? new SlotView(EMPTY_LABEL, "")
+        : new SlotView(WeaponCatalog.All[weapon].Name, WeaponCatalog.All[weapon].IconPath);
 }
 
 /// <summary>
@@ -166,6 +171,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
     /// </summary>
     public record Idle : SelectWeaponUIState,
         IGet<SelectWeaponUILogic.Input.TabPressed>,
+        IGet<SelectWeaponUILogic.Input.PageTurned>,
         IGet<SelectWeaponUILogic.Input.WeaponPressed>,
         IGet<SelectWeaponUILogic.Input.SlotPressed>,
         IGet<SelectWeaponUILogic.Input.RandomPressed>,
@@ -183,9 +189,9 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         private TileSheet _sheet = default!;
 
         /// <summary>
-        /// 開いているタブ（OnEnterで初期化する）
+        /// 開いているタブとページ（OnEnterで初期化する）
         /// </summary>
-        private int _tab;
+        private TilePlace _place;
 
         public Idle()
         {
@@ -200,7 +206,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 }
                 _active = SelectWeaponUILogic.NO_SLOT;
                 _info = new[] { SelectWeaponUILogic.Guide };
-                _tab = 0;
+                _place = default;
                 _sheet = TileSheet.Create(
                     WeaponCatalog.All, WeaponCatalog.Kinds, weapon => weapon.Kind, WeaponCatalog.KindName,
                     weapon => new TileView(TileSheet.BreakName(weapon.Name, SelectWeaponUILogic.TILE_NAME_CHARS), weapon.IconPath, Locked: !CanUse(weapon)));
@@ -211,7 +217,14 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
 
         public Type On(in SelectWeaponUILogic.Input.TabPressed input)
         {
-            _tab = input.Tab;
+            _place = new TilePlace(input.Tab);
+            NotifySelection();
+            return ToSelf();
+        }
+
+        public Type On(in SelectWeaponUILogic.Input.PageTurned input)
+        {
+            _place = _sheet.Turn(_place, input.Step);
             NotifySelection();
             return ToSelf();
         }
@@ -266,7 +279,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 _active = input.Slot;
                 int weapon = _slots[input.Slot];
                 // 付け替える相手を探しやすいよう、いま入っている武器のタブを開く
-                _tab = weapon == SelectWeaponUILogic.EMPTY ? _tab : _sheet.TabOf[weapon];
+                _place = weapon == SelectWeaponUILogic.EMPTY ? _place : _sheet.PlaceOf(weapon);
                 _info = new[]
                 {
                     weapon == SelectWeaponUILogic.EMPTY
@@ -331,7 +344,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             SelectWeaponUILogic.SlotView[] slots = _slots.Select(SelectWeaponUILogic.ToSlotView).ToArray();
             WeaponType[] mounted = _slots.Where(i => i != SelectWeaponUILogic.EMPTY).Select(i => WeaponCatalog.All[i].Type).ToArray();
             TileMark[] marks = WeaponCatalog.All.Select((weapon, i) => equipped[i] || !CanUse(weapon) ? default : PartnerMark(mounted, weapon)).ToArray();
-            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_tab, i => _slots.Count(weapon => weapon == i), marks)));
+            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_place, i => _slots.Count(weapon => weapon == i), marks)));
             Output(new SelectWeaponUILogic.Output.SynergyChanged(marks, TileMark.SynergyTags(mounted)));
             Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, slots, _active, _info, CanConfirm));
         }

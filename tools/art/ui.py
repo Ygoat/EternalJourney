@@ -178,6 +178,9 @@ def icons():
     o["quick"] = I().poly((1, 2), (1, 15), (8, 8.5)).poly((9, 2), (9, 15), (16, 8.5)).poly((1, 11), (1, 15), (5, 11), c=G).poly((9, 11), (9, 15), (13, 11), c=G)
     o["quit"] = I().box(1, 1, 10, 16).box(3, 3, 8, 14, N).box(8, 6, 10, 11, N).box(5, 7, 12, 10).poly((12, 4), (12, 13), (17, 8.5)).box(1, 15, 10, 16, G)
     o["save"] = I().box(1, 1, 16, 16).box(14, 1, 16, 2, N).box(4, 1, 12, 6, G).box(9, 2, 10, 5).box(4, 9, 13, 16, N).box(5, 10, 12, 16).box(6, 12, 11, 12, N).box(6, 14, 11, 14, N)
+    chev = lambda i, x, c=W: i.poly((x, 1), (x + 4, 1), (x + 10, 8.5), (x + 4, 16), (x, 16), (x + 6, 8.5), c=c)
+    o["next"] = chev(I(), 4)
+    o["prev"] = I(); o["prev"].im = o["next"].im.transpose(Image.FLIP_LEFT_RIGHT)
     return o
 
 def lock():
@@ -268,7 +271,8 @@ region = Rect2({x * DOT}, {y * DOT}, {18 * DOT}, {18 * DOT})
         save(Image.open(f"{root}/assets/pixel/gun_{g}.png").convert("RGBA"), f"{ui}/gun_{g}.png")
     for kind in ("", "_heavy", "_assault"):
         save(Image.open(f"{root}/assets/pixel/ship{kind}_icon.png").convert("RGBA"), f"{ui}/ship{kind}.png")
-    for enemy in ("normal", "sine", "stopgo", "homing", "orbit", "swarm", "kamikaze", "heavy", "column", "boss", "barrage", "summoner", "citadel"):
+    for enemy in ("normal", "sine", "stopgo", "homing", "orbit", "swarm", "kamikaze", "heavy", "column",
+                  "guardian", "squad", "splitter", "fragment", "lancer", "leech", "boss", "barrage", "summoner", "citadel"):
         save(portrait(f"{root}/assets/pixel", enemy), f"{ui}/enemy_{enemy}.png")
     save(lock(), f"{ui}/lock.png")
     save(core(), f"{ui}/core.png")

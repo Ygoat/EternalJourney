@@ -87,6 +87,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
             });
 
         SpSkillTabs.TabPressed += OnTabPressed;
+        SpSkillTabs.PageTurned += OnPageTurned;
         SpSkillTabs.TileToggled += OnSpSkillToggled;
         ConfirmButton.Pressed += OnConfirmPressed;
         RandomButton.Pressed += OnRandomPressed;
@@ -96,6 +97,8 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     }
 
     private void OnTabPressed(int tab) => Logic.Input(new SelectSpSkillUILogic.Input.TabPressed(tab));
+
+    private void OnPageTurned(int step) => Logic.Input(new SelectSpSkillUILogic.Input.PageTurned(step));
 
     private void OnSpSkillToggled(int index, bool pressed) => Logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(index, pressed));
 
@@ -108,6 +111,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
     public void OnExitTree()
     {
         SpSkillTabs.TabPressed -= OnTabPressed;
+        SpSkillTabs.PageTurned -= OnPageTurned;
         SpSkillTabs.TileToggled -= OnSpSkillToggled;
         ConfirmButton.Pressed -= OnConfirmPressed;
         RandomButton.Pressed -= OnRandomPressed;

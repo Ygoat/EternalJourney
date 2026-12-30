@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/HomingMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="Script" path="res://src/enemy/leech/LeechEnemy.cs" id="5_enemy"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_leech.tres" id="px_body"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_leech_g.png" id="px_glow"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glowmat"]
+[ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="6_flicker"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="7_add"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="8_light"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/spark.png" id="9_spark"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+TurnSpeed = 3.0
+MaxTurnAngle = 90.0
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 11.0
+CurrentDur = 11.0
+Atk = 1.0
+Spd = 2.1
+Def = 0.0
+Size = 1.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(42, 42)
+
+[node name="19_LeechEnemy" instance=ExtResource("1_base")]
+script = ExtResource("5_enemy")
+Kind = 14
+ExplosionRadius = 50.0
+ExplosionDamage = 4.0
+BodyRadius = 10.0
+ScoreValue = 25
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_body")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glowmat")
+texture = ExtResource("px_glow")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.2, 0.2)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -11)
+scale = Vector2(0.24, 0.2)
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="Drain" type="Node2D" parent="."]
+unique_name_in_owner = true
+visible = false
+
+[node name="Glow" type="Sprite2D" parent="Drain"]
+material = ExtResource("7_add")
+modulate = Color(0.85, 0.4, 1, 0.85)
+position = Vector2(16, 0)
+scale = Vector2(0.14, 0.14)
+texture = ExtResource("8_light")
+
+[node name="Flicker" type="Node" parent="Drain/Glow"]
+script = ExtResource("6_flicker")
+Speed = 16.0
+BrightnessMin = 0.5
+BrightnessMax = 1.6
+ScaleJitter = 0.15
+
+[node name="Motes" type="CPUParticles2D" parent="Drain"]
+material = ExtResource("7_add")
+position = Vector2(44, 0)
+amount = 12
+lifetime = 0.6
+local_coords = true
+texture = ExtResource("9_spark")
+emission_shape = 1
+emission_sphere_radius = 14.0
+direction = Vector2(-1, 0)
+spread = 12.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 60.0
+initial_velocity_max = 90.0
+scale_amount_min = 0.05
+scale_amount_max = 0.1
+color = Color(1, 0.75, 0.3, 1)

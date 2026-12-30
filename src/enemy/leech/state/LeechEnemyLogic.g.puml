@@ -1,0 +1,17 @@
+@startuml LeechEnemyState
+state "LeechEnemyState" as EternalJourney_Enemy_Leech_State_LeechEnemyState {
+  state "Flying" as EternalJourney_Enemy_Leech_State_LeechEnemyState_Flying
+  state "Idle" as EternalJourney_Enemy_Leech_State_LeechEnemyState_Idle
+  state "Latched" as EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched
+}
+
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Flying --> EternalJourney_Enemy_Leech_State_LeechEnemyState_Flying : PhysicsProcess
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Flying --> EternalJourney_Enemy_Leech_State_LeechEnemyState_Idle : Removed
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Flying --> EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched : PhysicsProcess
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Idle --> EternalJourney_Enemy_Leech_State_LeechEnemyState_Flying : Spawned
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched --> EternalJourney_Enemy_Leech_State_LeechEnemyState_Idle : Removed
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched --> EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched : PhysicsProcess
+
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched : OnEnter → LatchChanged
+EternalJourney_Enemy_Leech_State_LeechEnemyState_Latched : OnExit → LatchChanged
+@enduml

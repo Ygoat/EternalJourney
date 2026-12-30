@@ -1,12 +1,12 @@
-namespace EternalJourney.Enemy.Summoner;
+namespace EternalJourney.Enemy.Base;
 
 using EternalJourney.Common.Effects;
 using Godot;
 
 /// <summary>
-/// 召喚型ボスの盾（表示だけ）。機体の前に、ドットの弧を2重に描く
+/// 敵の盾（表示だけ）。機体の前に、ドットの弧を2重に描く
 /// </summary>
-public partial class SummonerShield : Node2D
+public partial class EnemyShield : Node2D
 {
     /// <summary>
     /// 盾の半径（px）

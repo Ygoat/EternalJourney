@@ -27,7 +27,7 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     /// <summary>
     /// Auto モードで次の出撃まで待つ時間（秒）
     /// </summary>
-    public const float AUTO_REDEPLOY_DELAY = 5f;
+    public const float AUTO_REDEPLOY_DELAY = 10f;
 
     public ResultUILogic()
     {

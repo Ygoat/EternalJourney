@@ -3,10 +3,11 @@
 ## 目次
 1. [設計思想](#設計思想)
 2. [アーキテクチャ図](#アーキテクチャ図)
-3. [ステージとボス](#ステージとボス)
-4. [関連ファイル一覧](#関連ファイル一覧)
-5. [エネミーの設定方法](#エネミーの設定方法)
-6. [実装・改修ガイド](#実装改修ガイド)
+3. [特別な動きをする雑魚](#特別な動きをする雑魚)
+4. [ステージとボス](#ステージとボス)
+5. [関連ファイル一覧](#関連ファイル一覧)
+6. [エネミーの設定方法](#エネミーの設定方法)
+7. [実装・改修ガイド](#実装改修ガイド)
 
 ---
 
@@ -105,6 +106,18 @@ class StandardEnemy {
     + OnPhysicsProcess()
 }
 
+class GuardianEnemy {
+    盾持ち機
+}
+
+class LancerEnemy {
+    光線砲機
+}
+
+class LeechEnemy {
+    吸着機
+}
+
 class BarrageEnemy {
     弾幕型ボス
 }
@@ -136,6 +149,9 @@ interface IStandardEnemy {
 
 BaseEntity <|-- BaseEnemy
 BaseEnemy <|-- StandardEnemy
+StandardEnemy <|-- GuardianEnemy
+StandardEnemy <|-- LancerEnemy
+StandardEnemy <|-- LeechEnemy
 StandardEnemy <|-- BarrageEnemy
 StandardEnemy <|-- SummonerEnemy
 StandardEnemy <|-- CitadelEnemy
@@ -240,6 +256,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 雑魚 | 縁の 90px 手前から曲がり始め、縁に沿って回り込んで抜けていく（`Steer`） |
 | ボス | 船体に入る分だけを打ち消す。回り込みはしない（`Block`） |
 | 突撃型 | よけない。縁から `RamDistance` まで近づいたら体当たりする。ハッキング中は体当たりしないのでよける |
+| 吸着機 | 回り込まず、縁で止まって取り付く（`GrabsHull`、`Block`） |
 | 周回・隊列型 | もともと船体の外（半径 300px 以上）を回るので、よける処理はない |
 
 - 機体の大きさはシーンの `BodyRadius` で決める。新しい敵を足すときは、絵の半径に合わせて設定する
@@ -267,6 +284,10 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 周回 | 2 | 4% | |
 | 縦列 | 3 | 2% | |
 | 重装 | 7 | 7% | 硬いぶん両方多い |
+| 編隊・分裂機・分裂体 | 1 | 1% | 数が多いので、1体ずつは少なく |
+| 吸着 | 1 | 3% | 奪った SP を返す |
+| 盾持ち | 6 | 3% | 盾と装甲のぶん部品が多い |
+| 光線砲 | 4 | 6% | 動力を多く積む |
 | ボスの部位 | 6 | 9% | |
 | ボス | 27 | 36% | 大きいものを中心にばらまく |
 
@@ -274,6 +295,25 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 - 磁気パルスか船体に触れると回収される
 - 画面の半分より下で倒したときは、流れ切る前に集められるよう、画面の上の方へ跳ね飛ばす（`PickupFlight`）
 - 落とす量を変えると研究の頻度も変わる。研究のコスト（`BattleRepo.INITIAL_RESEARCH_COST`・`RESEARCH_COST_STEP`）と合わせて調整する
+
+---
+
+## 特別な動きをする雑魚
+
+| 敵 | シーン | 出始める脅威レベル | 決まり |
+| --- | --- | --- | --- |
+| 盾持ち機 | `14_GuardianEnemy.tscn` | 5 | 盾を構えている間、船の武器に優先して狙われ（`DrawsFire`）、受けるダメージは 0.4 倍。耐久が半分を切ると盾が割れ、どちらも元に戻る |
+| 編隊機 | `15_SquadEnemy.tscn` | 3 | 5機で船の前を左右に動き、くさび形 → 横一列 → 逆くさび形と隊形を変える（`SquadFormation`） |
+| 分裂機・分裂体 | `16_SplitterEnemy.tscn`・`17_FragmentEnemy.tscn` | 4 | 倒すと3つの分裂体が飛び散り、船へ体当たりしに来る。分裂体は分裂しない |
+| 光線砲機 | `18_LancerEnemy.tscn` | 6 | 2.6秒溜めてから 0.9秒の強い光線を撃つ。溜めている間に予告線が出る |
+| 吸着機 | `19_LeechEnemy.tscn` | 4 | 船体に取り付き、HP と SP ゲージを減らし続ける。バリアとハッキングの間は奪えない |
+
+- 編隊・分裂体は `StandardEnemy` のまま、移動戦略（`SquadMovementStrategy`・`ScatterMovementStrategy`）だけで動く。何番目かは `IMovementStrategy.SetFormation` で受け取る
+- 盾・溜め・取り付きのように状態を持つ敵は、ボスと同じく `src/enemy/{型}/state/` に専用の LogicBlock を置く
+- 分裂の組み合わせは `EnemyWave.SplitOf` で決める。`EnemySpawner` が撃破を受けて `EnemyFactory.SpawnAt`（決まった位置へすぐに出す）で出す
+- 船の武器は、レーダーの中の `DrawsFire` の敵を先に狙い、その中では近い順に狙う（`Radar`）
+- 光線など弾以外の攻撃は、`IBattleRepo.NotifyShieldStruck` で当たった位置を伝えると、船のシールドが光る
+- 盾の絵は `EnemyShield`（`src/enemy/base/`）。盾持ち機と母艦で使う
 
 ---
 

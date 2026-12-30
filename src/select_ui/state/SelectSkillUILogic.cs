@@ -51,6 +51,11 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         public readonly record struct TabPressed(int Tab);
 
         /// <summary>
+        /// ページ送り（1: 次へ / -1: 前へ）
+        /// </summary>
+        public readonly record struct PageTurned(int Step);
+
+        /// <summary>
         /// スキルトグル
         /// </summary>
         public readonly record struct SkillToggled(int Index, bool Pressed);
@@ -87,7 +92,7 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         public readonly record struct Initialized(TileSheet Sheet);
 
         /// <summary>
-        /// 開いているタブの変化（選んでいる数もタブに出す）
+        /// 開いているタブ・ページの変化（選んでいる数もタブに出す）
         /// </summary>
         public readonly record struct TabChanged(TabView View);
 
@@ -118,6 +123,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
     /// </summary>
     public record Idle : SelectSkillUIState,
         IGet<SelectSkillUILogic.Input.TabPressed>,
+        IGet<SelectSkillUILogic.Input.PageTurned>,
         IGet<SelectSkillUILogic.Input.SkillToggled>,
         IGet<SelectSkillUILogic.Input.RandomPressed>,
         IGet<SelectSkillUILogic.Input.SelectButtonPressed>,
@@ -128,8 +134,8 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             SkillCatalog.All, Enum.GetValues<SkillGroup>(), skill => skill.Group, SkillCatalog.GroupName,
             skill => new TileView(skill.Name, skill.IconPath, Tone: skill.Tone));
 
-        // 選択状態（選んだ順）と開いているタブ。OnEnterで初期化する
-        private int _tab;
+        // 選択状態（選んだ順）と開いているタブ・ページ。OnEnterで初期化する
+        private TilePlace _place;
         private readonly List<int> _selected = new();
         private IReadOnlyList<InfoEntry> _info = new[] { SelectSkillUILogic.Guide };
 
@@ -144,7 +150,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
                     _selected.AddRange(draft.Skills.Take(SelectSkillUILogic.MAX_SKILLS)
                         .Select(type => SkillCatalog.All.IndexWhere(skill => skill.Type == type)));
                 }
-                _tab = _selected.Count > 0 ? _sheet.TabOf[_selected[0]] : 0;
+                _place = _selected.Count > 0 ? _sheet.PlaceOf(_selected[0]) : default;
                 _info = new[] { SelectSkillUILogic.Guide };
                 Output(new SelectSkillUILogic.Output.Initialized(_sheet));
                 NotifyMarks();
@@ -171,7 +177,14 @@ public abstract partial record SelectSkillUIState : LogicBlockState
 
         public Type On(in SelectSkillUILogic.Input.TabPressed input)
         {
-            _tab = input.Tab;
+            _place = new TilePlace(input.Tab);
+            NotifySelection();
+            return ToSelf();
+        }
+
+        public Type On(in SelectSkillUILogic.Input.PageTurned input)
+        {
+            _place = _sheet.Turn(_place, input.Step);
             NotifySelection();
             return ToSelf();
         }
@@ -207,7 +220,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             int[] usable = Enumerable.Range(0, SkillCatalog.All.Count).Where(i => FitOf(i) != Fit.Weak).ToArray();
             _selected.AddRange(RandomPick.Distinct(Get<Random>(), usable.Length, SelectSkillUILogic.MAX_SKILLS).Select(i => usable[i]));
             _info = _selected.Select((index, order) => Entry(index, order + 1, compact: true)).ToArray();
-            _tab = _sheet.TabOf[_selected[0]];
+            _place = _sheet.PlaceOf(_selected[0]);
             NotifySelection();
             return ToSelf();
         }
@@ -242,7 +255,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         private void NotifySelection()
         {
             bool[] selected = Enumerable.Range(0, SkillCatalog.All.Count).Select(_selected.Contains).ToArray();
-            Output(new SelectSkillUILogic.Output.TabChanged(_sheet.Show(_tab, i => _selected.Contains(i) ? 1 : 0)));
+            Output(new SelectSkillUILogic.Output.TabChanged(_sheet.Show(_place, i => _selected.Contains(i) ? 1 : 0)));
             Output(new SelectSkillUILogic.Output.SelectionChanged(selected, _info, _selected.Count > 0));
         }
     }

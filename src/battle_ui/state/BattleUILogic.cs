@@ -2,6 +2,7 @@ namespace EternalJourney.BattleUI.State;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
@@ -74,12 +75,12 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// スコア変化
         /// </summary>
-        public readonly record struct ScoreChanged(int CurrentScore);
+        public readonly record struct ScoreChanged(string Text);
 
         /// <summary>
         /// スクラップ変化
         /// </summary>
-        public readonly record struct ScrapChanged(int CurrentScrap);
+        public readonly record struct ScrapChanged(string Text);
 
         /// <summary>
         /// ゲーム終了
@@ -122,9 +123,9 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         public readonly record struct SkillCooldownChanged(float Multiplier);
 
         /// <summary>
-        /// 選択中のSPスキル名（SPボタンに表示する）
+        /// 選択中のSPスキル（SPボタンに表示する）
         /// </summary>
-        public readonly record struct SpSkillNameChanged(string Name);
+        public readonly record struct SpSkillChanged(string Name, string IconPath, EffectTone Tone);
 
         /// <summary>
         /// スキルを自動で発動する（Auto モード）
@@ -134,7 +135,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// 取得済み研究カードの変化
         /// </summary>
-        public readonly record struct AcquiredCardsChanged(IReadOnlyList<AcquiredCardRow> Rows);
+        public readonly record struct AcquiredCardsChanged(IReadOnlyList<AcquiredCardIcon> Cards);
 
         /// <summary>
         /// 脅威レベルの変化
@@ -165,9 +166,12 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
     }
 
     /// <summary>
-    /// 取得済みカード一覧の1行分の表示内容
+    /// 取得済みカードのアイコン1つ分の表示内容
     /// </summary>
-    public readonly record struct AcquiredCardRow(string Text, ResearchRarity Rarity);
+    /// <param name="IconPath">絵</param>
+    /// <param name="CountText">枚数（1枚なら空）</param>
+    /// <param name="Rarity">いちばん高いレアリティ（枠の色）</param>
+    public readonly record struct AcquiredCardIcon(string IconPath, string CountText, ResearchRarity Rarity);
 
     /// <summary>
     /// ボス接近の警告の見出し
@@ -180,19 +184,11 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
     public const string WARNING_SUBTITLE = "HUGE ENEMY APPROACHING";
 
     /// <summary>
-    /// 取得済みカードを一覧の表示行に変換する
+    /// 取得済みカードを、種類ごとのアイコンに変換する（取った順に並ぶ）
     /// </summary>
-    public static IReadOnlyList<AcquiredCardRow> ToRows(IReadOnlyList<AcquiredCard> cards)
-    {
-        var rows = new AcquiredCardRow[cards.Count];
-        for (int i = 0; i < cards.Count; i++)
-        {
-            AcquiredCard card = cards[i];
-            string name = ResearchCardCatalog.Get(card.Type).Name;
-            rows[i] = new AcquiredCardRow($"[{ResearchCardCatalog.RarityLabel(card.Rarity)}] {name} ×{card.Count}", card.Rarity);
-        }
-        return rows;
-    }
+    public static IReadOnlyList<AcquiredCardIcon> ToIcons(IReadOnlyList<AcquiredCard> cards) =>
+        AcquiredResearch.Merge(cards)
+            .Select(item => new AcquiredCardIcon(item.Card.IconPath, item.Count > 1 ? $"{item.Count}" : "", item.BestRarity)).ToArray();
 
     // 不必要なヒープの割り当てを減らすために、入力と出力は読み取り専用のレコード構造体（readonly record struct）にすべき
 
@@ -231,7 +227,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 slots[i].Activated += battleUI.GetSkill(skills[i]).Activate;
             }
             SpSkillDefinition sp = SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill);
-            Output(new BattleUILogic.Output.SpSkillNameChanged(sp.Name));
+            Output(new BattleUILogic.Output.SpSkillChanged(sp.Name, sp.IconPath, sp.Tone));
             Output(new BattleUILogic.Output.ActivateBattleUI());
             // Auto モードで自動発動の対象にするのは、スキルを割り当てたスロットだけ
             Get<Active>().AssignedSkillCount = Math.Min(slots.Length, skills.Count);
@@ -382,16 +378,16 @@ public abstract partial record BattleUIState : LogicBlockState
         private void OnBossDefeated() => Output(new BattleUILogic.Output.BossCleared());
 
         public void OnScoreCountUp(int currentScore) =>
-            Output(new BattleUILogic.Output.ScoreChanged(currentScore));
+            Output(new BattleUILogic.Output.ScoreChanged($"Score: {CompactNumber.Of(currentScore)}"));
 
         public void OnScrapCountUp(int currentScrap) =>
-            Output(new BattleUILogic.Output.ScrapChanged(currentScrap));
+            Output(new BattleUILogic.Output.ScrapChanged($"Scrap: {CompactNumber.Of(currentScrap)}"));
 
         public void OnResearchChanged(ResearchBonus bonus) =>
             Output(new BattleUILogic.Output.SkillCooldownChanged(bonus.CooldownMultiplier));
 
         public void OnAcquiredCardsChanged(IReadOnlyList<AcquiredCard> cards) =>
-            Output(new BattleUILogic.Output.AcquiredCardsChanged(BattleUILogic.ToRows(cards)));
+            Output(new BattleUILogic.Output.AcquiredCardsChanged(BattleUILogic.ToIcons(cards)));
 
         public void OnShipHpChanged(float currentHp, float maxHp) =>
             Output(new BattleUILogic.Output.ShipHpChanged(

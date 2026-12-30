@@ -10,10 +10,10 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.BattleUI.State;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Skill;
-using EternalJourney.ResearchUI;
 using EternalJourney.Game.Domain;
 using EternalJourney.SkillButton;
 using EternalJourney.Skills;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -48,12 +48,9 @@ public partial class BattleUI : Control, IBattleUI
     [Node]
     public ILabel ScrapLabel { get; set; } = default!;
 
-    /// <summary>取得済み研究カード一覧</summary>
+    /// <summary>取得した研究カードのアイコン（画面の左に並べる）</summary>
     [Node]
-    public IVBoxContainer AcquiredCardList { get; set; } = default!;
-
-    /// <summary>取得済みカード一覧の文字サイズ</summary>
-    private const int ACQUIRED_FONT_SIZE = 22;
+    public IAcquiredIcons AcquiredIcons { get; set; } = default!;
 
     /// <summary>スキルボタン1</summary>
     [Node]
@@ -98,6 +95,24 @@ public partial class BattleUI : Control, IBattleUI
     /// </summary>
     [Node]
     public IButton SPButton { get; set; } = default!;
+
+    /// <summary>
+    /// SPボタンの中で、溜まった分だけ下から満ちる色
+    /// </summary>
+    [Node]
+    public ColorRect SPFill { get; set; } = default!;
+
+    /// <summary>
+    /// SPスキルの絵
+    /// </summary>
+    [Node]
+    public TextureRect SPIcon { get; set; } = default!;
+
+    /// <summary>
+    /// SPスキルの名前
+    /// </summary>
+    [Node]
+    public ILabel SPNameLabel { get; set; } = default!;
 
     /// <summary>
     /// SP が満タンの間、ゲージに重ねる輝き
@@ -241,11 +256,11 @@ public partial class BattleUI : Control, IBattleUI
         BattleUIBinding
             .OnOutput((in BattleUILogic.Output.ScoreChanged output) =>
             {
-                SetScoreLabel(output.CurrentScore);
+                SetScoreLabel(output.Text);
             })
             .OnOutput((in BattleUILogic.Output.ScrapChanged output) =>
             {
-                SetScrapLabel(output.CurrentScrap);
+                SetScrapLabel(output.Text);
             })
             .OnOutput((in BattleUILogic.Output.ShipHpChanged output) =>
             {
@@ -265,15 +280,20 @@ public partial class BattleUI : Control, IBattleUI
                 ISkillButton[] slots = { SkillButton1, SkillButton2, SkillButton3, SkillButton4 };
                 slots[output.Index].Press();
             })
-            .OnOutput((in BattleUILogic.Output.SpSkillNameChanged output) =>
+            .OnOutput((in BattleUILogic.Output.SpSkillChanged output) =>
             {
-                SPButton.Text = output.Name;
+                SPNameLabel.Text = output.Name;
+                SPIcon.Texture = GD.Load<Texture2D>(output.IconPath);
+                SPIcon.Modulate = EffectColors.Of(output.Tone);
             })
             .OnOutput((in BattleUILogic.Output.TimeChanged output) => TimerLabel.Text = output.Text)
             .OnOutput((in BattleUILogic.Output.AutoModeChanged output) => AutoToggle.SetPressedNoSignal(output.Enabled))
             .OnOutput((in BattleUILogic.Output.SpPercentChanged output) =>
             {
                 SPBar.Value = output.Ratio;
+                SPFill.AnchorTop = 1f - output.Ratio;
+                // 使えるようになったら、ボタン本来の色で見せる
+                SPFill.Visible = !output.Ready;
                 SPLabel.Text = output.Text;
                 SPButton.Disabled = !output.Ready;
                 SetSpShine(output.Ready);
@@ -294,7 +314,7 @@ public partial class BattleUI : Control, IBattleUI
             })
             .OnOutput((in BattleUILogic.Output.AcquiredCardsChanged output) =>
             {
-                SetAcquiredCards(output.Rows);
+                AcquiredIcons.ShowCards(output.Cards);
             })
             .OnOutput((in BattleUILogic.Output.ThreatChanged output) => ShowThreat(output.Text, output.Raised))
             .OnOutput((in BattleUILogic.Output.BossWarning output) =>
@@ -317,9 +337,9 @@ public partial class BattleUI : Control, IBattleUI
         BattleUILogic.Input(new BattleUILogic.Input.PhysicsProcess((float)delta));
     }
 
-    public void SetScrapLabel(int scrap)
+    public void SetScrapLabel(string text)
     {
-        ScrapLabel.Text = $"Scrap: {scrap}";
+        ScrapLabel.Text = text;
         Pulse(GetNodeOrNull<Label>("%ScrapLabel"), new Color(1.6f, 1.4f, 0.6f));
     }
 
@@ -347,32 +367,9 @@ public partial class BattleUI : Control, IBattleUI
 
     private static readonly StringName PULSE_META = "pulse_tween";
 
-    /// <summary>
-    /// 取得済み研究カード一覧を作り直す
-    /// </summary>
-    public void SetAcquiredCards(IReadOnlyList<BattleUILogic.AcquiredCardRow> rows)
+    public void SetScoreLabel(string text)
     {
-        foreach (Node child in AcquiredCardList.GetChildren())
-        {
-            AcquiredCardList.RemoveChild(child);
-            child.QueueFree();
-        }
-        foreach (BattleUILogic.AcquiredCardRow row in rows)
-        {
-            var label = new Label
-            {
-                Text = row.Text,
-                Modulate = ResearchCardStyle.RarityColor(row.Rarity),
-                MouseFilter = MouseFilterEnum.Ignore,
-            };
-            label.AddThemeFontSizeOverride("font_size", ACQUIRED_FONT_SIZE);
-            AcquiredCardList.AddChild(label);
-        }
-    }
-
-    public void SetScoreLabel(int score)
-    {
-        ScoreLabel.Text = $"Score: {score}";
+        ScoreLabel.Text = text;
         Pulse(GetNodeOrNull<Label>("%ScoreLabel"), new Color(1.5f, 1.5f, 1.5f));
     }
 

@@ -397,6 +397,21 @@ public interface IBattleRepo : IDisposable
     public void AddEnergy(float amount);
 
     /// <summary>
+    /// SP ゲージを奪われる（%）
+    /// </summary>
+    public void DrainEnergy(float amount);
+
+    /// <summary>
+    /// 敵の攻撃が船のシールドに当たった（引数は当たった位置。光線など、弾以外の攻撃）
+    /// </summary>
+    public event Action<Godot.Vector2>? ShieldStruck;
+
+    /// <summary>
+    /// 敵の攻撃が船のシールドに当たったことを伝える
+    /// </summary>
+    public void NotifyShieldStruck(Godot.Vector2 position);
+
+    /// <summary>
     /// 敵が倒されたことをバトルに通知する
     /// </summary>
     public void OnEnemyDestroyed(IBaseEnemy baseEnemy);
@@ -988,6 +1003,29 @@ public class BattleRepo : IBattleRepo
         _spPercent = Math.Min(100f, _spPercent + (amount * (1f + _research.Value.SpGainRate)));
         SpPercentChanged?.Invoke(_spPercent);
     }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void DrainEnergy(float amount)
+    {
+        if (_spPercent <= 0f)
+        {
+            return;
+        }
+        _spPercent = Math.Max(0f, _spPercent - amount);
+        SpPercentChanged?.Invoke(_spPercent);
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<Godot.Vector2>? ShieldStruck;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyShieldStruck(Godot.Vector2 position) => ShieldStruck?.Invoke(position);
 
     /// <summary>
     /// <inheritdoc/>

@@ -81,6 +81,14 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// ボスが増援を呼んだ
         /// </summary>
         public readonly record struct Reinforce(EnemyKind Kind);
+
+        /// <summary>
+        /// 倒した敵が分かれる
+        /// </summary>
+        /// <param name="Kind">分かれて出る敵</param>
+        /// <param name="Count">数</param>
+        /// <param name="Position">倒した位置</param>
+        public readonly record struct Split(EnemyKind Kind, int Count, Godot.Vector2 Position);
     }
 
     /// <summary>
@@ -95,6 +103,11 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// <param name="Buff">強化</param>
         /// <param name="Offsets">隊形（出現位置からのずれ。数だけ出す）</param>
         public readonly record struct SpawnEnemy(EnemyKind Kind, EnemyBuff Buff, IReadOnlyList<Godot.Vector2> Offsets);
+
+        /// <summary>
+        /// 倒した敵の位置から、分かれた敵を出す
+        /// </summary>
+        public readonly record struct SpawnSplit(EnemyKind Kind, EnemyBuff Buff, IReadOnlyList<Godot.Vector2> Offsets, Godot.Vector2 Position);
 
         /// <summary>
         /// ボスを出す
@@ -166,9 +179,40 @@ public abstract partial record EnemySpawnerState : LogicBlockState
     }
 
     /// <summary>
+    /// 交戦中（どの場面でも、倒した敵の分裂を受け持つ）
+    /// </summary>
+    public abstract record Fighting : EnemySpawnerState, IGet<EnemySpawnerLogic.Input.Split>
+    {
+        protected Fighting()
+        {
+            // この型で登録した OnEnter / OnExit は、交戦中の状態どうしの行き来では呼ばれない
+            this.OnEnter(() => Get<IBattleRepo>().EnemyDestroyed += OnSplitterDestroyed);
+            this.OnExit(() => Get<IBattleRepo>().EnemyDestroyed -= OnSplitterDestroyed);
+        }
+
+        private void OnSplitterDestroyed(IBaseEnemy enemy)
+        {
+            if (EnemyWave.SplitOf(enemy.Species) is (EnemyKind kind, int count))
+            {
+                Input(new EnemySpawnerLogic.Input.Split(kind, count, enemy.GlobalPosition));
+            }
+        }
+
+        public Type On(in EnemySpawnerLogic.Input.Split input)
+        {
+            if (!IsOver)
+            {
+                EnemyBuff buff = EnemyWave.RollBuff(Get<EnemySpawnerLogic.Clock>().Level, Get<Random>(), Get<IBattleRepo>().Stage);
+                Output(new EnemySpawnerLogic.Output.SpawnSplit(input.Kind, buff, EnemyWave.SplitOffsets(input.Count), input.Position));
+            }
+            return ToSelf();
+        }
+    }
+
+    /// <summary>
     /// 通常（雑魚が出続ける。時間が来たら WARNING へ）
     /// </summary>
-    public record Running : EnemySpawnerState, IGet<EnemySpawnerLogic.Input.PhysicsProcess>
+    public record Running : Fighting, IGet<EnemySpawnerLogic.Input.PhysicsProcess>
     {
         public Type On(in EnemySpawnerLogic.Input.PhysicsProcess input)
         {
@@ -181,7 +225,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
     /// <summary>
     /// ボス接近の警告中（雑魚は出さない）
     /// </summary>
-    public record Warning : EnemySpawnerState, IGet<EnemySpawnerLogic.Input.PhysicsProcess>
+    public record Warning : Fighting, IGet<EnemySpawnerLogic.Input.PhysicsProcess>
     {
         private float _elapsed;
 
@@ -215,7 +259,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
     /// <summary>
     /// ボス戦（雑魚は控えめに出す。ボスを倒したら通常に戻る）
     /// </summary>
-    public record BossFight : EnemySpawnerState,
+    public record BossFight : Fighting,
         IGet<EnemySpawnerLogic.Input.PhysicsProcess>,
         IGet<EnemySpawnerLogic.Input.Reinforce>,
         IGet<EnemySpawnerLogic.Input.BossDefeated>

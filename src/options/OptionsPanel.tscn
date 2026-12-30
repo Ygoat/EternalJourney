@@ -45,12 +45,14 @@ stretch_mode = 5
 [node name="MasterLabel" type="Label" parent="MasterHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 text = "Volume"
 
 [node name="MasterValue" type="Label" parent="MasterHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 32
 text = "80%"
 
 [node name="MasterSlider" type="HSlider" parent="."]
@@ -78,12 +80,14 @@ stretch_mode = 5
 [node name="BgmLabel" type="Label" parent="BgmHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 text = "BGM"
 
 [node name="BgmValue" type="Label" parent="BgmHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 32
 text = "70%"
 
 [node name="BgmSlider" type="HSlider" parent="."]
@@ -111,12 +115,14 @@ stretch_mode = 5
 [node name="SeLabel" type="Label" parent="SeHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 text = "SE"
 
 [node name="SeValue" type="Label" parent="SeHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 32
 text = "100%"
 
 [node name="SeSlider" type="HSlider" parent="."]
@@ -132,6 +138,7 @@ value = 1.0
 
 [node name="PolicyLabel" type="Label" parent="."]
 layout_mode = 2
+theme_override_font_sizes/font_size = 32
 text = "Auto の研究カード"
 
 [node name="PolicyRow" type="HBoxContainer" parent="."]
@@ -141,30 +148,30 @@ theme_override_constants/separation = 10
 [node name="PolicyBalanced" type="Button" parent="PolicyRow"]
 theme_type_variation = &"SlimButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "バランス"
 
 [node name="PolicyAttack" type="Button" parent="PolicyRow"]
 theme_type_variation = &"SlimButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "攻撃重視"
 
 [node name="PolicyDefense" type="Button" parent="PolicyRow"]
 theme_type_variation = &"SlimButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 60)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "防御重視"
 
@@ -175,12 +182,14 @@ theme_override_constants/separation = 12
 [node name="WindowLabel" type="Label" parent="WindowHeader"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 text = "画面の大きさ"
 
 [node name="WindowSizeValue" type="Label" parent="WindowHeader"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 32
 text = "360 x 640"
 
 [node name="WindowSizeRow" type="HBoxContainer" parent="."]

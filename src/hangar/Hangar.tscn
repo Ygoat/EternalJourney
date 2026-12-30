@@ -54,50 +54,50 @@ theme_override_constants/separation = 10
 [node name="ShipTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 toggle_mode = true
 text = "船"
 
 [node name="WeaponTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 toggle_mode = true
 text = "武器"
 
 [node name="CrewTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 toggle_mode = true
 text = "クルー"
 
 [node name="UnlockTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 toggle_mode = true
 text = "解放"
 
 [node name="BuildTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
 theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 68)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 30
 toggle_mode = true
 text = "ビルド"
 
@@ -129,7 +129,7 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
-columns = 4
+columns = 3
 
 [node name="BuildList" type="GridContainer" parent="MarginContainer/VBoxContainer/Rack/Scroll/Lists"]
 unique_name_in_owner = true
@@ -154,28 +154,29 @@ alignment = 1
 theme_type_variation = &"DangerButton"
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(190, 76)
+custom_minimum_size = Vector2(196, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "消す"
 
 [node name="ActionButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 76)
+custom_minimum_size = Vector2(440, 80)
 layout_mode = 2
 disabled = true
+theme_override_font_sizes/font_size = 32
 text = "項目を選択"
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 64)
+custom_minimum_size = Vector2(152, 64)
 layout_mode = 0
 offset_left = 32.0
 offset_top = 16.0
-offset_right = 152.0
+offset_right = 184.0
 offset_bottom = 80.0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 26
 text = "Back"
 icon = ExtResource("3_back")
 

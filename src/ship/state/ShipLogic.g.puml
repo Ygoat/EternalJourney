@@ -15,5 +15,6 @@ EternalJourney_Ship_State_ShipState_Alive : OnArrived → HpChanged
 EternalJourney_Ship_State_ShipState_Alive : OnBattleStarted() → Enter
 EternalJourney_Ship_State_ShipState_Alive : OnEnter → SkinChanged
 EternalJourney_Ship_State_ShipState_Alive : OnResearchChanged() → HpChanged
+EternalJourney_Ship_State_ShipState_Alive : OnShieldStruck() → ShieldHit
 EternalJourney_Ship_State_ShipState_Sinking : OnEnter → Sink
 @enduml

@@ -52,7 +52,7 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
     public Label Body { get; set; } = default!;
 
     [Node]
-    public IHBoxContainer Stats { get; set; } = default!;
+    public IHFlowContainer Stats { get; set; } = default!;
 
     [Node]
     public PanelContainer StatTemplate { get; set; } = default!;
@@ -63,19 +63,19 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
     /// 詰めた表示のときの見出しの文字サイズ
     /// </summary>
     [Export]
-    public int CompactTitleSize { get; set; } = 26;
+    public int CompactTitleSize { get; set; } = 30;
 
     /// <summary>
     /// 詰めた表示のときの本文の文字サイズ
     /// </summary>
     [Export]
-    public int CompactBodySize { get; set; } = 19;
+    public int CompactBodySize { get; set; } = 24;
 
     /// <summary>
     /// 詰めた表示のときのアイコンの大きさ（px）
     /// </summary>
     [Export]
-    public float CompactIconSize { get; set; } = 40f;
+    public float CompactIconSize { get; set; } = 48f;
     #endregion Exports
 
     /// <summary>

@@ -46,13 +46,25 @@ public partial class BuildList : GridContainer, IBuildList
     /// 枠の高さ
     /// </summary>
     [Export]
-    public float SlotHeight { get; set; } = 100f;
+    public float SlotHeight { get; set; } = 158f;
 
     /// <summary>
     /// 絵1つ分の広さ
     /// </summary>
     [Export]
-    public Vector2 IconSize { get; set; } = new(36f, 56f);
+    public Vector2 IconSize { get; set; } = new(56f, 60f);
+
+    /// <summary>
+    /// 名前の文字サイズ
+    /// </summary>
+    [Export]
+    public int NameSize { get; set; } = 28;
+
+    /// <summary>
+    /// ステージの文字サイズ
+    /// </summary>
+    [Export]
+    public int DetailSize { get; set; } = 22;
     #endregion Exports
 
     /// <summary>
@@ -107,25 +119,27 @@ public partial class BuildList : GridContainer, IBuildList
         // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
         button.Pressed += () => SlotPressed?.Invoke(index);
 
-        var content = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        content.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, INSET);
-        content.AddThemeConstantOverride("separation", 4);
-        button.AddChild(content);
-
-        var names = new VBoxContainer
+        // 上に名前とステージ、下に武器の絵を並べる
+        var content = new VBoxContainer
         {
             Alignment = BoxContainer.AlignmentMode.Center,
-            SizeFlagsHorizontal = SizeFlags.ExpandFill,
             MouseFilter = MouseFilterEnum.Ignore,
         };
-        names.AddThemeConstantOverride("separation", 0);
-        content.AddChild(names);
-        names.AddChild(CreateLabel(slot.Name, slot.Empty ? EmptyColor : Colors.White, 20));
-        names.AddChild(CreateLabel(slot.Detail, slot.Empty ? EmptyColor : DetailColor, 16));
-
+        content.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect, LayoutPresetMode.Minsize, INSET);
+        content.AddThemeConstantOverride("separation", 0);
+        button.AddChild(content);
+        content.AddChild(CreateLabel(slot.Name, slot.Empty ? EmptyColor : Colors.White, NameSize));
+        content.AddChild(CreateLabel(slot.Detail, slot.Empty ? EmptyColor : DetailColor, DetailSize));
+        if (slot.IconPaths.Count == 0)
+        {
+            return button;
+        }
+        var icons = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        icons.AddThemeConstantOverride("separation", 8);
+        content.AddChild(icons);
         foreach (string path in slot.IconPaths)
         {
-            content.AddChild(new TextureRect
+            icons.AddChild(new TextureRect
             {
                 Texture = GD.Load<Texture2D>(path),
                 CustomMinimumSize = IconSize,
