@@ -22,6 +22,12 @@ public interface IResearchCardPanel : IButton
     /// </summary>
     /// <param name="flip">めくる動きを付ける</param>
     bool Reveal(bool flip);
+
+    /// <summary>
+    /// 選び終わった見た目にする（もう押せない）
+    /// </summary>
+    /// <param name="picked">このカードが選ばれた（false なら暗くする）</param>
+    void Settle(bool picked);
 }
 
 /// <summary>
@@ -46,6 +52,8 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
     private Vector2 _emblemHome;
 
     private Tween? _hoverTween;
+
+    private Tween? _flipTween;
     #endregion State
 
     #region Exports
@@ -60,6 +68,12 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
     /// </summary>
     [Export]
     public float HoverScale { get; set; } = 1.05f;
+
+    /// <summary>
+    /// Auto モードに選ばれたときの大きさ
+    /// </summary>
+    [Export]
+    public float PickedScale { get; set; } = 1.06f;
 
     /// <summary>
     /// めくった直後の後光の明るさ（倍率。すぐに元の明るさへ戻る）
@@ -128,6 +142,11 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
     /// 今の装備で効かないカードの暗さ
     /// </summary>
     private static readonly Color UselessColor = new(0.45f, 0.47f, 0.55f);
+
+    /// <summary>
+    /// 選ばれなかったカードの暗さ
+    /// </summary>
+    private static readonly Color UnpickedColor = new(0.35f, 0.37f, 0.45f);
 
     private CardShine _shine;
 
@@ -239,7 +258,7 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
         }
 
         Burst.Emitting = _shine.Sparkles > 0;
-        Tween tween = CreateTween().SetParallel();
+        Tween tween = _flipTween = CreateTween().SetParallel();
         tween.TweenProperty(this, "modulate:a", 1f, 0.12f);
         tween.TweenProperty(this, "scale", Vector2.One, 0.34f).From(new Vector2(0f, 1.12f))
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Back);
@@ -247,6 +266,25 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
         tween.TweenProperty(Aura, "material:shader_parameter/power", _shine.Aura, 0.6f).From(_shine.Aura * RevealFlare)
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
         return true;
+    }
+
+    /// <inheritdoc/>
+    public void Settle(bool picked)
+    {
+        _flipTween?.Kill();
+        _hoverTween?.Kill();
+        MouseFilter = MouseFilterEnum.Ignore;
+        ZIndex = picked ? 1 : 0;
+        Tween tween = CreateTween().SetParallel();
+        tween.TweenProperty(this, "scale", Vector2.One * (picked ? PickedScale : 1f), 0.25f)
+            .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Back);
+        tween.TweenProperty(this, "modulate", picked ? Colors.White : UnpickedColor, 0.2f);
+        if (picked)
+        {
+            Burst.Restart();
+            tween.TweenProperty(Aura, "material:shader_parameter/power", _shine.Aura, 0.6f).From(_shine.Aura * RevealFlare)
+                .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
+        }
     }
 
     private void OnMouseEntered() => Hover(true);

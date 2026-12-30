@@ -3,6 +3,8 @@ namespace EternalJourney.ResultUI.State;
 using System.Collections.Generic;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Navigators;
+using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Game.Domain;
@@ -156,6 +158,115 @@ public class ResultUILogicTest : TestClass
         restarts.Count.ShouldBe(1);
         logic.Dispose();
     }
+
+    private static SaveRepo SaveWith(int cores, bool autoUpgrade)
+    {
+        var saveRepo = new SaveRepo();
+        saveRepo.SetProgress(new ProgressData { Cores = cores });
+        saveRepo.SetSettings(saveRepo.Settings with { AutoQuickUpgrade = autoUpgrade });
+        return saveRepo;
+    }
+
+    /// <summary>
+    /// クイック強化は、差分を確かめて OK を押したときだけ行う。確かめている間は秒読みを止める
+    /// </summary>
+    [Test]
+    public void QuickUpgradeAsksBeforeSpendingCores()
+    {
+        using var gameRepo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var restarts = new List<GameEntry>();
+        SaveRepo saveRepo = SaveWith(100, autoUpgrade: false);
+        ResultUILogic logic = Create(gameRepo, appRepo, auto: true, restarts, saveRepo);
+        ResultUILogic.Output.UpgradeInvited invited = default;
+        ResultUILogic.UpgradeView? view = null;
+        string countdown = "";
+        logic.Bind()
+            .OnOutput((in ResultUILogic.Output.UpgradeInvited o) => invited = o)
+            .OnOutput((in ResultUILogic.Output.CountdownChanged o) => countdown = o.Text)
+            .OnOutput((in ResultUILogic.Output.UpgradeShown o) => view = o.View);
+        gameRepo.NotifyBattleEnded();
+        invited.ShouldBe(new ResultUILogic.Output.UpgradeInvited(NavigatorGuidance.Upgrade, true));
+
+        logic.Input(new ResultUILogic.Input.UpgradePressed());
+        view!.Confirming.ShouldBeTrue();
+        view.Rows.Count.ShouldBeGreaterThan(1);
+        view.Rows[0].Level.ShouldBe("LV 0 → 1");
+        countdown.ShouldBeEmpty();
+        logic.Input(new ResultUILogic.Input.Tick(100f));
+        restarts.ShouldBeEmpty();
+        logic.Input(new ResultUILogic.Input.UpgradeCancelled());
+        view.ShouldBeNull();
+        saveRepo.Progress.Cores.ShouldBe(100);
+
+        logic.Input(new ResultUILogic.Input.UpgradePressed());
+        logic.Input(new ResultUILogic.Input.UpgradeConfirmed());
+        view.ShouldBeNull();
+        saveRepo.Progress.Levels.ShouldNotBeEmpty();
+        // 使い切ったので、もう押せない
+        invited.ShouldBe(new ResultUILogic.Output.UpgradeInvited(NavigatorGuidance.SaveCores, false));
+        logic.Input(new ResultUILogic.Input.UpgradePressed());
+        view.ShouldBeNull();
+        restarts.ShouldBeEmpty();
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 自動クイック強化は、秒読みの後に強化し、3秒見せてから次の戦闘へ移る（Auto モードでなくても進む）
+    /// </summary>
+    [Test]
+    public void AutoQuickUpgradeShowsWhatChangedThenRedeploys()
+    {
+        using var gameRepo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var restarts = new List<GameEntry>();
+        SaveRepo saveRepo = SaveWith(100, autoUpgrade: true);
+        ResultUILogic logic = Create(gameRepo, appRepo, auto: false, restarts, saveRepo);
+        ResultUILogic.UpgradeView? view = null;
+        string countdown = "";
+        logic.Bind()
+            .OnOutput((in ResultUILogic.Output.CountdownChanged o) => countdown = o.Text)
+            .OnOutput((in ResultUILogic.Output.UpgradeShown o) => view = o.View);
+        gameRepo.NotifyBattleEnded();
+
+        logic.Input(new ResultUILogic.Input.Tick(ResultUILogic.AUTO_REDEPLOY_DELAY - 0.1f));
+        view.ShouldBeNull();
+        saveRepo.Progress.Cores.ShouldBe(100);
+        logic.Input(new ResultUILogic.Input.Tick(0.2f));
+        view!.Title.ShouldBe("自動で強化しました");
+        view.Confirming.ShouldBeFalse();
+        countdown.ShouldBe("Next battle in 3");
+        saveRepo.Progress.Cores.ShouldBeLessThan(100);
+
+        logic.Input(new ResultUILogic.Input.Tick(ResultUILogic.AUTO_UPGRADED_TIME - 0.1f));
+        restarts.ShouldBeEmpty();
+        logic.Input(new ResultUILogic.Input.Tick(0.2f));
+        restarts.ShouldBe(new[] { GameEntry.LastLoadout });
+        logic.Dispose();
+    }
+
+    [Test]
+    public void AutoQuickUpgradeSkipsTheScreenWhenNothingCanBeUpgraded()
+    {
+        using var gameRepo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var restarts = new List<GameEntry>();
+        ResultUILogic logic = Create(gameRepo, appRepo, auto: true, restarts, SaveWith(0, autoUpgrade: true));
+        bool shown = false;
+        logic.Bind().OnOutput((in ResultUILogic.Output.UpgradeShown _) => shown = true);
+        gameRepo.NotifyBattleEnded();
+
+        logic.Input(new ResultUILogic.Input.Tick(ResultUILogic.AUTO_REDEPLOY_DELAY + 0.1f));
+
+        shown.ShouldBeFalse();
+        restarts.ShouldBe(new[] { GameEntry.LastLoadout });
+        logic.Dispose();
+    }
+
+    [Test]
+    public void DebugBattlesAreNotInvitedToUpgrade() =>
+        ResultUILogic.ToInvitation(canUpgrade: true, debug: true)
+            .ShouldBe(new ResultUILogic.Output.UpgradeInvited(null, false));
 
     [Test]
     public void DebugBattlesCannotBeSavedAsABuild()

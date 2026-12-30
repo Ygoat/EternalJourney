@@ -1,12 +1,14 @@
 namespace EternalJourney.ResultUI;
 
 using Chickensoft.AutoInject;
-using Chickensoft.LogicBlocks;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
+using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.BuildPicker;
+using EternalJourney.Cores.Models.Navigators;
 using EternalJourney.Game.Domain;
+using EternalJourney.Navigator;
 using EternalJourney.ResultUI.State;
 using Godot;
 
@@ -138,6 +140,21 @@ public partial class ResultUI : Control, IResultUI
     /// 保存先の枠を選ぶ画面
     /// </summary>
     [Node]
+    public IButton QuickUpgradeButton { get; set; } = default!;
+
+    [Node]
+    public IQuickUpgradePanel QuickUpgradePanel { get; set; } = default!;
+
+    /// <summary>
+    /// 指揮官用AIの案内を置く場所
+    /// </summary>
+    [Node]
+    public IControl NavigatorSlot { get; set; } = default!;
+
+    [Node]
+    public INavigatorGuide NavigatorGuide { get; set; } = default!;
+
+    [Node]
     public IBuildPicker BuildPicker { get; set; } = default!;
 
     /// <summary>
@@ -227,12 +244,30 @@ public partial class ResultUI : Control, IResultUI
                 BuildPicker.ShowSlots(o.Slots);
             })
             .OnOutput((in ResultUILogic.Output.SlotChanged o) => BuildPicker.ShowSelection(o.Slot, o.Info, o.ActionText, true))
-            .OnOutput((in ResultUILogic.Output.CountdownChanged o) => CountdownLabel.Text = o.Text);
+            .OnOutput((in ResultUILogic.Output.UpgradeInvited o) =>
+            {
+                NavigatorSlot.Visible = o.Guidance is not null;
+                QuickUpgradeButton.Visible = o.Guidance is not null;
+                QuickUpgradeButton.Disabled = !o.CanUpgrade;
+                if (o.Guidance is NavigatorGuidance guidance)
+                {
+                    NavigatorGuide.Guide(guidance);
+                }
+            })
+            .OnOutput((in ResultUILogic.Output.UpgradeShown o) => QuickUpgradePanel.ShowUpgrade(o.View))
+            .OnOutput((in ResultUILogic.Output.CountdownChanged o) =>
+            {
+                CountdownLabel.Text = o.Text;
+                QuickUpgradePanel.ShowCountdown(o.Text);
+            });
         RetryButton.Pressed += OnRetryPressed;
         LoadoutButton.Pressed += OnLoadoutPressed;
         TitleButton.Pressed += OnTitlePressed;
         HangarButton.Pressed += OnHangarPressed;
         SaveBuildButton.Pressed += OnSavePressed;
+        QuickUpgradeButton.Pressed += OnUpgradePressed;
+        QuickUpgradePanel.Confirmed += OnUpgradeConfirmed;
+        QuickUpgradePanel.Cancelled += OnUpgradeCancelled;
         BuildPicker.SlotPressed += OnSlotSelected;
         BuildPicker.ActionPressed += OnSaveConfirmed;
         BuildPicker.BackPressed += OnSaveCancelled;
@@ -252,6 +287,12 @@ public partial class ResultUI : Control, IResultUI
 
     private void OnSavePressed() => ResultUILogic.Input(new ResultUILogic.Input.SavePressed());
 
+    private void OnUpgradePressed() => ResultUILogic.Input(new ResultUILogic.Input.UpgradePressed());
+
+    private void OnUpgradeConfirmed() => ResultUILogic.Input(new ResultUILogic.Input.UpgradeConfirmed());
+
+    private void OnUpgradeCancelled() => ResultUILogic.Input(new ResultUILogic.Input.UpgradeCancelled());
+
     private void OnSlotSelected(int slot) => ResultUILogic.Input(new ResultUILogic.Input.SlotSelected(slot));
 
     private void OnSaveConfirmed() => ResultUILogic.Input(new ResultUILogic.Input.SaveConfirmed());
@@ -265,6 +306,9 @@ public partial class ResultUI : Control, IResultUI
         TitleButton.Pressed -= OnTitlePressed;
         HangarButton.Pressed -= OnHangarPressed;
         SaveBuildButton.Pressed -= OnSavePressed;
+        QuickUpgradeButton.Pressed -= OnUpgradePressed;
+        QuickUpgradePanel.Confirmed -= OnUpgradeConfirmed;
+        QuickUpgradePanel.Cancelled -= OnUpgradeCancelled;
         BuildPicker.SlotPressed -= OnSlotSelected;
         BuildPicker.ActionPressed -= OnSaveConfirmed;
         BuildPicker.BackPressed -= OnSaveCancelled;

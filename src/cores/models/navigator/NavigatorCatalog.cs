@@ -39,7 +39,7 @@ public enum NavigatorCue
 }
 
 /// <summary>
-/// 指揮官用AIが案内する選択画面
+/// 指揮官用AIが案内する場面
 /// </summary>
 public enum NavigatorGuidance
 {
@@ -48,6 +48,16 @@ public enum NavigatorGuidance
     SpSkill,
     Weapon,
     Crew,
+
+    /// <summary>
+    /// リザルト: 今のコアで強化できる
+    /// </summary>
+    Upgrade,
+
+    /// <summary>
+    /// リザルト: 強化するにはコアが足りない
+    /// </summary>
+    SaveCores,
 }
 
 /// <summary>
@@ -127,6 +137,17 @@ public static class NavigatorCatalog
             "乗せる仲間を選びましょう。\n指揮官役が1人、作業役が4人です。",
             "性格で動きが変わります。\n慎重な人ほど早めに修理しますよ。",
         },
+        [NavigatorGuidance.Upgrade] = new[]
+        {
+            "コアが貯まりました。ハンガーに\n移動して、武装を強化しましょう。",
+            "ハンガーに寄って武装を強化すれば、\n次はもっと先へ進めます。",
+            "次の出撃の前にハンガーへ。\n今のコアで武装を強化できます。",
+        },
+        [NavigatorGuidance.SaveCores] = new[]
+        {
+            "コアが貯まったらハンガーへ。\n武装を強化してさらに先へ。",
+            "あと少しで武装を強化できます。\nハンガーで値段を見ておきましょう。",
+        },
     };
 
     /// <summary>
@@ -135,7 +156,7 @@ public static class NavigatorCatalog
     public static IReadOnlyList<string> Lines(NavigatorCue cue) => _battleLines[cue];
 
     /// <summary>
-    /// 選択画面で案内する言葉（どれを言うかは呼ぶ側が選ぶ）
+    /// 画面で案内する言葉（どれを言うかは呼ぶ側が選ぶ）
     /// </summary>
     public static IReadOnlyList<string> Lines(NavigatorGuidance guidance) => _guideLines[guidance];
 }

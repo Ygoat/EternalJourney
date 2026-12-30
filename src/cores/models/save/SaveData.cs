@@ -85,6 +85,11 @@ public sealed record PlaySettings
     public ResearchPolicy ResearchPolicy { get; init; }
 
     /// <summary>
+    /// 自動クイック強化（リザルトの秒読みが終わったら、装備を強化して次の戦闘へ進む）
+    /// </summary>
+    public bool AutoQuickUpgrade { get; init; }
+
+    /// <summary>
     /// 画面の大きさ
     /// </summary>
     public WindowSize WindowSize { get; init; }

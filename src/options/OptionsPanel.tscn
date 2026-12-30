@@ -175,6 +175,34 @@ theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "防御重視"
 
+[node name="AutoUpgradeRow" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="AutoUpgradeLabel" type="Label" parent="AutoUpgradeRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "自動クイック強化"
+
+[node name="AutoUpgradeOn" type="Button" parent="AutoUpgradeRow"]
+theme_type_variation = &"SlimButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "ON"
+
+[node name="AutoUpgradeOff" type="Button" parent="AutoUpgradeRow"]
+theme_type_variation = &"SlimButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(104, 60)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "OFF"
+
 [node name="WindowHeader" type="HBoxContainer" parent="."]
 layout_mode = 2
 theme_override_constants/separation = 12

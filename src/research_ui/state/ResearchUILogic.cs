@@ -30,6 +30,7 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         Set(new ResearchUIState.Hidden());
         Set(new ResearchUIState.Researching());
         Set(new ResearchUIState.Choosing());
+        Set(new ResearchUIState.Picked());
     }
 
     /// <summary>
@@ -67,6 +68,16 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// カード選択中のタイトル
     /// </summary>
     public const string CHOOSING_TITLE = "RESEARCH COMPLETE";
+
+    /// <summary>
+    /// Auto モードが選んだカードを見せている間の見出し
+    /// </summary>
+    public const string PICKED_TITLE = "CARD SELECTED";
+
+    /// <summary>
+    /// Auto モードが選んだカードを見せておく時間（秒）。その後で戦闘を再開する
+    /// </summary>
+    public const float PICKED_SHOW_TIME = 1.5f;
 
     /// <summary>
     /// カード1枚分の表示内容
@@ -197,6 +208,13 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         /// カードの登場演出を終わらせ、すべて出しきる
         /// </summary>
         public readonly record struct RevealSkipped;
+
+        /// <summary>
+        /// Auto モードがカードを選んだ
+        /// </summary>
+        /// <param name="Index">選んだカード</param>
+        /// <param name="Title">見出し</param>
+        public readonly record struct CardPicked(int Index, string Title);
     }
 }
 
@@ -341,7 +359,10 @@ public abstract partial record ResearchUIState : LogicBlockState
             {
                 return ToSelf();
             }
-            return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards, Context())));
+            int best = ResearchCardPicker.BestIndex(Cards, Context());
+            battleRepo.ApplyResearchCard(Cards[best]);
+            Output(new ResearchUILogic.Output.CardPicked(best, ResearchUILogic.PICKED_TITLE));
+            return To<Picked>();
         }
 
         public Type On(in ResearchUILogic.Input.Skip input)
@@ -359,5 +380,29 @@ public abstract partial record ResearchUIState : LogicBlockState
             Get<IBattleRepo>().ApplyResearchCard(Cards[input.Index]);
             return To<Hidden>();
         }
+    }
+
+    /// <summary>
+    /// Auto モードが選んだカードを見せている（戦闘はまだ止めておく。タップすると待たずに再開する）
+    /// </summary>
+    public record Picked : ResearchUIState, IGet<ResearchUILogic.Input.Process>, IGet<ResearchUILogic.Input.Skip>
+    {
+        /// <summary>
+        /// 残り時間（OnEnterで初期化する）
+        /// </summary>
+        private float _left;
+
+        public Picked()
+        {
+            this.OnEnter(() => _left = ResearchUILogic.PICKED_SHOW_TIME);
+        }
+
+        public Type On(in ResearchUILogic.Input.Process input)
+        {
+            _left -= (float)input.Delta;
+            return _left > 0f ? ToSelf() : To<Hidden>();
+        }
+
+        public Type On(in ResearchUILogic.Input.Skip input) => To<Hidden>();
     }
 }

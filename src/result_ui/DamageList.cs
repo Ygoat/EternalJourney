@@ -31,7 +31,7 @@ public partial class DamageList : VBoxContainer, IDamageList
     /// 1行の高さ（px）
     /// </summary>
     [Export]
-    public float RowHeight { get; set; } = 38f;
+    public float RowHeight { get; set; } = 36f;
 
     /// <summary>
     /// 名前の幅（px）

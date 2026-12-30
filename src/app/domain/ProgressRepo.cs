@@ -38,6 +38,12 @@ public interface IProgressRepo : IDisposable
     bool TryBuy(string id);
 
     /// <summary>
+    /// 構成に入っているものを、持っているコアでまんべんなく強化する（デバッグモードでは何もしない）
+    /// </summary>
+    /// <returns>強化した内容</returns>
+    QuickUpgradePlan ApplyQuickUpgrade(Loadout loadout);
+
+    /// <summary>
     /// 乗っている船
     /// </summary>
     ShipDefinition Ship { get; }
@@ -172,6 +178,20 @@ public class ProgressRepo : IProgressRepo
         }
         Update(Data.Buy(id));
         return true;
+    }
+
+    public QuickUpgradePlan ApplyQuickUpgrade(Loadout loadout)
+    {
+        if (_appRepo.IsDebugMode)
+        {
+            return new QuickUpgradePlan(Data, 0, Array.Empty<UpgradeStep>());
+        }
+        QuickUpgradePlan plan = QuickUpgrade.Plan(Data, loadout);
+        if (plan.HasSteps)
+        {
+            Update(plan.After);
+        }
+        return plan;
     }
 
     public ShipDefinition Ship => ShipCatalog.Get(Data.Ship);

@@ -51,7 +51,10 @@ public class ResearchUILogicAutoTest : TestClass
         ResearchUILogic logic = Create(repo);
         IReadOnlyList<ResearchUILogic.CardView> shown = Array.Empty<ResearchUILogic.CardView>();
         using var binding = logic.Bind();
-        binding.OnOutput((in ResearchUILogic.Output.CardsShown o) => shown = o.Cards);
+        int picked = -1;
+        binding
+            .OnOutput((in ResearchUILogic.Output.CardsShown o) => shown = o.Cards)
+            .OnOutput((in ResearchUILogic.Output.CardPicked o) => picked = o.Index);
         logic.Start<ResearchUIState.Hidden>();
 
         repo.SetAutoMode(true);
@@ -66,7 +69,16 @@ public class ResearchUILogicAutoTest : TestClass
         logic.State.ShouldBeOfType<ResearchUIState.Choosing>();
 
         logic.Input(new ResearchUILogic.Input.Process(0.3));
+        logic.State.ShouldBeOfType<ResearchUIState.Picked>();
+        picked.ShouldBe(best);
+        repo.AcquiredCards.Value.Count.ShouldBe(1);
+        // 選んだカードを確かめられるよう、しばらく戦闘を止めておく
+        logic.Input(new ResearchUILogic.Input.Process(ResearchUILogic.PICKED_SHOW_TIME - 0.1f));
+        logic.State.ShouldBeOfType<ResearchUIState.Picked>();
+        repo.Paused.Value.ShouldBeTrue();
+        logic.Input(new ResearchUILogic.Input.Process(0.2));
         logic.State.ShouldBeOfType<ResearchUIState.Hidden>();
+        repo.Paused.Value.ShouldBeFalse();
         repo.AcquiredCards.Value.Count.ShouldBe(1);
         repo.AcquiredCards.Value[0].Type.ShouldBe(cards[best].Type);
         shown.Count.ShouldBe(5);
@@ -97,6 +109,9 @@ public class ResearchUILogicAutoTest : TestClass
         repo.Paused.Value.ShouldBeTrue();
         repo.SetAutoMode(true);
         logic.Input(new ResearchUILogic.Input.Process(0.25));
+        logic.State.ShouldBeOfType<ResearchUIState.Picked>();
+        // 確かめている間にタップすると、待たずに再開する
+        logic.Input(new ResearchUILogic.Input.Skip());
         logic.State.ShouldBeOfType<ResearchUIState.Hidden>();
         quick.Count.ShouldBe(2);
         quick[0].ShouldBeFalse();

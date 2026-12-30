@@ -37,7 +37,7 @@ public enum VolumeKind
 public interface IOptionsPanelLogic : ILogicBlock;
 
 /// <summary>
-/// 設定の中身（音量と、Auto モードの方針）のロジック。タイトルのオプションとバトルメニューで同じものを使う
+/// 設定の中身（音量・Auto モードの方針・自動クイック強化・画面の大きさ）のロジック。タイトルのオプションとバトルメニューで同じものを使う
 /// </summary>
 [Meta]
 public partial class OptionsPanelLogic : LogicBlock, IOptionsPanelLogic
@@ -79,6 +79,11 @@ public partial class OptionsPanelLogic : LogicBlock, IOptionsPanelLogic
         /// Auto モードの方針の選択
         /// </summary>
         public readonly record struct PolicySelected(ResearchPolicy Policy);
+
+        /// <summary>
+        /// 自動クイック強化の切り替え
+        /// </summary>
+        public readonly record struct AutoUpgradeSelected(bool Enabled);
     }
 
     /// <summary>
@@ -98,6 +103,11 @@ public partial class OptionsPanelLogic : LogicBlock, IOptionsPanelLogic
         /// Auto モードの方針の表示
         /// </summary>
         public readonly record struct PolicyShown(ResearchPolicy Policy);
+
+        /// <summary>
+        /// 自動クイック強化の表示
+        /// </summary>
+        public readonly record struct AutoUpgradeShown(bool Enabled);
 
         /// <summary>
         /// 画面の大きさの表示
@@ -122,6 +132,7 @@ public abstract partial record OptionsPanelState : LogicBlockState
         IGet<OptionsPanelLogic.Input.Shown>,
         IGet<OptionsPanelLogic.Input.VolumeChanged>,
         IGet<OptionsPanelLogic.Input.PolicySelected>,
+        IGet<OptionsPanelLogic.Input.AutoUpgradeSelected>,
         IGet<OptionsPanelLogic.Input.WindowSizeSelected>
     {
         private readonly List<AutoValue<float>.Binding> _bindings = new();
@@ -142,6 +153,7 @@ public abstract partial record OptionsPanelState : LogicBlockState
                 Watch(VolumeKind.Bgm, repo.BgmVolume);
                 Watch(VolumeKind.Se, repo.SeVolume);
                 NotifyPolicy();
+                NotifyAutoUpgrade();
                 _usable = (int.MaxValue, int.MaxValue);
                 _windowSizeBinding = repo.WindowSize.Bind();
                 _windowSizeBinding.OnValue(NotifyWindowSize);
@@ -166,6 +178,9 @@ public abstract partial record OptionsPanelState : LogicBlockState
         private void NotifyPolicy() =>
             Output(new OptionsPanelLogic.Output.PolicyShown(Get<ISaveRepo>().Settings.ResearchPolicy));
 
+        private void NotifyAutoUpgrade() =>
+            Output(new OptionsPanelLogic.Output.AutoUpgradeShown(Get<ISaveRepo>().Settings.AutoQuickUpgrade));
+
         private void NotifyWindowSize(WindowSize size) => Output(new OptionsPanelLogic.Output.WindowSizeShown(
             size, WindowSizes.Get(size).Text, WindowSizes.All.Select(def => def.Fits(_usable.Width, _usable.Height)).ToArray()));
 
@@ -181,6 +196,7 @@ public abstract partial record OptionsPanelState : LogicBlockState
         {
             _usable = (input.UsableWidth, input.UsableHeight);
             NotifyPolicy();
+            NotifyAutoUpgrade();
             NotifyWindowSize(Get<IAppRepo>().WindowSize.Value);
             return ToSelf();
         }
@@ -208,6 +224,15 @@ public abstract partial record OptionsPanelState : LogicBlockState
             ISaveRepo saveRepo = Get<ISaveRepo>();
             saveRepo.SetSettings(saveRepo.Settings with { ResearchPolicy = input.Policy });
             NotifyPolicy();
+            return ToSelf();
+        }
+
+        public Type On(in OptionsPanelLogic.Input.AutoUpgradeSelected input)
+        {
+            ISaveRepo saveRepo = Get<ISaveRepo>();
+            saveRepo.SetSettings(saveRepo.Settings with { AutoQuickUpgrade = input.Enabled });
+            // 同じ方を押し直したときも、押された見た目を元に戻す
+            NotifyAutoUpgrade();
             return ToSelf();
         }
     }

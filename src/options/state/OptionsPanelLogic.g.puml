@@ -3,11 +3,13 @@ state "OptionsPanelState" as EternalJourney_Options_State_OptionsPanelState {
   state "Active" as EternalJourney_Options_State_OptionsPanelState_Active
 }
 
+EternalJourney_Options_State_OptionsPanelState_Active --> EternalJourney_Options_State_OptionsPanelState_Active : AutoUpgradeSelected
 EternalJourney_Options_State_OptionsPanelState_Active --> EternalJourney_Options_State_OptionsPanelState_Active : PolicySelected
 EternalJourney_Options_State_OptionsPanelState_Active --> EternalJourney_Options_State_OptionsPanelState_Active : Shown
 EternalJourney_Options_State_OptionsPanelState_Active --> EternalJourney_Options_State_OptionsPanelState_Active : VolumeChanged
 EternalJourney_Options_State_OptionsPanelState_Active --> EternalJourney_Options_State_OptionsPanelState_Active : WindowSizeSelected
 
+EternalJourney_Options_State_OptionsPanelState_Active : NotifyAutoUpgrade() → AutoUpgradeShown
 EternalJourney_Options_State_OptionsPanelState_Active : NotifyPolicy() → PolicyShown
 EternalJourney_Options_State_OptionsPanelState_Active : NotifyWindowSize() → WindowSizeShown
 @enduml
