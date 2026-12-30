@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://gn6847olc4gf"]
+[gd_scene load_steps=23 format=3 uid="uid://gn6847olc4gf"]
 
 [ext_resource type="Script" path="res://src/enemy_spawner/EnemySpawner.cs" id="1_pjyhy"]
 [ext_resource type="PackedScene" uid="uid://jdok4gype0dg" path="res://src/enemy_factory/EnemyFactory.tscn" id="2_1ihsb"]
@@ -15,6 +15,12 @@
 [ext_resource type="PackedScene" path="res://src/enemy/11_BarrageBoss.tscn" id="13_barrage"]
 [ext_resource type="PackedScene" path="res://src/enemy/12_SummonerBoss.tscn" id="14_summoner"]
 [ext_resource type="PackedScene" path="res://src/enemy/13_CitadelBoss.tscn" id="15_citadel"]
+[ext_resource type="PackedScene" path="res://src/enemy/14_GuardianEnemy.tscn" id="20_guardian"]
+[ext_resource type="PackedScene" path="res://src/enemy/15_SquadEnemy.tscn" id="21_squad"]
+[ext_resource type="PackedScene" path="res://src/enemy/16_SplitterEnemy.tscn" id="22_splitter"]
+[ext_resource type="PackedScene" path="res://src/enemy/17_FragmentEnemy.tscn" id="23_fragment"]
+[ext_resource type="PackedScene" path="res://src/enemy/18_LancerEnemy.tscn" id="24_lancer"]
+[ext_resource type="PackedScene" path="res://src/enemy/19_LeechEnemy.tscn" id="25_leech"]
 
 [sub_resource type="Curve2D" id="Curve2D_na73r"]
 _data = {
@@ -73,6 +79,36 @@ PoolCount = 30
 unique_name_in_owner = true
 EnemyScene = ExtResource("12_column")
 PoolCount = 40
+
+[node name="GuardianEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("20_guardian")
+PoolCount = 30
+
+[node name="SquadEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("21_squad")
+PoolCount = 60
+
+[node name="SplitterEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("22_splitter")
+PoolCount = 50
+
+[node name="FragmentEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("23_fragment")
+PoolCount = 150
+
+[node name="LancerEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("24_lancer")
+PoolCount = 30
+
+[node name="LeechEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("25_leech")
+PoolCount = 60
 
 [node name="BossEnemyFactory" parent="." instance=ExtResource("2_1ihsb")]
 unique_name_in_owner = true

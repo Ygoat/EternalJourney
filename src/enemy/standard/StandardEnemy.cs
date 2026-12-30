@@ -42,6 +42,11 @@ public interface IStandardEnemy : IBaseEnemy
     float BodyRadius { get; }
 
     /// <summary>
+    /// 船体に取り付くか（よけずに、縁で止まる）
+    /// </summary>
+    bool GrabsHull { get; }
+
+    /// <summary>
     /// 部位の残り耐久の合計（部位のない敵は 0。ボスのゲージに足す）
     /// </summary>
     float PartsDur { get; }
@@ -108,6 +113,8 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// </summary>
     [Export]
     public float BodyRadius { get; set; } = 28f;
+
+    public virtual bool GrabsHull => false;
 
     public virtual float PartsDur => 0f;
 
@@ -209,6 +216,7 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
                 TargetPosition = EntityTable.Get<IShip>(0)!.AimPointFrom(GlobalPosition - FormationOffset);
                 Vector2 target = TargetPosition + FormationOffset;
                 Direction = target - GlobalPosition;
+                _movementStrategy.SetFormation(GroupIndex, GroupSize, EntityTable.Get<IShip>(0)!.Hull.Center);
                 // 目標が決まってから移動戦略を初期化する（初回はプールから出た時点で目標が未設定のため）
                 _movementStrategy.Initialize(target);
                 // エネミーの向きを設定
@@ -226,7 +234,7 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
             })
             .OnOutput((in StandardEnemyLogic.Output.Move output) =>
             {
-                GlobalPosition += output.NextPositionDelta;
+                Move(output.NextPositionDelta);
             })
             .OnOutput((in StandardEnemyLogic.Output.DamageStageChanged output) =>
             {
@@ -312,6 +320,11 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
         _hitFlash = CreateTween();
         _hitFlash.TweenMethod(Callable.From<float>(v => Sprite2D.SelfModulate = new Color(1f + 2f * v, 1f + 2f * v, 1f + 2f * v)), 1f, 0f, 0.1f);
     }
+
+    /// <summary>
+    /// 移動戦略の決めたぶんだけ動く
+    /// </summary>
+    protected virtual void Move(Vector2 delta) => GlobalPosition += delta;
 
     /// <summary>
     /// 命中時の発光（重なったら止めてやり直す）

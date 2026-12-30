@@ -60,6 +60,11 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     public float DamageTakenScale { get; }
 
     /// <summary>
+    /// 船の武器の狙いを引きつけているか（近くの敵より先に狙われる）
+    /// </summary>
+    public bool DrawsFire { get; }
+
+    /// <summary>
     /// 撃破時の爆発の半径（px。0 なら周囲に被害なし）
     /// </summary>
     public float ExplosionRadius { get; }
@@ -162,6 +167,8 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     public virtual EnemyKind? Species => IsBoss ? null : Kind;
 
     public float DamageTakenScale { get; protected set; } = 1f;
+
+    public bool DrawsFire { get; protected set; }
 
     /// <summary>
     /// 撃破時の爆発の半径（px）

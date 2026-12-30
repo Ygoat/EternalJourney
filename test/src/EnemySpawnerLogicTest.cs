@@ -18,6 +18,7 @@ public class EnemySpawnerLogicTest : TestClass
     {
         public readonly List<EnemySpawnerLogic.Output.SpawnEnemy> Spawned = new();
         public readonly List<EnemySpawnerLogic.Output.SpawnBoss> Bosses = new();
+        public readonly List<EnemySpawnerLogic.Output.SpawnSplit> Splits = new();
     }
 
     private static EnemySpawnerLogic Create(BattleRepo repo, Recorder rec, bool engaged = true)
@@ -28,6 +29,7 @@ public class EnemySpawnerLogicTest : TestClass
         var binding = logic.Bind();
         binding
             .OnOutput((in EnemySpawnerLogic.Output.SpawnEnemy o) => rec.Spawned.Add(o))
+            .OnOutput((in EnemySpawnerLogic.Output.SpawnSplit o) => rec.Splits.Add(o))
             .OnOutput((in EnemySpawnerLogic.Output.SpawnBoss o) => rec.Bosses.Add(o));
         if (engaged)
         {
@@ -122,6 +124,38 @@ public class EnemySpawnerLogicTest : TestClass
         int level = repo.ThreatLevel.Value;
         duringBoss.ShouldBeLessThan((int)(20f / EnemyWave.SpawnInterval(level) * 0.6f));
         duringBoss.ShouldBeGreaterThan(0);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void SplittersBreakIntoFragmentsOnceEvenAfterTheStateChanges()
+    {
+        using var repo = new BattleRepo();
+        var rec = new Recorder();
+        var logic = Create(repo, rec);
+        Enemy.Standard.StandardEnemy splitter = GD.Load<PackedScene>("res://src/enemy/16_SplitterEnemy.tscn").Instantiate<Enemy.Standard.StandardEnemy>();
+        Enemy.Standard.StandardEnemy fragment = GD.Load<PackedScene>("res://src/enemy/17_FragmentEnemy.tscn").Instantiate<Enemy.Standard.StandardEnemy>();
+
+        repo.OnEnemyDestroyed(splitter);
+        rec.Splits.Count.ShouldBe(1);
+        rec.Splits[0].Kind.ShouldBe(EnemyKind.Fragment);
+        rec.Splits[0].Offsets.Count.ShouldBe(EnemyWave.SPLIT_COUNT);
+        // 分裂体は、もう分裂しない
+        repo.OnEnemyDestroyed(fragment);
+        rec.Splits.Count.ShouldBe(1);
+
+        // 警告・ボス戦へ移っても、購読が重なったり消えたりしない
+        Run(logic, EnemyWave.FIRST_BOSS_TIME + 0.2f);
+        logic.State.ShouldBeOfType<EnemySpawnerState.Warning>();
+        repo.OnEnemyDestroyed(splitter);
+        rec.Splits.Count.ShouldBe(2);
+        Run(logic, EnemyWave.WARNING_DURATION);
+        logic.State.ShouldBeOfType<EnemySpawnerState.BossFight>();
+        repo.OnEnemyDestroyed(splitter);
+        rec.Splits.Count.ShouldBe(3);
+
+        splitter.Free();
+        fragment.Free();
         logic.Dispose();
     }
 

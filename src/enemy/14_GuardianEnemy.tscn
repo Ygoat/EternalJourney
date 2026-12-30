@@ -1,0 +1,127 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/HoverMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="4_gun"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_enemy.tres" id="px_gun"]
+[ext_resource type="Script" path="res://src/enemy/guardian/GuardianEnemy.cs" id="5_enemy"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_guardian.tres" id="px_body"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_guardian_g.png" id="px_glow"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glowmat"]
+[ext_resource type="Script" path="res://src/enemy/base/EnemyShield.cs" id="6_shield"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="7_add"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/spark.png" id="8_spark"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+HoverDistance = 165.0
+SwaySpeed = 0.5
+SwayFrequency = 0.7
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 75.0
+CurrentDur = 75.0
+Atk = 1.5
+Spd = 0.8
+Def = 4.0
+Size = 2.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(70, 84)
+
+[node name="14_GuardianEnemy" instance=ExtResource("1_base")]
+script = ExtResource("5_enemy")
+Kind = 9
+ExplosionRadius = 110.0
+ExplosionDamage = 12.0
+BodyRadius = 44.0
+ScoreValue = 70
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_body")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glowmat")
+texture = ExtResource("px_glow")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.4, 0.4)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -18)
+scale = Vector2(0.5, 0.42)
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="01_NormalWeapon" parent="." instance=ExtResource("4_gun")]
+position = Vector2(14, 0)
+BulletScale = 0.9
+
+[node name="Sprite2D" parent="01_NormalWeapon"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun")
+
+[node name="StandardBulletFactory" parent="01_NormalWeapon"]
+PoolSize = 2
+
+[node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
+visible = false
+position = Vector2(14, 0)
+BulletScale = 0.9
+
+[node name="Sprite2D" parent="TwinWeapon"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun")
+
+[node name="StandardBulletFactory" parent="TwinWeapon"]
+PoolSize = 2
+
+[node name="Shield" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_shield")
+Radius = 62.0
+ArcDeg = 130.0
+Color = Color(1, 0.62, 0.25, 1)
+
+[node name="Shards" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+material = ExtResource("7_add")
+position = Vector2(56, 0)
+emitting = false
+amount = 26
+lifetime = 0.6
+one_shot = true
+explosiveness = 0.95
+texture = ExtResource("8_spark")
+emission_shape = 3
+emission_rect_extents = Vector2(8, 48)
+direction = Vector2(1, 0)
+spread = 70.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 80.0
+initial_velocity_max = 240.0
+damping_min = 160.0
+damping_max = 260.0
+scale_amount_min = 0.06
+scale_amount_max = 0.14
+color = Color(1, 0.7, 0.35, 1)
+
+[editable path="01_NormalWeapon"]
+[editable path="TwinWeapon"]

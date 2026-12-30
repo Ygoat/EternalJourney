@@ -279,7 +279,7 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
         }
         // 狙いを付けてから撃ち終えるまで、同じ部位を狙い続ける
         _beamTarget ??= ship.NearestTargetMarker(GlobalPosition);
-        Vector2 end = ToLocal(_beamTarget.GlobalPosition);
+        Vector2 end = ToLocal(ship.Hull.EntryPoint(GlobalPosition, _beamTarget.GlobalPosition));
         Vector2 start = new(22f, 0f);
         BeamLine.Points = new[] { start, end };
         AimLine.Points = new[] { start, end };

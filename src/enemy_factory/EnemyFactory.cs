@@ -22,6 +22,11 @@ public interface IEnemyFactory
     /// 隊形を組んだ集団を出す（offsets の数だけ出す）
     /// </summary>
     void SpawnGroup(EnemyBuff buff, IReadOnlyList<Vector2> offsets);
+
+    /// <summary>
+    /// 決まった位置へすぐに出す（分裂など。続けて呼んでも、間隔の制限を受けずすべて出る）
+    /// </summary>
+    void SpawnAt(EnemyBuff buff, IReadOnlyList<Vector2> offsets, Vector2 position);
 }
 
 /// <summary>
@@ -130,7 +135,18 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
     /// </summary>
     private void DequeueAndSpawn()
     {
-        IReadOnlyList<Vector2> offsets = _pendingOffsets;
+        SpawnNow(_pendingBuff, _pendingOffsets, GlobalPosition);
+
+        // クールダウン開始
+        StartCoolDown();
+    }
+
+    public void SpawnAt(EnemyBuff buff, IReadOnlyList<Vector2> offsets, Vector2 position) =>
+        // 当たり判定の処理中に呼ばれるので、フレームの終わりにツリーへ足す
+        Callable.From(() => SpawnNow(buff, offsets, position)).CallDeferred();
+
+    private void SpawnNow(EnemyBuff buff, IReadOnlyList<Vector2> offsets, Vector2 position)
+    {
         for (int i = 0; i < offsets.Count; i++)
         {
             // プールからエネミーを取得
@@ -147,13 +163,10 @@ public partial class EnemyFactory : BaseFactory<BaseEnemy>, IEnemyFactory
             if (enemy is IBaseEnemy iEnemy)
             {
                 iEnemy.SetFormation(offsets[i], i, offsets.Count);
-                iEnemy.ApplyBuff(_pendingBuff);
-                iEnemy.Spawn(GlobalPosition + offsets[i], GlobalRotation);
+                iEnemy.ApplyBuff(buff);
+                iEnemy.Spawn(position + offsets[i], GlobalRotation);
             }
         }
-
-        // クールダウン開始
-        StartCoolDown();
     }
 
     private void OnRemoved(BaseEnemy enemy)

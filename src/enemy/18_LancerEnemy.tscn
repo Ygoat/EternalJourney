@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/HoverMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="Script" path="res://src/enemy/lancer/LancerEnemy.cs" id="5_enemy"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_lancer.tres" id="px_body"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_lancer_g.png" id="px_glow"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glowmat"]
+[ext_resource type="Script" path="res://src/enemy/lancer/LancerBeam.cs" id="6_beam"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+HoverDistance = 195.0
+SwaySpeed = 0.35
+SwayFrequency = 0.9
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 34.0
+CurrentDur = 34.0
+Atk = 1.0
+Spd = 0.9
+Def = 2.0
+Size = 1.6
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(76, 58)
+
+[node name="18_LancerEnemy" instance=ExtResource("1_base")]
+script = ExtResource("5_enemy")
+Kind = 13
+ExplosionRadius = 100.0
+ExplosionDamage = 12.0
+BodyRadius = 36.0
+ScoreValue = 60
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_body")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glowmat")
+texture = ExtResource("px_glow")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.32, 0.32)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -19)
+scale = Vector2(0.42, 0.36)
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="Beam" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 20
+material = ExtResource("px_glowmat")
+position = Vector2(44, 0)
+script = ExtResource("6_beam")

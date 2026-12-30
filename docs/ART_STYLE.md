@@ -16,6 +16,8 @@
 - 画像は `assets/pixel/fx/`。512px の平らな形で描き、材質 `fx_mix.tres`（通常）／`fx_add.tres`（加算）のシェーダーが、**表示の倍率に関係なく 2px のドットに揃える**
 - コードで線や円を描くときは `PixelFx`（`src/common/effects/PixelFx.cs`）の `DrawDot`・`DrawDisc`・`DrawRing` を使う。`DrawCircle`・`DrawArc` は使わない
 
+- 船のシールドは `shield_rim.gdshader`（`src/ship/ShipShield.cs`）。敵の攻撃が当たると、船の絵から取り出した輪郭に沿って青く光り、当たった場所から波が走る。輪郭の絵は別に用意しない（船の種類を足しても、そのまま合う）
+- 敵の光線は船の中まで描かず、シールドの面（`ShipHull.EntryPoint`）で止める
 - SP スキルの衝撃波の輪は、効果で色を分ける（`SpTone`）: 攻撃=橙、凍結・スタン=水色、毒=緑、妨害=紫、感電=黄、吸収=赤、強化と守り=金
 - SP が満タンの知らせは `ShineFx`（`src/common/effects/ShineFx.cs`）を重ねて輝かせる。点滅はさせない
 

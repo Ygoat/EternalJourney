@@ -8,6 +8,11 @@ using Godot;
 public interface IMovementStrategy
 {
     /// <summary>
+    /// 隊の中の番号・隊の人数・船の中心を伝える（初期化の直前に呼ぶ。隊で動く戦略だけが使う）
+    /// </summary>
+    void SetFormation(int index, int count, Vector2 shipCenter) { }
+
+    /// <summary>
     /// 初期化
     /// </summary>
     /// <param name="targetPosition">ターゲット位置</param>

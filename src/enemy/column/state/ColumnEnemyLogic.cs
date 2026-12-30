@@ -412,7 +412,10 @@ public abstract partial record ColumnEnemyState : LogicBlockState
             // ハッキング中はビームを船に当てない
             if (!enemy.IsHacked)
             {
-                Get<IBattleRepo>().RequestShipDamage(enemy.BeamAtk * input.Delta);
+                IBattleRepo battleRepo = Get<IBattleRepo>();
+                battleRepo.RequestShipDamage(enemy.BeamAtk * input.Delta);
+                IShip ship = Get<IShip>();
+                battleRepo.NotifyShieldStruck(ship.Hull.EntryPoint(enemy.GlobalPosition, ship.AimPointFrom(enemy.GlobalPosition)));
             }
             if (_elapsed < enemy.BeamDuration)
             {

@@ -38,8 +38,14 @@ public static class EnemyCatalog
         new(EnemyKind.Swarm, "群体機", "群れ", "小型機の群れ。1機は脆いが、固まって押し寄せる。爆発でまとめて倒せる", IconOf("swarm")),
         new(EnemyKind.Homing, "追尾機", "追尾", "船を追って向きを変え続ける", IconOf("homing")),
         new(EnemyKind.Kamikaze, "突撃機", "体当たり", "撃たずに加速し、ぶつかって自爆する。近づく前に落としたい", IconOf("kamikaze")),
+        new(EnemyKind.Squad, "編隊機", "編隊", "5機で隊を組み、くさび形や横一列に形を変えながら船の前を飛び回る", IconOf("squad")),
         new(EnemyKind.Orbit, "周回機", "周回", "船のまわりを回りながら撃つ", IconOf("orbit")),
+        new(EnemyKind.Leech, "吸着機", "吸着", "船体に取り付いて、傷つけながら SP を吸い取る。撃ち落とすまで離れない", IconOf("leech")),
+        new(EnemyKind.Splitter, "分裂機", "分裂", "倒すと3つの分裂体に分かれる。範囲の広い武器でまとめて片付けたい", IconOf("splitter")),
+        new(EnemyKind.Fragment, "分裂体", "破片", "分裂機のかけら。弾け飛んだあと、船へまっすぐ突っ込んでくる", IconOf("fragment")),
         new(EnemyKind.Column, "隊列機", "縦列", "4機で旋回し、横一列に並んでビームを放つ", IconOf("column")),
+        new(EnemyKind.Guardian, "盾持ち機", "盾", "大きな盾で、武器の狙いを自分に引きつける。耐久が半分を切ると盾が割れる", IconOf("guardian")),
+        new(EnemyKind.Lancer, "光線砲機", "溜め撃ち", "離れた場所で力を溜め、強力なレーザーを放つ。溜めている間に落としたい", IconOf("lancer")),
         new(EnemyKind.Heavy, "重装機", "重装", "厚い装甲と複数の砲を持つ。倒すと大爆発を起こし、まわりを巻き込む", IconOf("heavy")),
     };
 

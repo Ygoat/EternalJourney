@@ -54,6 +54,36 @@ public enum EnemyKind
     /// 隊列型（隊で旋回し、横一列に並んでビーム）
     /// </summary>
     Column,
+
+    /// <summary>
+    /// 盾持ち型（大きな盾で射撃を引きつける）
+    /// </summary>
+    Guardian,
+
+    /// <summary>
+    /// 編隊型（5機で隊形を変えながら飛ぶ）
+    /// </summary>
+    Squad,
+
+    /// <summary>
+    /// 分裂型（倒すと分裂体に分かれる）
+    /// </summary>
+    Splitter,
+
+    /// <summary>
+    /// 分裂体（分裂型を倒したときだけ出る）
+    /// </summary>
+    Fragment,
+
+    /// <summary>
+    /// 光線砲型（溜めてから強力なレーザーを撃つ）
+    /// </summary>
+    Lancer,
+
+    /// <summary>
+    /// 吸着型（船体に取り付き、HP と SP を奪い続ける）
+    /// </summary>
+    Leech,
 }
 
 /// <summary>
@@ -187,6 +217,11 @@ public static class EnemyWave
         EnemyKind.Kamikaze => 3,
         EnemyKind.Column => 5,
         EnemyKind.Heavy => 6,
+        EnemyKind.Squad => 3,
+        EnemyKind.Splitter => 4,
+        EnemyKind.Leech => 4,
+        EnemyKind.Guardian => 5,
+        EnemyKind.Lancer => 6,
         _ => int.MaxValue,
     };
 
@@ -202,6 +237,9 @@ public static class EnemyWave
         EnemyKind.Swarm => 0.45f,
         EnemyKind.Heavy => 0.35f,
         EnemyKind.Column => 0.3f,
+        EnemyKind.Splitter or EnemyKind.Leech => 0.5f,
+        EnemyKind.Squad => 0.35f,
+        EnemyKind.Guardian or EnemyKind.Lancer => 0.3f,
         _ => 0f,
     };
 
@@ -212,8 +250,39 @@ public static class EnemyWave
     {
         EnemyKind.Swarm => 7,
         EnemyKind.Column => 4,
+        EnemyKind.Squad => SquadFormation.COUNT,
         _ => 1,
     };
+
+    /// <summary>
+    /// 倒したときに分かれる敵と数（分かれなければ null）
+    /// </summary>
+    public static (EnemyKind Kind, int Count)? SplitOf(EnemyKind? kind) => kind == EnemyKind.Splitter ? (EnemyKind.Fragment, SPLIT_COUNT) : null;
+
+    /// <summary>
+    /// 分裂体の数
+    /// </summary>
+    public const int SPLIT_COUNT = 3;
+
+    /// <summary>
+    /// 分裂体が出るときの、中心からの距離（px）
+    /// </summary>
+    private const float SPLIT_SPACING = 14f;
+
+    /// <summary>
+    /// 分裂体の隊形
+    /// </summary>
+    public static IReadOnlyList<Godot.Vector2> SplitOffsets(int count)
+    {
+        var offsets = new Godot.Vector2[count];
+        FillRing(offsets, 0, count, SPLIT_SPACING);
+        return offsets;
+    }
+
+    /// <summary>
+    /// 初めて出会える脅威レベル（分裂体は、元の敵と同じ）
+    /// </summary>
+    public static int AppearLevel(EnemyKind kind) => UnlockLevel(kind == EnemyKind.Fragment ? EnemyKind.Splitter : kind);
 
     /// <summary>
     /// 雑魚が群れで出始めるレベル（画面の表示では LV 10）
@@ -252,7 +321,7 @@ public static class EnemyWave
         int step = (level - CROWD_LEVEL) / CROWD_STEP;
         return kind switch
         {
-            EnemyKind.Normal or EnemyKind.SineWave or EnemyKind.Homing or EnemyKind.Kamikaze => Math.Min(2 + step, CROWD_MAX),
+            EnemyKind.Normal or EnemyKind.SineWave or EnemyKind.Homing or EnemyKind.Kamikaze or EnemyKind.Leech => Math.Min(2 + step, CROWD_MAX),
             EnemyKind.Swarm => Math.Min(GroupSize(kind) + 2 * (1 + step), SWARM_MAX),
             _ => GroupSize(kind),
         };
@@ -285,6 +354,13 @@ public static class EnemyWave
             // 中央1機のまわりを6機が囲み、残りはその外側をまわりこむ
             FillRing(offsets, 1, Math.Min(count, SWARM_RING + 1), SWARM_SPACING);
             FillRing(offsets, SWARM_RING + 1, count, SWARM_SPACING * 2f);
+        }
+        else if (kind == EnemyKind.Squad)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                offsets[i] = SquadFormation.SlotAt(i, 0f);
+            }
         }
         else if (kind != EnemyKind.Column && count > 1)
         {

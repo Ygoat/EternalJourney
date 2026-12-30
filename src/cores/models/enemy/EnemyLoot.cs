@@ -80,6 +80,12 @@ public static class EnemyLoot
         [EnemyKind.Orbit] = new(Scrap: new(2), Energy: new(1, 1)),
         [EnemyKind.Column] = new(Scrap: new(0, 1), Energy: new(2)),
         [EnemyKind.Heavy] = new(Scrap: new(1, 2), Energy: new(1, 2)),
+        [EnemyKind.Squad] = new(Scrap: new(1), Energy: new(1)),
+        [EnemyKind.Splitter] = new(Scrap: new(1), Energy: new(1)),
+        [EnemyKind.Fragment] = new(Scrap: new(1), Energy: new(1)),
+        [EnemyKind.Leech] = new(Scrap: new(1), Energy: new(0, 1)),
+        [EnemyKind.Guardian] = new(Scrap: new(0, 2), Energy: new(0, 1)),
+        [EnemyKind.Lancer] = new(Scrap: new(1, 1), Energy: new(0, 2)),
     };
 
     /// <summary>
@@ -104,8 +110,8 @@ public static class EnemyLoot
     {
         _ when isBoss => (1f, PickupSize.Large),
         null => (0.5f, PickupSize.Medium),
-        EnemyKind.Swarm => (SWARM_REPAIR, PickupSize.Small),
-        EnemyKind.Heavy => (HEAVY_REPAIR, PickupSize.Medium),
+        EnemyKind.Swarm or EnemyKind.Squad or EnemyKind.Fragment => (SWARM_REPAIR, PickupSize.Small),
+        EnemyKind.Heavy or EnemyKind.Guardian => (HEAVY_REPAIR, PickupSize.Medium),
         _ => (REPAIR, PickupSize.Small),
     };
 

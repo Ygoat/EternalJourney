@@ -8,7 +8,7 @@
 [ext_resource type="Texture2D" path="res://assets/pixel/enemy_summoner.tres" id="6_hull"]
 [ext_resource type="Texture2D" path="res://assets/pixel/enemy_summoner_g.png" id="7_hullg"]
 [ext_resource type="PackedScene" uid="uid://bf7204x00kgdy" path="res://src/weapon/01_NormalWeapon.tscn" id="8_normal"]
-[ext_resource type="Script" path="res://src/enemy/summoner/SummonerShield.cs" id="9_shield"]
+[ext_resource type="Script" path="res://src/enemy/base/EnemyShield.cs" id="9_shield"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="10_light"]
 [ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="11_add"]
 [ext_resource type="Texture2D" path="res://assets/pixel/gun_boss.tres" id="93_gun"]

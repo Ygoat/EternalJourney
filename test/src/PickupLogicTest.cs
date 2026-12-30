@@ -128,6 +128,12 @@ public class PickupLogicTest : TestClass
         repo.SpPercent.ShouldBeGreaterThan(15f);
         repo.AddEnergy(1000f);
         repo.SpPercent.ShouldBe(100f);
+
+        // 奪われても 0 より下にはならない
+        repo.DrainEnergy(30f);
+        repo.SpPercent.ShouldBe(70f, 0.001f);
+        repo.DrainEnergy(1000f);
+        repo.SpPercent.ShouldBe(0f);
     }
 
     /// <summary>

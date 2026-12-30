@@ -84,6 +84,11 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         public readonly record struct SkinChanged(string SpritePath, string GlowPath);
 
         /// <summary>
+        /// 敵の攻撃がシールドに当たった
+        /// </summary>
+        public readonly record struct ShieldHit(Vector2 Position);
+
+        /// <summary>
         /// バリアの表示を切り替える
         /// </summary>
         public readonly record struct BarrierChanged(bool Active);
@@ -141,6 +146,7 @@ public abstract partial record ShipState : LogicBlockState
                 battleRepo.BattleStarted += OnBattleStarted;
                 battleRepo.ShipHealRequested += OnHealRequested;
                 battleRepo.ShipDamageRequested += OnDamageRequested;
+                battleRepo.ShieldStruck += OnShieldStruck;
                 _barrierBinding = battleRepo.ShipBarrier.Bind();
                 _barrierBinding.OnValue(active => Output(new ShipLogic.Output.BarrierChanged(active)));
                 // 購読登録時に現在値が即時通知される
@@ -156,6 +162,7 @@ public abstract partial record ShipState : LogicBlockState
                 battleRepo.BattleStarted -= OnBattleStarted;
                 battleRepo.ShipHealRequested -= OnHealRequested;
                 battleRepo.ShipDamageRequested -= OnDamageRequested;
+                battleRepo.ShieldStruck -= OnShieldStruck;
                 _barrierBinding?.Dispose();
                 _barrierBinding = null;
                 _researchBinding?.Dispose();
@@ -214,9 +221,12 @@ public abstract partial record ShipState : LogicBlockState
             // 回避: ときどき弾が当たっても傷つかない
             if (area is IBaseBullet bullet && battleRepo.Roll() >= battleRepo.Research.Value.DodgeChance)
             {
+                OnShieldStruck(area.GlobalPosition);
                 ApplyDamage(DamageFromEnemy(bullet.Status.Atk));
             }
         }
+
+        private void OnShieldStruck(Vector2 position) => Output(new ShipLogic.Output.ShieldHit(position));
 
         /// <summary>
         /// ビーム・体当たりなど、弾以外の攻撃

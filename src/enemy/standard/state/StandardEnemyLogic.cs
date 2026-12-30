@@ -177,7 +177,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
             bool rams = standardEnemy.RamAtk > 0f && !standardEnemy.IsHacked;
             if (!rams)
             {
-                nextPositionDelta = standardEnemy.IsBoss
+                nextPositionDelta = standardEnemy.IsBoss || standardEnemy.GrabsHull
                     ? HullAvoidance.Block(hull, input.CurrentPosition, nextPositionDelta, standardEnemy.BodyRadius)
                     : HullAvoidance.Steer(hull, input.CurrentPosition, nextPositionDelta, standardEnemy.BodyRadius);
             }

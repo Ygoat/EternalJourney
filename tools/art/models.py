@@ -401,6 +401,79 @@ def enemy_column():
     ball(0, -4.6, 6.4, 2.3, 2.3, 3, "gpurple")
     box(-2.4, -11.4, 2.4, -8, 0, 4, "steel", 0.7)
 
+def enemy_guardian():
+    """盾持ち機: 幅の広い装甲の胴と、盾を張る2本の腕"""
+    both(poly, [(6, -14), (15, -12), (20, -4), (21, 8), (17, 15), (13, 15), (14, 6), (8, 2)], 0, 6, "red", 1.8)
+    both(poly, [(14, -8), (18, -3), (18.6, 7), (16, 11), (15.6, 4), (12, -2)], 6, 8.8, "bone", 1.0)
+    poly([(-7, -15), (7, -15), (10, -7), (9, 5), (4, 11), (-4, 11), (-9, 5), (-10, -7)], 0, 9, "red", 2.4)
+    poly([(-5, -8), (5, -8), (6, 1), (0, 7), (-6, 1)], 9, 11.4, "bone", 1.2)
+    ball(0, -1, 11, 2.8, 2.8, 3, "gorange")
+    for sx in (-1, 1):
+        ball(sx * 15.4, 14.4, 5, 2.6, 2.6, 3.4, "gorange")
+        tube(sx * 15.4, 14.4, 2.6, 3.8, 3, 7, "steel", 0.4, n=16)
+        x0, x1 = span(sx, 3, 8)
+        box(x0, -18, x1, -13, 0, 6, "steel", 1.0)
+
+def enemy_squad():
+    """編隊機: 細身の戦闘機。後ろへ引いた翼に赤い帯"""
+    both(poly, [(2, 1), (10.6, -7), (10.6, -9.6), (7, -9.6), (2, -6)], 0, 3.6, "red", 1.0)
+    both(poly, [(6.4, -5.2), (9.4, -8), (7.4, -8.6), (5, -6)], 3.6, 4.8, "bone", 0.4)
+    poly([(0, 11.4), (2.4, 5), (3, -5), (1.8, -9), (-1.8, -9), (-3, -5), (-2.4, 5)], 0, 5.4, "bone", 1.2)
+    ball(0, 2.4, 5, 1.5, 3.0, 2.6, "gred")
+    box(-1.0, -7.6, 1.0, -3, 5, 6.2, "red", 0.3)
+    for sx in (-1, 1):
+        rod(sx * 6.2, -4, sx * 6.2, 3.4, 0.9, 2.6, "steel")
+        x0, x1 = span(sx, 2.2, 4.2)
+        box(x0, -11, x1, -8, 0, 3.6, "steel", 0.5)
+
+def enemy_splitter():
+    """分裂機: 3つの殻が、光る継ぎ目でくっついている"""
+    ball(0, 0, 3, 3.6, 3.6, 6, "gpurple")
+    for k in range(3):
+        a = math.pi / 2 + k * math.tau / 3
+        cx, cy = 7.8 * math.cos(a), 7.8 * math.sin(a)
+        ball(cx, cy, 2, 7.4, 7.4, 6.4, "green")
+        poly(circle(cx * 1.16, cy * 1.16, 3.6, 6, a), 6, 8.8, "bone", 1.0)
+        ball(cx * 1.16, cy * 1.16, 8.4, 1.7, 1.7, 1.8, "gpurple")
+        b = a + math.pi / 3
+        rod(3.4 * math.cos(b), 3.4 * math.sin(b), 7.4 * math.cos(b), 7.4 * math.sin(b), 0.6, 6, "gpurple")
+
+def enemy_fragment():
+    """分裂体: 分裂機の殻1つ分"""
+    ball(0, 0, 2, 5, 5, 5, "green")
+    poly(circle(0, 0.4, 3, 6, math.pi / 2), 5, 7.6, "bone", 0.8)
+    ball(0, 0.4, 7, 1.6, 1.6, 1.6, "gpurple")
+    for sx in (-1, 1):
+        box(*[v for pair in zip(span(sx, 2, 4), (-6.4, -3.4)) for v in pair], 0, 3, "steel", 0.5)
+
+def enemy_lancer():
+    """光線砲機: 船より長い砲身と、溜めた光を見せる充電筒"""
+    both(poly, [(3, -14), (12, -12), (15, -4), (12, 4), (6, 5), (4, 0)], 0, 5.4, "purple", 1.6)
+    both(poly, [(7, -10), (11, -9), (12.6, -3.4), (10, 1), (7, 0)], 5.4, 7.6, "bone", 0.8)
+    box(-4.4, -13, 4.4, 4, 0, 8, "purple", 1.6)
+    for sx in (-1, 1):
+        x0, x1 = span(sx, 1.8, 4.6)
+        box(x0, 2, x1, 19, 1, 6.4, "steel", 0.9)
+        box(x0 + 0.3, 16, x1, 19.4, 1, 7.4, "bone", 0.5)
+        x0, x1 = span(sx, 5, 10)
+        box(x0, -17, x1, -12.6, 0, 4.6, "steel", 0.8)
+    box(-0.9, 5, 0.9, 16, 3, 5, "gred", 0.2)
+    tube(0, -5, 3.0, 5.0, 8, 10, "bone", 0.5, n=20)
+    ball(0, -5, 8.4, 2.6, 2.6, 3.0, "gred")
+
+def enemy_leech():
+    """吸着機: 4本の爪で船体をつかみ、管で力を吸う"""
+    for sx in (-1, 1):
+        poly([(sx * 3, 1), (sx * 8.4, 2), (sx * 10, 7), (sx * 7, 11), (sx * 7.4, 7.6), (sx * 6, 5), (sx * 3, 5)][::sx], 1, 4.4, "steel", 0.8)
+        poly([(sx * 3, -5), (sx * 9, -7), (sx * 11.4, -3), (sx * 10.6, 2), (sx * 9, -2), (sx * 7, -3.4), (sx * 3, -1)][::sx], 0, 3.6, "steel", 0.7)
+    ball(0, -2, 3, 5.4, 6.6, 6, "purple")
+    poly([(-3, -7), (3, -7), (2.4, -2), (-2.4, -2)], 6, 9, "bone", 0.8)
+    tube(0, 2.6, 1.6, 3.0, 5, 8, "steel", 0.4, n=16)
+    ball(0, 2.6, 5, 1.8, 1.8, 3, "gpurple")
+    box(-1.2, 4, 1.2, 10.4, 1, 4, "gpurple", 0.4)
+    for sx in (-1, 1):
+        ball(sx * 3.0, -1.4, 7.4, 1.1, 1.1, 1.2, "gpurple")
+
 def gun_normal():
     """通常砲: 短い二段の砲身。砲口は下"""
     box(-4.5, -8, 4.5, 1, 0, 6, "hull", 1.4)
@@ -575,6 +648,12 @@ MODELS = {
     "enemy_kamikaze": (22, 24, enemy_kamikaze, 0.6),
     "enemy_heavy": (40, 34, enemy_heavy, 0.6),
     "enemy_column": (24, 24, enemy_column, 0.6),
+    "enemy_guardian": (46, 40, enemy_guardian, 0.6),
+    "enemy_squad": (24, 26, enemy_squad, 0.6),
+    "enemy_splitter": (34, 34, enemy_splitter, 0.6),
+    "enemy_fragment": (14, 16, enemy_fragment, 0.6),
+    "enemy_lancer": (34, 42, enemy_lancer, 0.6),
+    "enemy_leech": (26, 26, enemy_leech, 0.6),
     "gun_penetrate": (14, 28, gun_penetrate, 0.6),
     "gun_explosion": (14, 26, gun_explosion, 0.6),
     "gun_laser": (14, 28, gun_laser, 0.6),
