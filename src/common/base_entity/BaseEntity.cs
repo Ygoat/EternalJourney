@@ -81,19 +81,33 @@ public partial class BaseEntity : Area2D, IBaseEntity
     public virtual void OnResolved()
     {
         DebugLabel.Visible = false;
-        if (AppRepo.IsDebugMode)
+        if (AppRepo.IsDebugMode && ShowsDebug)
         {
             DebugLabel.Visible = true;
         }
         DebugLabel.TopLevel = true;
     }
 
+    /// <summary>
+    /// デバッグ情報を出すか（数の多い弾などは、敵の表示が埋もれるので出さない）
+    /// </summary>
+    protected virtual bool ShowsDebug => false;
+
+    /// <summary>
+    /// デバッグ情報に足す、種類ごとの詳しい状態
+    /// </summary>
+    protected virtual string DebugDetail => "";
+
     public virtual void OnPhysicsProcess(double delta)
     {
+        if (!DebugLabel.Visible)
+        {
+            return;
+        }
         DebugLabel.Position = GlobalPosition;
         DebugLabel.Text =
         $"MaxDur:{Status.MaxDur} Dur:{Status.CurrentDur:F1}\n" +
         $"Atk:{Status.Atk} Spd:{Status.Spd}\n" +
-        $"Def:{Status.Def} Size:{Status.Size}";
+        $"Def:{Status.Def} Size:{Status.Size}" + DebugDetail;
     }
 }

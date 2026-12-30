@@ -178,12 +178,12 @@ public class BattleEffectsLogicTest : TestClass
         BattleEffectsLogic.HitSoundFor(DamageKind.Explosion).ShouldBe(SoundKind.Hit);
         BattleEffectsLogic.HitSoundFor(DamageKind.Laser).ShouldBe(SoundKind.Sizzle);
         BattleEffectsLogic.HitSoundFor(DamageKind.Spray).ShouldBe(SoundKind.Sizzle);
-        BattleEffectsLogic.HitSoundFor(DamageKind.Poison).ShouldBeNull();
+        BattleEffectsLogic.HitSoundFor(DamageKind.Status).ShouldBeNull();
 
         using var repo = new BattleRepo();
         var (logic, sounds, _) = Create(repo);
         repo.ReduceEnemyDurability(100f, 10f, 0f, 0f, DamageKind.Laser);
-        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f, DamageKind.Poison);
+        repo.ReduceEnemyDurability(100f, 10f, 0f, 0f, DamageKind.Status);
         sounds.ShouldBe(new[] { SoundKind.Sizzle });
         logic.Dispose();
     }

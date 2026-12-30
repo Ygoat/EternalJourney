@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Progress;
+using EternalJourney.Cores.Models.Status;
 
 /// <summary>
 /// 船に積める武器の種類
@@ -55,7 +56,7 @@ public enum WeaponType
     Ricochet,
 
     /// <summary>
-    /// ウイルス弾（ときどき敵をハッキングする）
+    /// ウイルス弾（敵を掌握し、混乱させる）
     /// </summary>
     Virus,
 
@@ -143,29 +144,17 @@ public enum WeaponEffect
 {
     None = 0,
 
-    /// <summary>毒を与える</summary>
-    Poison = 1 << 0,
-
-    /// <summary>敵を止める</summary>
-    Stun = 1 << 1,
-
-    /// <summary>敵をハッキングする</summary>
-    Hack = 1 << 2,
-
-    /// <summary>敵を感電させる</summary>
-    Spark = 1 << 3,
-
     /// <summary>もともと敵を貫く</summary>
-    Pierce = 1 << 4,
+    Pierce = 1 << 0,
 
     /// <summary>敵を追いかける</summary>
-    Homing = 1 << 5,
+    Homing = 1 << 1,
 
     /// <summary>弾は破裂せず、飛びながら爆発を起こす</summary>
-    Pulse = 1 << 6,
+    Pulse = 1 << 2,
 
     /// <summary>船を直す</summary>
-    Leech = 1 << 7,
+    Leech = 1 << 3,
 }
 
 /// <summary>
@@ -190,9 +179,10 @@ public sealed record WeaponSpec(float Damage, float Interval, int Pellets = 1, b
 /// <param name="Spec">性能</param>
 /// <param name="AtkMultiplier">船に積んだときの威力の倍率（敵の砲も同じシーンを使うので、武器の強さの調整はここで行う）</param>
 /// <param name="Effects">武器の働き</param>
+/// <param name="Element">状態異常の属性（なければ null。溜まる量と威力は StatusConfig.json にある）</param>
 public sealed record WeaponDefinition(
     WeaponType Type, WeaponKind Kind, string Name, WeaponTraitType TraitType, string Description, string ScenePath, string IconPath,
-    WeaponSpec Spec, float AtkMultiplier = 1f, WeaponEffect Effects = WeaponEffect.None)
+    WeaponSpec Spec, float AtkMultiplier = 1f, WeaponEffect Effects = WeaponEffect.None, StatusElement? Element = null)
 {
     /// <summary>
     /// 特性名（なければ空）
@@ -217,7 +207,7 @@ public static class WeaponCatalog
 
     /// <summary>
     /// 船の武器全体の威力（敵も同じ武器シーンを使うので、船に積んだときだけ掛ける）。
-    /// 武器を並べるだけでは押し切れず、相乗効果のある組で差が付くよう低めにしている
+    /// 武器を並べるだけでは押し切れず、状態異常の掛け合わせで差が付くよう低めにしている
     /// </summary>
     public const float PLAYER_DAMAGE = 0.75f;
 
@@ -233,16 +223,16 @@ public static class WeaponCatalog
     public static readonly IReadOnlyList<WeaponDefinition> All = new[]
     {
         // 弾
-        new WeaponDefinition(WeaponType.Normal, WeaponKind.Bullet, "通常弾", WeaponTraitType.Reload, "弾を連射し、当たった敵に毒を与える",
-            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png", new WeaponSpec(1f, 0.1f), AtkMultiplier: 0.85f, Effects: WeaponEffect.Poison),
-        new WeaponDefinition(WeaponType.Penetrate, WeaponKind.Bullet, "貫通弾", WeaponTraitType.None, "敵を貫通し、当たった敵を止める弾を撃つ",
-            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png", new WeaponSpec(1f, 0.1f), Effects: WeaponEffect.Stun | WeaponEffect.Pierce),
-        new WeaponDefinition(WeaponType.Scatter, WeaponKind.Bullet, "拡散弾", WeaponTraitType.Reload, "扇状に5発の弾をばらまき、当たった敵に毒を与える。群れで来る敵に強い",
-            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/pixel/ui/gun_scatter.png", new WeaponSpec(1f, 0.35f, Pellets: 5), Effects: WeaponEffect.Poison),
+        new WeaponDefinition(WeaponType.Normal, WeaponKind.Bullet, "通常弾", WeaponTraitType.Reload, "弾を連射し、当たった敵を腐食させる",
+            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png", new WeaponSpec(1f, 0.1f), AtkMultiplier: 0.85f, Element: StatusElement.Corrosion),
+        new WeaponDefinition(WeaponType.Penetrate, WeaponKind.Bullet, "貫通弾", WeaponTraitType.None, "敵を貫通する弾を撃ち、当たった敵の装甲を壊す",
+            "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png", new WeaponSpec(1f, 0.1f), Effects: WeaponEffect.Pierce, Element: StatusElement.ArmorBreak),
+        new WeaponDefinition(WeaponType.Scatter, WeaponKind.Bullet, "拡散弾", WeaponTraitType.Reload, "扇状に5発の弾をばらまき、装甲を壊す。群れで来る敵に強い",
+            "res://src/weapon/08_ScatterWeapon.tscn", "res://assets/pixel/ui/gun_scatter.png", new WeaponSpec(1f, 0.35f, Pellets: 5), Element: StatusElement.ArmorBreak),
         new WeaponDefinition(WeaponType.Gatling, WeaponKind.Bullet, "ガトリング", WeaponTraitType.Overheat, "細かい弾を絶え間なくばらまく。撃ち続けると焼け付く",
             "res://src/weapon/09_GatlingWeapon.tscn", "res://assets/pixel/ui/gun_gatling.png", new WeaponSpec(0.6f, 0.05f)),
-        new WeaponDefinition(WeaponType.Sniper, WeaponKind.Bullet, "狙撃弾", WeaponTraitType.Charge, "溜めてから重い一撃を撃つ。4体まで貫き、1発の威力はいちばん高い",
-            "res://src/weapon/10_SniperWeapon.tscn", "res://assets/pixel/ui/gun_sniper.png", new WeaponSpec(18f, 1.5f, IsCharge: true), Effects: WeaponEffect.Pierce),
+        new WeaponDefinition(WeaponType.Sniper, WeaponKind.Bullet, "狙撃弾", WeaponTraitType.Charge, "溜めてから重い一撃を撃つ。4体まで貫き、装甲を大きく壊す",
+            "res://src/weapon/10_SniperWeapon.tscn", "res://assets/pixel/ui/gun_sniper.png", new WeaponSpec(18f, 1.5f, IsCharge: true), Effects: WeaponEffect.Pierce, Element: StatusElement.ArmorBreak),
         new WeaponDefinition(WeaponType.Homing, WeaponKind.Bullet, "追尾弾", WeaponTraitType.Reload, "近くの敵を追いかける弾を撃つ。外れにくい",
             "res://src/weapon/11_HomingWeapon.tscn", "res://assets/pixel/ui/gun_homing.png", new WeaponSpec(1f, 0.14f), Effects: WeaponEffect.Homing),
         new WeaponDefinition(WeaponType.Boomerang, WeaponKind.Bullet, "ブーメラン", WeaponTraitType.None, "戻ってくる刃を投げる。行きと帰りで2度、通り道の敵を切る",
@@ -251,12 +241,12 @@ public static class WeaponCatalog
             "res://src/weapon/13_WaveWeapon.tscn", "res://assets/pixel/ui/gun_wave.png", new WeaponSpec(1.1f, 0.16f), Effects: WeaponEffect.Pierce),
         new WeaponDefinition(WeaponType.Ricochet, WeaponKind.Bullet, "跳弾", WeaponTraitType.Reload, "当たるたびに次の敵へ跳ねる。固まった敵を渡り歩く",
             "res://src/weapon/14_RicochetWeapon.tscn", "res://assets/pixel/ui/gun_ricochet.png", new WeaponSpec(1.3f, 0.2f)),
-        new WeaponDefinition(WeaponType.Virus, WeaponKind.Bullet, "ウイルス弾", WeaponTraitType.Reload, "毒を与え、ときどき敵をハッキングして同士討ちさせる",
-            "res://src/weapon/15_VirusWeapon.tscn", "res://assets/pixel/ui/gun_virus.png", new WeaponSpec(0.8f, 0.16f), Effects: WeaponEffect.Poison | WeaponEffect.Hack),
+        new WeaponDefinition(WeaponType.Virus, WeaponKind.Bullet, "ウイルス弾", WeaponTraitType.Reload, "敵の照準を狂わせ、やがて混乱させて同士討ちさせる",
+            "res://src/weapon/15_VirusWeapon.tscn", "res://assets/pixel/ui/gun_virus.png", new WeaponSpec(0.8f, 0.16f), Element: StatusElement.Control),
         new WeaponDefinition(WeaponType.Leech, WeaponKind.Bullet, "吸血弾", WeaponTraitType.Reload, "当たるたびに船のHPを少し回復する",
             "res://src/weapon/16_LeechWeapon.tscn", "res://assets/pixel/ui/gun_leech.png", new WeaponSpec(0.9f, 0.14f), Effects: WeaponEffect.Leech),
-        new WeaponDefinition(WeaponType.Thunder, WeaponKind.Bullet, "雷撃弾", WeaponTraitType.Reload, "当たった敵から近くの3体へ稲妻が走る。ときどき感電させる",
-            "res://src/weapon/17_ThunderWeapon.tscn", "res://assets/pixel/ui/gun_thunder.png", new WeaponSpec(2.3f, 0.32f), Effects: WeaponEffect.Spark),
+        new WeaponDefinition(WeaponType.Thunder, WeaponKind.Bullet, "雷撃弾", WeaponTraitType.Reload, "当たった敵から近くの3体へ稲妻が走り、まとめて感電させる",
+            "res://src/weapon/17_ThunderWeapon.tscn", "res://assets/pixel/ui/gun_thunder.png", new WeaponSpec(2.3f, 0.32f), Element: StatusElement.Shock),
 
         // 爆発
         new WeaponDefinition(WeaponType.Explosion, WeaponKind.Explosion, "爆発弾", WeaponTraitType.Charge, "溜めてから威力3倍の爆発弾を撃つ",
@@ -269,10 +259,10 @@ public static class WeaponCatalog
             "res://src/weapon/20_MineWeapon.tscn", "res://assets/pixel/ui/gun_mine.png", new WeaponSpec(6f, 1f)),
         new WeaponDefinition(WeaponType.Cluster, WeaponKind.Explosion, "クラスター弾", WeaponTraitType.None, "破裂すると、まわりに6つの小さな爆発が広がる",
             "res://src/weapon/21_ClusterWeapon.tscn", "res://assets/pixel/ui/gun_cluster.png", new WeaponSpec(3f, 1.1f)),
-        new WeaponDefinition(WeaponType.Napalm, WeaponKind.Explosion, "ナパーム弾", WeaponTraitType.None, "3秒燃え続ける炎を広げ、入ってきた敵に毒を与える",
-            "res://src/weapon/22_NapalmWeapon.tscn", "res://assets/pixel/ui/gun_napalm.png", new WeaponSpec(1.8f, 1.1f), Effects: WeaponEffect.Poison),
-        new WeaponDefinition(WeaponType.CryoBomb, WeaponKind.Explosion, "冷凍弾", WeaponTraitType.None, "爆風に触れた敵を凍らせて止める。自分だけで「粉砕」を起こせる",
-            "res://src/weapon/23_CryoWeapon.tscn", "res://assets/pixel/ui/gun_cryo.png", new WeaponSpec(3f, 1.2f), Effects: WeaponEffect.Stun),
+        new WeaponDefinition(WeaponType.Napalm, WeaponKind.Explosion, "ナパーム弾", WeaponTraitType.None, "3秒燃え続ける炎を広げ、入ってきた敵を燃やす",
+            "res://src/weapon/22_NapalmWeapon.tscn", "res://assets/pixel/ui/gun_napalm.png", new WeaponSpec(1.8f, 1.1f), Element: StatusElement.Burn),
+        new WeaponDefinition(WeaponType.CryoBomb, WeaponKind.Explosion, "冷凍弾", WeaponTraitType.None, "爆風に触れた敵を凍らせて鈍らせる",
+            "res://src/weapon/23_CryoWeapon.tscn", "res://assets/pixel/ui/gun_cryo.png", new WeaponSpec(3f, 1.2f), Element: StatusElement.Freeze),
         new WeaponDefinition(WeaponType.PlasmaOrb, WeaponKind.Explosion, "プラズマ球", WeaponTraitType.None, "ゆっくり進む大きな球が、通り道のまわりを焼き続ける",
             "res://src/weapon/24_PlasmaWeapon.tscn", "res://assets/pixel/ui/gun_plasma.png", new WeaponSpec(3f, 1.8f), Effects: WeaponEffect.Pierce | WeaponEffect.Pulse),
 
@@ -281,24 +271,24 @@ public static class WeaponCatalog
             "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png", new WeaponSpec(1.5f, 0.1f), AtkMultiplier: 1.35f),
         new WeaponDefinition(WeaponType.PiercingLaser, WeaponKind.Laser, "貫通レーザー", WeaponTraitType.Battery, "射線上の敵をまとめて照射する",
             "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/pixel/ui/gun_piercing.png", new WeaponSpec(1.2f, 0.1f), Effects: WeaponEffect.Pierce),
-        new WeaponDefinition(WeaponType.FreezeLaser, WeaponKind.Laser, "凍結レーザー", WeaponTraitType.Battery, "照射した敵を凍らせて止める",
-            "res://src/weapon/25_FreezeLaserWeapon.tscn", "res://assets/pixel/ui/gun_freeze.png", new WeaponSpec(1.15f, 0.1f), Effects: WeaponEffect.Stun),
-        new WeaponDefinition(WeaponType.CorrosionLaser, WeaponKind.Laser, "腐食レーザー", WeaponTraitType.Battery, "照射した敵に毒を与える。自分だけで「過熱」を起こせる",
-            "res://src/weapon/26_CorrosionLaserWeapon.tscn", "res://assets/pixel/ui/gun_corrosion.png", new WeaponSpec(1f, 0.1f), Effects: WeaponEffect.Poison),
-        new WeaponDefinition(WeaponType.Tesla, WeaponKind.Laser, "テスラ砲", WeaponTraitType.Battery, "射程は短いが、当たった敵から近くの4体へ電撃が枝分かれする",
-            "res://src/weapon/27_TeslaWeapon.tscn", "res://assets/pixel/ui/gun_tesla.png", new WeaponSpec(1.05f, 0.1f)),
+        new WeaponDefinition(WeaponType.FreezeLaser, WeaponKind.Laser, "凍結レーザー", WeaponTraitType.Battery, "照射した敵を凍らせて鈍らせる",
+            "res://src/weapon/25_FreezeLaserWeapon.tscn", "res://assets/pixel/ui/gun_freeze.png", new WeaponSpec(1.15f, 0.1f), Element: StatusElement.Freeze),
+        new WeaponDefinition(WeaponType.CorrosionLaser, WeaponKind.Laser, "腐食レーザー", WeaponTraitType.Battery, "照射した敵を腐食させ続ける",
+            "res://src/weapon/26_CorrosionLaserWeapon.tscn", "res://assets/pixel/ui/gun_corrosion.png", new WeaponSpec(1f, 0.1f), Element: StatusElement.Corrosion),
+        new WeaponDefinition(WeaponType.Tesla, WeaponKind.Laser, "テスラ砲", WeaponTraitType.Battery, "射程は短いが、当たった敵から近くの4体へ電撃が枝分かれし、感電させる",
+            "res://src/weapon/27_TeslaWeapon.tscn", "res://assets/pixel/ui/gun_tesla.png", new WeaponSpec(1.05f, 0.1f), Element: StatusElement.Shock),
         new WeaponDefinition(WeaponType.MegaBeam, WeaponKind.Laser, "極太ビーム", WeaponTraitType.Battery, "太いビームで射線上をまとめて焼き払う。満タンまで溜めないと撃てない",
             "res://src/weapon/28_MegaBeamWeapon.tscn", "res://assets/pixel/ui/gun_mega.png", new WeaponSpec(3.2f, 0.1f), Effects: WeaponEffect.Pierce),
 
         // 放射
-        new WeaponDefinition(WeaponType.Flame, WeaponKind.Flame, "火炎", WeaponTraitType.Overheat, "扇状に炎を放ち毒を与える",
-            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/pixel/ui/gun_flame.png", new WeaponSpec(0.5f, 0.2f), Effects: WeaponEffect.Poison),
-        new WeaponDefinition(WeaponType.Cold, WeaponKind.Flame, "冷気", WeaponTraitType.Overheat, "扇状に冷気を放ちスタンさせる",
-            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png", new WeaponSpec(0.45f, 0.25f), AtkMultiplier: 1.2f, Effects: WeaponEffect.Stun),
-        new WeaponDefinition(WeaponType.Toxic, WeaponKind.Flame, "毒霧", WeaponTraitType.Overheat, "とても広い範囲に毒の霧をまく",
-            "res://src/weapon/29_ToxicWeapon.tscn", "res://assets/pixel/ui/gun_toxic.png", new WeaponSpec(0.35f, 0.25f), Effects: WeaponEffect.Poison),
-        new WeaponDefinition(WeaponType.PlasmaTorch, WeaponKind.Flame, "プラズマ火炎", WeaponTraitType.Overheat, "細く絞った炎を遠くまで伸ばす。狙った敵をよく焼く",
-            "res://src/weapon/30_PlasmaTorchWeapon.tscn", "res://assets/pixel/ui/gun_torch.png", new WeaponSpec(0.9f, 0.1f)),
+        new WeaponDefinition(WeaponType.Flame, WeaponKind.Flame, "火炎", WeaponTraitType.Overheat, "扇状に炎を放ち、敵を燃やす",
+            "res://src/weapon/06_FlameWeapon.tscn", "res://assets/pixel/ui/gun_flame.png", new WeaponSpec(0.5f, 0.2f), Element: StatusElement.Burn),
+        new WeaponDefinition(WeaponType.Cold, WeaponKind.Flame, "冷気", WeaponTraitType.Overheat, "扇状に冷気を放ち、敵を凍らせて鈍らせる",
+            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png", new WeaponSpec(0.45f, 0.25f), AtkMultiplier: 1.2f, Element: StatusElement.Freeze),
+        new WeaponDefinition(WeaponType.Toxic, WeaponKind.Flame, "毒霧", WeaponTraitType.Overheat, "とても広い範囲に霧をまき、敵を腐食させる",
+            "res://src/weapon/29_ToxicWeapon.tscn", "res://assets/pixel/ui/gun_toxic.png", new WeaponSpec(0.35f, 0.25f), Element: StatusElement.Corrosion),
+        new WeaponDefinition(WeaponType.PlasmaTorch, WeaponKind.Flame, "プラズマ火炎", WeaponTraitType.Overheat, "細く絞った炎を遠くまで伸ばす。狙った敵をよく燃やす",
+            "res://src/weapon/30_PlasmaTorchWeapon.tscn", "res://assets/pixel/ui/gun_torch.png", new WeaponSpec(0.9f, 0.1f), Element: StatusElement.Burn),
     };
 
     /// <summary>

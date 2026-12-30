@@ -15,8 +15,8 @@ script = ExtResource("3_move")
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
 script = ExtResource("2_status")
-MaxDur = 3.0
-CurrentDur = 3.0
+MaxDur = 6.0
+CurrentDur = 6.0
 Atk = 0.6
 Spd = 2.2
 Def = 0.0

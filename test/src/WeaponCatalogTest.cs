@@ -5,6 +5,8 @@ using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Progress;
+using EternalJourney.Cores.Models.Status;
+using EternalJourney.Cores.Repositories;
 using EternalJourney.Weapon.Continuous;
 using EternalJourney.Weapon.Standard;
 using EternalJourney.WeaponTrait;
@@ -36,25 +38,28 @@ public class WeaponCatalogTest : TestClass
         foreach (WeaponDefinition def in WeaponCatalog.All)
         {
             Node weapon = GD.Load<PackedScene>(def.ScenePath).Instantiate();
-            (WeaponKind kind, WeaponTraitConfig? trait, bool poison, bool stun) = weapon switch
+            (WeaponKind kind, WeaponTraitConfig? trait) = weapon switch
             {
-                ContinuousWeapon c => (c.Kind, c.TraitConfig, c.PoisonEnabled, c.StunEnabled),
-                StandardWeapon s => (s.Kind, s.TraitConfig, Bullet(s, "PoisonEnabled"), Bullet(s, "StunEnabled")),
+                ContinuousWeapon c => (c.Kind, c.TraitConfig),
+                StandardWeapon s => (s.Kind, s.TraitConfig),
                 _ => throw new InvalidOperationException(def.Name),
             };
             kind.ShouldBe(def.Kind, def.Name);
             (trait?.Type ?? WeaponTraitType.None).ShouldBe(def.TraitType, def.Name);
-            poison.ShouldBe(def.Has(WeaponEffect.Poison), def.Name);
-            stun.ShouldBe(def.Has(WeaponEffect.Stun), def.Name);
             weapon.Free();
         }
     }
 
-    private static bool Bullet(StandardWeapon weapon, string property)
+    /// <summary>
+    /// 属性のある武器にだけ、状態異常の数値の設定がある
+    /// </summary>
+    [Test]
+    public void EveryElementalWeaponHasItsStatusNumbers()
     {
-        Node bullet = weapon.GetNode("StandardBulletFactory").Get("BulletScene").As<PackedScene>().Instantiate();
-        bool value = bullet.Get(property).AsBool();
-        bullet.Free();
-        return value;
+        StatusConfig config = StatusConfigReader.Load();
+        config.Weapons.Keys.ShouldBe(WeaponCatalog.All.Where(def => def.Element != null).Select(def => def.Type), ignoreOrder: true);
+        config.Weapons.Values.ShouldAllBe(weapon => weapon.Gain > 0f && weapon.Power > 0f);
+        // どの属性も、起こせる武器が1つ以上ある
+        Enum.GetValues<StatusElement>().ShouldAllBe(element => WeaponCatalog.All.Any(def => def.Element == element));
     }
 }

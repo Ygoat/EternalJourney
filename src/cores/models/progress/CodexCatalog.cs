@@ -5,6 +5,7 @@ using System.Linq;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -43,9 +44,9 @@ public static class CodexCatalog
     public static string IdOf(ResearchCardType type) => $"Card.{type}";
 
     /// <summary>
-    /// 相乗効果の記録名（図鑑には載せず、実績だけが使う）
+    /// 状態異常の掛け合わせの記録名（図鑑には載せず、実績だけが使う）
     /// </summary>
-    public static string IdOf(SynergyType type) => $"Synergy.{type}";
+    public static string IdOf(StatusReaction reaction) => $"Reaction.{reaction}";
 
     /// <summary>
     /// すべての項目（図鑑の並び順）
@@ -58,7 +59,7 @@ public static class CodexCatalog
     private static readonly HashSet<string> _recordable = All
         .Where(entry => entry.Kind != CodexKind.Weapon)
         .Select(entry => entry.Id)
-        .Concat(System.Enum.GetValues<SynergyType>().Select(IdOf))
+        .Concat(StatusReactions.All.Select(def => IdOf(def.Reaction)))
         .ToHashSet();
 
     public static bool IsRecordable(string id) => _recordable.Contains(id);
@@ -92,7 +93,7 @@ public static class CodexCatalog
 
     private static string DescribeWeapon(WeaponDefinition weapon)
     {
-        string partners = WeaponSynergy.PartnerText(weapon.Type);
+        string partners = WeaponReactions.PartnerText(weapon.Type);
         return partners.Length > 0 ? $"{weapon.Description}\n{partners}" : weapon.Description;
     }
 

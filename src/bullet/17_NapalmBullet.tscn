@@ -36,7 +36,6 @@ PlayerGlowColor = Color(1, 0.6, 0.2, 0.5)
 BlastTint = Color(1, 0.7, 0.45, 1)
 MovementStrategyResource = SubResource("Resource_move")
 CollisionStrategyResource = SubResource("Resource_hit")
-PoisonEnabled = true
 Status = SubResource("Resource_status")
 
 [node name="BulletCollisionShape2D" parent="." index="0"]

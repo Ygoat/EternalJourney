@@ -1,11 +1,13 @@
 namespace EternalJourney.Enemy.Base.State;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
-using EternalJourney.Common.StatusEffect;
-using EternalJourney.Common.Traits;
+using EternalJourney.Common.StatusEffect.Domain;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -25,6 +27,31 @@ public partial class BaseEnemyLogic : LogicBlock, IBaseEnemyLogic
         Set(new BaseEnemyState.DummyState());
     }
 
+    /// <summary>
+    /// 状態異常の表示（属性ごとに1つにまとめる。Lv1 は絵だけで、文字は添えない）
+    /// </summary>
+    public static IReadOnlyList<StatusBadge> BadgesOf(StatusHolder status) => Enum.GetValues<StatusElement>()
+        .Select(element => (Element: element, Level: status.LevelOf(element), Count: status.CountOf(element)))
+        .Where(badge => badge.Level > 0)
+        .Select(badge => new StatusBadge(
+            badge.Element, badge.Level, badge.Level < 2 ? "" : $"Lv{badge.Level}{(badge.Count > 1 ? $"×{badge.Count}" : "")}"))
+        .ToArray();
+
+    /// <summary>
+    /// デバッグ表示（武器枠ごとのゲージ・伝染分・続いている反応・混乱などの残り時間）
+    /// </summary>
+    public static string DebugTextOf(StatusHolder status)
+    {
+        string Gauge(string name, StatusGauge gauge) => gauge.Element is StatusElement element && gauge.Level > 0
+            ? $"\n{name}:{StatusElements.NameOf(element)} {gauge.Value:0} Lv{gauge.Level}{(gauge.IsLv3 ? $" {gauge.Lv3Remaining:0.0}s" : "")}"
+            : "";
+        string Timer(string name, float seconds) => seconds > 0f ? $"\n{name} {seconds:0.0}s" : "";
+        return string.Concat(status.Slots.Select((gauge, slot) => Gauge($"枠{slot + 1}", gauge)))
+            + string.Concat(Enum.GetValues<StatusElement>().Select(element => Gauge("伝染", status.InfectedOf(element))))
+            + string.Concat(StatusReactions.All.Where(def => status.IsActive(def.Reaction))
+                .Select(def => $"\n[{def.Name}{(status.IsEnhanced(def.Reaction) ? "+" : "")}]"))
+            + Timer("混乱", status.ControlRemaining) + Timer("混乱の休み", status.ControlCooldown) + Timer("停止", status.StopRemaining);
+    }
 
     /// <summary>
     /// 入力定義
@@ -32,34 +59,25 @@ public partial class BaseEnemyLogic : LogicBlock, IBaseEnemyLogic
     public static class Input
     {
         /// <summary>
-        /// 弾以外のダメージ（レーザー・放射・毒・爆発・SP）
+        /// 弾以外のダメージ（レーザー・放射・爆発・SP）
         /// </summary>
-        public readonly record struct Damaged(float Damage, DamageKind Kind, WeaponType? Weapon = null);
+        public readonly record struct Damaged(float Damage, DamageKind Kind, WeaponSource? Source = null);
 
         /// <summary>
-        /// 毒が回った（一定の間隔ごと）
+        /// 状態異常・掛け合わせによるダメージ
         /// </summary>
-        public readonly record struct PoisonTicked;
+        public readonly record struct StatusDamaged(StatusDamage Damage);
 
         /// <summary>
-        /// スタン開始
+        /// 掛かっている状態異常が変わった
         /// </summary>
-        public readonly record struct StunStart;
+        /// <param name="Status">状態異常（戦場を離れたら null）</param>
+        public readonly record struct StatusChanged(StatusHolder? Status);
 
         /// <summary>
-        /// スタン終了
+        /// もうすぐ起爆する
         /// </summary>
-        public readonly record struct StunEnd;
-
-        /// <summary>
-        /// ハッキングの有無が変わった
-        /// </summary>
-        public readonly record struct HackChanged(bool Active);
-
-        /// <summary>
-        /// 感電の有無が変わった
-        /// </summary>
-        public readonly record struct SparkChanged(bool Active);
+        public readonly record struct DetonationWarned;
     }
 
     /// <summary>
@@ -73,29 +91,18 @@ public partial class BaseEnemyLogic : LogicBlock, IBaseEnemyLogic
         public readonly record struct ReduceDurability(float ReducedDurability);
 
         /// <summary>
-        /// スタン開始
+        /// 状態異常を表示する
         /// </summary>
-        public readonly record struct StunStart;
+        /// <param name="Badges">掛かっている状態異常</param>
+        /// <param name="Confused">混乱しているか（武器がほかの敵を狙う）</param>
+        /// <param name="Stopped">停止しているか</param>
+        public readonly record struct StatusShown(IReadOnlyList<StatusBadge> Badges, bool Confused, bool Stopped);
 
         /// <summary>
-        /// スタン終了
+        /// 起爆の前ぶれとして点滅させる
         /// </summary>
-        public readonly record struct StunEnd;
-
-        /// <summary>
-        /// 武器の狙う相手を切り替える（ハッキング中はほかの敵）
-        /// </summary>
-        public readonly record struct Hacked(bool Active);
-
-        /// <summary>
-        /// 感電による減速を反映する
-        /// </summary>
-        /// <param name="Active">感電中か</param>
-        /// <param name="MoveSpeedMultiplier">移動速度の倍率</param>
-        /// <param name="FireIntervalMultiplier">射撃間隔の倍率</param>
-        public readonly record struct Sparked(bool Active, float MoveSpeedMultiplier, float FireIntervalMultiplier);
+        public readonly record struct Blink;
     }
-
 }
 
 /// <summary>
@@ -107,46 +114,36 @@ public abstract partial record BaseEnemyState : LogicBlockState
     /// <summary>
     /// スポーン待機
     /// </summary>
-    public record DummyState : BaseEnemyState, IGet<BaseEnemyLogic.Input.Damaged>, IGet<BaseEnemyLogic.Input.PoisonTicked>, IGet<BaseEnemyLogic.Input.StunStart>, IGet<BaseEnemyLogic.Input.StunEnd>,
-        IGet<BaseEnemyLogic.Input.HackChanged>, IGet<BaseEnemyLogic.Input.SparkChanged>
+    public record DummyState : BaseEnemyState, IGet<BaseEnemyLogic.Input.Damaged>, IGet<BaseEnemyLogic.Input.StatusDamaged>,
+        IGet<BaseEnemyLogic.Input.StatusChanged>, IGet<BaseEnemyLogic.Input.DetonationWarned>
     {
         public DummyState()
         {
         }
 
-        public Type On(in BaseEnemyLogic.Input.Damaged input) => Hit(input.Damage, input.Kind, input.Weapon);
+        public Type On(in BaseEnemyLogic.Input.Damaged input) =>
+            Reduce(Get<IBattleRepo>().HitEnemy(Get<IBaseEnemy>(), input.Damage, input.Kind, input.Source));
 
-        public Type On(in BaseEnemyLogic.Input.PoisonTicked input) => Hit(Get<IBattleRepo>().PoisonDamage, DamageKind.Poison);
+        public Type On(in BaseEnemyLogic.Input.StatusDamaged input) =>
+            Reduce(Get<IBattleRepo>().HitEnemy(Get<IBaseEnemy>(), input.Damage));
 
-        private Type Hit(float damage, DamageKind kind, WeaponType? weapon = null)
+        private Type Reduce(float durability)
         {
-            Output(new BaseEnemyLogic.Output.ReduceDurability(Get<IBattleRepo>().HitEnemy(Get<IBaseEnemy>(), damage, kind, weapon)));
+            Output(new BaseEnemyLogic.Output.ReduceDurability(durability));
             return ToSelf();
         }
 
-        public Type On(in BaseEnemyLogic.Input.StunStart input)
+        public Type On(in BaseEnemyLogic.Input.StatusChanged input)
         {
-            Output(new BaseEnemyLogic.Output.StunStart());
+            Output(input.Status is StatusHolder status
+                ? new BaseEnemyLogic.Output.StatusShown(BaseEnemyLogic.BadgesOf(status), status.IsConfused, !status.CanShoot)
+                : new BaseEnemyLogic.Output.StatusShown(Array.Empty<StatusBadge>(), false, false));
             return ToSelf();
         }
 
-        public Type On(in BaseEnemyLogic.Input.StunEnd input)
+        public Type On(in BaseEnemyLogic.Input.DetonationWarned input)
         {
-            Output(new BaseEnemyLogic.Output.StunEnd());
-            return ToSelf();
-        }
-
-        public Type On(in BaseEnemyLogic.Input.HackChanged input)
-        {
-            Output(new BaseEnemyLogic.Output.Hacked(input.Active));
-            return ToSelf();
-        }
-
-        public Type On(in BaseEnemyLogic.Input.SparkChanged input)
-        {
-            Output(input.Active
-                ? new BaseEnemyLogic.Output.Sparked(true, SparkEffect.MOVE_SPEED_MULTIPLIER, SparkEffect.FIRE_INTERVAL_MULTIPLIER)
-                : new BaseEnemyLogic.Output.Sparked(false, 1f, 1f));
+            Output(new BaseEnemyLogic.Output.Blink());
             return ToSelf();
         }
     }

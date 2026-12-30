@@ -46,11 +46,6 @@ public partial class OrbitEnemyLogic : LogicBlock, IOrbitEnemyLogic
         public readonly record struct BulletHit(IBaseBullet BaseBullet);
 
         /// <summary>
-        /// 止まっている間に耐久が尽きた
-        /// </summary>
-        public readonly record struct Depleted;
-
-        /// <summary>
         /// 画面外に出た
         /// </summary>
         public readonly record struct OutOfArea;
@@ -125,10 +120,8 @@ public abstract partial record OrbitEnemyState : LogicBlockState
     /// <summary>
     /// 生存中の共通処理（被弾と撃破判定）
     /// </summary>
-    public abstract record Alive : OrbitEnemyState, IGet<OrbitEnemyLogic.Input.BulletHit>, IGet<OrbitEnemyLogic.Input.Depleted>
+    public abstract record Alive : OrbitEnemyState, IGet<OrbitEnemyLogic.Input.BulletHit>
     {
-        public Type On(in OrbitEnemyLogic.Input.Depleted input) => KillIfDepleted() ?? ToSelf();
-
         public Type On(in OrbitEnemyLogic.Input.BulletHit input)
         {
             IOrbitEnemy enemy = Get<IOrbitEnemy>();
@@ -139,7 +132,7 @@ public abstract partial record OrbitEnemyState : LogicBlockState
         }
 
         /// <summary>
-        /// 毒などで耐久値が尽きていたら撃破する。生きていればnullを返す
+        /// 状態異常などで耐久値が尽きていたら撃破する。生きていればnullを返す
         /// </summary>
         protected Type? KillIfDepleted()
         {

@@ -10,15 +10,17 @@ EternalJourney_BattleEffects_State_BattleEffectsState_Sinking --> EternalJourney
 
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnBlastRequested() → PlayEffect, ScreenShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnCriticalHit() → ShowCritical
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnDischarged() → ShowDischarge
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDamaged() → HitStop
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnEnemyDestroyed() → HitStop, PlayEffect, ScreenShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnGameOver() → StopAllBeamSounds, StopShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnPlayerBeamChanged() → StartBeamSound, StopBeamSound
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnReactionTriggered() → PlayEffect
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnShipHpChanged() → PlayEffect, ScreenShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnSpActivated() → PlayEffect
-EternalJourney_BattleEffects_State_BattleEffectsState_Active : OnSynergyTriggered() → ShowSynergy
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : Play() → PlaySound
 EternalJourney_BattleEffects_State_BattleEffectsState_Active : PlayWeapon() → PlayWeaponSound
+EternalJourney_BattleEffects_State_BattleEffectsState_Active : ShowReaction() → ShowReaction
 EternalJourney_BattleEffects_State_BattleEffectsState_Sinking : OnEnter → HitStop, PlayEffect, PlaySound, ScreenShake, StopAllBeamSounds
 EternalJourney_BattleEffects_State_BattleEffectsState_Sinking : OnGameOver() → StopShake
 EternalJourney_BattleEffects_State_BattleEffectsState_Sinking : OnTick → PlayEffect, PlaySound

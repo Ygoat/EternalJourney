@@ -35,9 +35,9 @@ public class AchievementTest : TestClass
         }
         // 数を集める目標は、図鑑や解放で実際に届く
         var codex = new Dictionary<string, int>(CodexCatalog.All.Select(entry => KeyValuePair.Create(entry.Id, 1)));
-        foreach (Weapon.SynergyType synergy in System.Enum.GetValues<Weapon.SynergyType>())
+        foreach (Status.StatusReaction reaction in System.Enum.GetValues<Status.StatusReaction>())
         {
-            codex[CodexCatalog.IdOf(synergy)] = 1;
+            codex[CodexCatalog.IdOf(reaction)] = 1;
         }
         var full = new ProgressData
         {

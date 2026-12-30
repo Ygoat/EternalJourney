@@ -105,7 +105,7 @@ public partial class LancerEnemy : StandardEnemy, ILancerEnemy
     public override void OnPhysicsProcess(double delta)
     {
         base.OnPhysicsProcess(delta);
-        // 感電中は溜めも遅くなる
+        // 状態異常で遅くなっている間は、溜めも遅くなる
         Logic.Input(new LancerEnemyLogic.Input.PhysicsProcess((float)delta * MoveSpeedFactor));
         if (!Beam.IsActive)
         {

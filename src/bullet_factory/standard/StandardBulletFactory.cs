@@ -9,6 +9,7 @@ using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Standard;
 using EternalJourney.BulletFactory.Standard.State;
 using EternalJourney.Common.BaseFactory;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Weapon;
@@ -35,14 +36,14 @@ public interface IStandardBulletFactory
     Node? Shooter { get; set; }
 
     /// <summary>
-    /// 自機のどの武器の弾か（敵の弾なら null。武器ごとの与ダメージを数えるのに使う）
+    /// 自機のどの武器の弾か（敵の弾なら null）
     /// </summary>
-    WeaponType? SourceWeapon { get; set; }
+    WeaponSource? Source { get; set; }
 
     /// <summary>
-    /// ハッキングされた敵の弾か
+    /// 撃つ敵の状態異常の持ち主（停止・混乱・照準のぶれなどに従う。船の武器は null）
     /// </summary>
-    bool Hacked { get; set; }
+    IStatusTarget? StatusOwner { get; set; }
 
     /// <summary>
     /// 発射間隔（秒）
@@ -180,12 +181,12 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// <summary>
     /// 弾を撃つ船の武器（弾に覚えさせる。敵の武器は null）
     /// </summary>
-    public WeaponType? SourceWeapon { get; set; }
+    public WeaponSource? Source { get; set; }
 
     /// <summary>
-    /// ハッキングされた敵の弾か（ほかの敵に当たるよう、プレイヤー弾の層で撃つ）
+    /// <inheritdoc/>
     /// </summary>
-    public bool Hacked { get; set; }
+    public IStatusTarget? StatusOwner { get; set; }
 
     /// <summary>
     /// シーンパスの取得（BaseFactory抽象メソッドの実装）
@@ -229,11 +230,13 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         BulletFactoryBind
             .OnOutput((in StandardBulletFactoryLogic.Output.Fire output) =>
             {
-                CallDeferred(nameof(BulletEmit), output.OmniShot);
+                bool omniShot = output.OmniShot;
+                StatusShot? shot = output.Shot;
+                Callable.From(() => BulletEmit(omniShot, shot)).CallDeferred();
             })
-            .OnOutput((in StandardBulletFactoryLogic.Output.StartCoolDown _) =>
+            .OnOutput((in StandardBulletFactoryLogic.Output.StartCoolDown output) =>
             {
-                StartTimer();
+                StartTimer(output.IntervalScale);
             });
 
         BulletFactoryLogic.Set(BattleRepo);
@@ -243,9 +246,10 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// <summary>
     /// タイマー開始
     /// </summary>
-    protected override void StartTimer()
+    /// <param name="intervalScale">状態異常（感電）による発射間隔の倍率</param>
+    private void StartTimer(float intervalScale)
     {
-        Timer.WaitTime = WaitTime;
+        Timer.WaitTime = WaitTime * intervalScale;
         base.StartTimer();
     }
 
@@ -254,7 +258,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// </summary>
     public void GenerateBullet()
     {
-        BulletFactoryLogic.Input(new StandardBulletFactoryLogic.Input.FireRequested(IsPlayerBullet && CanOmniShot));
+        BulletFactoryLogic.Input(new StandardBulletFactoryLogic.Input.FireRequested(IsPlayerBullet && CanOmniShot, StatusOwner));
     }
 
     /// <summary>
@@ -270,14 +274,19 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// プールから弾丸を取得してシーンツリーに追加し、射出処理を実行
     /// </summary>
     /// <param name="omniShot">全方位にも撃つか</param>
-    private void BulletEmit(bool omniShot)
+    /// <param name="shot">状態異常を受けた敵の射撃（船の武器は null）</param>
+    private void BulletEmit(bool omniShot, StatusShot? shot)
     {
         // 遅延実行の間に持ち主（敵）がプールへ返却されていたら射出しない
         // （ツリー外に弾を追加すると Setup() が走らず、弾のロジックが未初期化になる）
-        if (!IsInsideTree())
+        if (!IsInstanceValid(this) || !IsInsideTree())
         {
             return;
         }
+
+        // 混乱・誤射ではほかの敵を直接狙い、照準がぶれているときは、撃つたびに角度がずれる
+        float aim = shot?.Aim is IStatusTarget target ? GlobalPosition.AngleToPoint(target.GlobalPosition) : GlobalRotation;
+        aim += Mathf.DegToRad(shot?.AimErrorDegrees ?? 0f);
 
         // 拡散弾は1回で複数発、プレイヤーの弾は研究の多連射でさらに増やす（扇状に角度をずらす）
         int shots = Math.Max(1, PelletCount) + (IsPlayerBullet ? BattleRepo.Research.Value.ExtraShots : 0);
@@ -287,7 +296,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         {
             float offset = (i - (shots - 1) / 2f) * spread
                 + Mathf.DegToRad((float)GD.RandRange(-SpreadDeg / 2f, SpreadDeg / 2f));
-            if (!EmitOne(GlobalRotation + offset))
+            if (!EmitOne(aim + offset, shot))
             {
                 break;
             }
@@ -295,7 +304,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         }
         for (int i = 0; omniShot && i < EvolutionCatalog.OMNI_SHOT_COUNT; i++)
         {
-            EmitOne(GlobalRotation + (i + 0.5f) * Mathf.Tau / EvolutionCatalog.OMNI_SHOT_COUNT);
+            EmitOne(aim + (i + 0.5f) * Mathf.Tau / EvolutionCatalog.OMNI_SHOT_COUNT, shot);
         }
         if (emitted)
         {
@@ -307,20 +316,23 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// 弾丸を1発射出する
     /// </summary>
     /// <param name="globalRotation">射出角度</param>
+    /// <param name="shot">状態異常を受けた敵の射撃（船の武器は null）</param>
     /// <returns>プールから取得できたか</returns>
-    private bool EmitOne(float globalRotation)
+    private bool EmitOne(float globalRotation, StatusShot? shot)
     {
         // プールから弾丸を取得
         StandardBullet? bullet = AcquireFromPool();
         if (bullet == null)
             return false;
 
-        // 陣営ごとのコリジョンレイヤーを適用（敵味方の弾が互いに当たらないようにする）
-        bullet.CollisionLayer = IsPlayerBullet || Hacked ? CollisionEntity.PlayerBullet : CollisionEntity.EnemyBullet;
+        // 陣営ごとのコリジョンレイヤーを適用（敵味方の弾が互いに当たらないようにする）。ほかの敵を狙う弾は、敵にだけ当たる
+        bool atEnemy = shot?.Aim != null;
+        bullet.CollisionLayer = IsPlayerBullet || atEnemy ? CollisionEntity.PlayerBullet : CollisionEntity.EnemyBullet;
         bullet.Shooter = Shooter;
-        bullet.SourceWeapon = SourceWeapon;
+        bullet.Source = Source;
+        bullet.Payload = shot?.Payload ?? Array.Empty<StatusPayload>();
         // 武器所有者に応じたコリジョンマスクを適用
-        bullet.CollisionMask = BulletCollisionMask;
+        bullet.CollisionMask = atEnemy ? CollisionEntity.Enemy : BulletCollisionMask;
         // プレイヤー所有フラグを適用
         bullet.IsPlayerOwned = IsPlayerBullet;
         // 弾丸サイズを適用（見た目・当たり判定の両方に反映される）

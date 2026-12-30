@@ -71,7 +71,7 @@ public partial class ResultUI : Control, IResultUI
     public IDamageList DamageList { get; set; } = default!;
 
     /// <summary>
-    /// 相乗効果のまとめ
+    /// 掛け合わせのまとめ
     /// </summary>
     [Node]
     public ILabel SynergyLabel { get; set; } = default!;

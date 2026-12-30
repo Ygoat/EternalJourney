@@ -35,13 +35,15 @@ public class LoadoutFitTest : TestClass
     }
 
     [Test]
-    public void SpThatStartsASynergyFits()
+    public void SpThatStartsAReactionFits()
     {
-        // 毒を与えるSPは、レーザーの過熱につながる
-        Of(SpSkillType.SolarFlare, Beams).ShouldBe(Fit.Good);
-        // 止めるSPは、爆発の粉砕につながる
-        Of(SpSkillType.AbsoluteZero, new[] { WeaponType.Explosion }).ShouldBe(Fit.Good);
-        Of(SpSkillType.AbsoluteZero, Bullets.Take(1).ToArray()).ShouldBe(Fit.Neutral);
+        // 燃焼させるSPは、腐食の武器の爆燃につながる
+        Of(SpSkillType.SolarFlare, new[] { WeaponType.Toxic }).ShouldBe(Fit.Good);
+        // 同じ属性や、属性のない武器とは何も起きない
+        Of(SpSkillType.SolarFlare, new[] { WeaponType.Flame }).ShouldBe(Fit.Neutral);
+        Of(SpSkillType.SolarFlare, new[] { WeaponType.Laser }).ShouldBe(Fit.Neutral);
+        // 停止は掛け合わせを起こさない
+        Of(SpSkillType.AbsoluteZero, new[] { WeaponType.Explosion }).ShouldBe(Fit.Neutral);
     }
 
     /// <summary>

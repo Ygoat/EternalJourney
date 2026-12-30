@@ -8,6 +8,7 @@ using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
+using EternalJourney.Weapon.Base;
 using EternalJourney.Weapon.Continuous;
 using Godot;
 
@@ -232,7 +233,7 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         foreach (Area2D area in EnemyQuery.Near(GetWorld2D(), origin, EvolutionCatalog.BRANCH_RANGE, count, hits))
         {
             Vector2 to = area.GlobalPosition;
-            ((IBaseEnemy)area).TakeDamage(Atk * multiplier * EvolutionCatalog.BRANCH_DAMAGE_RATE, DamageKind.Laser, MountedType);
+            ((IBaseEnemy)area).TakeDamage(Atk * multiplier * EvolutionCatalog.BRANCH_DAMAGE_RATE, DamageKind.Laser, this.Source());
             LightningArc.Draw(this, origin, to, BeamColor, Thickness, DamageInterval * 1.4f);
         }
     }

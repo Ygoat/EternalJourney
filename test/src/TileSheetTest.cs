@@ -39,8 +39,8 @@ public class TileSheetTest : TestClass
         view.Marks.ShouldAllBe(mark => mark == MarkTone.None);
 
         // 相性のよいタイルが入っているタブにも印が付く（効かない印は出さない）
-        TabView marked = sheet.Show(default, _ => 0, new[] { new TileMark(MarkTone.Weak), default, new TileMark(MarkTone.Shatter, "粉砕") });
-        marked.Marks.ShouldBe(new[] { MarkTone.None, MarkTone.Shatter });
+        TabView marked = sheet.Show(default, _ => 0, new[] { new TileMark(MarkTone.Weak), default, new TileMark(MarkTone.Detonation, "粉砕") });
+        marked.Marks.ShouldBe(new[] { MarkTone.None, MarkTone.Detonation });
     }
 
     /// <summary>

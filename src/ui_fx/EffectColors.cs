@@ -1,6 +1,7 @@
 namespace EternalJourney.UiFx;
 
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Ui;
 using Godot;
 
@@ -30,16 +31,42 @@ public static class EffectColors
     };
 
     /// <summary>
-    /// 印の色（粉砕・過熱・誘爆は、戦闘中に出る文字と同じ色）
+    /// 印の色（掛け合わせは、戦闘中に出る文字と同じ色）
     /// </summary>
     public static Color Of(MarkTone tone) => tone switch
     {
         MarkTone.Good => new Color(0.45f, 1f, 0.62f),
-        MarkTone.Shatter => new Color(0.55f, 0.95f, 1f),
-        MarkTone.Overheat => new Color(1f, 0.45f, 0.35f),
-        MarkTone.Ignite => new Color(0.95f, 0.55f, 1f),
+        MarkTone.Detonation => new Color(1f, 0.6f, 0.3f),
+        MarkTone.Sustained => new Color(0.45f, 0.9f, 1f),
+        MarkTone.Infection => new Color(0.55f, 1f, 0.5f),
         _ => Colors.White,
     };
+
+    /// <summary>
+    /// 状態異常の属性の色
+    /// </summary>
+    public static Color Of(StatusElement element) => element switch
+    {
+        StatusElement.Corrosion => new Color(0.76f, 0.5f, 1f),
+        StatusElement.Burn => new Color(1f, 0.55f, 0.2f),
+        StatusElement.Freeze => new Color(0.55f, 0.9f, 1f),
+        StatusElement.Shock => new Color(1f, 0.93f, 0.35f),
+        StatusElement.ArmorBreak => new Color(1f, 0.45f, 0.6f),
+        StatusElement.Control => new Color(0.5f, 1f, 0.55f),
+        _ => Colors.White,
+    };
+
+    /// <summary>
+    /// 掛け合わせの色（起爆型は橙、継続型は青緑。伝染は掌握と同じ緑）
+    /// </summary>
+    public static Color Of(StatusReaction reaction) => Of(TileMark.ToneOf(reaction));
+
+    /// <summary>
+    /// 状態異常が掛かった機体に掛ける色（Lv1 は変えず、Lv3 で全身が染まる）
+    /// </summary>
+    public static Color TintOf(StatusElement element, int level) => level < 2
+        ? Colors.White
+        : Colors.White.Lerp(Of(element) * 1.35f, level == 2 ? 0.35f : 0.85f) with { A = 1f };
 
     /// <summary>
     /// 色を変えるボタンの状態

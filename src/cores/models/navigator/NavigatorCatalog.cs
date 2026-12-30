@@ -130,7 +130,7 @@ public static class NavigatorCatalog
         [NavigatorGuidance.Weapon] = new[]
         {
             "4つの銃座に武器を載せましょう。\n色枠の武器は、相性の良い相手です。",
-            "火炎の毒にはレーザーが効きます。\n組み合わせてみますか？",
+            "燃やして凍らせれば「熱衝撃」です。\n違う属性を並べてみませんか？",
         },
         [NavigatorGuidance.Crew] = new[]
         {

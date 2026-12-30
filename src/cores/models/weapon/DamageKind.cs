@@ -1,7 +1,7 @@
 namespace EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
-/// 敵に与えるダメージの種類（相乗効果の判定に使う）
+/// 敵に与えるダメージの種類（効果音と、ダメージの内訳に使う）
 /// </summary>
 public enum DamageKind
 {
@@ -16,14 +16,9 @@ public enum DamageKind
     Explosion,
 
     /// <summary>
-    /// 倒れた敵の爆発の巻き込み（武器ではないので、粉砕は起きない）
+    /// 倒れた敵の爆発の巻き込み
     /// </summary>
     ChainBlast,
-
-    /// <summary>
-    /// 粉砕・過熱で倒れた敵の破裂の巻き込み（相乗効果の上乗せとして数える。続けて粉砕は起きない）
-    /// </summary>
-    Burst,
 
     /// <summary>
     /// レーザー
@@ -36,9 +31,9 @@ public enum DamageKind
     Spray,
 
     /// <summary>
-    /// 毒
+    /// 状態異常と、その掛け合わせ
     /// </summary>
-    Poison,
+    Status,
 
     /// <summary>
     /// SPスキル

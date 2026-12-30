@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -99,9 +100,9 @@ public static class ResearchCardScorer
             ResearchCardType.BlastRadiusUp =>
                 Percent(1f + next.BlastRadiusRate - now.BlastRadiusRate) * 0.8f * Fit(context, w => w.Kind == WeaponKind.Explosion ? 1f : 0f),
             ResearchCardType.PoisonUp =>
-                Percent(1f + next.PoisonRate - now.PoisonRate) * 0.2f * Fit(context, w => w.Has(WeaponEffect.Poison) ? 1f : 0f),
+                Percent(1f + next.StatusPowerRate - now.StatusPowerRate) * 0.2f * Fit(context, StatusPowerFit),
             ResearchCardType.StatusDurationUp =>
-                Percent(1f + next.StatusDurationRate - now.StatusDurationRate) * 0.3f * Fit(context, w => w.Has(STATUS_EFFECTS) ? 1f : 0f),
+                Percent(1f + next.StatusGainRate - now.StatusGainRate) * 0.4f * Fit(context, w => w.Element == null ? 0f : 1f),
             ResearchCardType.ChainBlastUp => Percent(1f + next.ChainBlastRate - now.ChainBlastRate) * 0.12f,
             ResearchCardType.KillHealUp => (next.RepairDropRate - now.RepairDropRate) * 200f,
             ResearchCardType.LastStand => Percent(1f + next.LastStandRate - now.LastStandRate) * 0.3f,
@@ -110,9 +111,14 @@ public static class ResearchCardScorer
     }
 
     /// <summary>
-    /// 敵に状態異常を掛ける働き
+    /// 状態異常のダメージが効く度合い（腐食と燃焼はそれ自体がダメージになり、ほかは掛け合わせで効く）
     /// </summary>
-    private const WeaponEffect STATUS_EFFECTS = WeaponEffect.Poison | WeaponEffect.Stun | WeaponEffect.Hack | WeaponEffect.Spark;
+    private static float StatusPowerFit(WeaponDefinition weapon) => weapon.Element switch
+    {
+        StatusElement.Corrosion or StatusElement.Burn => 1f,
+        null or StatusElement.Control => 0f,
+        _ => 0.3f,
+    };
 
     private static SkillDefinition? Of(SkillType type) => type == SkillType.None ? null : SkillCatalog.Get(type);
 

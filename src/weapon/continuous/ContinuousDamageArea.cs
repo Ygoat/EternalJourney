@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
-using EternalJourney.Common.StatusEffect;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
@@ -33,24 +32,14 @@ public partial class ContinuousDamageArea : Area2D
     public DamageKind Kind { get; set; } = DamageKind.Spray;
 
     /// <summary>
-    /// 照射している船の武器（ダメージの内訳に使う）
+    /// 照射している船の武器（ダメージの内訳と、状態異常の蓄積に使う）
     /// </summary>
-    public WeaponType? SourceWeapon { get; set; }
+    public WeaponSource? Source { get; set; }
 
     /// <summary>
     /// 1回で効果を与える最大の敵数（0以下は制限なし＝貫通）。近い敵から優先する
     /// </summary>
     public int MaxTargets { get; set; }
-
-    /// <summary>
-    /// 毒を付与するか
-    /// </summary>
-    public bool PoisonEnabled { get; set; }
-
-    /// <summary>
-    /// スタンを付与するか
-    /// </summary>
-    public bool StunEnabled { get; set; }
     #endregion State
 
     public void Setup()
@@ -72,7 +61,7 @@ public partial class ContinuousDamageArea : Area2D
     }
 
     /// <summary>
-    /// 重なっている敵へダメージと状態異常を与える
+    /// 重なっている敵へダメージを与える
     /// </summary>
     /// <param name="multiplier">威力倍率（武器特性のチャージ等）</param>
     /// <returns>効果を与えた敵（武器に近い順）</returns>
@@ -91,15 +80,7 @@ public partial class ContinuousDamageArea : Area2D
             }
 
             hits.Add(area);
-            enemy.TakeDamage(Atk * multiplier, Kind, SourceWeapon);
-            if (PoisonEnabled)
-            {
-                enemy.StatusEffectReceiverManager.Get<PoisonEffect>()?.Apply();
-            }
-            if (StunEnabled)
-            {
-                enemy.StatusEffectReceiverManager.Get<StunEffect>()?.Apply();
-            }
+            enemy.TakeDamage(Atk * multiplier, Kind, Source);
         }
         return hits;
     }

@@ -142,7 +142,7 @@ public class SelectWeaponUILogicTest : TestClass
     /// 1つ積むと、相手になる武器に色の枠が付き、組が成立したら札が出る
     /// </summary>
     [Test]
-    public void PartnersAreMarkedAndFormedSynergiesAreListed()
+    public void PartnersAreMarkedAndFormedReactionsAreListed()
     {
         using var repo = new GameRepo();
         var logic = Create(repo, out _);
@@ -153,14 +153,16 @@ public class SelectWeaponUILogicTest : TestClass
             .OnOutput((in SelectWeaponUILogic.Output.TabChanged o) => tabs = o.View);
 
         logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
-        shown.Marks[Index(WeaponType.Explosion)].ShouldBe(new TileMark(MarkTone.Shatter, "粉砕"));
+        shown.Marks[Index(WeaponType.Flame)].ShouldBe(new TileMark(MarkTone.Detonation, "熱衝撃"));
+        shown.Marks[Index(WeaponType.Virus)].ShouldBe(new TileMark(MarkTone.Infection, "伝染"));
         shown.Marks[Index(WeaponType.Gatling)].Stands.ShouldBeFalse();
         shown.Marks[Index(WeaponType.Cold)].Stands.ShouldBeFalse();
-        tabs!.Marks.ShouldContain(MarkTone.Shatter);
+        tabs!.Marks.ShouldContain(MarkTone.Detonation);
         shown.Synergies.ShouldAllBe(tag => !tag.Stands);
 
-        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Explosion)));
-        shown.Synergies.ShouldContain(new TileMark(MarkTone.Shatter, "粉砕 爆発 ×3＋破裂"));
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Flame)));
+        shown.Synergies.ShouldHaveSingleItem().Tone.ShouldBe(MarkTone.Detonation);
+        shown.Synergies[0].Text.ShouldStartWith("熱衝撃 ");
         logic.Dispose();
     }
 
@@ -176,7 +178,7 @@ public class SelectWeaponUILogicTest : TestClass
         SelectWeaponUILogic.Output.SynergyChanged shown = default;
         logic.Bind().OnOutput((in SelectWeaponUILogic.Output.SynergyChanged o) => shown = o);
 
-        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Laser)));
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Normal)));
         for (int i = 0; i < WeaponCatalog.All.Count; i++)
         {
             if (shown.Marks[i].Stands)

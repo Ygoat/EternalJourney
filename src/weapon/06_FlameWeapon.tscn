@@ -23,7 +23,6 @@ ExtendSpeed = 300.0
 MaxReach = 140.0
 DamageInterval = 0.2
 Atk = 0.5
-PoisonEnabled = true
 
 [node name="Sprite2D" parent="."]
 texture = ExtResource("px_gun_flame_t")

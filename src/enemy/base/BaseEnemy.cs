@@ -1,6 +1,5 @@
 namespace EternalJourney.Enemy.Base;
 
-using EternalJourney.Common.Effects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,19 +8,30 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.Introspection;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.BaseEntity;
-using EternalJourney.Common.StatusEffect;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Pooling;
 using EternalJourney.Enemy.Base.State;
+using EternalJourney.UiFx;
 using EternalJourney.Weapon.Standard;
 using Godot;
 
 /// <summary>
 /// ベースエネミーインターフェース
 /// </summary>
-public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
+public interface IBaseEnemy : IBaseEntity, IStatusTarget
 {
+    /// <summary>
+    /// 位置（ノードと、状態異常を受ける敵の両方が持つため、ここで1つにまとめる）
+    /// </summary>
+    public new Vector2 GlobalPosition { get; set; }
+
+    /// <summary>
+    /// 状態異常が溜まる先（ボスの部位なら本体。ふつうは自分）
+    /// </summary>
+    public IStatusTarget StatusHost { get; }
+
     /// <summary>
     /// ヒットシグナル
     /// </summary>
@@ -42,7 +52,7 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     /// <summary>
     /// 弾以外のダメージを受ける
     /// </summary>
-    public void TakeDamage(float damage, DamageKind kind, WeaponType? weapon = null);
+    public void TakeDamage(float damage, DamageKind kind, WeaponSource? source = null);
 
     /// <summary>
     /// ボスか（撃破で次のボスまでの周期が始まる）
@@ -85,19 +95,9 @@ public interface IBaseEnemy : IBaseEntity, IStatusEffectTarget
     public void SetFormation(Vector2 offset, int index, int count);
 
     /// <summary>
-    /// ハッキング中か
+    /// 混乱しているか（ほかの敵を攻撃し、船には体当たりなどをしない）
     /// </summary>
-    public bool IsHacked { get; }
-
-    /// <summary>
-    /// 止まっているか（スタン中）
-    /// </summary>
-    public bool IsStunned { get; }
-
-    /// <summary>
-    /// 毒を受けているか
-    /// </summary>
-    public bool IsPoisoned { get; }
+    public bool IsConfused { get; }
 
     /// <summary>
     /// 隊の中の番号（0 が先頭）
@@ -133,12 +133,6 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     [Signal]
     public delegate void HitEventHandler();
-
-    /// <summary>
-    /// 状態異常の受信マネージャー。
-    /// 継承シーンはスクリプトを差し替えるため、初期化子で作ると2回作られて1つが解放されずに残る。ツリーに追加する直前に作ること。
-    /// </summary>
-    public StatusEffectReceiverManager StatusEffectReceiverManager { get; set; } = default!;
 
     /// <summary>
     /// 自己除去イベント
@@ -206,17 +200,27 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public bool IsHacked => _hackedTint;
+    public bool IsConfused => _status?.IsConfused == true;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public bool IsStunned => StatusEffectReceiverManager?.Get<StunEffect>()?.IsActive == true;
+    public virtual IStatusTarget StatusHost => this;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public bool IsPoisoned => StatusEffectReceiverManager?.Get<PoisonEffect>()?.IsActive == true;
+    public bool Shoots => ActiveGunCount > 0 && GetChildren().OfType<IStandardWeapon>().Any();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public bool IsDefeated => Status.CurrentDur <= 0f;
+
+    /// <summary>
+    /// 掛かっている状態異常（出現している間だけ）
+    /// </summary>
+    private StatusHolder? _status;
 
     public void SetFormation(Vector2 offset, int index, int count)
     {
@@ -254,36 +258,16 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     private Vector2? _gunAnchor;
 
-    /// <summary>
-    /// 感電の火花のテクスチャ
-    /// </summary>
-    private const string SPARK_TEXTURE = "res://assets/pixel/fx/spark.png";
-
     public override void OnReady()
     {
         base.OnReady();
-        StatusEffectReceiverManager ??= new StatusEffectReceiverManager();
-        AddChild(StatusEffectReceiverManager);
-        // 感電中の火花（状態異常が掛かっている間だけ出す）
-        SparkParticles = new CpuParticles2D
+        _statusVisual = new EnemyStatusVisual();
+        if (GetNodeOrNull<Sprite2D>("%Sprite2D") is Sprite2D body)
         {
-            Emitting = false,
-            Amount = 10,
-            Lifetime = 0.25f,
-            Texture = GD.Load<Texture2D>(SPARK_TEXTURE),
-            Material = PixelFx.Add,
-            EmissionShape = CpuParticles2D.EmissionShapeEnum.Sphere,
-            EmissionSphereRadius = 22f,
-            Spread = 180f,
-            Gravity = Vector2.Zero,
-            InitialVelocityMin = 20f,
-            InitialVelocityMax = 60f,
-            ScaleAmountMin = 0.02f,
-            ScaleAmountMax = 0.05f,
-            Color = new Color(0.6f, 0.85f, 1f),
-            LocalCoords = true,
-        };
-        AddChild(SparkParticles);
+            Vector2 size = body.GetRect().Size * body.Scale;
+            _statusVisual.BodyRadius = Math.Max(size.X, size.Y) / 2f;
+        }
+        AddChild(_statusVisual);
     }
 
     public override void Setup()
@@ -299,148 +283,118 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
         base.OnResolved();
         // DI解決後に依存を設定
         BaseEnemyLogic.Set(BattleRepo);
-        StatusEffectReceiverManager.SetDurationScale(() => 1f + BattleRepo.Research.Value.StatusDurationRate);
-        PoisonEffect poison = StatusEffectReceiverManager.Get<PoisonEffect>()!;
-        poison.Started += UpdateStatusTint;
-        poison.Ticked += OnPoisonTicked;
-        poison.Ended += UpdateStatusTint;
-        StunEffect stun = StatusEffectReceiverManager.Get<StunEffect>()!;
-        stun.Started += OnStunned;
-        stun.Ended += OnStunEnded;
-        HackEffect hack = StatusEffectReceiverManager.Get<HackEffect>()!;
-        hack.Started += OnHackStarted;
-        hack.Ended += OnHackEnded;
-        SparkEffect spark = StatusEffectReceiverManager.Get<SparkEffect>()!;
-        spark.Started += OnSparkStarted;
-        spark.Ended += OnSparkEnded;
         BaseEnemyBinding
-            .OnOutput((in BaseEnemyLogic.Output.ReduceDurability output) =>
-            {
-                Status.CurrentDur = output.ReducedDurability;
-                // 止まっている間は物理処理で耐久を見ないので、尽きたらここで伝える（凍ったまま倒れなくなるのを防ぐ）
-                if (output.ReducedDurability <= 0f && IsStunned)
-                {
-                    OnDepletedWhileStunned();
-                }
-            })
-            .OnOutput((in BaseEnemyLogic.Output.StunStart _) =>
-            {
-                OnStunStart();
-                UpdateStatusTint();
-            })
-            .OnOutput((in BaseEnemyLogic.Output.StunEnd _) =>
-            {
-                OnStunEnd();
-                UpdateStatusTint();
-            })
-            .OnOutput((in BaseEnemyLogic.Output.Hacked output) =>
-            {
-                foreach (IStandardWeapon weapon in GetChildren().OfType<IStandardWeapon>())
-                {
-                    weapon.SetHacked(output.Active);
-                }
-                _hackedTint = output.Active;
-                UpdateStatusTint();
-            })
-            .OnOutput((in BaseEnemyLogic.Output.Sparked output) =>
-            {
-                MoveSpeedFactor = output.MoveSpeedMultiplier;
-                foreach (IStandardWeapon weapon in GetChildren().OfType<IStandardWeapon>())
-                {
-                    weapon.SetFireIntervalScale(output.FireIntervalMultiplier);
-                }
-                _sparkTint = output.Active;
-                SparkParticles.Emitting = output.Active;
-                UpdateStatusTint();
-            });
+            .OnOutput((in BaseEnemyLogic.Output.ReduceDurability output) => Status.CurrentDur = output.ReducedDurability)
+            .OnOutput((in BaseEnemyLogic.Output.StatusShown output) => ShowStatus(output))
+            .OnOutput((in BaseEnemyLogic.Output.Blink _) => Blink());
         BaseEnemyLogic.Start<BaseEnemyState.DummyState>();
     }
 
     /// <summary>
-    /// 状態異常（感電）による移動速度の倍率。移動の計算に掛ける
+    /// <inheritdoc/>
     /// </summary>
-    public float MoveSpeedFactor { get; private set; } = 1f;
+    // 画面が埋まるので、デバッグモードでも出さない（調べるときだけ true にする）
+    protected override bool ShowsDebug => false;
 
     /// <summary>
-    /// ハッキング中の色
+    /// <inheritdoc/>
+    /// </summary>
+    protected override string DebugDetail => _status == null ? "" : State.BaseEnemyLogic.DebugTextOf(_status);
+
+    /// <summary>
+    /// 状態異常の見た目
+    /// </summary>
+    private EnemyStatusVisual _statusVisual = default!;
+
+    /// <summary>
+    /// 状態異常による機体の色
+    /// </summary>
+    private Color _statusTint = Colors.White;
+
+    private bool _weaponsConfused;
+
+    private Tween? _blink;
+
+    /// <summary>
+    /// 状態異常による移動速度の倍率（停止中は 0）。移動の計算に掛ける
+    /// </summary>
+    public float MoveSpeedFactor => _status?.MoveSpeedScale ?? 1f;
+
+    /// <summary>
+    /// 停止している間の色
     /// </summary>
     [Export]
-    public Color HackTint { get; set; } = new(0.55f, 1.5f, 0.65f);
+    public Color StopTint { get; set; } = new(0.6f, 1.15f, 1.7f);
 
     /// <summary>
-    /// 感電中の色
+    /// 出現した：状態異常を受けられるようにする（サブクラスの Spawn から呼ぶ）
     /// </summary>
-    [Export]
-    public Color SparkTint { get; set; } = new(0.75f, 0.95f, 1.7f);
-
-    /// <summary>
-    /// 毒を受けている間の色
-    /// </summary>
-    [Export]
-    public Color PoisonTint { get; set; } = new(1.05f, 0.7f, 1.4f);
-
-    /// <summary>
-    /// 止まっている間の色
-    /// </summary>
-    [Export]
-    public Color StunTint { get; set; } = new(0.6f, 1.15f, 1.7f);
-
-    private bool _hackedTint;
-
-    private bool _sparkTint;
-
-    /// <summary>
-    /// 感電中に散る火花
-    /// </summary>
-    private CpuParticles2D SparkParticles { get; set; } = default!;
-
-    private void OnHackStarted() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.HackChanged(true));
-
-    private void OnHackEnded() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.HackChanged(false));
-
-    private void OnSparkStarted() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.SparkChanged(true));
-
-    private void OnSparkEnded() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.SparkChanged(false));
-
-    /// <summary>
-    /// 状態異常に応じて機体の色を変える（重なっていれば掛け合わせる）
-    /// </summary>
-    private void UpdateStatusTint()
+    protected void BeginStatus()
     {
-        Color tint = Colors.White;
-        if (_hackedTint)
-        {
-            tint *= HackTint;
-        }
-        if (_sparkTint)
-        {
-            tint *= SparkTint;
-        }
-        if (IsPoisoned)
-        {
-            tint *= PoisonTint;
-        }
-        if (IsStunned)
-        {
-            tint *= StunTint;
-        }
-        Modulate = tint;
+        StatusHolder status = BattleRepo.Status.Register(this, Species);
+        _status = status;
+        status.LevelChanged += (_, _, _, _) => OnStatusChanged();
+        status.ControlStarted += OnStatusChanged;
+        status.ControlEnded += OnStatusChanged;
+        status.StopStarted += OnStatusChanged;
+        status.StopEnded += OnStatusChanged;
+        status.DetonationWarning += OnDetonationWarning;
+        OnStatusChanged();
     }
 
     /// <summary>
-    /// スタン中に耐久が尽きたときの処理（サブクラスでオーバーライド）
+    /// 戦場を離れた：状態異常をなくす（サブクラスの RemoveSelf から呼ぶ）
     /// </summary>
-    protected virtual void OnDepletedWhileStunned() { }
+    protected void EndStatus()
+    {
+        BattleRepo.Status.Unregister(this);
+        _status = null;
+        OnStatusChanged();
+    }
+
+    private void OnStatusChanged() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.StatusChanged(_status));
+
+    private void OnDetonationWarning() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.DetonationWarned());
 
     /// <summary>
-    /// スタン開始時の処理（サブクラスでオーバーライド）
+    /// 状態異常を機体の色・アイコン・武器の狙いに反映する
     /// </summary>
-    protected virtual void OnStunStart() { }
+    private void ShowStatus(BaseEnemyLogic.Output.StatusShown shown)
+    {
+        Color tint = shown.Stopped ? StopTint : Colors.White;
+        foreach (StatusBadge badge in shown.Badges)
+        {
+            tint *= EffectColors.TintOf(badge.Element, badge.Level);
+        }
+        _statusTint = tint;
+        _blink?.Kill();
+        Modulate = tint;
+        _statusVisual.Show(shown.Badges, shown.Confused);
+        if (_weaponsConfused != shown.Confused)
+        {
+            _weaponsConfused = shown.Confused;
+            foreach (IStandardWeapon weapon in GetChildren().OfType<IStandardWeapon>())
+            {
+                weapon.SetConfused(shown.Confused);
+            }
+        }
+    }
 
     /// <summary>
-    /// スタン終了時の処理（サブクラスでオーバーライド）
+    /// 点滅の回数と、1回の明滅の長さ（秒）
     /// </summary>
-    protected virtual void OnStunEnd() { }
+    private const int BLINK_COUNT = 5;
+
+    private const float BLINK_DURATION = 0.16f;
+
+    private void Blink()
+    {
+        _blink?.Kill();
+        _blink = CreateTween().SetLoops(BLINK_COUNT);
+        _blink.TweenProperty(this, "modulate", new Color(2.4f, 2.4f, 2.2f), BLINK_DURATION / 2f);
+        _blink.TweenCallback(Callable.From(() => Modulate = _statusTint));
+        _blink.TweenInterval(BLINK_DURATION / 2f);
+    }
 
     /// <summary>
     /// <inheritdoc/>
@@ -502,20 +456,13 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     protected IEnumerable<IStandardWeapon> ActiveGuns() =>
         GetChildren().OfType<IStandardWeapon>().Take(ActiveGunCount);
 
-    public void TakeDamage(float damage, DamageKind kind, WeaponType? weapon = null) =>
-        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.Damaged(damage, kind, weapon));
+    public void TakeDamage(float damage, DamageKind kind, WeaponSource? source = null) =>
+        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.Damaged(damage, kind, source));
 
-    private void OnPoisonTicked() => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.PoisonTicked());
-
-    private void OnStunned()
-    {
-        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.StunStart());
-    }
-
-    private void OnStunEnded()
-    {
-        BaseEnemyLogic.Input(new BaseEnemyLogic.Input.StunEnd());
-    }
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void TakeStatusDamage(StatusDamage damage) => BaseEnemyLogic.Input(new BaseEnemyLogic.Input.StatusDamaged(damage));
 
     /// <summary>
     /// プールから取得された時のコールバック（IPoolable実装）
@@ -543,10 +490,5 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     {
         // 表示状態を無効化
         Visible = false;
-        // 状態異常をクリア
-        if (StatusEffectReceiverManager != null)
-        {
-            // 状態異常のクリーンアップ処理
-        }
     }
 }

@@ -65,11 +65,6 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         public readonly record struct BulletHit(IBaseBullet BaseBullet);
 
         /// <summary>
-        /// 止まっている間に耐久が尽きた
-        /// </summary>
-        public readonly record struct Depleted;
-
-        /// <summary>
         /// 物理処理
         /// </summary>
         /// <param name="Direction">方向</param>
@@ -78,13 +73,15 @@ public partial class StandardEnemyLogic : LogicBlock, IStandardEnemyLogic
         /// <param name="MovementStrategy">移動戦略</param>
         /// <param name="CurrentPosition">現在位置</param>
         /// <param name="PlayArea">画面の矩形（ここから大きく離れたら片付ける）</param>
+        /// <param name="MoveScale">状態異常による移動量の倍率</param>
         public readonly record struct PhysicsProcess(
             Vector2 Direction,
             float Speed,
             float ElapsedTime,
             IMovementStrategy MovementStrategy,
             Vector2 CurrentPosition,
-            Rect2 PlayArea);
+            Rect2 PlayArea,
+            float MoveScale = 1f);
     }
 
     /// <summary>
@@ -151,7 +148,7 @@ public abstract partial record StandardEnemyState : LogicBlockState
     /// <summary>
     /// 侵攻
     /// </summary>
-    public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>, IGet<StandardEnemyLogic.Input.Depleted>
+    public record Invading : StandardEnemyState, IGet<StandardEnemyLogic.Input.PhysicsProcess>, IGet<StandardEnemyLogic.Input.BulletHit>
     {
         /// <summary>
         /// 最後にボスの耐久として通知した値（変わったときだけ通知する。OnEnterで初期化する）
@@ -170,11 +167,11 @@ public abstract partial record StandardEnemyState : LogicBlockState
                 input.CurrentPosition,
                 input.Direction,
                 input.Speed,
-                input.ElapsedTime);
+                input.ElapsedTime) * input.MoveScale;
             IStandardEnemy standardEnemy = Get<IStandardEnemy>();
             ShipHull hull = Get<IShip>().Hull;
-            // 突撃型だけは船体に当たりにいく。ほかの敵は船体をよける（ハッキング中の突撃型も体当たりしないのでよける）
-            bool rams = standardEnemy.RamAtk > 0f && !standardEnemy.IsHacked;
+            // 突撃型だけは船体に当たりにいく。ほかの敵は船体をよける（混乱中の突撃型も体当たりしないのでよける）
+            bool rams = standardEnemy.RamAtk > 0f && !standardEnemy.IsConfused;
             if (!rams)
             {
                 nextPositionDelta = standardEnemy.IsBoss || standardEnemy.GrabsHull
@@ -214,13 +211,6 @@ public abstract partial record StandardEnemyState : LogicBlockState
             Output(new StandardEnemyLogic.Output.CurrentDurChange(currentDur));
             UpdateDamage(currentDur, standardEnemy.Status.MaxDur);
             return CheckUnderZeroDurability(currentDur);
-        }
-
-        public Type On(in StandardEnemyLogic.Input.Depleted input)
-        {
-            IStandardEnemy standardEnemy = Get<IStandardEnemy>();
-            UpdateDamage(standardEnemy.Status.CurrentDur, standardEnemy.Status.MaxDur);
-            return CheckUnderZeroDurability(standardEnemy.Status.CurrentDur);
         }
 
         private Type CheckUnderZeroDurability(float currentDur)

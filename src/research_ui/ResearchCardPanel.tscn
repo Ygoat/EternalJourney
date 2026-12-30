@@ -165,7 +165,7 @@ offset_top = 246.0
 offset_right = 204.0
 offset_bottom = 386.0
 mouse_filter = 2
-theme_override_constants/separation = 0
+theme_override_constants/separation = -6
 alignment = 1
 
 [node name="ValueLabel" type="Label" parent="Body/Texts"]
@@ -178,7 +178,7 @@ horizontal_alignment = 1
 [node name="EffectLabel" type="Label" parent="Body/Texts"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/line_spacing = 0
+theme_override_constants/line_spacing = -10
 theme_override_font_sizes/font_size = 22
 text = "レーザー・放射の射程"
 horizontal_alignment = 1

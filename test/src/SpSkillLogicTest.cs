@@ -4,9 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
-using EternalJourney.Common.StatusEffect;
+using EternalJourney.Common.StatusEffect.Domain;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Status;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
 using Godot;
@@ -231,14 +234,32 @@ public class SpSkillLogicTest : TestClass
         SpSkillLogic logic = Create(repo, SpSkillType.VirusStorm);
         FillAndActivate(repo);
         var enemy = new TouchedEnemy();
+        StatusHolder status = repo.Status.Register(enemy, EnemyKind.Normal);
         logic.Input(new SpSkillLogic.Input.EnemyTouched(enemy));
-        StatusEffectReceiverManager status = enemy.StatusEffectReceiverManager;
-        status.Get<HackEffect>()!.IsActive.ShouldBeTrue();
-        status.Get<PoisonEffect>()!.IsActive.ShouldBeTrue();
-        status.Get<StunEffect>()!.IsActive.ShouldBeFalse();
+        status.IsConfused.ShouldBeTrue();
+        // 腐食は、いきなり Lv2 から始まる
+        status.LevelOf(StatusElement.Corrosion).ShouldBe(2);
         enemy.Damage.ShouldBe(20f);
-        status.RemoveAll();
-        status.Free();
+        enemy.Free();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void StoppedEnemyNeitherMovesNorShoots()
+    {
+        using var repo = new BattleRepo();
+        SpSkillLogic logic = Create(repo, SpSkillType.AbsoluteZero);
+        FillAndActivate(repo);
+        var enemy = new TouchedEnemy();
+        StatusHolder status = repo.Status.Register(enemy, EnemyKind.Normal);
+        logic.Input(new SpSkillLogic.Input.EnemyTouched(enemy));
+        status.MoveSpeedScale.ShouldBe(0f);
+        status.CanShoot.ShouldBeFalse();
+        // ボスは射撃だけが止まる
+        StatusHolder boss = repo.Status.Register(enemy, species: null);
+        logic.Input(new SpSkillLogic.Input.EnemyTouched(enemy));
+        boss.MoveSpeedScale.ShouldBe(1f);
+        boss.CanShoot.ShouldBeFalse();
         enemy.Free();
         logic.Dispose();
     }
@@ -251,7 +272,7 @@ public partial class TouchedEnemy : BaseEnemy, IBaseEnemy
 {
     public float Damage { get; private set; }
 
-    public TouchedEnemy() => StatusEffectReceiverManager = new StatusEffectReceiverManager();
+    bool IStatusTarget.IsDefeated => false;
 
-    void IBaseEnemy.TakeDamage(float damage, Cores.Models.Weapon.DamageKind kind, Cores.Models.Weapon.WeaponType? weapon) => Damage += damage;
+    void IBaseEnemy.TakeDamage(float damage, DamageKind kind, WeaponSource? source) => Damage += damage;
 }

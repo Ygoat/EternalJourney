@@ -28,7 +28,6 @@ EnemyTexture = ExtResource("23_bullet_enemy")
 PlayerTexture = ExtResource("22_bullet_player")
 MovementStrategyResource = SubResource("Resource_nmmov")
 CollisionStrategyResource = SubResource("Resource_nmcol")
-PoisonEnabled = true
 Status = SubResource("Resource_nheul")
 
 [node name="BlastCollisionShape2D" parent="." index="3"]

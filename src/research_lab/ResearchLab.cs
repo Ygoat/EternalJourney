@@ -43,11 +43,6 @@ public partial class ResearchLab : Node2D, IResearchLab
     /// 描画中の色
     /// </summary>
     private Color _drawColor;
-
-    /// <summary>
-    /// 描画中のコスト表記
-    /// </summary>
-    private string _costText = "";
     #endregion State
 
     #region Exports
@@ -76,6 +71,12 @@ public partial class ResearchLab : Node2D, IResearchLab
     public Color UnavailableColor { get; set; } = new Color(0.4f, 0.4f, 0.4f, 0.6f);
 
     /// <summary>
+    /// 研究室の名前（必要なスクラップは数字で出さず、円周のゲージで表す）
+    /// </summary>
+    [Export]
+    public string Caption { get; set; } = "LAB";
+
+    /// <summary>
     /// 文字サイズ
     /// </summary>
     [Export]
@@ -102,7 +103,7 @@ public partial class ResearchLab : Node2D, IResearchLab
 
     #region Nodes
     /// <summary>
-    /// プラズマの絵（シェーダーで描く）
+    /// プラズマと円周のゲージの絵（シェーダーで描く）
     /// </summary>
     [Node]
     public ColorRect Plasma { get; set; } = default!;
@@ -135,7 +136,6 @@ public partial class ResearchLab : Node2D, IResearchLab
             .OnOutput((in ResearchLabLogic.Output.AvailabilityChanged output) =>
             {
                 _drawColor = output.CanResearch ? AvailableColor : UnavailableColor;
-                _costText = output.CostText;
                 QueueRedraw();
                 ShowCharge(output.Charge, output.CanResearch);
             })
@@ -148,7 +148,7 @@ public partial class ResearchLab : Node2D, IResearchLab
     }
 
     /// <summary>
-    /// プラズマと光の強さを、溜まり具合に合わせてなめらかに変える
+    /// プラズマ・円周のゲージ・光の強さを、溜まり具合に合わせてなめらかに変える
     /// </summary>
     private void ShowCharge(float charge, bool ready)
     {
@@ -186,8 +186,8 @@ public partial class ResearchLab : Node2D, IResearchLab
         // 文字は白＋縁取りで、背景の船に埋もれないようにする（研究可否は輪の色で示す）
         Font font = ThemeDB.GetProjectTheme()?.DefaultFont ?? ThemeDB.FallbackFont;
         var textPos = new Vector2(-Radius, FontSize / 2f - 2f);
-        DrawStringOutline(font, textPos, _costText, HorizontalAlignment.Center, Radius * 2f, FontSize, 8, new Color(0f, 0f, 0f, 0.9f));
-        DrawString(font, textPos, _costText, HorizontalAlignment.Center, Radius * 2f, FontSize, Colors.White);
+        DrawStringOutline(font, textPos, Caption, HorizontalAlignment.Center, Radius * 2f, FontSize, 8, new Color(0f, 0f, 0f, 0.9f));
+        DrawString(font, textPos, Caption, HorizontalAlignment.Center, Radius * 2f, FontSize, Colors.White);
     }
 
     public void OnExitTree()

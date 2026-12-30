@@ -18,11 +18,6 @@ public class NormalCollisionStrategy : IBulletCollisionStrategy
     public float GetDurabilityCost() => 1.0f;
 
     /// <summary>
-    /// ステータスエフェクトを適用する
-    /// </summary>
-    public bool ShouldApplyStatusEffects() => true;
-
-    /// <summary>
     /// 耐久値枯渇時は崩壊
     /// </summary>
     public OnDepletedAction GetOnDepletedAction() => OnDepletedAction.Collapse;

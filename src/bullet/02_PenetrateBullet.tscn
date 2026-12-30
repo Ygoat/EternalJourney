@@ -28,5 +28,4 @@ EnemyTexture = ExtResource("px_bullet_lance_enemy")
 PlayerTexture = ExtResource("px_bullet_lance_player")
 MovementStrategyResource = SubResource("Resource_nmmov")
 CollisionStrategyResource = SubResource("Resource_nmcol")
-StunEnabled = true
 Status = SubResource("Resource_awd7k")

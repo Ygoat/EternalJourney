@@ -1,0 +1,124 @@
+{
+  "gauge": {
+    "lv2Threshold": 40,
+    "lv3Threshold": 100,
+    "lv3GrowthRate": 1.5,
+    "resetValue": 10,
+    "minValueOnHit": 1,
+    "minLv1Duration": 2.0,
+    "decay": {
+      "Corrosion":  { "delay": 3.0, "perSecond": 10 },
+      "Burn":       { "delay": 1.0, "perSecond": 40 },
+      "Freeze":     { "delay": 1.0, "perSecond": 15 },
+      "Shock":      { "delay": 1.0, "perSecond": 15 },
+      "ArmorBreak": { "delay": 1.0, "perSecond": 15 },
+      "Control":    { "delay": 1.0, "perSecond": 15 }
+    },
+    "shockHitWindow": 1.0,
+    "shockBonusPerHit": 0.1,
+    "shockMaxMultiplier": 2.0,
+    "armorBreakReferenceDamage": 10,
+    "armorBreakMinMultiplier": 0.5,
+    "armorBreakMaxMultiplier": 3.0,
+    "controlBonusPerElement": 0.5,
+    "controlMaxMultiplier": 3.0
+  },
+  "effects": {
+    "damageMultiplierByLevel": [1, 2, 4],
+    "damageStackWeights": [1.0, 0.5, 0.3, 0.2],
+    "freezeByLevel": [0.10, 0.30, 0.60],
+    "shockByLevel": [0.10, 0.25, 0.50],
+    "armorBreakByLevel": [0.10, 0.25, 0.50],
+    "percentStackBonusByLevel": [0.02, 0.05, 0.10],
+    "corrosionTickInterval": 0.5,
+    "burnMoveInterval": 1.0
+  },
+  "control": {
+    "aimErrorDegrees": 10,
+    "misfireChance": 0.2,
+    "duration": 5.0,
+    "extension": 1.0,
+    "cooldown": 10.0,
+    "maxExtensions": 3,
+    "maxControlledEnemies": 2,
+    "playerDamageMultiplier": 0.5,
+    "noTargetDamageMultiplier": 1.25
+  },
+  "infection": {
+    "bulletValue": 10,
+    "deathValue": 60,
+    "deathRadius": 200
+  },
+  "reactions": {
+    "ThermalShock": { "power": 30 },
+    "Deflagration": { "power": 10, "enhancedPower": 15, "radius": 150 },
+    "Shatter": { "multiplier": 4.5, "expire": 3.0 },
+    "Halt": { "duration": 3.0 },
+    "Misfire": { "multiplier": 3.0, "enhancedMultiplier": 4.5 },
+    "Spreadfire": { "multiplier": 1.0, "enhancedMultiplier": 1.5 },
+    "Permeation": { "multiplier": 1.0, "enhancedMultiplier": 1.5 },
+    "Electrolysis": { "intervalDivisor": 2, "enhancedIntervalDivisor": 3 },
+    "Collapse": { "rate": 0.05, "enhancedRate": 0.075, "interval": 3.0 },
+    "Leakage": { "power": 0.5, "enhancedPower": 0.75, "radius": 150, "maxTargets": 3, "interval": 0.2 }
+  },
+  "profiles": {
+    "normal": {
+      "lv3Duration": 5.0,
+      "lv3ThresholdMax": null,
+      "halfGainDuration": 0,
+      "sameReactionInterval": 3.0,
+      "detonationInterval": 1.0,
+      "sustainStartInterval": 1.0,
+      "sustainMaxDuration": null,
+      "sustainRest": 3.0,
+      "haltInterval": 3.0,
+      "haltStopsMovement": true,
+      "collapseMax": 0.20,
+      "controlValueMax": null
+    },
+    "boss": {
+      "lv3Duration": 5.0,
+      "lv3ThresholdMax": 200,
+      "halfGainDuration": 5.0,
+      "sameReactionInterval": 6.0,
+      "detonationInterval": 2.0,
+      "sustainStartInterval": 2.0,
+      "sustainMaxDuration": 5.0,
+      "sustainRest": 5.0,
+      "haltInterval": 20.0,
+      "haltStopsMovement": false,
+      "collapseMax": 0.10,
+      "controlValueMax": 99
+    }
+  },
+  "weapons": {
+    "Normal":         { "gain": 8,  "power": 1.0 },
+    "CorrosionLaser": { "gain": 7,  "power": 1.8 },
+    "Toxic":          { "gain": 14, "power": 2.2 },
+    "Flame":          { "gain": 14, "power": 2.0 },
+    "Napalm":         { "gain": 50, "power": 2.4 },
+    "PlasmaTorch":    { "gain": 7,  "power": 1.3 },
+    "Cold":           { "gain": 16, "power": 2.0 },
+    "CryoBomb":       { "gain": 55, "power": 2.5 },
+    "FreezeLaser":    { "gain": 7,  "power": 1.2 },
+    "Thunder":        { "gain": 20, "power": 1.5 },
+    "Tesla":          { "gain": 4,  "power": 1.0 },
+    "Penetrate":      { "gain": 12, "power": 1.0 },
+    "Scatter":        { "gain": 14, "power": 1.0 },
+    "Sniper":         { "gain": 40, "power": 1.8 },
+    "Virus":          { "gain": 12, "power": 1.0 }
+  },
+  "special": { "infectValue": 60, "power": 1.5 },
+  "gainScales": {
+    "default": 2.0,
+    "boss": 0.25,
+    "kinds": {
+      "StopAndGo": 1.2,
+      "Orbit": 1.2,
+      "Splitter": 1.2,
+      "Lancer": 1.0,
+      "Heavy": 0.8,
+      "Guardian": 0.8
+    }
+  }
+}

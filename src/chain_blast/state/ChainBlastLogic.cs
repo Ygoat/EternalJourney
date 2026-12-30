@@ -76,9 +76,8 @@ public partial class ChainBlastLogic : LogicBlock, IChainBlastLogic
         /// <param name="Damage">爆心でのダメージ</param>
         /// <param name="Kind">ダメージの種類（敵の爆発か、爆発弾によるものか）</param>
         /// <param name="Source">爆発した敵（自分には当てない。敵の撃破によらない爆発なら null）</param>
-        /// <param name="SpreadsPoison">範囲の敵に毒を与えるか（進化「毒の連鎖」）</param>
         /// <param name="Weapon">起こした武器（敵の爆発や SP は null）</param>
-        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source, bool SpreadsPoison = false, WeaponType? Weapon = null);
+        public readonly record struct Blast(Vector2 Position, float Radius, float Damage, DamageKind Kind, IBaseEnemy? Source, WeaponSource? Weapon = null);
     }
 }
 
@@ -116,7 +115,7 @@ public abstract partial record ChainBlastState : LogicBlockState
         public Type On(in ChainBlastLogic.Input.BlastRequested input)
         {
             BlastRequest request = input.Request;
-            Output(new ChainBlastLogic.Output.Blast(request.Position, request.Radius, request.Damage, request.Kind, request.Source, Weapon: request.Weapon));
+            Output(new ChainBlastLogic.Output.Blast(request.Position, request.Radius, request.Damage, DamageKind.Explosion, Source: null, Weapon: request.Source));
             return ToSelf();
         }
 
@@ -126,15 +125,8 @@ public abstract partial record ChainBlastState : LogicBlockState
             ResearchBonus research = Get<IBattleRepo>().Research.Value;
             if (enemy.ExplosionRadius > 0f && enemy.ExplosionDamage > 0f)
             {
-                float radius = WeaponSynergy.BlastRadius(enemy.ExplosionRadius, enemy.IsPoisoned);
                 Output(new ChainBlastLogic.Output.Blast(
-                    enemy.GlobalPosition, radius, enemy.ExplosionDamage * (1f + research.ChainBlastRate), DamageKind.ChainBlast, enemy));
-            }
-            // 進化「毒の連鎖」: 毒を受けた敵が倒れると、まわりの敵へ毒が広がる
-            if (enemy.IsPoisoned && research.Has(Evolution.Plague))
-            {
-                Output(new ChainBlastLogic.Output.Blast(
-                    enemy.GlobalPosition, EvolutionCatalog.PLAGUE_RADIUS, 0f, DamageKind.Poison, enemy, SpreadsPoison: true));
+                    enemy.GlobalPosition, enemy.ExplosionRadius, enemy.ExplosionDamage * (1f + research.ChainBlastRate), DamageKind.ChainBlast, enemy));
             }
             return ToSelf();
         }

@@ -17,11 +17,11 @@ Frequency = 2.0
 [sub_resource type="Resource" id="Resource_swenm_status"]
 resource_local_to_scene = true
 script = ExtResource("2_swsts")
-MaxDur = 15.0
-CurrentDur = 15.0
+MaxDur = 27.2
+CurrentDur = 27.2
 Atk = 2.0
 Spd = 0.1
-Def = 1.0
+Def = 10.0
 Size = 1.2
 
 [node name="02_SineWaveEnemy" instance=ExtResource("1_swenm")]

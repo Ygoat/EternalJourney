@@ -108,10 +108,10 @@ public static class ResearchCardCatalog
             "ボスへのダメージ +{0}%", new[] { 10f, 18f, 30f, 50f }),
         new ResearchCardDefinition(ResearchCardType.BlastRadiusUp, ResearchTarget.Weapon, "爆風拡大",
             "自分の爆発の範囲 +{0}%", new[] { 10f, 20f, 32f, 50f }),
-        new ResearchCardDefinition(ResearchCardType.PoisonUp, ResearchTarget.Weapon, "猛毒精製",
-            "毒のダメージ +{0}%", new[] { 30f, 60f, 100f, 160f }),
-        new ResearchCardDefinition(ResearchCardType.StatusDurationUp, ResearchTarget.Weapon, "異常持続",
-            "状態異常の長さ +{0}%", new[] { 15f, 30f, 50f, 80f }),
+        new ResearchCardDefinition(ResearchCardType.PoisonUp, ResearchTarget.Weapon, "反応触媒",
+            "状態異常の威力 +{0}%", new[] { 30f, 60f, 100f, 160f }),
+        new ResearchCardDefinition(ResearchCardType.StatusDurationUp, ResearchTarget.Weapon, "蓄積促進",
+            "状態異常の蓄積 +{0}%", new[] { 15f, 30f, 50f, 80f }),
         new ResearchCardDefinition(ResearchCardType.ChainBlastUp, ResearchTarget.Weapon, "誘爆増幅",
             "敵の誘爆の威力 +{0}%", new[] { 40f, 80f, 130f, 200f }),
         new ResearchCardDefinition(ResearchCardType.LastStand, ResearchTarget.Ship, "逆境",
@@ -137,8 +137,8 @@ public static class ResearchCardCatalog
             "放射が全方向に広がる", Array.Empty<float>(), ResearchRarity.Evolution),
         new ResearchCardDefinition(ResearchCardType.ChainLightning, ResearchTarget.Weapon, "連鎖電撃",
             $"弾が当たると ときどき{EvolutionCatalog.CHAIN_COUNT}体へ稲妻が走る", Array.Empty<float>(), ResearchRarity.Evolution),
-        new ResearchCardDefinition(ResearchCardType.Plague, ResearchTarget.Weapon, "毒の連鎖",
-            "毒を受けた敵を倒すと まわりへ毒が広がる", Array.Empty<float>(), ResearchRarity.Evolution),
+        new ResearchCardDefinition(ResearchCardType.Plague, ResearchTarget.Weapon, "腐食の連鎖",
+            "腐食した敵を倒すと まわりへ腐食が広がる", Array.Empty<float>(), ResearchRarity.Evolution),
     };
 
     private static readonly Dictionary<ResearchCardType, ResearchCardDefinition> _byType =

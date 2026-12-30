@@ -58,7 +58,7 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     public IButton Slot3 { get; set; } = default!;
 
     /// <summary>
-    /// 成立した相乗効果の札
+    /// 起こせる掛け合わせの札
     /// </summary>
     [Node]
     public ISynergyTags SynergyTags { get; set; } = default!;

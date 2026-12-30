@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Status;
 
 /// <summary>
 /// SPスキルの種類（セーブには名前で残すので、名前は変えない）
@@ -21,7 +22,7 @@ public enum SpSkillType
     Barrier,
 
     /// <summary>
-    /// ハック（命中した敵が同士討ちする）
+    /// ハック（命中した敵が混乱して同士討ちする）
     /// </summary>
     Hack,
 
@@ -77,21 +78,17 @@ public enum SpSkillGroup
 /// <param name="Waves">続けて出す数</param>
 /// <param name="BossMultiplier">ボスへのダメージの倍率</param>
 /// <param name="LeechPerHit">当たった敵1体ごとの、船の回復量</param>
-/// <param name="Stun">スタンさせるか</param>
-/// <param name="Poison">毒を与えるか</param>
-/// <param name="Hack">ハッキングするか</param>
-/// <param name="Spark">感電させるか</param>
-/// <param name="StatusDuration">状態異常の持続時間（秒。0 なら既定）</param>
+/// <param name="Infects">与える状態異常（なければ null）</param>
+/// <param name="Stop">停止させる時間（秒。ボスは射撃だけが止まる）</param>
+/// <param name="Confuse">混乱させる時間（秒。同時に混乱する数には上限がある）</param>
 public sealed record SpBurst(
     float Damage,
     int Waves = 1,
     float BossMultiplier = 1f,
     float LeechPerHit = 0f,
-    bool Stun = false,
-    bool Poison = false,
-    bool Hack = false,
-    bool Spark = false,
-    float StatusDuration = 0f);
+    StatusElement? Infects = null,
+    float Stop = 0f,
+    float Confuse = 0f);
 
 /// <summary>
 /// 降り注ぐ爆発（敵を狙って次々に落ちる）
@@ -145,10 +142,10 @@ public sealed record SpSkillDefinition(
     /// </summary>
     public EffectTone Tone => this switch
     {
-        { Burst.Hack: true } => EffectTone.Disrupt,
-        { Burst.Poison: true } => EffectTone.Poison,
-        { Burst.Stun: true } => EffectTone.Freeze,
-        { Burst.Spark: true } => EffectTone.Spark,
+        { Burst.Confuse: > 0f } => EffectTone.Disrupt,
+        { Burst.Infects: StatusElement.Corrosion } => EffectTone.Poison,
+        { Burst.Stop: > 0f } => EffectTone.Freeze,
+        { Burst.Infects: StatusElement.Shock } => EffectTone.Spark,
         { Burst.LeechPerHit: > 0f } or { Heal: > 0f } => EffectTone.Repair,
         { Barrage: not null } => EffectTone.Blast,
         { Buff.IsActive: true } => EffectTones.Of(Buff),
@@ -158,7 +155,7 @@ public sealed record SpSkillDefinition(
     /// <summary>
     /// 効果の長さの表示（秒）
     /// </summary>
-    public float DisplayDuration => Math.Max(BuffDuration, Burst?.StatusDuration ?? 0f);
+    public float DisplayDuration => Math.Max(BuffDuration, Math.Max(Burst?.Stop ?? 0f, Burst?.Confuse ?? 0f));
 
     /// <summary>
     /// 発動した後も時間をかけて続くか
@@ -196,14 +193,14 @@ public static class SpSkillCatalog
             "衝撃波で55ダメージを与え、10秒間の会心率を50%上げる", Icon("critical"), new SpBurst(55f),
             Buff: new() { Bonus = new() { CritRate = 0.5f } }, BuffDuration: 10f),
         new SpSkillDefinition(SpSkillType.SolarFlare, SpSkillGroup.Attack, "Solar Flare",
-            "灼熱の衝撃波で140ダメージを与え、敵を毒状態にする。レーザーの「過熱」につながる", Icon("solar"), new SpBurst(140f, Poison: true)),
+            "灼熱の衝撃波で140ダメージを与え、敵を「燃焼」させる", Icon("solar"), new SpBurst(140f, Infects: StatusElement.Burn)),
         new SpSkillDefinition(SpSkillType.ShatterFall, SpSkillGroup.Attack, "Shatter Fall",
-            "衝撃波で敵を止め、そこへ12発の爆発を落とす。止まった敵への爆発は「粉砕」で3倍になる", Icon("shatter"),
-            new SpBurst(20f, Stun: true, StatusDuration: 4f), new SpBarrage(12, 32f, 95f, 0.25f)),
+            "衝撃波で敵を4秒間「停止」させ、動けないところへ12発の爆発を落とす", Icon("shatter"),
+            new SpBurst(20f, Stop: 4f), new SpBarrage(12, 32f, 95f, 0.25f)),
 
         // 妨害
         new SpSkillDefinition(SpSkillType.Stun, SpSkillGroup.Disrupt, "Stun Wave",
-            "衝撃波で70ダメージを与え、命中した敵をスタンさせる", Icon("stun"), new SpBurst(70f, Stun: true)),
+            "衝撃波で70ダメージを与え、命中した敵を2秒間「停止」させる", Icon("stun"), new SpBurst(70f, Stop: 2f)),
         new SpSkillDefinition(SpSkillType.AttackDown, SpSkillGroup.Disrupt, "ATK Down",
             "衝撃波で35ダメージを与え、10秒間敵の攻撃力を半減させる", Icon("attack_down"), new SpBurst(35f),
             Buff: new() { EnemyAtkCut = 0.5f }, BuffDuration: 10f),
@@ -211,21 +208,21 @@ public static class SpSkillCatalog
             "衝撃波で35ダメージを与え、10秒間敵の発射間隔を2倍にする", Icon("fire_rate_down"), new SpBurst(35f),
             Buff: new() { EnemyFireDelay = 1f }, BuffDuration: 10f),
         new SpSkillDefinition(SpSkillType.Hack, SpSkillGroup.Disrupt, "Hack",
-            "衝撃波で20ダメージを与え、命中した敵を8秒間ハッキングする。ハッキングされた敵は他の敵を攻撃する", Icon("hack"),
-            new SpBurst(20f, Hack: true, StatusDuration: 8f)),
+            "衝撃波で20ダメージを与え、命中した敵を2体まで8秒間「混乱」させる。混乱した敵は他の敵を攻撃する", Icon("hack"),
+            new SpBurst(20f, Confuse: 8f)),
         new SpSkillDefinition(SpSkillType.Spark, SpSkillGroup.Disrupt, "Spark",
-            "衝撃波で42ダメージを与え、命中した敵を8秒間感電させる（移動速度・射撃速度ダウン）", Icon("spark"),
-            new SpBurst(42f, Spark: true, StatusDuration: 8f)),
+            "衝撃波で42ダメージを与え、命中した敵を「感電」させる（射撃が遅くなる）", Icon("spark"),
+            new SpBurst(42f, Infects: StatusElement.Shock)),
         new SpSkillDefinition(SpSkillType.PlagueWave, SpSkillGroup.Disrupt, "Plague Wave",
-            "衝撃波で敵を毒状態にし、12秒間の毒のダメージを4倍にする", Icon("plague"), new SpBurst(20f, Poison: true, StatusDuration: 12f),
-            Buff: new() { Bonus = new() { PoisonRate = 3f } }, BuffDuration: 12f),
+            "衝撃波で敵を「腐食」させ、12秒間、状態異常のダメージを4倍にする", Icon("plague"), new SpBurst(20f, Infects: StatusElement.Corrosion),
+            Buff: new() { Bonus = new() { StatusPowerRate = 3f } }, BuffDuration: 12f),
         new SpSkillDefinition(SpSkillType.AbsoluteZero, SpSkillGroup.Disrupt, "Absolute Zero",
-            "ダメージはないが、命中した敵を5秒間凍りつかせる", Icon("zero"), new SpBurst(0f, Stun: true, StatusDuration: 5f)),
+            "ダメージはないが、命中した敵を5秒間「停止」させる", Icon("zero"), new SpBurst(0f, Stop: 5f)),
         new SpSkillDefinition(SpSkillType.ThunderStorm, SpSkillGroup.Disrupt, "Thunder Storm",
-            "50ダメージの電撃の波を2回放ち、敵を5秒間感電させる", Icon("thunder"), new SpBurst(50f, Waves: 2, Spark: true, StatusDuration: 5f)),
+            "50ダメージの電撃の波を2回放ち、敵を「感電」させる", Icon("thunder"), new SpBurst(50f, Waves: 2, Infects: StatusElement.Shock)),
         new SpSkillDefinition(SpSkillType.VirusStorm, SpSkillGroup.Disrupt, "Virus Storm",
-            "命中した敵を5秒間ハッキングし、毒も与える。同士討ちの間に毒で弱らせる", Icon("virus"),
-            new SpBurst(20f, Hack: true, Poison: true, StatusDuration: 5f)),
+            "命中した敵を「腐食」させ、2体まで5秒間「混乱」させる。同士討ちで腐食が広がる", Icon("virus"),
+            new SpBurst(20f, Infects: StatusElement.Corrosion, Confuse: 5f)),
         new SpSkillDefinition(SpSkillType.TotalJam, SpSkillGroup.Disrupt, "Total Jam",
             "14秒間、敵の攻撃力を35%下げ、発射間隔を1.6倍にする", Icon("jam"),
             Buff: new() { EnemyAtkCut = 0.35f, EnemyFireDelay = 0.6f }, BuffDuration: 14f),
@@ -249,7 +246,7 @@ public static class SpSkillCatalog
             "10秒間、弾の大きさを2倍、爆発の範囲を1.5倍、攻撃力を1.3倍にする", Icon("giant"),
             Buff: new() { ShipAtk = 0.3f, Bonus = new() { BulletSizeRate = 1f, BlastRadiusRate = 0.5f } }, BuffDuration: 10f),
         new SpSkillDefinition(SpSkillType.EvolveDrive, SpSkillGroup.Boost, "Evolve Drive",
-            "10秒間、すべての武器の進化を引き出す（全方位射撃・分裂爆発・分岐レーザー・全周放射・連鎖電撃・毒の連鎖）", Icon("evolve"),
+            "10秒間、すべての武器の進化を引き出す（全方位射撃・分裂爆発・分岐レーザー・全周放射・連鎖電撃・腐食の連鎖）", Icon("evolve"),
             Buff: new() { Bonus = new() { Evolutions = EvolutionCatalog.EVERYTHING } }, BuffDuration: 10f),
         new SpSkillDefinition(SpSkillType.InfiniteAmmo, SpSkillGroup.Boost, "Infinite Ammo",
             "12秒間、リロードや冷却の時間を60%縮め、発射速度を35%上げる", Icon("ammo"),

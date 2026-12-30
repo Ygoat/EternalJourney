@@ -3,10 +3,12 @@ namespace EternalJourney.Battle.Domain;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 
@@ -23,15 +25,28 @@ public class BattleTally
     private readonly Dictionary<WeaponType, float> _byWeapon = new();
 
     /// <summary>
-    /// 武器によらない（毒・誘爆・SP などの）ダメージ
+    /// 武器によらない（誘爆・SP などの）ダメージ
     /// </summary>
     private readonly Dictionary<DamageKind, float> _byKind = new();
 
-    private int _synergyCount;
+    /// <summary>
+    /// 状態異常ごとのダメージ
+    /// </summary>
+    private readonly Dictionary<StatusElement, float> _byElement = new();
 
-    private float _synergyDamage;
+    /// <summary>
+    /// 掛け合わせごとのダメージ
+    /// </summary>
+    private readonly Dictionary<StatusReaction, float> _byReaction = new();
 
-    private const string POISON_ICON = "res://assets/icons/ui/skill_venom.tres";
+    private int _reactionCount;
+
+    private float _reactionDamage;
+
+    /// <summary>
+    /// 掛け合わせのアイコン
+    /// </summary>
+    private const string REACTION_ICON = "res://assets/icons/ui/sp_shatter.tres";
 
     private const string BLAST_ICON = "res://assets/icons/ui/skill_chain.tres";
 
@@ -55,10 +70,10 @@ public class BattleTally
 
     public void BossDefeated(BossKind boss) => Add(CodexCatalog.IdOf(boss), 1);
 
-    public void SynergyTriggered(SynergyType synergy)
+    public void ReactionTriggered(StatusReaction reaction)
     {
-        _synergyCount++;
-        Add(CodexCatalog.IdOf(synergy), 1);
+        _reactionCount++;
+        Add(CodexCatalog.IdOf(reaction), 1);
     }
 
     /// <summary>
@@ -68,10 +83,10 @@ public class BattleTally
     /// <param name="weapon">当てた武器（なければ種類ごとに数える）</param>
     /// <param name="remaining">当たる前の敵の耐久</param>
     /// <param name="damage">計算上のダメージ</param>
-    /// <param name="synergyRate">相乗効果の倍率（起きていなければ 1）</param>
-    public void Damaged(DamageKind kind, WeaponType? weapon, float remaining, float damage, float synergyRate)
+    /// <param name="shatter">粉砕の倍率（起きていなければ 1）</param>
+    public void Damaged(DamageKind kind, WeaponType? weapon, float remaining, float damage, float shatter)
     {
-        float dealt = Math.Clamp(damage, 0f, Math.Max(0f, remaining));
+        float dealt = Dealt(remaining, damage);
         if (weapon is WeaponType type)
         {
             _byWeapon[type] = _byWeapon.GetValueOrDefault(type) + dealt;
@@ -80,24 +95,44 @@ public class BattleTally
         {
             _byKind[kind] = _byKind.GetValueOrDefault(kind) + dealt;
         }
-        // 破裂は丸ごと、倍率の付いた攻撃は、相乗効果がなくても与えられていた分を除いて数える
-        _synergyDamage += kind == DamageKind.Burst ? dealt : dealt - Math.Min(dealt, damage / synergyRate);
+        // 粉砕がなくても与えられていた分を除いて、掛け合わせによるダメージに数える
+        _reactionDamage += dealt - Math.Min(dealt, damage / shatter);
     }
+
+    /// <summary>
+    /// 状態異常・掛け合わせで与えたダメージを数える
+    /// </summary>
+    public void Damaged(StatusDamage status, float remaining, float damage)
+    {
+        float dealt = Dealt(remaining, damage);
+        if (status.Reaction is StatusReaction reaction)
+        {
+            _byReaction[reaction] = _byReaction.GetValueOrDefault(reaction) + dealt;
+            _reactionDamage += dealt;
+        }
+        else if (status.Element is StatusElement element)
+        {
+            _byElement[element] = _byElement.GetValueOrDefault(element) + dealt;
+        }
+    }
+
+    private static float Dealt(float remaining, float damage) => Math.Clamp(damage, 0f, Math.Max(0f, remaining));
 
     /// <summary>
     /// 与えたダメージの内訳（多い順）
     /// </summary>
     public DamageReport Report()
     {
-        // SP の爆発と衝撃波は1行にまとめる。武器の分からない弾（ハッキングした敵の弾など）は載せない
+        // SP の爆発と衝撃波は1行にまとめる。武器の分からない弾（混乱した敵の弾など）は載せない
         float sp = _byKind.GetValueOrDefault(DamageKind.Sp) + _byKind.GetValueOrDefault(DamageKind.Explosion);
         IEnumerable<DamageShare> shares = _byWeapon
             .Select(pair => new DamageShare(WeaponCatalog.Get(pair.Key).Name, WeaponCatalog.Get(pair.Key).IconPath, pair.Value, IsWeapon: true))
-            .Append(new DamageShare("毒", POISON_ICON, _byKind.GetValueOrDefault(DamageKind.Poison), IsWeapon: false))
+            .Concat(_byElement.Select(pair => new DamageShare(StatusElements.NameOf(pair.Key), StatusElements.IconPathOf(pair.Key), pair.Value, IsWeapon: false)))
+            .Concat(_byReaction.Select(pair => new DamageShare(StatusReactions.Get(pair.Key).Name, REACTION_ICON, pair.Value, IsWeapon: false)))
             .Append(new DamageShare("敵の誘爆", BLAST_ICON, _byKind.GetValueOrDefault(DamageKind.ChainBlast), IsWeapon: false))
             .Append(new DamageShare("SP スキル", SP_ICON, sp, IsWeapon: false));
         return new DamageReport(
-            shares.Where(share => share.Damage > 0f).OrderByDescending(share => share.Damage).ToArray(), _synergyCount, _synergyDamage);
+            shares.Where(share => share.Damage > 0f).OrderByDescending(share => share.Damage).ToArray(), _reactionCount, _reactionDamage);
     }
 
     /// <summary>

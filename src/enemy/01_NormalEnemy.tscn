@@ -15,8 +15,8 @@ script = ExtResource("3_nmmov")
 [sub_resource type="Resource" id="Resource_nmenm_status"]
 resource_local_to_scene = true
 script = ExtResource("2_nmsts")
-MaxDur = 10.0
-CurrentDur = 10.0
+MaxDur = 20.0
+CurrentDur = 20.0
 Atk = 1.0
 Spd = 1.0
 Def = 0.0

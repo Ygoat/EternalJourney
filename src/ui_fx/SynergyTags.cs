@@ -8,7 +8,7 @@ using EternalJourney.Cores.Models.Ui;
 using Godot;
 
 /// <summary>
-/// 成立した相乗効果の札を並べる欄のインターフェース
+/// 起こせる掛け合わせの札を並べる欄のインターフェース
 /// </summary>
 public interface ISynergyTags : IHBoxContainer
 {
@@ -19,7 +19,7 @@ public interface ISynergyTags : IHBoxContainer
 }
 
 /// <summary>
-/// 成立した相乗効果の札を横に並べる欄（武器選択と出撃前の一覧で使う）
+/// 起こせる掛け合わせの札を横に並べる欄（武器選択と出撃前の一覧で使う）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class SynergyTags : HBoxContainer, ISynergyTags

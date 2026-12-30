@@ -16,7 +16,7 @@
 1. **弾**: `src/bullet/NN_名前Bullet.tscn` を `StandardBullet.tscn` の派生で作る
    - 動き: `MovementStrategyResource`（直線 `Linear`・追尾 `Homing`・往復 `Boomerang`・うねり `Wave`）
    - 当たり方: `CollisionStrategyResource`（通常・爆発）
-   - 特別な働き: `PerkConfig`（吸収・稲妻・跳ね返り・クラスター・周りを焼く・寿命・感電・ハッキング）
+   - 特別な働き: `PerkConfig`（吸収・稲妻・跳ね返り・クラスター・周りを焼く・寿命）
 2. **武器**: `src/weapon/NN_名前Weapon.tscn` を、撃つ武器は `StandardWeapon.tscn`、照射する武器は `LaserWeapon.tscn` か `SprayWeapon.tscn` の派生で作る。撃つ間隔は `Status.Spd`（秒。0 なら既定の 0.1 秒）
 3. **カタログ**: `WeaponCatalog` に1行足す。威力・間隔・働き（`WeaponEffect`）はシーンと同じ値にする（`WeaponSpecTest` と `WeaponCatalogTest` がずれを見つける）。相性の説明・研究カードの優先度・進化の対象は、この行から自動で決まる
 4. **値段と音**: `ProgressCatalog.UnlockPrices` と `WeaponSoundCatalog` に足す。音量は `python tools/sound/loudness.py` で測る
@@ -80,7 +80,6 @@ package "Bullet" {
     [IBulletMovementStrategy\n(移動戦略)] as MoveStrategy
     [IBulletCollisionStrategy\n(衝突戦略)] as CollisionStrategy
     [Status\n(ステータス)] as Status
-    [StatusEffectServerManager\n(状態異常付与)] as Effects
 
     Logic --> MoveStrategy : 移動計算委譲
     Logic --> CollisionStrategy : 衝突処理委譲
@@ -109,7 +108,7 @@ abstract class BaseBullet {
     + MovementStrategy : IBulletMovementStrategy
     + CollisionStrategy : IBulletCollisionStrategy
     + ElapsedTime : float
-    + StatusEffectServerManager
+    + Source : WeaponSource
     --
     + Configure(BulletConfig)
     + Emit(Vector2, float)
@@ -237,7 +236,6 @@ enum OnDepletedAction {
 interface IBulletCollisionStrategy {
     + Initialize(BulletCollisionConfig)
     + GetDurabilityCost() : float
-    + ShouldApplyStatusEffects() : bool
     + GetOnDepletedAction() : OnDepletedAction
     + Reset()
 }
@@ -407,7 +405,7 @@ BulletCollisionStrategyFactory ..> IBulletCollisionStrategy : 生成
 ### 既存の弾丸設定例
 
 #### Normal Bullet（通常弾）
-- 耐久値1（1ヒットで消滅）、毒効果付き
+- 耐久値1（1ヒットで消滅）。状態異常は弾ではなく、撃った武器（`Source`）の属性で決まる
 ```json
 {
   "id": "normal_bullet",
@@ -577,8 +575,6 @@ public class BounceCollisionStrategy : IBulletCollisionStrategy
     }
 
     public float GetDurabilityCost() => 0.0f;  // 耐久値を消費しない
-
-    public bool ShouldApplyStatusEffects() => true;
 
     public OnDepletedAction GetOnDepletedAction() => OnDepletedAction.Collapse;
 

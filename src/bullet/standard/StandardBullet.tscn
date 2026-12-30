@@ -32,8 +32,6 @@ size = Vector2(172, 164)
 script = ExtResource("2_c4dpx")
 MovementStrategyResource = null
 CollisionStrategyResource = null
-PoisonEnabled = false
-StunEnabled = false
 Status = SubResource("Resource_suwpi")
 
 [node name="BulletCollisionShape2D" type="CollisionShape2D" parent="." index="0"]

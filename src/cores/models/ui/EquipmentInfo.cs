@@ -10,6 +10,7 @@ using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -107,7 +108,7 @@ public static class EquipmentInfo
     /// 武器1つ分の説明
     /// </summary>
     public static InfoEntry Weapon(WeaponDefinition def, string caption) =>
-        new(caption, def.Name, def.Trait, string.Join("\n", new[] { def.Description, WeaponSynergy.PartnerText(def.Type) }.Where(s => s.Length > 0)),
+        new(caption, def.Name, def.Trait, string.Join("\n", new[] { def.Description, WeaponReactions.PartnerText(def.Type) }.Where(s => s.Length > 0)),
             Array.Empty<InfoStat>(), def.IconPath);
 
     /// <summary>

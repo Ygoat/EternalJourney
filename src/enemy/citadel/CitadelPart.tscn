@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" uid="uid://dtymbdwgg4tmh" path="res://src/enemy/base/BaseEnemy.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/enemy/citadel/CitadelPart.cs" id="2_part"]
@@ -13,15 +13,19 @@
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
 script = ExtResource("3_status")
-MaxDur = 150.0
-CurrentDur = 150.0
+MaxDur = 94.0
+CurrentDur = 94.0
 Atk = 3.0
 Spd = 1.0
-Def = 3.0
+Def = 60.0
 Size = 2.0
 
 [sub_resource type="RectangleShape2D" id="Shape_body"]
 size = Vector2(64, 56)
+
+[sub_resource type="Resource" id="Resource_boss_volley"]
+script = ExtResource("3_status")
+Spd = 1.5
 
 [node name="CitadelPart" instance=ExtResource("1_base")]
 script = ExtResource("2_part")
@@ -56,6 +60,11 @@ shape = SubResource("Shape_body")
 [node name="Gun0" parent="." instance=ExtResource("9_normal")]
 position = Vector2(22, -8)
 BulletScale = 1.6
+PelletCount = 3
+PelletSpreadDeg = 6.0
+EnemyTraitCapacityScale = 0.125
+MountAtkMultiplier = 2.9
+Status = SubResource("Resource_boss_volley")
 
 [node name="Sprite2D" parent="Gun0"]
 visible = false
@@ -63,6 +72,11 @@ visible = false
 [node name="Gun1" parent="." instance=ExtResource("9_normal")]
 position = Vector2(22, 8)
 BulletScale = 1.6
+PelletCount = 3
+PelletSpreadDeg = 6.0
+EnemyTraitCapacityScale = 0.125
+MountAtkMultiplier = 2.9
+Status = SubResource("Resource_boss_volley")
 
 [node name="Sprite2D" parent="Gun1"]
 visible = false

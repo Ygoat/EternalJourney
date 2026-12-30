@@ -7,8 +7,11 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Status;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
@@ -59,6 +62,11 @@ public enum SoundKind
     SpActivated,
     CardSelected,
     GameOver,
+
+    /// <summary>
+    /// 状態異常が最大の段階になった
+    /// </summary>
+    StatusPeak,
 }
 
 /// <summary>
@@ -119,6 +127,7 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         [SoundKind.Sizzle] = 0.14f,
         [SoundKind.EnemyDestroyed] = 0.05f,
         [SoundKind.Damaged] = 0.3f,
+        [SoundKind.StatusPeak] = 0.6f,
     };
 
     /// <summary>
@@ -132,14 +141,24 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     public const float BEAM_START_INTERVAL = 0.4f;
 
     /// <summary>
-    /// 当たったダメージの種類に合う音（じわじわ減る毒は鳴らさない）
+    /// 当たったダメージの種類に合う音（じわじわ減る状態異常は鳴らさない）
     /// </summary>
     public static SoundKind? HitSoundFor(DamageKind kind) => kind switch
     {
         DamageKind.Laser or DamageKind.Spray => SoundKind.Sizzle,
-        DamageKind.Poison => null,
+        DamageKind.Status => null,
         _ => SoundKind.Hit,
     };
+
+    /// <summary>
+    /// 混乱の文字
+    /// </summary>
+    public const string CONFUSED_TEXT = "混乱";
+
+    /// <summary>
+    /// 熱衝撃の爆発の見た目の半径（px。ダメージは1体にだけ入る）
+    /// </summary>
+    public const float THERMAL_SHOCK_RADIUS = 60f;
 
     /// <summary>
     /// 会心の表示の間隔（秒）
@@ -152,9 +171,9 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
     public const string CRITICAL_TEXT = "会心";
 
     /// <summary>
-    /// 同じ相乗効果の文字を出す間隔（秒。続けて起きるので間引く）
+    /// 同じ掛け合わせの文字を出す間隔（秒。続けて起きるので間引く）
     /// </summary>
-    public const float SYNERGY_INTERVAL = 1f;
+    public const float REACTION_INTERVAL = 1f;
 
     /// <summary>
     /// 入力定義
@@ -271,12 +290,17 @@ public partial class BattleEffectsLogic : LogicBlock, IBattleEffectsLogic
         public readonly record struct StopShake;
 
         /// <summary>
-        /// 相乗効果が起きた（短い文字と光を出す）
+        /// 掛け合わせが起きた（短い文字と光を出す）
         /// </summary>
-        /// <param name="Type">種類（色を決める）</param>
+        /// <param name="Tone">種類（色を決める）</param>
         /// <param name="Text">出す文字</param>
         /// <param name="Position">起きた位置</param>
-        public readonly record struct ShowSynergy(SynergyType Type, string Text, Vector2 Position);
+        public readonly record struct ShowReaction(MarkTone Tone, string Text, Vector2 Position);
+
+        /// <summary>
+        /// 漏電の放電が走った
+        /// </summary>
+        public readonly record struct ShowDischarge(Vector2 From, Vector2 To);
 
         /// <summary>
         /// 会心が出た（短い文字と光を出す）
@@ -310,7 +334,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private float _lastHp = float.MaxValue;
         private double _lastHitStop = double.MinValue;
         private double _lastKillStop = double.MinValue;
-        private readonly Dictionary<SynergyType, double> _lastSynergy = new();
+        private readonly Dictionary<string, double> _lastReaction = new();
         private double _lastCritical = double.MinValue;
 
         public Active()
@@ -324,7 +348,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 _lastHp = float.MaxValue;
                 _lastHitStop = double.MinValue;
                 _lastKillStop = double.MinValue;
-                _lastSynergy.Clear();
+                _lastReaction.Clear();
                 _lastCritical = double.MinValue;
                 IBattleRepo repo = Get<IBattleRepo>();
                 repo.EnemyDamaged += OnEnemyDamaged;
@@ -338,7 +362,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.BossDefeated += OnBossDefeated;
                 repo.PlayerWeaponFired += OnPlayerWeaponFired;
                 repo.PlayerBeamChanged += OnPlayerBeamChanged;
-                repo.SynergyTriggered += OnSynergyTriggered;
+                repo.Status.ReactionTriggered += OnReactionTriggered;
+                repo.Status.ControlStarted += OnControlStarted;
+                repo.Status.StatusLevelChanged += OnStatusLevelChanged;
+                repo.Status.Discharged += OnDischarged;
                 repo.CriticalHit += OnCriticalHit;
                 repo.BlastRequested += OnBlastRequested;
                 _sunkBinding = repo.ShipSunk.Bind();
@@ -358,7 +385,10 @@ public abstract partial record BattleEffectsState : LogicBlockState
                 repo.GameOverOccurred -= OnGameOver;
                 repo.PlayerWeaponFired -= OnPlayerWeaponFired;
                 repo.PlayerBeamChanged -= OnPlayerBeamChanged;
-                repo.SynergyTriggered -= OnSynergyTriggered;
+                repo.Status.Discharged -= OnDischarged;
+                repo.Status.StatusLevelChanged -= OnStatusLevelChanged;
+                repo.Status.ControlStarted -= OnControlStarted;
+                repo.Status.ReactionTriggered -= OnReactionTriggered;
                 repo.CriticalHit -= OnCriticalHit;
                 repo.BlastRequested -= OnBlastRequested;
                 _sunkBinding?.Dispose();
@@ -385,7 +415,7 @@ public abstract partial record BattleEffectsState : LogicBlockState
         private void OnEnemyDestroyed(IBaseEnemy enemy)
         {
             // 爆発の大きさは敵船ごとの爆発半径に合わせる。大きな爆発は画面も揺らす
-            float radius = WeaponSynergy.BlastRadius(enemy.ExplosionRadius, enemy.IsPoisoned);
+            float radius = enemy.ExplosionRadius;
             float size = BattleEffectsLogic.ExplosionSize(radius);
             Output(new BattleEffectsLogic.Output.PlayEffect(EffectKind.Explosion, enemy.GlobalPosition, size, radius));
             if (size >= BattleEffectsLogic.BIG_EXPLOSION_SIZE)
@@ -408,8 +438,8 @@ public abstract partial record BattleEffectsState : LogicBlockState
             {
                 Play(sound);
             }
-            // 命中のたびにごく短く止めて手ごたえを出す（頻発しないよう間隔を空ける）
-            if (_time - _lastHitStop >= BattleEffectsLogic.HIT_STOP_INTERVAL)
+            // 命中のたびにごく短く止めて手ごたえを出す（頻発しないよう間隔を空ける。状態異常のダメージでは止めない）
+            if (kind != DamageKind.Status && _time - _lastHitStop >= BattleEffectsLogic.HIT_STOP_INTERVAL)
             {
                 _lastHitStop = _time;
                 Output(new BattleEffectsLogic.Output.HitStop(BattleEffectsLogic.HIT_STOP_DURATION, BattleEffectsLogic.HIT_STOP_TIME_SCALE));
@@ -510,14 +540,51 @@ public abstract partial record BattleEffectsState : LogicBlockState
             Output(new BattleEffectsLogic.Output.ShowCritical(BattleEffectsLogic.CRITICAL_TEXT, enemy.GlobalPosition));
         }
 
-        private void OnSynergyTriggered(SynergyType type, IBaseEnemy enemy)
+        /// <summary>
+        /// 掛け合わせが起きた：名前を出し、起爆するものは爆発も見せる
+        /// </summary>
+        private void OnReactionTriggered(IStatusTarget target, StatusReaction reaction, bool enhanced)
         {
-            if (_lastSynergy.TryGetValue(type, out double last) && _time - last < BattleEffectsLogic.SYNERGY_INTERVAL)
+            ShowReaction(TileMark.ToneOf(reaction), StatusReactions.Get(reaction).Name, target.GlobalPosition);
+            float radius = reaction switch
+            {
+                StatusReaction.Deflagration => Get<IBattleRepo>().Status.Config.Reactions.Deflagration.Radius,
+                StatusReaction.ThermalShock => BattleEffectsLogic.THERMAL_SHOCK_RADIUS,
+                _ => 0f,
+            };
+            if (radius > 0f)
+            {
+                Output(new BattleEffectsLogic.Output.PlayEffect(
+                    EffectKind.Explosion, target.GlobalPosition, BattleEffectsLogic.ExplosionSize(radius), radius));
+                Play(SoundKind.EnemyDestroyed);
+            }
+        }
+
+        private void OnControlStarted(IStatusTarget target) =>
+            ShowReaction(MarkTone.Infection, BattleEffectsLogic.CONFUSED_TEXT, target.GlobalPosition);
+
+        private void OnStatusLevelChanged(IStatusTarget target, StatusElement element, int from, int to, int count)
+        {
+            if (from < 3 && to == 3)
+            {
+                Play(SoundKind.StatusPeak);
+            }
+        }
+
+        private void OnDischarged(Vector2 from, IStatusTarget target) =>
+            Output(new BattleEffectsLogic.Output.ShowDischarge(from, target.GlobalPosition));
+
+        /// <summary>
+        /// 短い文字を出す（同じものは間隔を空ける）
+        /// </summary>
+        private void ShowReaction(MarkTone tone, string text, Vector2 position)
+        {
+            if (_lastReaction.TryGetValue(text, out double last) && _time - last < BattleEffectsLogic.REACTION_INTERVAL)
             {
                 return;
             }
-            _lastSynergy[type] = _time;
-            Output(new BattleEffectsLogic.Output.ShowSynergy(type, WeaponSynergy.NameOf(type), enemy.GlobalPosition));
+            _lastReaction[text] = _time;
+            Output(new BattleEffectsLogic.Output.ShowReaction(tone, text, position));
         }
 
         private void OnBlastRequested(BlastRequest request)

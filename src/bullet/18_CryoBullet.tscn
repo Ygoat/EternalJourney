@@ -37,7 +37,6 @@ BlastTint = Color(0.45, 0.8, 1, 1)
 SpinSpeed = 120.0
 MovementStrategyResource = SubResource("Resource_move")
 CollisionStrategyResource = SubResource("Resource_hit")
-StunEnabled = true
 Status = SubResource("Resource_status")
 
 [node name="BulletCollisionShape2D" parent="." index="0"]

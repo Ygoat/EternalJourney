@@ -10,7 +10,7 @@ public class ResearchLabLogicTest : TestClass
     public ResearchLabLogicTest(Node testScene) : base(testScene) { }
 
     [Test]
-    public void OutputsCostTextAndAvailability()
+    public void BecomesAvailableWhenGaugeIsFull()
     {
         using var repo = new BattleRepo();
         var logic = new ResearchLabLogic();
@@ -21,12 +21,20 @@ public class ResearchLabLogicTest : TestClass
 
         logic.Start<ResearchLabState.Watching>();
 
-        last.CostText.ShouldBe($"LAB {BattleRepo.INITIAL_RESEARCH_COST}");
         last.CanResearch.ShouldBeFalse();
 
-        repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
+        repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST - 1);
+        last.CanResearch.ShouldBeFalse();
+        last.Charge.ShouldBeLessThan(1f);
 
+        repo.AddScrap(1);
         last.CanResearch.ShouldBeTrue();
+        last.Charge.ShouldBe(1f);
+
+        // 研究を始めるとゲージは減り、また溜め直す
+        repo.TryStartResearch();
+        last.CanResearch.ShouldBeFalse();
+        last.Charge.ShouldBe(0f);
         logic.Dispose();
     }
 

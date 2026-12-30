@@ -41,12 +41,11 @@ public partial class ResearchLabLogic : LogicBlock, IResearchLabLogic
     public static class Output
     {
         /// <summary>
-        /// 研究可否・コストの変化
+        /// 研究可否・溜まり具合の変化
         /// </summary>
         /// <param name="CanResearch">スクラップが足りているか</param>
-        /// <param name="CostText">研究室に表示するコスト文字列</param>
         /// <param name="Charge">必要なスクラップの溜まり具合（0〜1）</param>
-        public readonly record struct AvailabilityChanged(bool CanResearch, string CostText, float Charge);
+        public readonly record struct AvailabilityChanged(bool CanResearch, float Charge);
 
         /// <summary>
         /// 必要なスクラップが溜まった瞬間（知らせの演出用）
@@ -118,7 +117,7 @@ public abstract partial record ResearchLabState : LogicBlockState
         {
             bool canResearch = _scrap >= _cost;
             Output(new ResearchLabLogic.Output.AvailabilityChanged(
-                canResearch, $"LAB {_cost}", Math.Clamp((float)_scrap / _cost, 0f, 1f)));
+                canResearch, Math.Clamp((float)_scrap / _cost, 0f, 1f)));
             if (canResearch && !_wasReady)
             {
                 Output(new ResearchLabLogic.Output.Charged());

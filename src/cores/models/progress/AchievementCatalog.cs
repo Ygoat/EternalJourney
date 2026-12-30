@@ -7,6 +7,7 @@ using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -47,7 +48,7 @@ public static class AchievementCatalog
 
     private static readonly string[] _evolutionIds = EvolutionCatalog.All.Select(evolution => CodexCatalog.IdOf(evolution.Type)).ToArray();
 
-    private static readonly string[] _synergyIds = Enum.GetValues<SynergyType>().Select(CodexCatalog.IdOf).ToArray();
+    private static readonly string[] _reactionIds = StatusReactions.All.Select(def => CodexCatalog.IdOf(def.Reaction)).ToArray();
 
     /// <summary>
     /// すべての実績（表示順）
@@ -74,7 +75,7 @@ public static class AchievementCatalog
         new("Upgrades50", "たゆまぬ整備", "強化のレベルを合計50にする", 150, 50, (_, data) => data.Levels.Values.Sum(level => (long)level)),
         new("Evolution1", "進化の兆し", "武器を1種類進化させる", 40, 1, (_, data) => Recorded(data, _evolutionIds)),
         new("EvolutionAll", "進化の極み", "武器を4種類すべて進化させる", 150, _evolutionIds.Length, (_, data) => Recorded(data, _evolutionIds)),
-        new("SynergyAll", "息の合った砲撃", "粉砕・過熱・誘爆をすべて起こす", 60, _synergyIds.Length, (_, data) => Recorded(data, _synergyIds)),
+        new("SynergyAll", "息の合った砲撃", "状態異常の掛け合わせを10種類すべて起こす", 100, _reactionIds.Length, (_, data) => Recorded(data, _reactionIds)),
         new("AllEnemies", "敵を知る者", "雑魚の図鑑を埋める", 100, _enemyIds.Length, (_, data) => Recorded(data, _enemyIds)),
     };
 

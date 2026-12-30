@@ -1,5 +1,6 @@
 shader_type canvas_item;
 // 研究コア: 器の中で渦巻くプラズマと、走る稲妻。1ドット = 2px の格子で描き、コマ送りで動かす。
+// 器のまわりには円周のゲージを描く（真上から時計回りに溜まり、1周したら研究できる）。
 // 溜まり具合（charge）で明るさと稲妻の本数が増え、研究できるとき（ready）は稲妻が器の外まで走る
 render_mode unshaded, blend_premul_alpha;
 
@@ -11,6 +12,12 @@ uniform vec3 deep_color : source_color = vec3(0.03, 0.04, 0.16);
 uniform vec3 idle_color : source_color = vec3(0.24, 0.30, 0.95);
 uniform vec3 ready_color : source_color = vec3(0.18, 0.92, 1.0);
 uniform vec3 arc_color : source_color = vec3(0.86, 0.55, 1.0);
+
+uniform float gauge_inner = 31.0;     // ゲージの内側の半径（ドット）
+uniform float gauge_outer = 36.0;     // ゲージの外側の半径（ドット）
+uniform float gauge_ticks = 12.0;     // ゲージの区切りの数
+uniform vec3 gauge_back : source_color = vec3(0.02, 0.03, 0.09);
+uniform vec3 gauge_color : source_color = vec3(1.0, 0.72, 0.22);
 
 const int ARCS = 9;
 
@@ -87,7 +94,26 @@ void fragment() {
 	float spread = 4.0 + 6.0 * charge + ready * (13.0 + 5.0 * beat);
 	float leak = clamp(1.0 - (r - core_radius) / spread, 0.0, 1.0) * (1.0 - inside);
 	leak = floor(leak * leak * 6.0) / 6.0 * mix(0.25 * charge, 0.85, ready);
-	color += plasma * leak + spark * outer * 1.1;
+	color += plasma * leak;
 
-	COLOR = vec4(color, inside * 0.94);
+	// 円周のゲージ（暗い溝の中を、真上から時計回りに満ちる）
+	float groove = step(gauge_inner, r) * step(r, gauge_outer);
+	float track = step(gauge_inner + 1.0, r) * step(r, gauge_outer - 1.0);
+	float turn = fract(atan(p.x, -p.y) / TAU + 1.0);
+	float filled = max(step(turn, charge) * step(0.001, charge), ready);
+	// 先端の光（溜まっている途中だけ）
+	float tip = filled * step((charge - turn) * TAU * r, 3.0) * (1.0 - ready);
+	// 区切りの切れ目（1ドット。溜まりきったら消えて、1本の輪につながる）
+	float from_tick = abs(fract(turn * gauge_ticks + 0.5) - 0.5) / gauge_ticks * TAU * r;
+	float notch = step(from_tick, 0.75) * (1.0 - ready);
+	vec3 full = mix(ready_color, vec3(1.0), 0.25 + 0.45 * beat);
+	vec3 bar = mix(mix(gauge_color, vec3(1.0), 0.75 * tip), full, ready);
+	bar *= mix(0.78, 1.0, step(gauge_inner + 2.5, r));
+	vec3 lane = mix(gauge_back * 2.6, bar, filled);
+	vec3 gauge = mix(gauge_back, lane, track * (1.0 - notch));
+	color = mix(color, gauge, groove);
+
+	color += spark * outer * 1.1;
+
+	COLOR = vec4(color, max(inside * 0.94, groove));
 }
