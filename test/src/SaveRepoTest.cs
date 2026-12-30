@@ -56,7 +56,7 @@ public class SaveRepoTest : TestClass
     public void EverythingSurvivesReload()
     {
         var repo = new SaveRepo(new SaveStore(PATH));
-        repo.SetSettings(new PlaySettings { MasterVolume = 0.3f, BgmVolume = 0f, SeVolume = 0.4f, AutoMode = true, ResearchPolicy = ResearchPolicy.Attack });
+        repo.SetSettings(new PlaySettings { MasterVolume = 0.3f, BgmVolume = 0f, SeVolume = 0.4f, AutoMode = true, ResearchPolicy = ResearchPolicy.Attack, AutoQuickUpgrade = true });
         repo.SetLoadout(ValidLoadout());
         repo.RecordBattle(new BattleResult(500, 90f, 12, 1, 3));
 
@@ -67,6 +67,7 @@ public class SaveRepoTest : TestClass
         loaded.Settings.SeVolume.ShouldBe(0.4f);
         loaded.Settings.ResearchPolicy.ShouldBe(ResearchPolicy.Attack);
         loaded.Settings.AutoMode.ShouldBeTrue();
+        loaded.Settings.AutoQuickUpgrade.ShouldBeTrue();
         Loadout loadout = loaded.Loadout.ShouldNotBeNull();
         loadout.Skills.ShouldBe(Skills);
         loadout.SpSkill.ShouldBe(SpSkillType.Hack);

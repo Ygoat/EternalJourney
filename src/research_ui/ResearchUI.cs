@@ -247,6 +247,7 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
             .OnOutput((in ResearchUILogic.Output.CardsShown output) =>
                 Reveal(output.Title, output.Cards, output.BestRarity, output.Instant, output.Quick ? QuickRevealSpeed : 1f, output.Sounds))
             .OnOutput((in ResearchUILogic.Output.RevealSkipped _) => FinishReveal())
+            .OnOutput((in ResearchUILogic.Output.CardPicked output) => ShowPicked(output.Index, output.Title))
             .OnOutput((in ResearchUILogic.Output.Closed _) => Close());
 
         Overlay.GuiInput += OnOverlayInput;
@@ -501,6 +502,21 @@ public partial class ResearchUI : CanvasLayer, IResearchUI
         foreach ((ResearchCardPanel card, _) in _cards)
         {
             card.Reveal(flip: false);
+        }
+    }
+
+    /// <summary>
+    /// Auto モードが選んだカードを目立たせ、ほかのカードを暗くする
+    /// </summary>
+    private void ShowPicked(int index, string title)
+    {
+        FinishReveal();
+        TitleLabel.Text = title;
+        Punch(TitleLabel, 1.2f);
+        SubLabel.Visible = false;
+        for (int i = 0; i < _cards.Count; i++)
+        {
+            _cards[i].Card.Settle(picked: i == index);
         }
     }
 

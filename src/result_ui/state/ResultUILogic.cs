@@ -6,6 +6,7 @@ using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Navigators;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Stages;
@@ -19,15 +20,20 @@ using EternalJourney.Game.Domain;
 public interface IResultUILogic : ILogicBlock;
 
 /// <summary>
-/// リザルトUIロジック。結果と自己ベストを出し、Auto モードなら数秒後に同じ構成で再出撃する
+/// リザルトUIロジック。結果と自己ベストを出し、Auto モードか自動クイック強化なら、数秒後に同じ構成で再出撃する
 /// </summary>
 [Meta]
 public partial class ResultUILogic : LogicBlock, IResultUILogic
 {
     /// <summary>
-    /// Auto モードで次の出撃まで待つ時間（秒）
+    /// 自動で次の出撃まで待つ時間（秒）
     /// </summary>
     public const float AUTO_REDEPLOY_DELAY = 10f;
+
+    /// <summary>
+    /// 自動で強化した内容を見せておく時間（秒）
+    /// </summary>
+    public const float AUTO_UPGRADED_TIME = 3f;
 
     public ResultUILogic()
     {
@@ -36,6 +42,8 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         Set(new ResultUIState.Showing());
         Set(new ResultUIState.InHangar());
         Set(new ResultUIState.SavingBuild());
+        Set(new ResultUIState.Upgrading());
+        Set(new ResultUIState.AutoUpgraded());
         Set(new ResultUIState.Leaving());
     }
 
@@ -58,6 +66,24 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     /// <param name="Share">全体に占める割合の表示</param>
     /// <param name="Best">一番働いた武器か</param>
     public readonly record struct DamageRow(string Name, string IconPath, float Ratio, string Share, bool Best);
+
+    /// <summary>
+    /// クイック強化の1行
+    /// </summary>
+    /// <param name="Name">強化するものの名前</param>
+    /// <param name="IconPath">絵</param>
+    /// <param name="Level">レベルの変化</param>
+    /// <param name="Effect">効果の変化</param>
+    public readonly record struct UpgradeRow(string Name, string IconPath, string Level, string Effect);
+
+    /// <summary>
+    /// クイック強化のウィンドウの表示内容
+    /// </summary>
+    /// <param name="Title">見出し</param>
+    /// <param name="Cost">使うコアと残り</param>
+    /// <param name="Rows">強化前と強化後の差分</param>
+    /// <param name="Confirming">強化するか聞いている（false なら、もう強化した知らせ）</param>
+    public sealed record UpgradeView(string Title, string Cost, IReadOnlyList<UpgradeRow> Rows, bool Confirming);
 
     /// <summary>
     /// 入力定義
@@ -118,6 +144,21 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// 保存せずに戻る
         /// </summary>
         public readonly record struct SaveCancelled;
+
+        /// <summary>
+        /// クイック強化のウィンドウを開く
+        /// </summary>
+        public readonly record struct UpgradePressed;
+
+        /// <summary>
+        /// 表示した内容で強化する
+        /// </summary>
+        public readonly record struct UpgradeConfirmed;
+
+        /// <summary>
+        /// 強化せずに戻る
+        /// </summary>
+        public readonly record struct UpgradeCancelled;
     }
 
     /// <summary>
@@ -180,6 +221,18 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// 選んでいる保存先
         /// </summary>
         public readonly record struct SlotChanged(int Slot, InfoEntry Info, string ActionText);
+
+        /// <summary>
+        /// 強化への誘い
+        /// </summary>
+        /// <param name="Guidance">指揮官用AIの案内（デバッグモードでは強化できないので null）</param>
+        /// <param name="CanUpgrade">今のコアでクイック強化できるか</param>
+        public readonly record struct UpgradeInvited(NavigatorGuidance? Guidance, bool CanUpgrade);
+
+        /// <summary>
+        /// クイック強化のウィンドウを出す（null なら閉じる）
+        /// </summary>
+        public readonly record struct UpgradeShown(UpgradeView? View);
     }
 
     /// <summary>
@@ -255,6 +308,25 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     }
 
     /// <summary>
+    /// 強化への誘い
+    /// </summary>
+    public static Output.UpgradeInvited ToInvitation(bool canUpgrade, bool debug) => debug
+        ? new Output.UpgradeInvited(null, false)
+        : new Output.UpgradeInvited(canUpgrade ? NavigatorGuidance.Upgrade : NavigatorGuidance.SaveCores, canUpgrade);
+
+    /// <summary>
+    /// クイック強化の内容を表示用にする
+    /// </summary>
+    /// <param name="plan">内容</param>
+    /// <param name="confirming">強化するか聞いている（false なら、もう強化した知らせ）</param>
+    public static UpgradeView ToView(QuickUpgradePlan plan, bool confirming) => new(
+        confirming ? "クイック強化" : "自動で強化しました",
+        $"コア -{ProgressText.Cores(plan.Cost)}（残り {ProgressText.Cores(plan.After.Cores)}）",
+        plan.Steps.Select(step => new UpgradeRow(
+            step.Item.Name, step.Item.IconPath, $"LV {step.Before} → {step.After}", step.EffectText)).ToArray(),
+        confirming);
+
+    /// <summary>
     /// 秒読みの表示
     /// </summary>
     public static string CountdownText(float left) => $"Next battle in {(int)MathF.Ceiling(Math.Max(0f, left))}";
@@ -266,6 +338,26 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
 [StateDiagram]
 public abstract partial record ResultUIState : LogicBlockState
 {
+    /// <summary>
+    /// 次の戦闘へ移る
+    /// </summary>
+    protected Type Restart(GameEntry entry)
+    {
+        Get<IAppRepo>().RequestRestartGame(entry);
+        return To<Leaving>();
+    }
+
+    /// <summary>
+    /// 今の装備をクイック強化した場合の内容
+    /// </summary>
+    protected QuickUpgradePlan PlanUpgrade() =>
+        QuickUpgrade.Plan(Get<IProgressRepo>().Progress.Value, Get<IGameRepo>().ToLoadout());
+
+    /// <summary>
+    /// 秒読みを出す
+    /// </summary>
+    protected void NotifyCountdown(string text) => Output(new ResultUILogic.Output.CountdownChanged(text));
+
     /// <summary>
     /// バトルの終わりを待つ
     /// </summary>
@@ -292,6 +384,7 @@ public abstract partial record ResultUIState : LogicBlockState
         IGet<ResultUILogic.Input.LoadoutPressed>,
         IGet<ResultUILogic.Input.HangarPressed>,
         IGet<ResultUILogic.Input.SavePressed>,
+        IGet<ResultUILogic.Input.UpgradePressed>,
         IGet<ResultUILogic.Input.TitlePressed>
     {
         /// <summary>
@@ -308,16 +401,19 @@ public abstract partial record ResultUIState : LogicBlockState
             this.OnEnter(() =>
             {
                 IGameRepo gameRepo = Get<IGameRepo>();
-                _auto = Get<ISaveRepo>().Settings.AutoMode;
+                PlaySettings settings = Get<ISaveRepo>().Settings;
+                bool debug = Get<IAppRepo>().IsDebugMode;
+                _auto = settings.AutoMode || settings.AutoQuickUpgrade;
                 _left = ResultUILogic.AUTO_REDEPLOY_DELAY;
                 _shownText = "";
                 Output(ResultUILogic.ToDisplay(gameRepo.Result, gameRepo.Outcome));
                 Output(ResultUILogic.ToDamage(gameRepo.Result.Damage));
                 Output(ResultUILogic.ToCores(
-                    gameRepo.Reward.Cores, Get<IProgressRepo>().Progress.Value.Cores, Get<IAppRepo>().IsDebugMode));
+                    gameRepo.Reward.Cores, Get<IProgressRepo>().Progress.Value.Cores, debug));
                 Output(new ResultUILogic.Output.StageOpened(ResultUILogic.StageOpenedText(gameRepo.Reward.OpenedStage)));
                 Output(new ResultUILogic.Output.Achieved(ResultUILogic.AchievedText(gameRepo.Reward.Achieved)));
-                Output(ResultUILogic.ToSave(Get<ISaveRepo>(), Get<IAppRepo>().IsDebugMode));
+                Output(ResultUILogic.ToSave(Get<ISaveRepo>(), debug));
+                Output(ResultUILogic.ToInvitation(PlanUpgrade().HasSteps, debug));
                 ShowCountdown();
             });
         }
@@ -331,7 +427,7 @@ public abstract partial record ResultUIState : LogicBlockState
             _left -= input.Delta;
             if (_left <= 0f)
             {
-                return Restart(GameEntry.LastLoadout);
+                return Get<ISaveRepo>().Settings.AutoQuickUpgrade ? UpgradeAndRestart() : Restart(GameEntry.LastLoadout);
             }
             ShowCountdown();
             return ToSelf();
@@ -353,15 +449,29 @@ public abstract partial record ResultUIState : LogicBlockState
         public Type On(in ResultUILogic.Input.SavePressed input) =>
             Get<IAppRepo>().IsDebugMode || Get<ISaveRepo>().Loadout is null ? ToSelf() : To<SavingBuild>();
 
+        /// <summary>
+        /// 強化の内容を確かめている間は秒読みを止める
+        /// </summary>
+        public Type On(in ResultUILogic.Input.UpgradePressed input) =>
+            Get<IAppRepo>().IsDebugMode || !PlanUpgrade().HasSteps ? ToSelf() : To<Upgrading>();
+
+        /// <summary>
+        /// 装備を強化し、内容を見せてから次の戦闘へ移る（強化できるものがなければ、そのまま移る）
+        /// </summary>
+        private Type UpgradeAndRestart()
+        {
+            QuickUpgradePlan plan = Get<IProgressRepo>().ApplyQuickUpgrade(Get<IGameRepo>().ToLoadout());
+            if (!plan.HasSteps)
+            {
+                return Restart(GameEntry.LastLoadout);
+            }
+            Get<AutoUpgraded>().Plan = plan;
+            return To<AutoUpgraded>();
+        }
+
         public Type On(in ResultUILogic.Input.TitlePressed input)
         {
             Get<IAppRepo>().RequestGoToMenu();
-            return To<Leaving>();
-        }
-
-        private Type Restart(GameEntry entry)
-        {
-            Get<IAppRepo>().RequestRestartGame(entry);
             return To<Leaving>();
         }
 
@@ -374,7 +484,7 @@ public abstract partial record ResultUIState : LogicBlockState
             if (text != _shownText || text.Length == 0)
             {
                 _shownText = text;
-                Output(new ResultUILogic.Output.CountdownChanged(text));
+                NotifyCountdown(text);
             }
         }
     }
@@ -445,6 +555,69 @@ public abstract partial record ResultUIState : LogicBlockState
         }
 
         public Type On(in ResultUILogic.Input.SaveCancelled input) => To<Showing>();
+    }
+
+    /// <summary>
+    /// クイック強化の内容を確かめている（終えたら結果の表示に戻り、秒読みを最初からやり直す）
+    /// </summary>
+    public record Upgrading : ResultUIState,
+        IGet<ResultUILogic.Input.UpgradeConfirmed>,
+        IGet<ResultUILogic.Input.UpgradeCancelled>
+    {
+        public Upgrading()
+        {
+            this.OnEnter(() =>
+            {
+                NotifyCountdown("");
+                Output(new ResultUILogic.Output.UpgradeShown(ResultUILogic.ToView(PlanUpgrade(), confirming: true)));
+            });
+            this.OnExit(() => Output(new ResultUILogic.Output.UpgradeShown(null)));
+        }
+
+        public Type On(in ResultUILogic.Input.UpgradeConfirmed input)
+        {
+            Get<IProgressRepo>().ApplyQuickUpgrade(Get<IGameRepo>().ToLoadout());
+            return To<Showing>();
+        }
+
+        public Type On(in ResultUILogic.Input.UpgradeCancelled input) => To<Showing>();
+    }
+
+    /// <summary>
+    /// 自動で強化した内容を見せている（時間が来たら次の戦闘へ移る）
+    /// </summary>
+    public record AutoUpgraded : ResultUIState, IGet<ResultUILogic.Input.Tick>
+    {
+        /// <summary>
+        /// 強化した内容（遷移する前に設定する）
+        /// </summary>
+        public QuickUpgradePlan Plan { get; set; } = default!;
+
+        /// <summary>
+        /// 残り時間（OnEnterで初期化する）
+        /// </summary>
+        private float _left;
+
+        public AutoUpgraded()
+        {
+            this.OnEnter(() =>
+            {
+                _left = ResultUILogic.AUTO_UPGRADED_TIME;
+                Output(new ResultUILogic.Output.UpgradeShown(ResultUILogic.ToView(Plan, confirming: false)));
+                NotifyCountdown(ResultUILogic.CountdownText(_left));
+            });
+        }
+
+        public Type On(in ResultUILogic.Input.Tick input)
+        {
+            _left -= input.Delta;
+            if (_left <= 0f)
+            {
+                return Restart(GameEntry.LastLoadout);
+            }
+            NotifyCountdown(ResultUILogic.CountdownText(_left));
+            return ToSelf();
+        }
     }
 
     /// <summary>

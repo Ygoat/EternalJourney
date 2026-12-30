@@ -96,6 +96,27 @@ public class OptionsLogicTest : TestClass
     }
 
     [Test]
+    public void AutoQuickUpgradeCanBeSwitched()
+    {
+        using var appRepo = new AppRepo();
+        var saveRepo = new SaveRepo();
+        (OptionsPanelLogic logic, _) = CreatePanel(appRepo, saveRepo);
+        bool? shown = null;
+        logic.Bind().OnOutput((in OptionsPanelLogic.Output.AutoUpgradeShown o) => shown = o.Enabled);
+
+        // 最初は切ってある
+        logic.Input(new OptionsPanelLogic.Input.Shown(1920, 1080));
+        shown.ShouldBe(false);
+        logic.Input(new OptionsPanelLogic.Input.AutoUpgradeSelected(true));
+        shown.ShouldBe(true);
+        saveRepo.Settings.AutoQuickUpgrade.ShouldBeTrue();
+        logic.Input(new OptionsPanelLogic.Input.AutoUpgradeSelected(false));
+        shown.ShouldBe(false);
+        saveRepo.Settings.AutoQuickUpgrade.ShouldBeFalse();
+        logic.Dispose();
+    }
+
+    [Test]
     public void VolumesAreIndependentAndClamped()
     {
         using var appRepo = new AppRepo();

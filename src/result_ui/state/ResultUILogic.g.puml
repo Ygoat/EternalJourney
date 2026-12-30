@@ -1,12 +1,15 @@
 @startuml ResultUIState
 state "ResultUIState" as EternalJourney_ResultUI_State_ResultUIState {
+  state "AutoUpgraded" as EternalJourney_ResultUI_State_ResultUIState_AutoUpgraded
   state "InHangar" as EternalJourney_ResultUI_State_ResultUIState_InHangar
   state "Leaving" as EternalJourney_ResultUI_State_ResultUIState_Leaving
   state "SavingBuild" as EternalJourney_ResultUI_State_ResultUIState_SavingBuild
   state "Showing" as EternalJourney_ResultUI_State_ResultUIState_Showing
+  state "Upgrading" as EternalJourney_ResultUI_State_ResultUIState_Upgrading
   state "Waiting" as EternalJourney_ResultUI_State_ResultUIState_Waiting
 }
 
+EternalJourney_ResultUI_State_ResultUIState_AutoUpgraded --> EternalJourney_ResultUI_State_ResultUIState_AutoUpgraded : Tick
 EternalJourney_ResultUI_State_ResultUIState_InHangar --> EternalJourney_ResultUI_State_ResultUIState_Showing : HangarClosed
 EternalJourney_ResultUI_State_ResultUIState_SavingBuild --> EternalJourney_ResultUI_State_ResultUIState_SavingBuild : SlotSelected
 EternalJourney_ResultUI_State_ResultUIState_SavingBuild --> EternalJourney_ResultUI_State_ResultUIState_Showing : SaveCancelled
@@ -17,11 +20,18 @@ EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : HangarPressed
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : SavePressed
 EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : Tick
+EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Showing : UpgradePressed
+EternalJourney_ResultUI_State_ResultUIState_Showing --> EternalJourney_ResultUI_State_ResultUIState_Upgrading : UpgradePressed
+EternalJourney_ResultUI_State_ResultUIState_Upgrading --> EternalJourney_ResultUI_State_ResultUIState_Showing : UpgradeCancelled
+EternalJourney_ResultUI_State_ResultUIState_Upgrading --> EternalJourney_ResultUI_State_ResultUIState_Showing : UpgradeConfirmed
 EternalJourney_ResultUI_State_ResultUIState_Waiting --> EternalJourney_ResultUI_State_ResultUIState_Showing : Shown
 
+EternalJourney_ResultUI_State_ResultUIState : NotifyCountdown() → CountdownChanged
+EternalJourney_ResultUI_State_ResultUIState_AutoUpgraded : OnEnter → UpgradeShown
 EternalJourney_ResultUI_State_ResultUIState_SavingBuild : OnEnter → SlotsShown
 EternalJourney_ResultUI_State_ResultUIState_SavingBuild : OnExit → SlotsShown
 EternalJourney_ResultUI_State_ResultUIState_SavingBuild : Select() → SlotChanged
-EternalJourney_ResultUI_State_ResultUIState_Showing : OnEnter → Achieved, CoresChanged, DamageShown, SaveChanged, StageOpened, UpdateDisplay
-EternalJourney_ResultUI_State_ResultUIState_Showing : ShowCountdown() → CountdownChanged
+EternalJourney_ResultUI_State_ResultUIState_Showing : OnEnter → Achieved, CoresChanged, DamageShown, SaveChanged, StageOpened, UpdateDisplay, UpgradeInvited
+EternalJourney_ResultUI_State_ResultUIState_Upgrading : OnEnter → UpgradeShown
+EternalJourney_ResultUI_State_ResultUIState_Upgrading : OnExit → UpgradeShown
 @enduml

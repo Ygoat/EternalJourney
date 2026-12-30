@@ -61,6 +61,12 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
     [Node]
     public IButton PolicyDefense { get; set; } = default!;
 
+    [Node]
+    public IButton AutoUpgradeOn { get; set; } = default!;
+
+    [Node]
+    public IButton AutoUpgradeOff { get; set; } = default!;
+
     /// <summary>
     /// 選んでいる画面の大きさ
     /// </summary>
@@ -125,6 +131,11 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
                 PolicyBalanced.SetPressedNoSignal(output.Policy == ResearchPolicy.Balanced);
                 PolicyAttack.SetPressedNoSignal(output.Policy == ResearchPolicy.Attack);
                 PolicyDefense.SetPressedNoSignal(output.Policy == ResearchPolicy.Defense);
+            })
+            .OnOutput((in OptionsPanelLogic.Output.AutoUpgradeShown output) =>
+            {
+                AutoUpgradeOn.SetPressedNoSignal(output.Enabled);
+                AutoUpgradeOff.SetPressedNoSignal(!output.Enabled);
             });
 
         MasterSlider.ValueChanged += OnMasterChanged;
@@ -133,6 +144,8 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
         PolicyBalanced.Pressed += OnBalancedPressed;
         PolicyAttack.Pressed += OnAttackPressed;
         PolicyDefense.Pressed += OnDefensePressed;
+        AutoUpgradeOn.Pressed += OnAutoUpgradeOnPressed;
+        AutoUpgradeOff.Pressed += OnAutoUpgradeOffPressed;
 
         Logic.Start<OptionsPanelState.Active>();
         // Start より前に Input しないよう、ここで購読する
@@ -175,6 +188,10 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
 
     private void OnDefensePressed() => Logic.Input(new OptionsPanelLogic.Input.PolicySelected(ResearchPolicy.Defense));
 
+    private void OnAutoUpgradeOnPressed() => Logic.Input(new OptionsPanelLogic.Input.AutoUpgradeSelected(true));
+
+    private void OnAutoUpgradeOffPressed() => Logic.Input(new OptionsPanelLogic.Input.AutoUpgradeSelected(false));
+
     private void OnVisibilityChanged()
     {
         if (IsVisibleInTree())
@@ -193,6 +210,8 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
         PolicyBalanced.Pressed -= OnBalancedPressed;
         PolicyAttack.Pressed -= OnAttackPressed;
         PolicyDefense.Pressed -= OnDefensePressed;
+        AutoUpgradeOn.Pressed -= OnAutoUpgradeOnPressed;
+        AutoUpgradeOff.Pressed -= OnAutoUpgradeOffPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
     }

@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://dda4wih6v7p3n"]
+[gd_scene load_steps=12 format=3 uid="uid://dda4wih6v7p3n"]
 
 [ext_resource type="Script" path="res://src/result_ui/ResultUI.cs" id="1_jc437"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="2_retry"]
@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://src/result_ui/DamageList.cs" id="6_damage"]
 [ext_resource type="PackedScene" path="res://src/build_picker/BuildPicker.tscn" id="7_picker"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/save.tres" id="8_save"]
+[ext_resource type="PackedScene" path="res://src/result_ui/QuickUpgradePanel.tscn" id="9_upgrade"]
+[ext_resource type="PackedScene" path="res://src/navigator/NavigatorGuide.tscn" id="10_navi"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/quick.tres" id="11_quick"]
 
 [node name="ResultUI" type="Control"]
 layout_mode = 3
@@ -26,15 +29,15 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -328.0
-offset_top = -600.0
+offset_top = -620.0
 offset_right = 328.0
-offset_bottom = 600.0
+offset_bottom = 620.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 0
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 0
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_bottom = 0
 
 [node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer"]
 layout_mode = 2
@@ -43,7 +46,7 @@ alignment = 1
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="NewRecordLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
@@ -64,11 +67,24 @@ theme_override_font_sizes/font_size = 50
 text = "Score: 0"
 horizontal_alignment = 1
 
-[node name="TimerLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="Times" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 36
+alignment = 1
+
+[node name="TimerLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer/Times"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 32
 text = "Time: 0"
+horizontal_alignment = 1
+
+[node name="BestLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer/Times"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "Best: 0   00:00"
 horizontal_alignment = 1
 
 [node name="DetailLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
@@ -119,7 +135,7 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 1, 0.75, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="AchievedLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
@@ -130,13 +146,19 @@ theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
 theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
-[node name="BestLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="NavigatorSlot" type="Control" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(656, 140)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 28
-text = "Best: 0   00:00"
-horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="NavigatorGuide" parent="MarginContainer/HBoxContainer/VBoxContainer/NavigatorSlot" instance=ExtResource("10_navi")]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -32.0
+offset_top = -92.0
+offset_right = 688.0
+offset_bottom = 140.0
 
 [node name="CountdownLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 unique_name_in_owner = true
@@ -146,14 +168,29 @@ theme_override_font_sizes/font_size = 32
 text = ""
 horizontal_alignment = 1
 
-[node name="RetryButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="Deploy" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="RetryButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Deploy"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 84)
+custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
 text = "Redeploy"
 icon = ExtResource("2_retry")
+
+[node name="QuickUpgradeButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Deploy"]
+theme_type_variation = &"PrimaryButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 30
+text = "クイック強化"
+icon = ExtResource("11_quick")
 
 [node name="Builds" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 layout_mode = 2
@@ -169,21 +206,7 @@ theme_override_font_sizes/font_size = 26
 text = "Loadout"
 icon = ExtResource("3_loadout")
 
-[node name="SaveBuildButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Builds"]
-theme_type_variation = &"WideButton"
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 80)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 28
-text = "ビルドを保存"
-icon = ExtResource("8_save")
-
-[node name="Places" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="HangarButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Places"]
+[node name="HangarButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Builds"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 80)
@@ -192,6 +215,20 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 28
 text = "Hangar"
 icon = ExtResource("5_hangar")
+
+[node name="Places" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="SaveBuildButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Places"]
+theme_type_variation = &"WideButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "ビルドを保存"
+icon = ExtResource("8_save")
 
 [node name="TitleButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Places"]
 theme_type_variation = &"WideButton"
@@ -202,6 +239,11 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 28
 text = "Back to Title"
 icon = ExtResource("4_home")
+
+[node name="QuickUpgradePanel" parent="." instance=ExtResource("9_upgrade")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
 
 [node name="BuildPicker" parent="." instance=ExtResource("7_picker")]
 unique_name_in_owner = true

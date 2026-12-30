@@ -48,7 +48,7 @@ public class NavigatorGuideLogicTest : TestClass
             NavigatorCatalog.Lines(guidance).ShouldContain(spoken[^1]);
         }
         appeared.ShouldBe(1);
-        spoken.Count.ShouldBe(5);
+        spoken.Count.ShouldBe(Enum.GetValues<NavigatorGuidance>().Length);
 
         logic.Input(new NavigatorGuideLogic.Input.Dismiss());
         left.ShouldBe(1);
