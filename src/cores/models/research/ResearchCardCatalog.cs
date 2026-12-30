@@ -82,7 +82,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.ShipMaxHpUp, ResearchTarget.Ship, "船体拡張",
             "最大HP +{0}（同量回復）", new[] { 50f, 100f, 180f, 300f }),
         new ResearchCardDefinition(ResearchCardType.CooldownDown, ResearchTarget.Skill, "冷却短縮",
-            "スキルのクールダウン -{0}%", new[] { 5f, 10f, 18f, 30f }),
+            "スキルの待ち時間 -{0}%", new[] { 5f, 10f, 18f, 30f }),
         new ResearchCardDefinition(ResearchCardType.BuffDurationUp, ResearchTarget.Skill, "効果延長",
             "バフの持続時間 +{0}秒", new[] { 1f, 2f, 4f, 7f }),
         new ResearchCardDefinition(ResearchCardType.HealUp, ResearchTarget.Skill, "回復強化",
@@ -97,6 +97,24 @@ public static class ResearchCardCatalog
             "リロード・停止時間 -{0}%", new[] { 10f, 18f, 28f, 40f }),
         new ResearchCardDefinition(ResearchCardType.ScrapRangeUp, ResearchTarget.Ship, "回収範囲拡大",
             "回収パルスの範囲 +{0}%", new[] { 15f, 30f, 50f, 80f }),
+        new ResearchCardDefinition(ResearchCardType.CritUp, ResearchTarget.Weapon, "急所解析",
+            "会心率（威力2倍） +{0}%", new[] { 5f, 10f, 16f, 25f }),
+        new ResearchCardDefinition(ResearchCardType.BossDamageUp, ResearchTarget.Weapon, "対艦戦術",
+            "ボスへのダメージ +{0}%", new[] { 10f, 18f, 30f, 50f }),
+        new ResearchCardDefinition(ResearchCardType.BlastRadiusUp, ResearchTarget.Weapon, "爆風拡大",
+            "自分の爆発の範囲 +{0}%", new[] { 10f, 20f, 32f, 50f }),
+        new ResearchCardDefinition(ResearchCardType.PoisonUp, ResearchTarget.Weapon, "猛毒精製",
+            "毒のダメージ +{0}%", new[] { 30f, 60f, 100f, 160f }),
+        new ResearchCardDefinition(ResearchCardType.StatusDurationUp, ResearchTarget.Weapon, "異常持続",
+            "状態異常の長さ +{0}%", new[] { 15f, 30f, 50f, 80f }),
+        new ResearchCardDefinition(ResearchCardType.ChainBlastUp, ResearchTarget.Weapon, "誘爆増幅",
+            "敵の誘爆の威力 +{0}%", new[] { 40f, 80f, 130f, 200f }),
+        new ResearchCardDefinition(ResearchCardType.LastStand, ResearchTarget.Ship, "逆境",
+            "HP半分以下の威力 +{0}%", new[] { 15f, 30f, 50f, 80f }),
+        new ResearchCardDefinition(ResearchCardType.KillHealUp, ResearchTarget.Ship, "残骸吸収",
+            "撃破時の回復 +{0}", new[] { 3f, 6f, 10f, 16f }),
+        new ResearchCardDefinition(ResearchCardType.ScrapGainUp, ResearchTarget.Ship, "精錬効率",
+            "スクラップの量 +{0}%", new[] { 10f, 20f, 35f, 60f }),
     };
 
     /// <summary>
@@ -111,7 +129,11 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.BranchBeam, ResearchTarget.Weapon, "分岐レーザー",
             $"レーザーが近くの敵{EvolutionCatalog.BRANCH_COUNT}体へ枝分かれ", Array.Empty<float>(), ResearchRarity.Evolution),
         new ResearchCardDefinition(ResearchCardType.RingSpray, ResearchTarget.Weapon, "全周放射",
-            "火炎・冷気が全方向に広がる", Array.Empty<float>(), ResearchRarity.Evolution),
+            "放射が全方向に広がる", Array.Empty<float>(), ResearchRarity.Evolution),
+        new ResearchCardDefinition(ResearchCardType.ChainLightning, ResearchTarget.Weapon, "連鎖電撃",
+            $"弾が当たると ときどき{EvolutionCatalog.CHAIN_COUNT}体へ稲妻が走る", Array.Empty<float>(), ResearchRarity.Evolution),
+        new ResearchCardDefinition(ResearchCardType.Plague, ResearchTarget.Weapon, "毒の連鎖",
+            "毒を受けた敵を倒すと まわりへ毒が広がる", Array.Empty<float>(), ResearchRarity.Evolution),
     };
 
     private static readonly Dictionary<ResearchCardType, ResearchCardDefinition> _byType =

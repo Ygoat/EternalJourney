@@ -118,4 +118,18 @@ public class BattleMenuLogicTest : TestClass
         battleRepo.Paused.Value.ShouldBeTrue();
         logic.Dispose();
     }
+
+    [Test]
+    public void MenuCannotBeOpenedWhileSinking()
+    {
+        using var battleRepo = new BattleRepo();
+        using var appRepo = new AppRepo();
+        var logic = Create(battleRepo, appRepo);
+
+        battleRepo.SinkShip();
+        logic.State.ShouldBeOfType<BattleMenuState.Unavailable>();
+        battleRepo.RequestMenu();
+        battleRepo.Paused.Value.ShouldBeFalse();
+        logic.Dispose();
+    }
 }

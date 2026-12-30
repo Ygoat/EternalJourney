@@ -45,6 +45,33 @@ public enum ResearchCardType
     /// </summary>
     ScrapRangeUp,
 
+    /// <summary>会心率（ときどき威力が2倍になる）</summary>
+    CritUp,
+
+    /// <summary>毒のダメージ</summary>
+    PoisonUp,
+
+    /// <summary>敵に掛けた状態異常の長さ</summary>
+    StatusDurationUp,
+
+    /// <summary>自分の爆発の範囲</summary>
+    BlastRadiusUp,
+
+    /// <summary>倒した敵の爆発の威力</summary>
+    ChainBlastUp,
+
+    /// <summary>ボスへのダメージ</summary>
+    BossDamageUp,
+
+    /// <summary>敵を倒したときの回復</summary>
+    KillHealUp,
+
+    /// <summary>集めるスクラップの量</summary>
+    ScrapGainUp,
+
+    /// <summary>船のHPが半分以下のときのダメージ</summary>
+    LastStand,
+
     /// <summary>進化: 全方位射撃（弾）</summary>
     OmniShot,
 
@@ -56,6 +83,12 @@ public enum ResearchCardType
 
     /// <summary>進化: 全周放射（火炎・冷気）</summary>
     RingSpray,
+
+    /// <summary>進化: 連鎖電撃（弾）</summary>
+    ChainLightning,
+
+    /// <summary>進化: 毒の連鎖（毒を与える武器）</summary>
+    Plague,
 }
 
 /// <summary>

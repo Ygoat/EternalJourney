@@ -1,0 +1,13 @@
+@startuml BattleEndingState
+state "BattleEndingState" as EternalJourney_BattleEnding_State_BattleEndingState {
+  state "Finished" as EternalJourney_BattleEnding_State_BattleEndingState_Finished
+  state "Sinking" as EternalJourney_BattleEnding_State_BattleEndingState_Sinking
+  state "Watching" as EternalJourney_BattleEnding_State_BattleEndingState_Watching
+}
+
+EternalJourney_BattleEnding_State_BattleEndingState_Sinking --> EternalJourney_BattleEnding_State_BattleEndingState_Finished : Process
+EternalJourney_BattleEnding_State_BattleEndingState_Sinking --> EternalJourney_BattleEnding_State_BattleEndingState_Sinking : Process
+EternalJourney_BattleEnding_State_BattleEndingState_Watching --> EternalJourney_BattleEnding_State_BattleEndingState_Sinking : ShipSunk
+
+EternalJourney_BattleEnding_State_BattleEndingState_Sinking : OnProcess → DarknessChanged
+@enduml

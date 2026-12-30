@@ -8,11 +8,14 @@ import numpy as np
 import soundfile as sf
 
 D="assets/sounds/synth/"
-src=next(s for s in (open(p,encoding="utf-8").read() for p in glob.glob("src/cores/models/audio/*.cs")) if "class WeaponSoundCatalog" in s)
-G={n:float(g) for n,g in re.findall(r'"shot_(\w+)\.tres", (-?[\d.]+)f',src)}
-B={n:float(g) for n,g in re.findall(r'Beam\("(\w+)", (-?[\d.]+)f',src)}
+cs=lambda pat,cls: next(s for s in (open(p,encoding="utf-8").read() for p in glob.glob(pat)) if "class "+cls in s)
+src=cs("src/cores/models/audio/*.cs","WeaponSoundCatalog")
+# 武器 → (音の素材, 音量, 高さ)
+G={w:(n,float(g),float(p or 1)) for w,n,g,p in re.findall(r'WeaponType\.(\w+)\] = new\(SETS \+ "shot_(\w+)\.tres", (-?[\d.]+)f(?:, ([\d.]+)f)?',src)}
+B={w:(n,float(g),float(p or 1)) for w,n,g,p in re.findall(r'WeaponType\.(\w+)\] = Beam\("(\w+)", (-?[\d.]+)f(?:, ([\d.]+)f)?',src)}
 SG=float(re.search(r"START_GAIN_DB = (-?[\d.]+)f",src)[1])
-IV={"normal":.08,"penetrate":.08,"scatter":.28,"explosion":.75}
+# 撃つ間隔はカタログの値から、クルーの補正ぶん（2割）速めて測る。溜めて撃つ武器はそのまま
+IV={w:float(i)*(1 if c else .8) for w,i,c in re.findall(r"WeaponType\.(\w+), WeaponKind.*?new WeaponSpec\([\d.]+f, ([\d.]+)f(?:, Pellets: \d+)?(, IsCharge: true)?",cs("src/cores/models/weapon/*.cs","WeaponCatalog"),re.S)}
 def K(x,r):
     n=len(x); f=np.fft.rfftfreq(n,1/r); z=np.exp(-2j*np.pi*f/r)
     def bq(b,a): return (b[0]+b[1]*z+b[2]*z*z)/(1+a[0]*z+a[1]*z*z)
@@ -24,20 +27,21 @@ def K(x,r):
 def lufs(x,r):
     y=K(np.pad(x,(0,r)),r)[:len(x)]; w=int(.4*r); c=np.cumsum(np.r_[0,y**2]); m=(c[w:]-c[:-w])/w
     return -.691+10*np.log10(m.max()+1e-12), -.691+10*np.log10(np.mean(y[r//2:]**2)+1e-12)
-def load(n): 
-    x,r=sf.read(D+n+".wav",always_2d=True); return x.mean(1),r
-def stream(name,guns,gain):
-    xs=[load(f"shot_{name}_{i}") for i in range(5)]; r=xs[0][1]; out=np.zeros(r*7); ev=[]
+def load(n,pitch=1.):
+    x,r=sf.read(D+n+".wav",always_2d=True); x=x.mean(1)
+    return (np.interp(np.arange(0,len(x)-1,pitch),np.arange(len(x)),x) if pitch!=1 else x),r
+def stream(w,guns):
+    name,gain,pitch=G[w]; xs=[load(f"shot_{name}_{i}",pitch) for i in range(5)]; r=xs[0][1]; out=np.zeros(r*9); ev=[]
     rng=np.random.default_rng(1)
-    for g in range(guns): ev+=list(np.arange(rng.random()*IV[name],6,IV[name]))
+    for g in range(guns): ev+=list(np.arange(rng.random()*IV[w],8,IV[w]))
     last=-1
     for k,t in enumerate(sorted(ev)):
         if t-last<.06: continue
         last=t; x=xs[k%5][0]; i=int(t*r); out[i:i+len(x)]+=x[:len(out)-i]
-    return out[:6*r]*10**(gain/20),r
-for n,g in G.items():
-    one=lufs(*stream(n,1,g)); two=lufs(*stream(n,2,g)); x,r=load(f"shot_{n}_0"); s=lufs(np.pad(x,(0,r))*10**(g/20),r)[0]
-    print(f"shot {n:10s} gain{g:6.1f}  1発 {s:6.1f}  1挺 最大{one[0]:6.1f} 平均{one[1]:6.1f}  2挺 最大{two[0]:6.1f} 平均{two[1]:6.1f}")
-for n,g in B.items():
-    x,r=load("beam_"+n); x=np.tile(x,6)[:6*r]*10**(g/20); s,rs=load("start_"+n); s=lufs(np.pad(s,(0,rs))*10**(SG/20),rs)[0]
-    print(f"beam {n:10s} gain{g:6.1f}  出だし {s:6.1f}  照射中 最大{lufs(x,r)[0]:6.1f} 平均{lufs(x,r)[1]:6.1f}")
+    return out[:8*r]*10**(gain/20),r
+for w,(n,g,p) in G.items():
+    one=lufs(*stream(w,1)); two=lufs(*stream(w,2)); x,r=load(f"shot_{n}_0",p); s=lufs(np.pad(x,(0,r))*10**(g/20),r)[0]
+    print(f"shot {w:13s} 間隔{IV[w]:5.2f} gain{g:6.1f}  1発 {s:6.1f}  1挺 最大{one[0]:6.1f} 平均{one[1]:6.1f}  2挺 最大{two[0]:6.1f} 平均{two[1]:6.1f}")
+for w,(n,g,p) in B.items():
+    x,r=load("beam_"+n,p); x=np.tile(x,6)[:6*r]*10**(g/20); s,rs=load("start_"+n,p); s=lufs(np.pad(s,(0,rs))*10**(SG/20),rs)[0]
+    print(f"beam {w:13s} gain{g:6.1f}  出だし {s:6.1f}  照射中 最大{lufs(x,r)[0]:6.1f} 平均{lufs(x,r)[1]:6.1f}")

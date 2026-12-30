@@ -206,7 +206,7 @@ public static class CrewCatalog
     public static string WeaponKindName(WeaponKind? kind) => kind switch
     {
         null => "全武器",
-        WeaponKind.Bullet => "通常弾",
+        WeaponKind.Bullet => "実弾",
         WeaponKind.Explosion => "爆発弾",
         WeaponKind.Laser => "レーザー",
         WeaponKind.Flame => "放射",

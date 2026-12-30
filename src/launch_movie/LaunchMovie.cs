@@ -16,7 +16,7 @@ using Godot;
 public interface ILaunchMovie : IControl
 {
     /// <summary>
-    /// ムービーを流す。終わると IGameRepo.LaunchFinished で知らせる
+    /// ムービーを流す。終わると IGameRepo.LaunchFinished（不時着なら CrashFinished）で知らせる
     /// </summary>
     void Play(LaunchScene scene);
 }
@@ -46,6 +46,12 @@ public partial class LaunchMovie : Control, ILaunchMovie
     public float CaptionFade { get; set; } = 0.5f;
 
     /// <summary>
+    /// 不時着のムービーが、黒い画面から明ける時間（秒）
+    /// </summary>
+    [Export]
+    public float FadeInDuration { get; set; } = 0.6f;
+
+    /// <summary>
     /// エンジン音のいちばん大きいときの音量（dB）
     /// </summary>
     [Export]
@@ -55,6 +61,12 @@ public partial class LaunchMovie : Control, ILaunchMovie
     #region Nodes
     [Node]
     public SubViewport View { get; set; } = default!;
+
+    /// <summary>
+    /// 不時着の始まりに、画面を覆う黒
+    /// </summary>
+    [Node]
+    public ColorRect Fade { get; set; } = default!;
 
     [Node]
     public ColorRect TopBand { get; set; } = default!;
@@ -116,7 +128,7 @@ public partial class LaunchMovie : Control, ILaunchMovie
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void Play(LaunchScene scene) => Logic.Input(new LaunchMovieLogic.Input.Play(scene, LaunchPlan.DURATION));
+    public void Play(LaunchScene scene) => Logic.Input(new LaunchMovieLogic.Input.Play(scene, LaunchPlan.Of(scene).Duration));
 
     public void OnProcess(double delta) => Logic.Input(new LaunchMovieLogic.Input.Process((float)delta));
 
@@ -152,17 +164,20 @@ public partial class LaunchMovie : Control, ILaunchMovie
             _stage.Animate(time);
             _engine = _stage.Plan.EngineAt(time);
             UpdateEngineSound();
-            // 点火の瞬間に爆発音を重ねる
+            // 点火（不時着では地面に落ちた）の瞬間に爆発音を重ねる
             if (!_ignited && time >= _stage.Plan.IgnitionTime)
             {
                 _ignited = true;
                 IgnitionSound.Play();
             }
         }
-        // 帯と文字は初めに現れ、上昇に入ると消える（最後はバトルの画面と同じ眺めにする）
-        float shown = Mathf.Min(time / CaptionFade, (LaunchPlan.ASCENT_START + CaptionFade - time) / CaptionFade);
+        // 帯と文字は初めに現れ、上昇に入ると消える（最後はバトルの画面と同じ眺めにする）。不時着では最後まで残す
+        float end = _stage?.Plan.CaptionEnd ?? LaunchPlan.ASCENT_START;
+        float shown = Mathf.Min(time / CaptionFade, (end + CaptionFade - time) / CaptionFade);
         shown = Mathf.Clamp(shown, 0f, 1f);
         Captions.Modulate = new Color(1f, 1f, 1f, shown);
+        // 暗くなって終わったバトルの画面から、明けるように始める
+        Fade.Color = new Color(0f, 0f, 0f, _stage?.Plan.IsCrash == true ? Mathf.Clamp(1f - time / FadeInDuration, 0f, 1f) : 0f);
         TopBand.Position = new Vector2(0f, Mathf.Round((shown - 1f) * TopBand.Size.Y / 2f) * 2f);
         BottomBand.Position = new Vector2(0f, Size.Y - Mathf.Round(shown * BottomBand.Size.Y / 2f) * 2f);
     }

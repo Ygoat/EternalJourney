@@ -1,8 +1,13 @@
 namespace EternalJourney.SpSkillEffectArea.State;
 
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.StatusEffect;
+using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
 using Godot;
 using Shouldly;
@@ -12,7 +17,6 @@ public class SpSkillLogicTest : TestClass
     public SpSkillLogicTest(Node testScene) : base(testScene) { }
 
     private static int _bursts;
-    private static SpSkillLogic.Output.Burst _lastBurst;
 
     private static SpSkillLogic Create(BattleRepo battleRepo, SpSkillType type)
     {
@@ -23,7 +27,9 @@ public class SpSkillLogicTest : TestClass
         logic.Set<IGameRepo>(gameRepo);
         _bursts = 0;
         var binding = logic.Bind();
-        binding.OnOutput((in SpSkillLogic.Output.Burst o) => { _bursts++; _lastBurst = o; });
+        binding.OnOutput((in SpSkillLogic.Output.Burst _) => _bursts++);
+        // 狙いは決まった場所に付ける（どこを狙うかは View の役目）
+        binding.OnOutput((in SpSkillLogic.Output.AimBlast _) => logic.Input(new SpSkillLogic.Input.BlastAimed(new Vector2(10f, 20f))));
         logic.Start<SpSkillState.Ready>();
         return logic;
     }
@@ -35,43 +41,54 @@ public class SpSkillLogicTest : TestClass
     }
 
     [Test]
-    public void BigDamageBurstsWithoutDebuff()
+    public void ThirtySkillsInThreeEqualGroups()
+    {
+        SpSkillCatalog.All.Count.ShouldBe(30);
+        SpSkillCatalog.All.Select(d => d.Name).Distinct().Count().ShouldBe(30);
+        SpSkillCatalog.All.GroupBy(d => d.Group).ShouldAllBe(g => g.Count() == 10);
+        foreach (SpSkillType type in System.Enum.GetValues<SpSkillType>())
+        {
+            SpSkillDefinition def = SpSkillCatalog.Get(type);
+            // 何も起きないSPスキルはない
+            (def.Burst != null || def.Barrage != null || def.Buff.IsActive || def.Heal > 0f).ShouldBeTrue(def.Name);
+            (def.Buff.IsActive == def.BuffDuration > 0f).ShouldBeTrue(def.Name);
+        }
+    }
+
+    [Test]
+    public void BigDamageBurstsWithoutLastingEffect()
     {
         using var repo = new BattleRepo();
-        var logic = Create(repo, SpSkillType.BigDamage);
-
+        SpSkillLogic logic = Create(repo, SpSkillType.BigDamage);
         FillAndActivate(repo);
 
         _bursts.ShouldBe(1);
-        _lastBurst.Damage.ShouldBe(300f, 0.001f);
-        _lastBurst.Stun.ShouldBeFalse();
-        repo.EnemyAtkMultiplier.ShouldBe(1f);
+        repo.Buff.IsActive.ShouldBeFalse();
         logic.State.ShouldBeOfType<SpSkillState.Ready>();
         logic.Dispose();
     }
 
     [Test]
-    public void AttackDownDebuffExpiresAfterDuration()
+    public void DebuffExpiresAfterDuration()
     {
         using var repo = new BattleRepo();
-        var logic = Create(repo, SpSkillType.AttackDown);
-
+        SpSkillLogic logic = Create(repo, SpSkillType.AttackDown);
         FillAndActivate(repo);
 
-        repo.EnemyAtkMultiplier.ShouldBe(0.5f);
+        repo.Buff.EnemyAtkMultiplier.ShouldBe(0.5f);
         logic.Input(new SpSkillLogic.Input.Process(9.5));
-        repo.EnemyAtkMultiplier.ShouldBe(0.5f);
+        repo.Buff.EnemyAtkMultiplier.ShouldBe(0.5f);
         logic.Input(new SpSkillLogic.Input.Process(0.6));
-        repo.EnemyAtkMultiplier.ShouldBe(1f);
+        repo.Buff.EnemyAtkMultiplier.ShouldBe(1f);
         logic.State.ShouldBeOfType<SpSkillState.Ready>();
         logic.Dispose();
     }
 
     [Test]
-    public void ReactivationDuringDebuffRestartsDuration()
+    public void ReactivationRestartsDuration()
     {
         using var repo = new BattleRepo();
-        var logic = Create(repo, SpSkillType.FireRateDown);
+        SpSkillLogic logic = Create(repo, SpSkillType.FireRateDown);
 
         FillAndActivate(repo);
         logic.Input(new SpSkillLogic.Input.Process(8.0));
@@ -79,7 +96,7 @@ public class SpSkillLogicTest : TestClass
         logic.Input(new SpSkillLogic.Input.Process(8.0));
 
         _bursts.ShouldBe(2);
-        repo.EnemyFireIntervalMultiplier.ShouldBe(2f);
+        repo.Buff.EnemyFireIntervalMultiplier.ShouldBe(2f);
         logic.Dispose();
     }
 
@@ -87,37 +104,154 @@ public class SpSkillLogicTest : TestClass
     public void BarrierProtectsShipForItsDurationWithoutBurst()
     {
         using var repo = new BattleRepo();
-        var logic = Create(repo, SpSkillType.Barrier);
-        SpSkillDefinition def = SpSkillCatalog.Get(SpSkillType.Barrier);
-
+        SpSkillLogic logic = Create(repo, SpSkillType.Barrier);
+        float duration = SpSkillCatalog.Get(SpSkillType.Barrier).BuffDuration;
         FillAndActivate(repo);
 
         _bursts.ShouldBe(0);
         repo.ShipBarrier.Value.ShouldBeTrue();
-        logic.Input(new SpSkillLogic.Input.Process(def.BarrierDuration - 0.1));
+        logic.Input(new SpSkillLogic.Input.Process(duration - 0.1));
         repo.ShipBarrier.Value.ShouldBeTrue();
         logic.Input(new SpSkillLogic.Input.Process(0.2));
         repo.ShipBarrier.Value.ShouldBeFalse();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void TripleWaveReleasesThreeWavesInOrder()
+    {
+        using var repo = new BattleRepo();
+        SpSkillLogic logic = Create(repo, SpSkillType.TripleWave);
+        FillAndActivate(repo);
+        _bursts.ShouldBe(1);
+        logic.Input(new SpSkillLogic.Input.Process(SpSkillLogic.WAVE_INTERVAL + 0.01));
+        _bursts.ShouldBe(2);
+        logic.State.ShouldBeOfType<SpSkillState.Effecting>();
+        logic.Input(new SpSkillLogic.Input.Process(SpSkillLogic.WAVE_INTERVAL));
+        _bursts.ShouldBe(3);
         logic.State.ShouldBeOfType<SpSkillState.Ready>();
         logic.Dispose();
     }
 
     [Test]
-    public void HackAndSparkBurstCarryTheirStatus()
+    public void BarrageDropsEveryBlast()
     {
         using var repo = new BattleRepo();
-        var logic = Create(repo, SpSkillType.Hack);
+        var blasts = new List<BlastRequest>();
+        repo.BlastRequested += blasts.Add;
+        SpSkillLogic logic = Create(repo, SpSkillType.MeteorRain);
+        SpBarrage barrage = SpSkillCatalog.Get(SpSkillType.MeteorRain).Barrage!;
         FillAndActivate(repo);
-        _lastBurst.Hack.ShouldBeTrue();
-        _lastBurst.Spark.ShouldBeFalse();
-        _lastBurst.StatusDuration.ShouldBe(SpSkillCatalog.Get(SpSkillType.Hack).StatusDuration);
+        for (int i = 0; i < 60 * 6; i++)
+        {
+            logic.Input(new SpSkillLogic.Input.Process(1.0 / 60.0));
+        }
+        blasts.Count.ShouldBe(barrage.Count);
+        blasts[0].ShouldBe(new BlastRequest(new Vector2(10f, 20f), barrage.Radius, barrage.Damage, Heavy: true));
+        logic.State.ShouldBeOfType<SpSkillState.Ready>();
         logic.Dispose();
-
-        using var repo2 = new BattleRepo();
-        var logic2 = Create(repo2, SpSkillType.Spark);
-        FillAndActivate(repo2);
-        _lastBurst.Spark.ShouldBeTrue();
-        _lastBurst.Damage.ShouldBeGreaterThan(0f);
-        logic2.Dispose();
     }
+
+    [Test]
+    public void EvolveDriveLendsEveryEvolutionAndTakesThemBack()
+    {
+        using var repo = new BattleRepo();
+        SpSkillLogic logic = Create(repo, SpSkillType.EvolveDrive);
+        FillAndActivate(repo);
+        foreach (EvolutionDefinition evolution in EvolutionCatalog.All)
+        {
+            repo.Research.Value.Has(evolution.Effect).ShouldBeTrue(evolution.Type.ToString());
+        }
+        logic.Input(new SpSkillLogic.Input.Process(10.1));
+        repo.Research.Value.Evolutions.ShouldBe(Evolution.None);
+        logic.Dispose();
+    }
+
+    [Test]
+    public void SkillRefreshReachesTheRepo()
+    {
+        using var repo = new BattleRepo();
+        int refreshed = 0;
+        repo.SkillRefreshRequested += () => refreshed++;
+        SpSkillLogic logic = Create(repo, SpSkillType.SkillRefresh);
+        FillAndActivate(repo);
+        refreshed.ShouldBe(1);
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 与える効果に合った色で、波の数だけ輪が出る（衝撃波のない SP でも発動の合図として1つ出す）
+    /// </summary>
+    [Test]
+    public void EveryWaveIsShownInTheToneOfItsEffect()
+    {
+        SpSkillCatalog.Get(SpSkillType.PlagueWave).Tone.ShouldBe(SpTone.Poison);
+        SpSkillCatalog.Get(SpSkillType.AbsoluteZero).Tone.ShouldBe(SpTone.Ice);
+        SpSkillCatalog.Get(SpSkillType.VampireWave).Tone.ShouldBe(SpTone.Blood);
+        SpSkillCatalog.Get(SpSkillType.MeteorRain).Tone.ShouldBe(SpTone.Fire);
+
+        foreach ((SpSkillType type, int waves) in new[] { (SpSkillType.TripleWave, 3), (SpSkillType.Overclock, 1) })
+        {
+            using var repo = new BattleRepo();
+            var tones = new List<SpTone>();
+            SpSkillLogic logic = Create(repo, type);
+            logic.Bind().OnOutput((in SpSkillLogic.Output.ShowWave output) => tones.Add(output.Tone));
+            FillAndActivate(repo);
+            for (int i = 0; i < 40; i++)
+            {
+                logic.Input(new SpSkillLogic.Input.Process(0.1));
+            }
+            tones.Count.ShouldBe(waves);
+            logic.Dispose();
+        }
+    }
+
+    [Test]
+    public void FullRepairKeepsHealingForAWhile()
+    {
+        using var repo = new BattleRepo();
+        float healed = 0f;
+        repo.ShipHealRequested += amount => healed += amount;
+        SpSkillLogic logic = Create(repo, SpSkillType.FullRepair);
+        FillAndActivate(repo);
+        healed.ShouldBe(600f);
+        for (int i = 0; i < 90; i++)
+        {
+            logic.Input(new SpSkillLogic.Input.Process(0.1));
+        }
+        // 8秒間の毎秒の回復も加わる
+        healed.ShouldBe(600f + (30f * 8f));
+        logic.Dispose();
+    }
+
+    [Test]
+    public void EnemyTouchedByWaveGetsItsStatus()
+    {
+        using var repo = new BattleRepo();
+        SpSkillLogic logic = Create(repo, SpSkillType.VirusStorm);
+        FillAndActivate(repo);
+        var enemy = new TouchedEnemy();
+        logic.Input(new SpSkillLogic.Input.EnemyTouched(enemy));
+        StatusEffectReceiverManager status = enemy.StatusEffectReceiverManager;
+        status.Get<HackEffect>()!.IsActive.ShouldBeTrue();
+        status.Get<PoisonEffect>()!.IsActive.ShouldBeTrue();
+        status.Get<StunEffect>()!.IsActive.ShouldBeFalse();
+        enemy.Damage.ShouldBe(20f);
+        status.RemoveAll();
+        status.Free();
+        enemy.Free();
+        logic.Dispose();
+    }
+}
+
+/// <summary>
+/// 受けたダメージだけを覚える敵
+/// </summary>
+public partial class TouchedEnemy : BaseEnemy, IBaseEnemy
+{
+    public float Damage { get; private set; }
+
+    public TouchedEnemy() => StatusEffectReceiverManager = new StatusEffectReceiverManager();
+
+    void IBaseEnemy.TakeDamage(float damage, Cores.Models.Weapon.DamageKind kind) => Damage += damage;
 }

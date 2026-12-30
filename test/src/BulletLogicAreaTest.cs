@@ -8,6 +8,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Strategies.Collision;
 using EternalJourney.Common.Traits;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Enemy.Base;
 using Godot;
 using Shouldly;
@@ -73,7 +74,7 @@ public class BulletLogicAreaTest : TestClass
         float normal = await StepAfterReuse(repo, isPlayer: true, shots: 1);
         normal.ShouldBeGreaterThan(0f);
 
-        repo.BulletSpdMultiplier = 1.32f;
+        repo.SetBuff("Test", new BattleBuff { BulletSpeed = 0.32f });
         (await StepAfterReuse(repo, isPlayer: true, shots: 1)).ShouldBe(normal * 1.32f, 0.01f);
         // 使い回しても速くなり続けない
         (await StepAfterReuse(repo, isPlayer: true, shots: 5)).ShouldBe(normal * 1.32f, 0.01f);

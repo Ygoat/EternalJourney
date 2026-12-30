@@ -1,0 +1,58 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://src/bullet/standard/StandardBullet.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/bullet/strategies/movement/HomingBulletMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="Script" path="res://src/bullet/strategies/collision/ExplosionCollisionStrategyResource.cs" id="4_hit"]
+[ext_resource type="Texture2D" path="res://assets/pixel/shot_missile.png" id="5_shot"]
+[ext_resource type="Script" path="res://src/bullet/base/BulletPerks.cs" id="6_perks"]
+
+[sub_resource type="Resource" id="Resource_perks"]
+script = ExtResource("6_perks")
+LifeSeconds = 4.0
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+TurnDegPerSec = 200.0
+Delay = 0.12
+StartSpeedRate = 0.3
+RampTime = 0.7
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("4_hit")
+BlastDuration = 0.6
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 1.0
+CurrentDur = 1.0
+Atk = 3.4
+Spd = 7.5
+Def = 0.0
+Size = 1.0
+
+[sub_resource type="CircleShape2D" id="Circle_body"]
+radius = 9.0
+
+[sub_resource type="CircleShape2D" id="Circle_blast"]
+radius = 70.0
+
+[node name="13_MissileBullet" instance=ExtResource("1_base")]
+PlayerTexture = ExtResource("5_shot")
+EnemyTexture = ExtResource("5_shot")
+PlayerGlowColor = Color(1, 0.6, 0.2, 0.5)
+MovementStrategyResource = SubResource("Resource_move")
+CollisionStrategyResource = SubResource("Resource_hit")
+PerkConfig = SubResource("Resource_perks")
+Status = SubResource("Resource_status")
+
+[node name="BulletCollisionShape2D" parent="." index="0"]
+shape = SubResource("Circle_body")
+
+[node name="BlastCollisionShape2D" parent="." index="3"]
+position = Vector2(0, 0)
+shape = SubResource("Circle_blast")
+
+[node name="BlastSprite2D" parent="." index="4"]
+scale = Vector2(0.272, 0.272)

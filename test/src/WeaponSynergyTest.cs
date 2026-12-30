@@ -33,10 +33,10 @@ public class WeaponSynergyTest : TestClass
     [Test]
     public void PartnersAreDescribed()
     {
-        WeaponSynergy.PartnerText(WeaponType.Cold).ShouldBe("相性: 爆発弾（粉砕）");
-        WeaponSynergy.PartnerText(WeaponType.Flame).ShouldContain("レーザー・貫通レーザー（過熱）");
-        WeaponSynergy.PartnerText(WeaponType.Explosion).ShouldBe("相性: 貫通弾・冷気（粉砕）");
-        WeaponSynergy.PartnerText(WeaponType.Laser).ShouldBe("相性: 通常弾・火炎（過熱）");
-        WeaponSynergy.PartnerText(WeaponType.Scatter).ShouldBe("");
+        WeaponSynergy.PartnerText(WeaponType.Cold).ShouldBe("相性: 爆発弾・ミサイル・多連装ミサイルなど（粉砕）");
+        WeaponSynergy.PartnerText(WeaponType.Flame).ShouldContain("レーザー・貫通レーザー・凍結レーザーなど（過熱）");
+        WeaponSynergy.PartnerText(WeaponType.Explosion).ShouldBe("相性: 貫通弾・冷凍弾・凍結レーザーなど（粉砕）");
+        WeaponSynergy.PartnerText(WeaponType.Laser).ShouldBe("相性: 通常弾・拡散弾・ウイルス弾など（過熱）");
+        WeaponSynergy.PartnerText(WeaponType.Gatling).ShouldBe("");
     }
 }

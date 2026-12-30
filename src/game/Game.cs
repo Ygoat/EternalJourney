@@ -184,6 +184,12 @@ public partial class Game : Node2D, IGame
                 NavigatorGuide.Dismiss();
                 LaunchMovie.Play(output.Scene);
             })
+            .OnOutput((in GameLogic.Output.PlayCrashMovie output) =>
+            {
+                Battle.Hide();
+                CallDeferred(nameof(StopBattle));
+                LaunchMovie.Play(output.Scene);
+            })
             .OnOutput((in GameLogic.Output.StartBattle _) =>
             {
                 Battle.ProcessMode = ProcessModeEnum.Inherit;

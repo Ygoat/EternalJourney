@@ -7,6 +7,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.StatusEffect;
 using EternalJourney.ChainBlast.State;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Enemy.Base;
@@ -85,6 +86,10 @@ public partial class ChainBlast : Node2D, IChainBlast
             if (hit["collider"].AsGodotObject() is not IBaseEnemy enemy || ReferenceEquals(enemy, blast.Source))
             {
                 continue;
+            }
+            if (blast.SpreadsPoison)
+            {
+                enemy.StatusEffectReceiverManager.Get<PoisonEffect>()?.Apply();
             }
             float damage = ChainBlastLogic.DamageAt(blast.Damage, blast.Radius, enemy.GlobalPosition.DistanceTo(blast.Position));
             if (damage > 0f)

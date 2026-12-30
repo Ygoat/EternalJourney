@@ -1,8 +1,10 @@
-"""Blender を読み込まずに、光の向きの強さだけを models.py から取り出す"""
-import ast, os
-_src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "models.py"), encoding="utf-8").read()
-META = {}
-for node in ast.parse(_src).body:
-    if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "MODELS":
-        for k, v in zip(node.value.keys, node.value.values):
-            META[k.value] = v.elts[3].value
+"""models の一覧から、光の向きの強さだけを取り出す（Blender なしで読むため、形を作る道具は空の関数に差し替える）"""
+import sys
+import types
+
+_kit = types.ModuleType("kit")
+_kit.__getattr__ = lambda name: (lambda *a, **k: None)
+sys.modules.setdefault("kit", _kit)
+from models import MODELS
+
+META = {name: model[3] for name, model in MODELS.items()}

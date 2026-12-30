@@ -7,4 +7,5 @@ state "WeaponMountState" as EternalJourney_WeaponMount_State_WeaponMountState {
 EternalJourney_WeaponMount_State_WeaponMountState_Waiting --> EternalJourney_WeaponMount_State_WeaponMountState_Mounted : BattleStarted
 
 EternalJourney_WeaponMount_State_WeaponMountState_Mounted : OnEnter → Mount
+EternalJourney_WeaponMount_State_WeaponMountState_Mounted : OnSunkChanged() → StandDown
 @enduml

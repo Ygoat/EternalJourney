@@ -8,13 +8,6 @@ using EternalJourney.Cores.Models.Weapon;
 public class NormalCollisionStrategy : IBulletCollisionStrategy
 {
     /// <summary>
-    /// 初期化
-    /// </summary>
-    public void Initialize()
-    {
-    }
-
-    /// <summary>
     /// 敵に与えるダメージの種類
     /// </summary>
     public DamageKind DamageKind => DamageKind.Bullet;
@@ -33,11 +26,4 @@ public class NormalCollisionStrategy : IBulletCollisionStrategy
     /// 耐久値枯渇時は崩壊
     /// </summary>
     public OnDepletedAction GetOnDepletedAction() => OnDepletedAction.Collapse;
-
-    /// <summary>
-    /// リセット
-    /// </summary>
-    public void Reset()
-    {
-    }
 }

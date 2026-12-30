@@ -41,6 +41,7 @@ public partial class SpriteFlicker : Node
 
     private CanvasItem? _target;
     private Vector2 _baseScale = Vector2.One;
+    private Vector2 _shownScale = Vector2.One;
     private Color _baseColor = Colors.White;
     private float _time;
     private float _phase;
@@ -50,7 +51,7 @@ public partial class SpriteFlicker : Node
         _target = GetParent() as CanvasItem;
         if (_target is Node2D node)
         {
-            _baseScale = node.Scale;
+            _baseScale = _shownScale = node.Scale;
         }
         if (_target != null)
         {
@@ -76,7 +77,12 @@ public partial class SpriteFlicker : Node
         {
             if (ScaleJitter > 0f)
             {
-                node.Scale = _baseScale * (1f + ScaleJitter * (wave * 2f - 1f));
+                // ほかから大きさを変えられたら、それを元の大きさとして揺らす（爆風は範囲に合わせて広がる）
+                if (node.Scale != _shownScale)
+                {
+                    _baseScale = node.Scale;
+                }
+                node.Scale = _shownScale = _baseScale * (1f + ScaleJitter * (wave * 2f - 1f));
             }
             if (RotationSpeed != 0f)
             {

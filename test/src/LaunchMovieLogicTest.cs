@@ -90,14 +90,14 @@ public class LaunchMovieLogicTest : TestClass
         // 最後はどれもバトルと同じ、真上からの眺めにする
         foreach (LaunchPlan plan in LaunchScenePicker.All.Select(LaunchPlan.Of))
         {
-            plan.ShotIndexAt(LaunchPlan.DURATION).ShouldBe(plan.Shots.Count - 1);
-            plan.Shots[^1].Position.At(LaunchPlan.DURATION).Y.ShouldBe(22.4f, 0.01f);
-            plan.Turn.At(LaunchPlan.DURATION).X.ShouldBe(0f, 0.01f);
-            plan.Ship.At(LaunchPlan.DURATION).Y.ShouldBeGreaterThan(112f);
+            plan.ShotIndexAt(LaunchPlan.LAUNCH_DURATION).ShouldBe(plan.Shots.Count - 1);
+            plan.Shots[^1].Position.At(LaunchPlan.LAUNCH_DURATION).Y.ShouldBe(22.4f, 0.01f);
+            plan.Turn.At(LaunchPlan.LAUNCH_DURATION).X.ShouldBe(0f, 0.01f);
+            plan.Ship.At(LaunchPlan.LAUNCH_DURATION).Y.ShouldBeGreaterThan(112f);
         }
         // 船は画面の上へ飛び去っている（眺めの半分の高さ 10.4 ＋ 船の半分 3.2 ＋ 噴射）
         LaunchPlan.LeadAt(LaunchPlan.LEAVE_START).ShouldBe(0f);
-        LaunchPlan.LeadAt(LaunchPlan.DURATION).ShouldBeGreaterThan(17f);
+        LaunchPlan.LeadAt(LaunchPlan.LAUNCH_DURATION).ShouldBeGreaterThan(17f);
     }
 
     [Test]
@@ -106,7 +106,7 @@ public class LaunchMovieLogicTest : TestClass
         foreach (LaunchPlan plan in LaunchScenePicker.All.Select(LaunchPlan.Of))
         {
             plan.EngineAt(LaunchPlan.LEAVE_START).ShouldBe(1f, 0.01f);
-            plan.EngineAt(LaunchPlan.DURATION).ShouldBe(0.35f, 0.01f);
+            plan.EngineAt(LaunchPlan.LAUNCH_DURATION).ShouldBe(0.35f, 0.01f);
         }
         LaunchPlan.Of(LaunchScene.PlateauSunset).EngineAt(0f).ShouldBe(0.2f, 0.01f);
     }
@@ -121,5 +121,25 @@ public class LaunchMovieLogicTest : TestClass
         }
         track.At(1f).X.ShouldBe(1f, 0.001f);
         track.At(2f).X.ShouldBe(5f, 0.001f);
+    }
+
+    [Test]
+    public void CrashMovieReportsItsOwnEnd()
+    {
+        using var repo = new GameRepo();
+        var logic = new LaunchMovieLogic();
+        logic.Set<IGameRepo>(repo);
+        logic.Set<IProgressRepo>(TestProgress.Fresh());
+        int launched = 0;
+        int crashed = 0;
+        repo.LaunchFinished += () => launched++;
+        repo.CrashFinished += () => crashed++;
+        logic.Start<LaunchMovieState.Idle>();
+
+        logic.Input(new LaunchMovieLogic.Input.Play(LaunchScene.CrashOcean, 5f));
+        logic.Input(new LaunchMovieLogic.Input.Skip());
+        crashed.ShouldBe(1);
+        launched.ShouldBe(0);
+        logic.Dispose();
     }
 }

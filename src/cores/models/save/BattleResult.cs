@@ -13,9 +13,10 @@ using EternalJourney.Cores.Models.Stages;
 /// <param name="ThreatLevel">到達した脅威レベル（1 始まり）</param>
 /// <param name="Stage">戦ったステージ</param>
 /// <param name="Findings">会ったもの・起こしたことの回数（図鑑の名前ごと。省くと記録なし）</param>
+/// <param name="Sunk">船を撃墜されて終わった（途中で切り上げた時は false）</param>
 public readonly record struct BattleResult(
     int Score, float TimeSeconds, int Kills, int Bosses, int ThreatLevel, StageId Stage = StageId.Asteroid,
-    IReadOnlyDictionary<string, int>? Findings = null);
+    IReadOnlyDictionary<string, int>? Findings = null, bool Sunk = false);
 
 /// <summary>
 /// 結果を記録した後の比較（リザルト画面に出す）

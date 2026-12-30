@@ -204,7 +204,8 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// </summary>
     public void Initialize()
     {
-        Status = new Status { Spd = 0.1f, MaxDur = 10.0f, CurrentDur = 10.0f };
+        // シーンで設定した発射間隔（Status.Spd）を上書きしない
+        Status ??= new Status { Spd = 0.1f, MaxDur = 10.0f, CurrentDur = 10.0f };
     }
 
     /// <summary>
@@ -269,10 +270,9 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         // 武器ロジック初期状態開始
         StandardWeaponLogic.Start<StandardWeaponState.Idle>();
 
-        BattleRepo.WeaponSpdMultiplierChanged += UpdateWaitTime;
+        BattleRepo.BuffChanged += UpdateWaitTime;
         BattleRepo.ResearchChanged += UpdateWaitTime;
         BattleRepo.ResearchChanged += ApplyLockTimeScale;
-        BattleRepo.EnemyDebuffChanged += UpdateWaitTime;
         _resolved = true;
         UpdateWaitTime();
 
@@ -425,6 +425,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     }
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void StandDown() => Radar.SetActive(false);
+
+    /// <summary>
     /// ハッキング中か
     /// </summary>
     private bool _hacked;
@@ -483,8 +488,8 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     private void UpdateWaitTime()
     {
         StandardBulletFactory.WaitTime = IsPlayerOwned
-            ? _baseFireInterval / BattleRepo.WeaponSpdMultiplier * BattleRepo.Research.Value.FireIntervalMultiplier * _crewBonus.FireIntervalMultiplier
-            : _baseFireInterval * BattleRepo.EnemyFireIntervalMultiplier * _statusFireIntervalScale;
+            ? _baseFireInterval / (1f + BattleRepo.Buff.FireRate) * BattleRepo.Research.Value.FireIntervalMultiplier * _crewBonus.FireIntervalMultiplier
+            : _baseFireInterval * BattleRepo.Buff.EnemyFireIntervalMultiplier * _statusFireIntervalScale;
     }
 
     // 注意: プール運用される敵の子として、返却のたびにツリーから外れるため、OnExitTree では Dispose / 購読解除をしない。

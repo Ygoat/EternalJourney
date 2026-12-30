@@ -17,17 +17,20 @@ public sealed class LaunchTerrain : IDisposable
     private readonly LaunchLand _land;
     private readonly float _middleZ;
     private readonly float _runway;
+    private readonly bool _strip;
     private readonly FastNoiseLite _noise;
 
     /// <param name="land">土地</param>
     /// <param name="middleZ">地形の中央の z</param>
     /// <param name="runway">滑走路の長さ（0 なら円い発着場）</param>
     /// <param name="seed">形の種</param>
-    public LaunchTerrain(LaunchLand land, float middleZ, float runway, int seed)
+    /// <param name="strip">船が滑り込む帯を平らにするか（不時着）</param>
+    public LaunchTerrain(LaunchLand land, float middleZ, float runway, int seed, bool strip = false)
     {
         _land = land;
         _middleZ = middleZ;
         _runway = runway;
+        _strip = strip;
         _noise = new FastNoiseLite { Seed = seed, Frequency = 0.02f, FractalOctaves = 3 };
     }
 
@@ -37,6 +40,18 @@ public sealed class LaunchTerrain : IDisposable
     /// 地面の高さ
     /// </summary>
     public float HeightAt(float x, float z)
+    {
+        float height = NaturalHeightAt(x, z);
+        if (!_strip)
+        {
+            return height;
+        }
+        float fine = _noise.GetNoise2D(x * 5f + 300f, z * 5f);
+        float outside = Mathf.Max(Mathf.Abs(x) - 7f - fine * 3f, Mathf.Max(z - 56f, -z - 12f));
+        return Mathf.Lerp(fine * 0.2f, height, Mathf.SmoothStep(0f, 9f, outside));
+    }
+
+    private float NaturalHeightAt(float x, float z)
     {
         float broad = _noise.GetNoise2D(x, z);
         float fine = _noise.GetNoise2D(x * 5f + 300f, z * 5f);

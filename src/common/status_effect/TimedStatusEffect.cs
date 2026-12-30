@@ -32,6 +32,11 @@ public abstract partial class TimedStatusEffect : StatusEffect
     public float Duration { get; set; }
 
     /// <summary>
+    /// 効果時間の倍率（研究・スキルによる延長。受ける敵が設定する）
+    /// </summary>
+    public Func<float> DurationScale { get; set; } = () => 1f;
+
+    /// <summary>
     /// 掛かっているか
     /// </summary>
     public bool IsActive { get; private set; }
@@ -72,7 +77,13 @@ public abstract partial class TimedStatusEffect : StatusEffect
     // 一時停止中（研究など）は時間を進めない
     public override void _Process(double delta) => _logic.Input(new TimedEffectLogic.Input.Process((float)delta));
 
-    public override void Apply() => _logic.Input(new TimedEffectLogic.Input.Apply(Duration, _tickInterval));
+    public override void Apply() => Apply(Duration);
+
+    /// <summary>
+    /// 長さを指定して掛ける（0 以下なら既定の長さ）
+    /// </summary>
+    public void Apply(float duration) => _logic.Input(new TimedEffectLogic.Input.Apply(
+        (duration > 0f ? duration : Duration) * DurationScale(), _tickInterval));
 
     public override void Remove() => _logic.Input(new TimedEffectLogic.Input.Remove());
 }

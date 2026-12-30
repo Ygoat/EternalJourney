@@ -24,6 +24,24 @@ public static class WeaponSoundCatalog
         [WeaponType.Penetrate] = new(SETS + "shot_penetrate.tres", -11f),
         [WeaponType.Explosion] = new(SETS + "shot_explosion.tres", -8f),
         [WeaponType.Scatter] = new(SETS + "shot_scatter.tres", -8f),
+
+        // 増えた武器は、近い武器の音の高さを変えて使い分ける。音量は撃つ間隔に合わせてある（速く撃つものほど小さい）
+        [WeaponType.Gatling] = new(SETS + "shot_normal.tres", -9.5f, 1.15f),
+        [WeaponType.Sniper] = new(SETS + "shot_explosion.tres", -6f, 1.35f),
+        [WeaponType.Homing] = new(SETS + "shot_normal.tres", -7.5f, 1.3f),
+        [WeaponType.Boomerang] = new(SETS + "shot_penetrate.tres", -5f, 0.75f),
+        [WeaponType.Wave] = new(SETS + "shot_penetrate.tres", -9f, 0.85f),
+        [WeaponType.Ricochet] = new(SETS + "shot_normal.tres", -7.5f, 0.85f),
+        [WeaponType.Virus] = new(SETS + "shot_penetrate.tres", -10f, 0.7f),
+        [WeaponType.Leech] = new(SETS + "shot_normal.tres", -9f, 0.75f),
+        [WeaponType.Thunder] = new(SETS + "shot_scatter.tres", -7f, 1.35f),
+        [WeaponType.Missile] = new(SETS + "shot_explosion.tres", -8f, 1.15f),
+        [WeaponType.SwarmMissile] = new(SETS + "shot_scatter.tres", -5f, 0.8f),
+        [WeaponType.Mine] = new(SETS + "shot_explosion.tres", -8f, 0.75f),
+        [WeaponType.Cluster] = new(SETS + "shot_explosion.tres", -8f, 0.9f),
+        [WeaponType.Napalm] = new(SETS + "shot_explosion.tres", -8f, 0.8f),
+        [WeaponType.CryoBomb] = new(SETS + "shot_explosion.tres", -7f, 1.25f),
+        [WeaponType.PlasmaOrb] = new(SETS + "shot_explosion.tres", -8.5f, 0.65f),
     };
 
     private static readonly Dictionary<WeaponType, (SoundCue Start, SoundCue Loop)> _beams = new()
@@ -32,10 +50,16 @@ public static class WeaponSoundCatalog
         [WeaponType.PiercingLaser] = Beam("piercing", -9.5f),
         [WeaponType.Flame] = Beam("flame", -10f),
         [WeaponType.Cold] = Beam("cold", -11.5f),
+        [WeaponType.FreezeLaser] = Beam("piercing", -9.5f, 1.2f),
+        [WeaponType.CorrosionLaser] = Beam("laser", -8.5f, 0.8f),
+        [WeaponType.Tesla] = Beam("laser", -8.5f, 1.25f),
+        [WeaponType.MegaBeam] = Beam("piercing", -8.5f, 0.65f),
+        [WeaponType.Toxic] = Beam("cold", -11f, 0.75f),
+        [WeaponType.PlasmaTorch] = Beam("flame", -10f, 1.3f),
     };
 
-    private static (SoundCue Start, SoundCue Loop) Beam(string name, float loopGainDb) =>
-        (new(SYNTH + $"start_{name}.wav", START_GAIN_DB), new(SYNTH + $"beam_{name}.wav", loopGainDb));
+    private static (SoundCue Start, SoundCue Loop) Beam(string name, float loopGainDb, float pitch = 1f) =>
+        (new(SYNTH + $"start_{name}.wav", START_GAIN_DB, pitch), new(SYNTH + $"beam_{name}.wav", loopGainDb, pitch));
 
     /// <summary>
     /// 照射し続ける武器か

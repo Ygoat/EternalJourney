@@ -1,0 +1,51 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://src/bullet/standard/StandardBullet.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/bullet/strategies/movement/LinearBulletMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="Script" path="res://src/bullet/strategies/collision/ExplosionCollisionStrategyResource.cs" id="4_hit"]
+[ext_resource type="Texture2D" path="res://assets/pixel/shot_cryo.png" id="5_shot"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+
+[sub_resource type="Resource" id="Resource_hit"]
+script = ExtResource("4_hit")
+BlastDuration = 0.8
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 1.0
+CurrentDur = 1.0
+Atk = 3.0
+Spd = 5.6
+Def = 0.0
+Size = 1.0
+
+[sub_resource type="CircleShape2D" id="Circle_body"]
+radius = 10.0
+
+[sub_resource type="CircleShape2D" id="Circle_blast"]
+radius = 80.0
+
+[node name="18_CryoBullet" instance=ExtResource("1_base")]
+PlayerTexture = ExtResource("5_shot")
+EnemyTexture = ExtResource("5_shot")
+PlayerGlowColor = Color(0.4, 0.9, 1, 0.55)
+BlastTint = Color(0.45, 0.8, 1, 1)
+SpinSpeed = 120.0
+MovementStrategyResource = SubResource("Resource_move")
+CollisionStrategyResource = SubResource("Resource_hit")
+StunEnabled = true
+Status = SubResource("Resource_status")
+
+[node name="BulletCollisionShape2D" parent="." index="0"]
+shape = SubResource("Circle_body")
+
+[node name="BlastCollisionShape2D" parent="." index="3"]
+position = Vector2(0, 0)
+shape = SubResource("Circle_blast")
+
+[node name="BlastSprite2D" parent="." index="4"]
+scale = Vector2(0.311, 0.311)

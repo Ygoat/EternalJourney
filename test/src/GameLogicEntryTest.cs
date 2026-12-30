@@ -2,8 +2,10 @@ namespace EternalJourney.Game.State;
 
 using System.Linq;
 using Chickensoft.GoDotTest;
+using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Game.Domain;
@@ -124,6 +126,44 @@ public class GameLogicEntryTest : TestClass
             gameRepo.Reward.Cores.ShouldBe(debug ? 0 : 3);
             saveRepo.Progress.Cores.ShouldBe(debug ? 0 : 3);
             logic.Dispose();
+        }
+    }
+
+    [Test]
+    public void SunkShipCrashesNearbyAndNextLaunchStartsThere()
+    {
+        using var appRepo = new AppRepo();
+        var saveRepo = new SaveRepo();
+        using var gameRepo = new GameRepo();
+        GameLogic logic = Create(gameRepo, appRepo, saveRepo);
+        LaunchScene? crash = null;
+        using LogicBlock.Binding binding = logic.Bind();
+        binding.OnOutput((in GameLogic.Output.PlayCrashMovie o) => crash = o.Scene);
+        SelectAll(gameRepo);
+        gameRepo.NotifyBattleInitialized();
+        gameRepo.NotifyLaunchFinished();
+        gameRepo.SaveResult(new BattleResult(100, 10f, 1, 0, 1, Sunk: true));
+        gameRepo.NotifyGameOver();
+        logic.State.ShouldBeOfType<GameState.CrashPhase>();
+        CrashSite site = saveRepo.CrashSite.ShouldNotBeNull();
+        crash.ShouldBe(CrashCatalog.CrashSceneOf(site));
+        gameRepo.NotifyCrashFinished();
+        logic.State.ShouldBeOfType<GameState.BattleEndingPhase>();
+        logic.Dispose();
+
+        // 次の出撃は不時着した場所から。飛び立てば、その次はふだんの出撃に戻る
+        for (int i = 0; i < 2; i++)
+        {
+            using var next = new GameRepo();
+            LaunchScene? launch = null;
+            GameLogic again = Create(next, appRepo, saveRepo);
+            using LogicBlock.Binding againBinding = again.Bind();
+            againBinding.OnOutput((in GameLogic.Output.PlayLaunchMovie o) => launch = o.Scene);
+            SelectAll(next);
+            next.NotifyBattleInitialized();
+            CrashCatalog.SiteOf(launch.ShouldNotBeNull()).ShouldBe(i == 0 ? site : null);
+            saveRepo.CrashSite.ShouldBeNull();
+            again.Dispose();
         }
     }
 }

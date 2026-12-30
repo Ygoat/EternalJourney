@@ -22,27 +22,27 @@ public partial class StatusEffectServerManager : Node, IStatusEffectServerManage
 {
     public override void _Notification(int what) => this.Notify(what);
 
-    // 状態異常の有効・無効を管理（状態異常が増えても変更不要）
-    private readonly Dictionary<Type, bool> _effectEnabled = new()
-    {
-        { typeof(PoisonEffect), false },
-    };
+    // 状態異常ごとの、掛かる確率（状態異常が増えても変更不要）
+    private readonly Dictionary<Type, float> _chances = new();
 
-    // 状態異常の登録
-    public void Configure<T>(bool enabled) where T : StatusEffect
-    {
-        _effectEnabled[typeof(T)] = enabled;
-    }
+    /// <summary>
+    /// 掛かる確率を決める（0 なら掛からない。1 なら必ず掛かる）
+    /// </summary>
+    public void Configure<T>(float chance) where T : StatusEffect => _chances[typeof(T)] = chance;
 
-    // 適用
-    public void Apply(IStatusEffectReceiverManager manager)
+    /// <summary>
+    /// 確率に従って状態異常を掛ける
+    /// </summary>
+    /// <param name="manager">受ける敵</param>
+    /// <param name="roll">0 以上 1 未満の乱数</param>
+    public void Apply(IStatusEffectReceiverManager manager, Func<double> roll)
     {
-        foreach (var kvp in _effectEnabled)
+        foreach ((Type type, float chance) in _chances)
         {
-            if (!kvp.Value) continue;
-
-            var effect = manager.Get(kvp.Key);
-            effect?.Apply();
+            if (chance >= 1f || (chance > 0f && roll() < chance))
+            {
+                manager.Get(type)?.Apply();
+            }
         }
     }
 }

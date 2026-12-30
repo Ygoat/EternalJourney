@@ -117,7 +117,32 @@ public sealed record LaunchLook
     /// <summary>
     /// 種類ごとの景色
     /// </summary>
-    public static LaunchLook Of(LaunchScene scene) => scene switch
+    public static LaunchLook Of(LaunchScene scene) => CrashCatalog.SiteOf(scene) is CrashSite site
+        ? Of(LikenessOf(site)) with { Title = CrashCatalog.IsCrash(scene) ? $"近くの惑星に不時着 — {NameOf(site)}" : $"{NameOf(site)} — 再出撃" }
+        : OfLaunch(scene);
+
+    /// <summary>
+    /// 不時着の場所と同じ景色の、ふだんの出撃
+    /// </summary>
+    private static LaunchScene LikenessOf(CrashSite site) => site switch
+    {
+        CrashSite.Desert => LaunchScene.PlateauSunset,
+        CrashSite.Ruins => LaunchScene.WastelandRuins,
+        CrashSite.Lava => LaunchScene.WastelandLava,
+        CrashSite.Ocean => LaunchScene.OceanSkim,
+        _ => LaunchScene.ForestCanopy,
+    };
+
+    private static string NameOf(CrashSite site) => site switch
+    {
+        CrashSite.Desert => "荒廃した台地",
+        CrashSite.Ruins => "滅びた街",
+        CrashSite.Lava => "灼熱の大地",
+        CrashSite.Ocean => "真っ青な海",
+        _ => "樹海",
+    };
+
+    private static LaunchLook OfLaunch(LaunchScene scene) => scene switch
     {
         LaunchScene.PlateauSunset => new()
         {

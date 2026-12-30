@@ -292,6 +292,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
         base.OnResolved();
         // DI解決後に依存を設定
         BaseEnemyLogic.Set(BattleRepo);
+        StatusEffectReceiverManager.SetDurationScale(() => 1f + BattleRepo.Research.Value.StatusDurationRate);
         PoisonEffect poison = StatusEffectReceiverManager.Get<PoisonEffect>()!;
         poison.Started += UpdateStatusTint;
         poison.Ticked += OnPoisonTicked;

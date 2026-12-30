@@ -24,11 +24,6 @@ public enum OnDepletedAction
 public interface IBulletCollisionStrategy
 {
     /// <summary>
-    /// 初期化
-    /// </summary>
-    void Initialize();
-
-    /// <summary>
     /// 敵に与えるダメージの種類
     /// </summary>
     DamageKind DamageKind { get; }
@@ -47,9 +42,4 @@ public interface IBulletCollisionStrategy
     /// 耐久値枯渇時のアクション
     /// </summary>
     OnDepletedAction GetOnDepletedAction();
-
-    /// <summary>
-    /// リセット（プールへの返却時）
-    /// </summary>
-    void Reset();
 }

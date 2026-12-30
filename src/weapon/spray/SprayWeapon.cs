@@ -1,5 +1,6 @@
 namespace EternalJourney.Weapon.Spray;
 
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
 using EternalJourney.Cores.Models.Research;
@@ -147,22 +148,29 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     private bool _ring;
 
     /// <summary>
-    /// 進化「全周放射」: 粒を全方向に散らし、範囲の光を円に合わせる
+    /// 粒の層ごとの元の量（全周に広がるときに増やすので、戻すために覚える）
     /// </summary>
-    private void SpreadAllAround()
+    private int[]? _amounts;
+
+    /// <summary>
+    /// 進化「全周放射」: 粒を全方向に散らし、範囲の光を円に合わせる。スキルで一時的に得た進化は、切れたら扇に戻す
+    /// </summary>
+    private void SetRing(bool ring)
     {
-        _ring = true;
-        foreach ((CpuParticles2D layer, _, _) in Layers)
+        _ring = ring;
+        _amounts ??= Layers.Select(l => l.Layer.Amount).ToArray();
+        for (int i = 0; i < Layers.Length; i++)
         {
-            layer.Spread = 180f;
-            layer.Amount = (int)(layer.Amount * RING_PARTICLE_RATE);
+            (CpuParticles2D layer, _, float spreadRatio) = Layers[i];
+            layer.Spread = ring ? 180f : SpreadAngle * spreadRatio;
+            layer.Amount = (int)(_amounts[i] * (ring ? RING_PARTICLE_RATE : 1f));
         }
         // 船の上にも重なるので、船内が見えるよう光を弱める
-        ConeGlow.Color = new Color(GlowColor, GlowColor.A * RING_GLOW_RATE);
-        CoreParticles.Modulate = new Color(1f, 1f, 1f, RING_GLOW_RATE);
-        ConeParticles.Modulate = new Color(1f, 1f, 1f, RING_FLAME_ALPHA);
+        ConeGlow.Color = ring ? new Color(GlowColor, GlowColor.A * RING_GLOW_RATE) : GlowColor;
+        CoreParticles.Modulate = new Color(1f, 1f, 1f, ring ? RING_GLOW_RATE : 1f);
+        ConeParticles.Modulate = new Color(1f, 1f, 1f, ring ? RING_FLAME_ALPHA : 1f);
         // 光の絵は右半分の扇用なので、左半分は折り返して使う
-        ConeGlow.TextureRepeat = TextureRepeatEnum.Mirror;
+        ConeGlow.TextureRepeat = ring ? TextureRepeatEnum.Mirror : TextureRepeatEnum.ParentNode;
     }
 
     protected override void OnReachChanged(float reach)
@@ -171,9 +179,10 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
         {
             return;
         }
-        if (!_ring && HasEvolution(Evolution.RingSpray))
+        bool ring = HasEvolution(Evolution.RingSpray);
+        if (ring != _ring)
         {
-            SpreadAllAround();
+            SetRing(ring);
         }
         if (_ring)
         {

@@ -52,6 +52,11 @@ public interface IBaseBullet : IBaseEntity
     /// 衝突ストラテジー
     /// </summary>
     public IBulletCollisionStrategy CollisionStrategy { get; set; }
+
+    /// <summary>
+    /// 特別な働き
+    /// </summary>
+    public BulletPerks Perks { get; }
 }
 
 /// <summary>
@@ -129,6 +134,17 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     [Export]
     public bool StunEnabled { get; set; }
 
+    /// <summary>
+    /// 特別な働き（未設定なら何もしない）
+    /// </summary>
+    [Export]
+    public BulletPerks? PerkConfig { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public BulletPerks Perks => PerkConfig ?? BulletPerks.None;
+
     public override void Setup()
     {
         TopLevel = true;
@@ -178,9 +194,6 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
         Status.CurrentDur = Status.MaxDur;
         // 経過時間リセット
         ElapsedTime = 0f;
-        // ストラテジーリセット
-        MovementStrategy.Reset();
-        CollisionStrategy.Reset();
     }
 
     /// <summary>
@@ -210,13 +223,13 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
 
         // 移動・衝突ストラテジーを毎回新規生成（プール内での状態共有を避けるため）
         MovementStrategy = MovementStrategyResource?.CreateStrategy() ?? new LinearBulletMovement();
-        MovementStrategy.Initialize();
         CollisionStrategy = CollisionStrategyResource?.CreateStrategy() ?? new NormalCollisionStrategy();
-        CollisionStrategy.Initialize();
 
         // 状態異常設定を適用
-        StatusEffectServerManager.Configure<PoisonEffect>(PoisonEnabled);
-        StatusEffectServerManager.Configure<StunEffect>(StunEnabled);
+        StatusEffectServerManager.Configure<PoisonEffect>(PoisonEnabled ? 1f : 0f);
+        StatusEffectServerManager.Configure<StunEffect>(StunEnabled ? 1f : 0f);
+        StatusEffectServerManager.Configure<HackEffect>(Perks.HackChance);
+        StatusEffectServerManager.Configure<SparkEffect>(Perks.SparkChance);
     }
 
     /// <summary>

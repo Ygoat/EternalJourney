@@ -2,6 +2,7 @@ namespace EternalJourney.App.Domain;
 
 using System.IO;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Ships;
@@ -186,5 +187,16 @@ public class SaveRepoTest : TestClass
         (ValidLoadout() with { SpSkill = (SpSkillType)99 }).IsValid().ShouldBeFalse();
         (ValidLoadout() with { Stage = (StageId)9 }).IsValid().ShouldBeFalse();
         (ValidLoadout() with { Skills = null! }).IsValid().ShouldBeFalse();
+    }
+
+    [Test]
+    public void CrashSiteIsKeptUntilTheNextLaunch()
+    {
+        var repo = new SaveRepo(new SaveStore(PATH));
+        repo.CrashSite.ShouldBeNull();
+        repo.SetCrashSite(CrashSite.Ocean);
+        new SaveRepo(new SaveStore(PATH)).CrashSite.ShouldBe(CrashSite.Ocean);
+        repo.SetCrashSite(null);
+        new SaveRepo(new SaveStore(PATH)).CrashSite.ShouldBeNull();
     }
 }

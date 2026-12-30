@@ -57,6 +57,12 @@ public partial class SpaceDrift : Node
         }
     }
 
+    /// <summary>
+    /// 元の向きからの傾き（度。落ちていくときなどに親を傾ける。漂う傾きはこれに重なる）
+    /// </summary>
+    [Export]
+    public float TiltDeg { get; set; }
+
     private Vector2 _offset;
     private Node2D? _target;
     private Vector2 _basePosition;
@@ -94,7 +100,7 @@ public partial class SpaceDrift : Node
             Jitter * Mathf.Sin(_time * 37f + _phaseX),
             Jitter * Mathf.Sin(_time * 41f + _phaseY));
         _target.Position = _basePosition + _offset + offset + jitter;
-        _target.Rotation = _baseRotation + tilt;
+        _target.Rotation = _baseRotation + tilt + Mathf.DegToRad(TiltDeg);
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Strategies.Collision;
 using EternalJourney.Bullet.Strategies.Movement;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -66,14 +67,7 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
         /// <summary>
         /// 物理処理
         /// </summary>
-        public readonly record struct PhysicsProcess(
-            Vector2 Direction,
-            float Speed,
-            float ElapsedTime,
-            IBulletMovementStrategy MovementStrategy,
-            Vector2 CurrentPosition,
-            Rect2 PlayArea
-        );
+        public readonly record struct PhysicsProcess(BulletMotion Motion, IBulletMovementStrategy MovementStrategy, Rect2 PlayArea);
 
         /// <summary>
         /// 爆風タイムアウト
@@ -104,7 +98,25 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
         /// <summary>
         /// 移動
         /// </summary>
-        public readonly record struct Move(Vector2 NextPositionDelta);
+        /// <param name="NextPositionDelta">移動差分</param>
+        /// <param name="Direction">次の進む向き</param>
+        public readonly record struct Move(Vector2 NextPositionDelta, Vector2 Direction);
+
+        /// <summary>
+        /// 当たった敵から近くの敵へ、稲妻が飛び移る
+        /// </summary>
+        /// <param name="From">当たった敵</param>
+        /// <param name="Count">飛び移る数</param>
+        /// <param name="Range">飛び移る距離（px）</param>
+        /// <param name="Damage">威力</param>
+        public readonly record struct Chain(IBaseEnemy From, int Count, float Range, float Damage);
+
+        /// <summary>
+        /// 当たった敵の次に近い敵へ跳ね返る
+        /// </summary>
+        /// <param name="From">当たった敵</param>
+        /// <param name="Range">跳ね返る距離（px）</param>
+        public readonly record struct Ricochet(IBaseEnemy From, float Range);
 
         /// <summary>
         /// 自ノード除去
@@ -126,6 +138,11 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
 public abstract partial record BulletState : LogicBlockState
 {
     /// <summary>
+    /// 今回撃った弾の威力（チャージや強化の倍率込み）
+    /// </summary>
+    private static float Power(IBaseBullet bullet) => bullet.Status.Atk * bullet.DamageMultiplier;
+
+    /// <summary>
     /// 射出待機
     /// </summary>
     public record EmitWait : BulletState, IGet<BulletLogic.Input.Emit>
@@ -139,7 +156,7 @@ public abstract partial record BulletState : LogicBlockState
             // 弾速アップは味方の弾だけに掛ける（敵も同じ弾のシーンを使うため、陣営で分ける）
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IBaseBullet baseBullet = Get<IBaseBullet>();
-            float spd = baseBullet.Status.Spd * (baseBullet.IsPlayerOwned ? battleRepo.BulletSpdMultiplier : 1f);
+            float spd = baseBullet.Status.Spd * (baseBullet.IsPlayerOwned ? 1f + battleRepo.Buff.BulletSpeed : 1f);
             Output(new BulletLogic.Output.SpdUpdated(spd));
 
             // プレイヤーの弾は研究の貫通強化だけ耐久（＝貫通できる回数）を増やす
@@ -168,28 +185,37 @@ public abstract partial record BulletState : LogicBlockState
         public Vector2 ShotGlobalPosition { get; set; }
         public float ShotGlobalAngle { get; set; }
 
+        /// <summary>
+        /// 次に周りを焼く時刻（撃ってからの秒数。OnEnterで初期化する）
+        /// </summary>
+        private float _nextPulse;
+
         public InFlight()
         {
+            this.OnEnter(() => _nextPulse = Get<IBaseBullet>().Perks.PulseInterval);
         }
 
         public Type On(in BulletLogic.Input.PhysicsProcess input)
         {
             // 移動ストラテジーに移動計算を委譲
-            Vector2 nextPositionDelta = input.MovementStrategy.CalculateMovement(
-                input.CurrentPosition,
-                input.Direction,
-                input.Speed,
-                input.ElapsedTime
-            );
-            Output(new BulletLogic.Output.Move(nextPositionDelta));
-            if (BulletLogic.IsOutOfArea(input.PlayArea, input.CurrentPosition))
+            BulletStep step = input.MovementStrategy.Move(input.Motion);
+            Output(new BulletLogic.Output.Move(step.Delta, step.Direction));
+            if (step.Finished || BulletLogic.IsOutOfArea(input.PlayArea, input.Motion.Position))
             {
                 Output(new BulletLogic.Output.RemoveSelf());
                 return To<EmitWait>();
             }
-            // 耐久値チェック
             IBaseBullet baseBullet = Get<IBaseBullet>();
-            return CheckUnderZeroDurability(baseBullet.Status.CurrentDur);
+            BulletPerks perks = baseBullet.Perks;
+            if (perks.PulseInterval > 0f && input.Motion.ElapsedTime >= _nextPulse)
+            {
+                _nextPulse += perks.PulseInterval;
+                Get<IBattleRepo>().RequestBlast(new BlastRequest(
+                    input.Motion.Position, perks.PulseRadius, Power(baseBullet) * perks.PulseDamageRate));
+            }
+            // 飛んでいられる時間が過ぎたら尽きる（爆発弾はその場で爆発する）
+            bool expired = perks.LifeSeconds > 0f && input.Motion.ElapsedTime >= perks.LifeSeconds;
+            return CheckUnderZeroDurability(expired ? 0f : baseBullet.Status.CurrentDur);
         }
 
         public Type On(in BulletLogic.Input.EnemyHit input)
@@ -205,13 +231,47 @@ public abstract partial record BulletState : LogicBlockState
             // 衝突ストラテジーに基づいてステータスエフェクト適用
             if (collisionStrategy.ShouldApplyStatusEffects())
             {
-                baseBullet.StatusEffectServerManager.Apply(input.BaseEnemy.StatusEffectReceiverManager);
+                baseBullet.StatusEffectServerManager.Apply(input.BaseEnemy.StatusEffectReceiverManager, battleRepo.Roll);
             }
 
             // 耐久値変更を通知
             Output(new BulletLogic.Output.CurrentDurChange(currentDur));
+            ApplyHitPerks(input.BaseEnemy, baseBullet, currentDur);
             // 耐久値チェック
             return CheckUnderZeroDurability(currentDur);
+        }
+
+        /// <summary>
+        /// 命中したときの特別な働き（吸収・稲妻・跳ね返り。味方の弾だけ）
+        /// </summary>
+        private void ApplyHitPerks(IBaseEnemy enemy, IBaseBullet bullet, float currentDur)
+        {
+            if (!bullet.IsPlayerOwned)
+            {
+                return;
+            }
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            BulletPerks perks = bullet.Perks;
+            if (perks.LeechHeal > 0f)
+            {
+                battleRepo.RequestShipRepair(perks.LeechHeal);
+            }
+            if (perks.ChainCount > 0)
+            {
+                Output(new BulletLogic.Output.Chain(enemy, perks.ChainCount, perks.ChainRange, Power(bullet) * perks.ChainDamageRate));
+            }
+            // 進化「連鎖電撃」: 弾が当たると、ときどき稲妻が走る（爆発弾は対象外）
+            else if (bullet.CollisionStrategy.DamageKind == DamageKind.Bullet
+                && battleRepo.Research.Value.Has(Evolution.ChainLightning)
+                && battleRepo.Roll() < EvolutionCatalog.CHAIN_CHANCE)
+            {
+                Output(new BulletLogic.Output.Chain(
+                    enemy, EvolutionCatalog.CHAIN_COUNT, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * EvolutionCatalog.CHAIN_DAMAGE_RATE));
+            }
+            if (perks.RicochetRange > 0f && currentDur > 0f)
+            {
+                Output(new BulletLogic.Output.Ricochet(enemy, perks.RicochetRange));
+            }
         }
 
         public Type On(in BulletLogic.Input.TargetHit input)
@@ -257,29 +317,36 @@ public abstract partial record BulletState : LogicBlockState
     {
         public Blast()
         {
-            this.OnEnter(RequestSplitBlasts);
+            this.OnEnter(() =>
+            {
+                IBaseBullet bullet = Get<IBaseBullet>();
+                if (!bullet.IsPlayerOwned)
+                {
+                    return;
+                }
+                // クラスター弾: もともと小さな爆発が広がる
+                BulletPerks perks = bullet.Perks;
+                RequestRing(bullet, perks.ClusterCount, perks.ClusterDistance, perks.ClusterRadius, perks.ClusterDamageRate);
+                // 進化「分裂爆発」
+                if (Get<IBattleRepo>().Research.Value.Has(Evolution.SplitBlast))
+                {
+                    RequestRing(bullet, EvolutionCatalog.SPLIT_COUNT, EvolutionCatalog.SPLIT_DISTANCE,
+                        EvolutionCatalog.SPLIT_RADIUS, EvolutionCatalog.SPLIT_DAMAGE_RATE);
+                }
+            });
         }
 
         /// <summary>
-        /// 進化「分裂爆発」: 破裂した場所のまわりに小さな爆発を起こす
+        /// 破裂した場所のまわりに小さな爆発を起こす
         /// </summary>
-        private void RequestSplitBlasts()
+        private void RequestRing(IBaseBullet bullet, int count, float distance, float radius, float damageRate)
         {
-            IBattleRepo battleRepo = Get<IBattleRepo>();
-            IBaseBullet bullet = Get<IBaseBullet>();
-            if (!bullet.IsPlayerOwned || !battleRepo.Research.Value.Has(Evolution.SplitBlast))
-            {
-                return;
-            }
-            float damage = bullet.Status.Atk * bullet.DamageMultiplier * EvolutionCatalog.SPLIT_DAMAGE_RATE;
-            for (int i = 0; i < EvolutionCatalog.SPLIT_COUNT; i++)
+            for (int i = 0; i < count; i++)
             {
                 // 弾の向きに対して斜めに広げ、進む先と左右をまんべんなく覆う
-                float angle = bullet.Rotation + (i + 0.5f) * Mathf.Tau / EvolutionCatalog.SPLIT_COUNT;
-                battleRepo.RequestBlast(new BlastRequest(
-                    bullet.GlobalPosition + Vector2.FromAngle(angle) * EvolutionCatalog.SPLIT_DISTANCE,
-                    EvolutionCatalog.SPLIT_RADIUS,
-                    damage));
+                float angle = bullet.Rotation + ((i + 0.5f) * Mathf.Tau / count);
+                Get<IBattleRepo>().RequestBlast(new BlastRequest(
+                    bullet.GlobalPosition + (Vector2.FromAngle(angle) * distance), radius, Power(bullet) * damageRate));
             }
         }
 
@@ -293,6 +360,9 @@ public abstract partial record BulletState : LogicBlockState
 
         public Type On(in BulletLogic.Input.EnemyHit input)
         {
+            // 爆風に触れた敵に状態異常を掛ける（毒・凍結の爆弾）
+            Get<IBaseBullet>().StatusEffectServerManager.Apply(
+                input.BaseEnemy.StatusEffectReceiverManager, Get<IBattleRepo>().Roll);
             return ToSelf();
         }
 

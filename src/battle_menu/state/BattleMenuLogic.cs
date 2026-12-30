@@ -3,6 +3,7 @@ namespace EternalJourney.BattleMenu.State;
 using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
+using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
@@ -118,22 +119,42 @@ public abstract partial record BattleMenuState : LogicBlockState
         IGet<BattleMenuLogic.Input.MenuPressed>,
         IGet<BattleMenuLogic.Input.GameOver>
     {
+        /// <summary>
+        /// 撃墜の購読用バインディング
+        /// </summary>
+        private AutoValue<bool>.Binding? _sunkBinding;
+
         public Closed()
         {
             this.OnEnter(() =>
             {
                 Get<IBattleRepo>().GameOverOccurred += OnGameOver;
                 Get<IBattleRepo>().MenuRequested += OnMenuRequested;
+                _sunkBinding = Get<IBattleRepo>().ShipSunk.Bind();
+                _sunkBinding.OnValue(OnSunkChanged);
                 Output(new BattleMenuLogic.Output.Closed());
             });
             this.OnExit(() =>
             {
+                _sunkBinding?.Dispose();
+                _sunkBinding = null;
                 Get<IBattleRepo>().MenuRequested -= OnMenuRequested;
                 Get<IBattleRepo>().GameOverOccurred -= OnGameOver;
             });
         }
 
         private void OnGameOver() => Input(new BattleMenuLogic.Input.GameOver());
+
+        /// <summary>
+        /// 撃墜されて沈んでいく間は、もうメニューを開けない
+        /// </summary>
+        private void OnSunkChanged(bool sunk)
+        {
+            if (sunk)
+            {
+                Input(new BattleMenuLogic.Input.GameOver());
+            }
+        }
 
         private void OnMenuRequested() => Input(new BattleMenuLogic.Input.MenuPressed());
 

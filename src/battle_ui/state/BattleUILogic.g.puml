@@ -21,7 +21,9 @@ EternalJourney_BattleUI_State_BattleUIState_Active : OnResearchChanged() → Ski
 EternalJourney_BattleUI_State_BattleUIState_Active : OnScoreCountUp() → ScoreChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : OnScrapCountUp() → ScrapChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : OnShipHpChanged() → ShipHpChanged
+EternalJourney_BattleUI_State_BattleUIState_Active : OnSkillRefreshRequested() → SkillsRefreshed
 EternalJourney_BattleUI_State_BattleUIState_Active : OnSpPercentChanged() → SpPercentChanged
+EternalJourney_BattleUI_State_BattleUIState_Active : OnSunkChanged() → Dismissed
 EternalJourney_BattleUI_State_BattleUIState_Active : OnThreatChanged() → ThreatChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : UpdateTime() → TimeChanged
 EternalJourney_BattleUI_State_BattleUIState_InActive : OnBattleStarted → ActivateBattleUI, SpSkillNameChanged

@@ -1,7 +1,6 @@
 namespace EternalJourney.Weapon.Laser;
 
 using System.Collections.Generic;
-using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
 using EternalJourney.Common.Effects;
@@ -45,6 +44,12 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     /// </summary>
     [Export]
     public Color BeamColor { get; set; } = new Color(1f, 0.3f, 0.3f, 0.9f);
+
+    /// <summary>
+    /// 当たった敵から近くの敵へ伸びる枝の数
+    /// </summary>
+    [Export]
+    public int BranchCount { get; set; }
     #endregion Exports
 
     #region Nodes
@@ -115,6 +120,11 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
 
     private ulong _nextFlashMs;
 
+    /// <summary>
+    /// にじみがビームの外へ広がる幅の上限（px）。太いビームで甲板まで染まらないようにする
+    /// </summary>
+    private const float MAX_GLOW_SPREAD = 22f;
+
     public override void OnResolved()
     {
         base.OnResolved();
@@ -123,7 +133,7 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         Beam.Width = Thickness * 0.7f;
         Beam.DefaultColor = BeamColor.Lerp(Colors.White, 0.55f);
         Beam.Visible = false;
-        BeamGlow.Width = Thickness * 3.2f;
+        BeamGlow.Width = Mathf.Min(Thickness * 3.2f, Thickness + MAX_GLOW_SPREAD);
         BeamGlow.DefaultColor = new Color(BeamColor, 0.4f);
         BeamGlow.Visible = false;
         foreach (CpuParticles2D particles in new[] { BeamParticles, SparkleParticles, ImpactParticles })
@@ -140,7 +150,6 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         BeamShape.Shape = new RectangleShape2D { Size = new Vector2(0f, Thickness) };
         DamageArea.MaxTargets = Piercing ? 0 : 1;
         DamageArea.Kind = DamageKind.Laser;
-        _branchShape.Radius = EvolutionCatalog.BRANCH_RANGE;
 
         // 最初の敵を探すレイ（最大距離まで伸ばしておく）
         Ray.TargetPosition = new Vector2(MaxReach, 0f);
@@ -210,75 +219,21 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     }
 
     /// <summary>
-    /// 枝の折れ線の、途中の点の数
-    /// </summary>
-    private const int BRANCH_SEGMENTS = 5;
-
-    /// <summary>
-    /// 枝の折れ線が左右に振れる幅（px）
-    /// </summary>
-    private const float BRANCH_JITTER = 9f;
-
-    private readonly CircleShape2D _branchShape = new();
-
-    /// <summary>
-    /// 進化「分岐レーザー」: 当たった敵から、近くの敵へ枝を伸ばす
+    /// 当たった敵から、近くの敵へ枝を伸ばす（もともと枝分かれする武器と、進化「分岐レーザー」）
     /// </summary>
     protected override void OnDamageDealt(IReadOnlyList<Area2D> hits, float multiplier)
     {
-        if (hits.Count == 0 || !HasEvolution(Evolution.BranchBeam))
+        int count = BranchCount + (HasEvolution(Evolution.BranchBeam) ? EvolutionCatalog.BRANCH_COUNT : 0);
+        if (hits.Count == 0 || count == 0)
         {
             return;
         }
         Vector2 origin = hits[0].GlobalPosition;
-        var query = new PhysicsShapeQueryParameters2D
+        foreach (Area2D area in EnemyQuery.Near(GetWorld2D(), origin, EvolutionCatalog.BRANCH_RANGE, count, hits))
         {
-            Shape = _branchShape,
-            Transform = new Transform2D(0f, origin),
-            CollideWithAreas = true,
-            CollideWithBodies = false,
-            CollisionMask = CollisionEntity.Enemy,
-        };
-        Area2D[] others = GetWorld2D().DirectSpaceState.IntersectShape(query, 32)
-            .Select(hit => hit["collider"].AsGodotObject())
-            .OfType<Area2D>()
-            .Where(area => area is IBaseEnemy && !hits.Contains(area))
-            .ToArray();
-        IReadOnlyList<int> targets = BranchTargets.Pick(
-            origin, others.Select(area => area.GlobalPosition).ToArray(), EvolutionCatalog.BRANCH_RANGE, EvolutionCatalog.BRANCH_COUNT);
-        foreach (int target in targets)
-        {
-            Area2D area = others[target];
+            Vector2 to = area.GlobalPosition;
             ((IBaseEnemy)area).TakeDamage(Atk * multiplier * EvolutionCatalog.BRANCH_DAMAGE_RATE, DamageKind.Laser);
-            DrawBranch(origin, area.GlobalPosition);
-        }
-    }
-
-    /// <summary>
-    /// 枝を稲妻のような折れ線で描き、すぐに消す
-    /// </summary>
-    private void DrawBranch(Vector2 from, Vector2 to)
-    {
-        Vector2 side = from.DirectionTo(to).Orthogonal();
-        var points = new Vector2[BRANCH_SEGMENTS + 1];
-        for (int i = 0; i <= BRANCH_SEGMENTS; i++)
-        {
-            bool end = i is 0 or BRANCH_SEGMENTS;
-            float jitter = end ? 0f : (float)GD.RandRange(-BRANCH_JITTER, BRANCH_JITTER);
-            points[i] = from.Lerp(to, i / (float)BRANCH_SEGMENTS) + side * jitter;
-        }
-        // 太く淡いにじみと、白に近い芯を重ねる
-        foreach ((float width, Color color) in new[]
-        {
-            (Thickness * 2f, new Color(BeamColor, 0.4f)),
-            (Thickness * 0.6f, BeamColor.Lerp(Colors.White, 0.6f)),
-        })
-        {
-            var line = new Line2D { Points = points, Width = width, DefaultColor = color, Material = PixelFx.Add, TopLevel = true, ZIndex = 1 };
-            AddChild(line);
-            Tween tween = line.CreateTween();
-            tween.TweenProperty(line, "modulate:a", 0f, DamageInterval * 1.4f);
-            tween.TweenCallback(Callable.From(line.QueueFree));
+            LightningArc.Draw(this, origin, to, BeamColor, Thickness, DamageInterval * 1.4f);
         }
     }
 

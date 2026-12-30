@@ -1,0 +1,65 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="PackedScene" path="res://src/weapon/spray/SprayWeapon.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="9_trait"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_torch.tres" id="2_gun"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="3_glow"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_torch_g.png" id="4_gun_glow"]
+
+[sub_resource type="Resource" id="Resource_trait"]
+script = ExtResource("9_trait")
+Type = 2
+Capacity = 200.0
+CostPerShot = 3.0
+RecoverRate = 30.0
+RecoverDelay = 0.3
+LockTime = 1.8
+
+[sub_resource type="Gradient" id="Gradient_mist"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.3, 0.2, 0.4, 0, 0.3, 0.2, 0.45, 0.12, 0.15, 0.1, 0.25, 0)
+
+[sub_resource type="Gradient" id="Gradient_cone"]
+offsets = PackedFloat32Array(0, 0.08, 0.4, 0.75, 1)
+colors = PackedColorArray(1, 1, 1, 0, 0.95, 0.8, 1, 1, 0.8, 0.45, 1, 1, 0.5, 0.2, 0.95, 0.7, 0.2, 0.05, 0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_core"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 0.95, 1, 1, 0.9, 0.7, 1, 0.9, 0.6, 0.3, 1, 0)
+
+[sub_resource type="Gradient" id="Gradient_ember"]
+offsets = PackedFloat32Array(0, 0.2, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.9, 0.6, 1, 1, 0.5, 0.2, 1, 0)
+
+[node name="30_PlasmaTorchWeapon" instance=ExtResource("1_base")]
+Kind = 3
+TraitConfig = SubResource("Resource_trait")
+SpreadAngle = 16.0
+ExtendSpeed = 700.0
+MaxReach = 235.0
+DamageInterval = 0.1
+Atk = 0.9
+GlowColor = Color(0.75, 0.4, 1, 0.6)
+
+[node name="Sprite2D" parent="."]
+texture = ExtResource("2_gun")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("3_glow")
+texture = ExtResource("4_gun_glow")
+
+[node name="SmokeParticles" parent="."]
+color_ramp = SubResource("Gradient_mist")
+
+[node name="ConeParticles" parent="."]
+color_ramp = SubResource("Gradient_cone")
+
+[node name="CoreParticles" parent="."]
+color_ramp = SubResource("Gradient_core")
+
+[node name="EmberParticles" parent="."]
+color_ramp = SubResource("Gradient_ember")
+
+[node name="MuzzleGlow" parent="."]
+modulate = Color(0.9, 0.7, 1, 0.9)

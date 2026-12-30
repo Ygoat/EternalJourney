@@ -1,7 +1,9 @@
 namespace EternalJourney.Cores.Models.Weapon;
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Cores.Models.Crews;
 
 /// <summary>
 /// 武器どうしの相乗効果の種類
@@ -89,42 +91,49 @@ public static class WeaponSynergy
     };
 
     /// <summary>
-    /// 敵を止める武器
+    /// 説明に並べる相手の武器の数（多いときは残りを「など」にまとめる）
     /// </summary>
-    private static readonly WeaponType[] _stunning = { WeaponType.Penetrate, WeaponType.Cold };
+    private const int PARTNER_NAMES = 3;
 
-    /// <summary>
-    /// 敵に毒を与える武器
-    /// </summary>
-    private static readonly WeaponType[] _poisoning = { WeaponType.Normal, WeaponType.Flame };
+    private static bool Stuns(WeaponDefinition weapon) => weapon.Has(WeaponEffect.Stun);
 
-    private static readonly WeaponType[] _explosives = { WeaponType.Explosion };
+    private static bool Poisons(WeaponDefinition weapon) => weapon.Has(WeaponEffect.Poison);
 
-    private static readonly WeaponType[] _lasers = { WeaponType.Laser, WeaponType.PiercingLaser };
+    private static bool Explodes(WeaponDefinition weapon) => weapon.Kind == WeaponKind.Explosion;
+
+    private static bool IsLaser(WeaponDefinition weapon) => weapon.Kind == WeaponKind.Laser;
 
     /// <summary>
     /// 相性のよい武器の説明（なければ空）
     /// </summary>
     public static string PartnerText(WeaponType type)
     {
-        if (_stunning.Contains(type))
+        WeaponDefinition weapon = WeaponCatalog.Get(type);
+        var lines = new List<string>();
+        if (Stuns(weapon))
         {
-            return Describe(_explosives, SynergyType.Shatter);
+            lines.Add(Describe(type, Explodes, SynergyType.Shatter));
         }
-        if (_explosives.Contains(type))
+        else if (Explodes(weapon))
         {
-            return Describe(_stunning, SynergyType.Shatter);
+            lines.Add(Describe(type, Stuns, SynergyType.Shatter));
         }
-        if (_lasers.Contains(type))
+        if (Poisons(weapon))
         {
-            return Describe(_poisoning, SynergyType.Overheat);
+            // 毒を与える武器は、相手がいなくても誘爆を起こせる
+            lines.Add($"{Describe(type, IsLaser, SynergyType.Overheat)}・毒の敵を倒すと{NameOf(SynergyType.Ignite)}");
         }
-        // 毒を与える武器は、相手がいなくても誘爆を起こせる
-        return _poisoning.Contains(type)
-            ? $"{Describe(_lasers, SynergyType.Overheat)}\n毒の敵を倒すと{NameOf(SynergyType.Ignite)}"
-            : "";
+        else if (IsLaser(weapon))
+        {
+            lines.Add(Describe(type, Poisons, SynergyType.Overheat));
+        }
+        return string.Join("\n", lines);
     }
 
-    private static string Describe(IEnumerable<WeaponType> partners, SynergyType synergy) =>
-        $"相性: {string.Join("・", partners.Select(p => WeaponCatalog.Get(p).Name))}（{NameOf(synergy)}）";
+    private static string Describe(WeaponType self, Func<WeaponDefinition, bool> isPartner, SynergyType synergy)
+    {
+        string[] names = WeaponCatalog.All.Where(w => w.Type != self && isPartner(w)).Select(w => w.Name).ToArray();
+        string rest = names.Length > PARTNER_NAMES ? "など" : "";
+        return $"相性: {string.Join("・", names.Take(PARTNER_NAMES))}{rest}（{NameOf(synergy)}）";
+    }
 }

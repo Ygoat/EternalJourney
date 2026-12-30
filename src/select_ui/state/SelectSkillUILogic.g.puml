@@ -7,7 +7,8 @@ EternalJourney_SelectUI_State_SelectSkillUIState_Idle --> EternalJourney_SelectU
 EternalJourney_SelectUI_State_SelectSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSkillUIState_Idle : RandomPressed
 EternalJourney_SelectUI_State_SelectSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSkillUIState_Idle : SelectButtonPressed
 EternalJourney_SelectUI_State_SelectSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSkillUIState_Idle : SkillToggled
+EternalJourney_SelectUI_State_SelectSkillUIState_Idle --> EternalJourney_SelectUI_State_SelectSkillUIState_Idle : TabPressed
 
-EternalJourney_SelectUI_State_SelectSkillUIState_Idle : NotifySelection() → SelectionChanged
+EternalJourney_SelectUI_State_SelectSkillUIState_Idle : NotifySelection() → SelectionChanged, TabChanged
 EternalJourney_SelectUI_State_SelectSkillUIState_Idle : OnEnter → Initialized
 @enduml

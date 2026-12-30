@@ -45,19 +45,19 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
     /// 発射間隔（秒）
     /// </summary>
     [Export]
-    public float Interval { get; set; } = 3f;
+    public float Interval { get; set; } = 1.8f;
 
     /// <summary>
     /// 最大半径（px）
     /// </summary>
     [Export]
-    public float MaxRadius { get; set; } = 420f;
+    public float MaxRadius { get; set; } = 460f;
 
     /// <summary>
     /// 拡大速度（px/秒）
     /// </summary>
     [Export]
-    public float ExpandSpeed { get; set; } = 420f;
+    public float ExpandSpeed { get; set; } = 640f;
 
     /// <summary>
     /// リングの色

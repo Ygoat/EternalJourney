@@ -4,7 +4,8 @@ using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Game.Domain;
-using EternalJourney.Skills;
+using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Ui;
 using Godot;
 using Shouldly;
 
@@ -40,7 +41,29 @@ public class SelectSkillUILogicTest : TestClass
         last().Selected[4].ShouldBeFalse();
 
         logic.Input(new SelectSkillUILogic.Input.SelectButtonPressed());
-        repo.SelectedSkills.ShouldBe(SkillRegistry.SelectableSkills.Take(4).ToList());
+        repo.SelectedSkills.ShouldBe(SkillCatalog.All.Take(4).Select(s => s.Type).ToList());
+        logic.Dispose();
+    }
+
+    [Test]
+    public void TabsSplitSkillsAndCountTheSelection()
+    {
+        using var repo = new GameRepo();
+        var logic = new SelectSkillUILogic();
+        logic.Set<IGameRepo>(repo);
+        logic.Set(new Random(9));
+        TabView view = default!;
+        var binding = logic.Bind();
+        binding.OnOutput((in SelectSkillUILogic.Output.TabChanged o) => view = o.View);
+        logic.Start<SelectSkillUIState.Idle>();
+
+        view.Active.ShouldBe(0);
+        view.Visible.Count(v => v).ShouldBe(10);
+        logic.Input(new SelectSkillUILogic.Input.SkillToggled(0, true));
+        logic.Input(new SelectSkillUILogic.Input.SkillToggled(3, true));
+        logic.Input(new SelectSkillUILogic.Input.TabPressed(2));
+        string.Join("/", view.Labels).ShouldBe("攻撃 2/武器/守り・支援");
+        view.Visible.Select((v, i) => v ? i : -1).Where(i => i >= 0).ShouldAllBe(i => SkillCatalog.All[i].Group == SkillGroup.Support);
         logic.Dispose();
     }
 

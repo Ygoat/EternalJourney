@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.Game.Domain;
 using EternalJourney.InfoPanel;
 using EternalJourney.SelectUI.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -31,29 +32,11 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
     #endregion State
 
     #region Nodes
+    /// <summary>
+    /// スキルのタブとタイル
+    /// </summary>
     [Node]
-    public IButton Skill1 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill2 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill3 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill4 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill5 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill6 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill7 { get; set; } = default!;
-
-    [Node]
-    public IButton Skill8 { get; set; } = default!;
+    public ITileTabs SkillTabs { get; set; } = default!;
 
     [Node]
     public IButton SelectButton { get; set; } = default!;
@@ -73,13 +56,6 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
     #endregion Dependencies
 
-    /// <summary>
-    /// ボタンごとのトグルハンドラ（解除用に保持する）
-    /// </summary>
-    private BaseButton.ToggledEventHandler[] _toggleHandlers = Array.Empty<BaseButton.ToggledEventHandler>();
-
-    private IButton[] Buttons => new[] { Skill1, Skill2, Skill3, Skill4, Skill5, Skill6, Skill7, Skill8 };
-
     public void Setup()
     {
         Logic = new SelectSkillUILogic();
@@ -92,41 +68,27 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectSkillUILogic.Output.Initialized output) =>
-            {
-                IButton[] buttons = Buttons;
-                for (int i = 0; i < buttons.Length; i++)
-                {
-                    buttons[i].ToggleMode = true;
-                    buttons[i].Text = i < output.Names.Count ? output.Names[i] : "";
-                    buttons[i].Icon = i < output.Icons.Count ? GD.Load<Texture2D>(output.Icons[i]) : null!;
-                }
-            })
+            .OnOutput((in SelectSkillUILogic.Output.Initialized output) => SkillTabs.Build(output.Sheet))
+            .OnOutput((in SelectSkillUILogic.Output.TabChanged output) => SkillTabs.ShowTab(output.View))
             .OnOutput((in SelectSkillUILogic.Output.SelectionChanged output) =>
             {
-                IButton[] buttons = Buttons;
-                for (int i = 0; i < buttons.Length && i < output.Selected.Count; i++)
-                {
-                    buttons[i].SetPressedNoSignal(output.Selected[i]);
-                }
+                SkillTabs.SetSelected(output.Selected);
                 InfoPanel.SetEntries(output.Info);
                 SelectButton.Disabled = !output.CanConfirm;
             });
 
-        IButton[] targets = Buttons;
-        _toggleHandlers = new BaseButton.ToggledEventHandler[targets.Length];
-        for (int i = 0; i < targets.Length; i++)
-        {
-            int index = i;
-            _toggleHandlers[i] = pressed => Logic.Input(new SelectSkillUILogic.Input.SkillToggled(index, pressed));
-            targets[i].Toggled += _toggleHandlers[i];
-        }
+        SkillTabs.TabPressed += OnTabPressed;
+        SkillTabs.TileToggled += OnSkillToggled;
         SelectButton.Pressed += OnSelectPressed;
         RandomButton.Pressed += OnRandomPressed;
         BackButton.Pressed += OnBackPressed;
 
         Logic.Start<SelectSkillUIState.Idle>();
     }
+
+    private void OnTabPressed(int tab) => Logic.Input(new SelectSkillUILogic.Input.TabPressed(tab));
+
+    private void OnSkillToggled(int index, bool pressed) => Logic.Input(new SelectSkillUILogic.Input.SkillToggled(index, pressed));
 
     private void OnSelectPressed() => Logic.Input(new SelectSkillUILogic.Input.SelectButtonPressed());
 
@@ -136,11 +98,8 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
 
     public void OnExitTree()
     {
-        IButton[] targets = Buttons;
-        for (int i = 0; i < targets.Length && i < _toggleHandlers.Length; i++)
-        {
-            targets[i].Toggled -= _toggleHandlers[i];
-        }
+        SkillTabs.TabPressed -= OnTabPressed;
+        SkillTabs.TileToggled -= OnSkillToggled;
         SelectButton.Pressed -= OnSelectPressed;
         RandomButton.Pressed -= OnRandomPressed;
         BackButton.Pressed -= OnBackPressed;

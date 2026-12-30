@@ -1,5 +1,6 @@
 namespace EternalJourney.Bullet.Standard;
 
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -8,7 +9,9 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Standard.State;
 using EternalJourney.Bullet.Strategies.Collision;
+using EternalJourney.Bullet.Strategies.Movement;
 using EternalJourney.Common.Effects;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
 
@@ -88,6 +91,24 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     [Export]
     public float TrailMaxLength { get; set; } = 160f;
+
+    /// <summary>
+    /// 弾の絵を回す速さ（度/秒。ブーメランや機雷）
+    /// </summary>
+    [Export]
+    public float SpinSpeed { get; set; }
+
+    /// <summary>
+    /// 爆風の色
+    /// </summary>
+    [Export]
+    public Color BlastTint { get; set; } = Colors.White;
+
+    /// <summary>
+    /// 稲妻の色
+    /// </summary>
+    [Export]
+    public Color ChainColor { get; set; } = new(0.55f, 0.85f, 1f);
     #endregion Exports
 
     #region Nodes
@@ -153,6 +174,36 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     private float _flightSpd;
 
+    /// <summary>
+    /// 今回撃った場所
+    /// </summary>
+    private Vector2 _origin;
+
+    /// <summary>
+    /// 狙っている敵（追尾する弾だけ）
+    /// </summary>
+    private Area2D? _target;
+
+    /// <summary>
+    /// 次に狙う敵を探し直すまでのフレーム数
+    /// </summary>
+    private int _searchWait;
+
+    /// <summary>
+    /// 狙う敵を探し直す間隔（フレーム）
+    /// </summary>
+    private const int SEARCH_INTERVAL = 6;
+
+    /// <summary>
+    /// 狙う敵を探す距離（px）
+    /// </summary>
+    private const float SEARCH_RANGE = 520f;
+
+    /// <summary>
+    /// 爆風の絵の元の大きさ
+    /// </summary>
+    private Vector2 _blastSpriteScale = Vector2.One;
+
     public override void Setup()
     {
         base.Setup();
@@ -172,6 +223,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
 
         // DI解決後に依存を設定
         BulletLogic.Set(BattleRepo);
+        _blastSpriteScale = BlastSprite2D.Scale;
 
         // [Node] の ICollisionShape2D はアダプターなので、形を差し替えるために実体のノードを取る
         if (GetNodeOrNull<CollisionShape2D>("%BulletCollisionShape2D") is CollisionShape2D collisionShape)
@@ -190,6 +242,9 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             {
                 // 射出時の位置を設定(武器の発射口の位置)
                 GlobalPosition = state.ShotGlobalPosition;
+                _origin = state.ShotGlobalPosition;
+                _target = null;
+                _searchWait = 0;
                 // 射出時の方向を設定(武器の向いている方向)
                 Direction = new Vector2(1, 0).Rotated(state.ShotGlobalAngle);
                 // 弾丸の向きを設定（武器の向いている方向）
@@ -206,6 +261,8 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             .OnOutput((in BulletLogic.Output.Move output) =>
             {
                 GlobalPosition += output.NextPositionDelta;
+                Direction = output.Direction;
+                Rotation = output.Direction.Angle();
                 UpdateSweep(output.NextPositionDelta.Length());
             })
             .OnOutput((in BulletLogic.Output.CurrentDurChange output) =>
@@ -217,6 +274,8 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
                 // Status.Spd に書き戻すと、弾を使い回すたびに倍率が重なって速くなり続ける
                 _flightSpd = output.Spd;
             })
+            .OnOutput((in BulletLogic.Output.Chain output) => QueueChain(output))
+            .OnOutput((in BulletLogic.Output.Ricochet output) => QueueRicochet(output))
             .OnOutput((in BulletLogic.Output.Collapse _) =>
             {
                 SetPhysicsProcess(false);
@@ -281,8 +340,104 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         ElapsedTime += (float)delta;
         // PhysicsProcess入力（移動ストラテジーを渡す）
         BulletLogic.Input(new BulletLogic.Input.PhysicsProcess(
-            Direction, _flightSpd, ElapsedTime, MovementStrategy, GlobalPosition, GetViewportRect()
-        ));
+            new BulletMotion(GlobalPosition, Direction, _flightSpd, ElapsedTime, (float)delta, _origin, FindTarget()),
+            MovementStrategy,
+            GetViewportRect()));
+        if (SpinSpeed != 0f)
+        {
+            BulletSprite2D.RotationDegrees += SpinSpeed * (float)delta;
+        }
+    }
+
+    /// <summary>
+    /// 狙う敵の位置（追尾しない弾は null）。画面に入っている近い敵を狙い、倒れるか画面を出たら選び直す
+    /// </summary>
+    private Vector2? FindTarget()
+    {
+        if (!MovementStrategy.NeedsTarget || !IsPlayerOwned)
+        {
+            return null;
+        }
+        Rect2 screen = GetViewportRect();
+        // 倒れた敵はプールへ戻ってツリーから外れる
+        bool alive = _target != null && IsInstanceValid(_target) && _target.IsInsideTree() && screen.HasPoint(_target.GlobalPosition);
+        if (!alive)
+        {
+            _target = null;
+            if (--_searchWait <= 0)
+            {
+                _searchWait = SEARCH_INTERVAL;
+                Area2D[] near = EnemyQuery.Near(GetWorld2D(), GlobalPosition, SEARCH_RANGE, TARGET_CANDIDATES)
+                    .Where(area => screen.HasPoint(area.GlobalPosition)).Take(TARGET_SPREAD).ToArray();
+                // 同時に撃った弾が同じ敵へ固まらないよう、弾ごとに狙いを散らす
+                _target = near.Length > 0 ? near[GetInstanceId() % (ulong)near.Length] : null;
+            }
+        }
+        return _target?.GlobalPosition;
+    }
+
+    /// <summary>
+    /// 狙う敵を選ぶときに調べる数
+    /// </summary>
+    private const int TARGET_CANDIDATES = 8;
+
+    /// <summary>
+    /// 近い順に何体までへ狙いを散らすか
+    /// </summary>
+    private const int TARGET_SPREAD = 3;
+
+    /// <summary>
+    /// 稲妻の太さ（px）
+    /// </summary>
+    private const float CHAIN_THICKNESS = 5f;
+
+    /// <summary>
+    /// 稲妻が消えるまでの時間（秒）
+    /// </summary>
+    private const float CHAIN_DURATION = 0.16f;
+
+    /// <summary>
+    /// 稲妻は、当たり判定の通知が終わってから近くの敵を探す（通知の最中は物理クエリを使えない）
+    /// </summary>
+    private void QueueChain(BulletLogic.Output.Chain chain)
+    {
+        var from = (Area2D)chain.From;
+        Vector2 origin = from.GlobalPosition;
+        Node parent = GetParent();
+        World2D world = GetWorld2D();
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(parent) || !parent.IsInsideTree())
+            {
+                return;
+            }
+            foreach (Area2D area in EnemyQuery.Near(world, origin, chain.Range, chain.Count, new[] { from }))
+            {
+                Vector2 to = area.GlobalPosition;
+                ((IBaseEnemy)area).TakeDamage(chain.Damage, DamageKind.Bullet);
+                LightningArc.Draw(parent, origin, to, ChainColor, CHAIN_THICKNESS, CHAIN_DURATION);
+            }
+        }).CallDeferred();
+    }
+
+    /// <summary>
+    /// 当たった敵の次に近い敵へ向きを変える
+    /// </summary>
+    private void QueueRicochet(BulletLogic.Output.Ricochet ricochet)
+    {
+        var from = (Area2D)ricochet.From;
+        Callable.From(() =>
+        {
+            if (!IsInsideTree())
+            {
+                return;
+            }
+            if (EnemyQuery.Near(GetWorld2D(), GlobalPosition, ricochet.Range, 1, new[] { from }) is [Area2D next, ..])
+            {
+                Direction = GlobalPosition.DirectionTo(next.GlobalPosition);
+                Rotation = Direction.Angle();
+            }
+        }).CallDeferred();
     }
 
     /// <summary>
@@ -308,10 +463,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         BulletLogic.Input(new BulletLogic.Input.Emit(shotGlobalPosition, shotGlobalAngle));
     }
 
-    /// <summary>
-    /// コリジョンエリア進入イベント
-    /// </summary>
-    /// <param name="area"></param>
     /// <summary>
     /// 1フレームで進んだ距離に合わせて当たり判定を伸ばし、速いときは弾道の尾を出す
     /// </summary>
@@ -422,11 +573,15 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     {
         if (flag)
         {
+            // 味方の爆風は、研究とスキルで広がる
+            float radius = IsPlayerOwned ? BattleRepo.Research.Value.BlastRadiusMultiplier : 1f;
+            BlastCollisionShape2D.Scale = Vector2.One * radius;
+            BlastSprite2D.Scale = _blastSpriteScale * radius;
             BlastSprite2D.Show();
             // 爆風は当たり判定が続く間に薄れていく（終わるまで少しは見えるようにする）
             _blastFade?.Kill();
             _blastFade = CreateTween();
-            _blastFade.TweenMethod(Callable.From<float>(a => BlastSprite2D.Modulate = new Color(1f, 1f, 1f, a)), 0.95f, 0.2f, BlastTimer.WaitTime)
+            _blastFade.TweenMethod(Callable.From<float>(a => BlastSprite2D.Modulate = new Color(BlastTint, a)), 0.95f, 0.2f, BlastTimer.WaitTime)
                 .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
             BlastCollisionShape2D.Disabled = false;
         }

@@ -39,6 +39,7 @@ public class WeaponSpecTest : TestClass
     {
         Node factory = weapon.GetNode("StandardBulletFactory");
         var bullet = factory.Get("BulletScene").As<PackedScene>().Instantiate<StandardBullet>();
+        bullet.Status.ShouldNotBeNull($"{weapon.Name}: {bullet.SceneFilePath}");
         float damage = bullet.Status.Atk;
         bullet.Free();
         if (weapon.TraitConfig is { Type: WeaponTraitType.Charge } charge)

@@ -3,29 +3,23 @@ namespace EternalJourney.Bullet.Strategies.Movement;
 using Godot;
 
 /// <summary>
-/// 直線移動戦略
+/// 直線移動戦略。撃った直後の速さを変えて、加速する弾（ロケット）や、減速して止まる弾（機雷）にもなる
 /// </summary>
-public class LinearBulletMovement : IBulletMovementStrategy
+/// <param name="startSpeedRate">撃った直後の速さの割合</param>
+/// <param name="endSpeedRate">速さが変わりきった後の割合</param>
+/// <param name="rampTime">速さが変わりきるまでの時間（秒。0 なら最初から一定）</param>
+public class LinearBulletMovement(float startSpeedRate = 1f, float endSpeedRate = 1f, float rampTime = 0f) : IBulletMovementStrategy
 {
-    /// <summary>
-    /// 初期化
-    /// </summary>
-    public void Initialize()
+    /// <inheritdoc/>
+    public bool NeedsTarget => false;
+
+    /// <inheritdoc/>
+    public BulletStep Move(in BulletMotion motion)
     {
+        Vector2 direction = motion.Direction.Normalized();
+        return new BulletStep(direction * motion.Speed * SpeedRate(motion.ElapsedTime), direction);
     }
 
-    /// <summary>
-    /// 移動計算（直線移動）
-    /// </summary>
-    public Vector2 CalculateMovement(Vector2 currentPosition, Vector2 direction, float speed, float elapsedTime)
-    {
-        return direction.Normalized() * speed;
-    }
-
-    /// <summary>
-    /// リセット
-    /// </summary>
-    public void Reset()
-    {
-    }
+    private float SpeedRate(float elapsed) =>
+        rampTime <= 0f ? endSpeedRate : Mathf.Lerp(startSpeedRate, endSpeedRate, Mathf.Clamp(elapsed / rampTime, 0f, 1f));
 }

@@ -155,6 +155,11 @@ public interface IAppRepo : IDisposable
     LaunchScene NextLaunchScene();
 
     /// <summary>
+    /// 不時着する場所を、ステージの近くの惑星からランダムに決める（直前と同じ場所は選ばない）
+    /// </summary>
+    CrashSite NextCrashSite(StageId stage);
+
+    /// <summary>
     /// 格納庫を開く要求イベント
     /// </summary>
     event Action? HangarRequested;
@@ -230,6 +235,7 @@ public class AppRepo : IAppRepo
 {
     private readonly Random _random = new();
     private LaunchScene? _lastLaunchScene;
+    private CrashSite? _lastCrashSite;
 
     /// <summary>
     /// <inheritdoc/>
@@ -238,6 +244,16 @@ public class AppRepo : IAppRepo
     {
         LaunchScene next = LaunchScenePicker.Pick(_random, _lastLaunchScene);
         _lastLaunchScene = next;
+        return next;
+    }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public CrashSite NextCrashSite(StageId stage)
+    {
+        CrashSite next = CrashCatalog.Pick(_random, stage, _lastCrashSite);
+        _lastCrashSite = next;
         return next;
     }
 

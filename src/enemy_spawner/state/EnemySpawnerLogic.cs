@@ -110,10 +110,19 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
 public abstract partial record EnemySpawnerState : LogicBlockState
 {
     /// <summary>
+    /// 船が撃墜されて戦いが終わったか（もう敵を出さず、時間も進めない）
+    /// </summary>
+    protected bool IsOver => Get<IBattleRepo>().ShipSunk.Value;
+
+    /// <summary>
     /// 時間を進め、脅威レベルの更新と雑魚の出現を行う（状態ごとに出現の頻度を変える）
     /// </summary>
     protected void Advance(float delta, float spawnRate)
     {
+        if (IsOver)
+        {
+            return;
+        }
         EnemySpawnerLogic.Clock clock = Get<EnemySpawnerLogic.Clock>();
         clock.Elapsed += delta;
         int level = EnemyWave.LevelAt(clock.Elapsed);
@@ -189,7 +198,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         {
             Advance(input.Delta, 0f);
             _elapsed += input.Delta;
-            if (_elapsed < EnemyWave.WARNING_DURATION)
+            if (IsOver || _elapsed < EnemyWave.WARNING_DURATION)
             {
                 return ToSelf();
             }
