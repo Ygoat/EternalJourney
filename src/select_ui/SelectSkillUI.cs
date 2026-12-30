@@ -70,6 +70,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
         Binding
             .OnOutput((in SelectSkillUILogic.Output.Initialized output) => SkillTabs.Build(output.Sheet))
             .OnOutput((in SelectSkillUILogic.Output.TabChanged output) => SkillTabs.ShowTab(output.View))
+            .OnOutput((in SelectSkillUILogic.Output.MarksChanged output) => SkillTabs.SetMarks(output.Marks))
             .OnOutput((in SelectSkillUILogic.Output.SelectionChanged output) =>
             {
                 SkillTabs.SetSelected(output.Selected);

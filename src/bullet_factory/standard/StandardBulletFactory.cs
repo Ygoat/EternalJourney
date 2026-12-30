@@ -11,6 +11,7 @@ using EternalJourney.BulletFactory.Standard.State;
 using EternalJourney.Common.BaseFactory;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Weapon;
 using Godot;
 
 /// <summary>
@@ -32,6 +33,11 @@ public interface IStandardBulletFactory
     /// 撃つ機体（弾が撃った本人に当たらないよう、弾に覚えさせる）
     /// </summary>
     Node? Shooter { get; set; }
+
+    /// <summary>
+    /// 自機のどの武器の弾か（敵の弾なら null。武器ごとの与ダメージを数えるのに使う）
+    /// </summary>
+    WeaponType? SourceWeapon { get; set; }
 
     /// <summary>
     /// ハッキングされた敵の弾か
@@ -172,6 +178,11 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     public Node? Shooter { get; set; }
 
     /// <summary>
+    /// 弾を撃つ船の武器（弾に覚えさせる。敵の武器は null）
+    /// </summary>
+    public WeaponType? SourceWeapon { get; set; }
+
+    /// <summary>
     /// ハッキングされた敵の弾か（ほかの敵に当たるよう、プレイヤー弾の層で撃つ）
     /// </summary>
     public bool Hacked { get; set; }
@@ -307,6 +318,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         // 陣営ごとのコリジョンレイヤーを適用（敵味方の弾が互いに当たらないようにする）
         bullet.CollisionLayer = IsPlayerBullet || Hacked ? CollisionEntity.PlayerBullet : CollisionEntity.EnemyBullet;
         bullet.Shooter = Shooter;
+        bullet.SourceWeapon = SourceWeapon;
         // 武器所有者に応じたコリジョンマスクを適用
         bullet.CollisionMask = BulletCollisionMask;
         // プレイヤー所有フラグを適用

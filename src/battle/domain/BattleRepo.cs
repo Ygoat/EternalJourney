@@ -7,6 +7,7 @@ using Chickensoft.Sync.Primitives;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Weapon;
@@ -469,6 +470,11 @@ public interface IBattleRepo : IDisposable
     public IReadOnlyDictionary<string, int> Findings { get; }
 
     /// <summary>
+    /// この試合で与えたダメージの内訳
+    /// </summary>
+    public DamageReport DamageReport { get; }
+
+    /// <summary>
     /// 弾が敵に当たったときの、敵の残り耐久を計算する（防御・相乗効果・受けるダメージの倍率を含む）
     /// </summary>
     public float HitEnemy(IBaseEnemy enemy, IBaseBullet bullet);
@@ -476,7 +482,11 @@ public interface IBattleRepo : IDisposable
     /// <summary>
     /// 弾以外（レーザー・放射・毒・爆発・SP）が敵に当たったときの、敵の残り耐久を計算する（敵の防御は無視する）
     /// </summary>
-    public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind);
+    /// <param name="enemy">当たった敵</param>
+    /// <param name="atk">威力</param>
+    /// <param name="kind">ダメージの種類</param>
+    /// <param name="weapon">当てた武器（毒・敵の爆発・SP などは null）</param>
+    public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind, WeaponType? weapon = null);
 
     /// <summary>
     /// 相乗効果が起きたイベント（起きた種類と、起きた敵）
@@ -539,7 +549,7 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// 毒の1回のダメージ（強化なし）
     /// </summary>
-    public const float BASE_POISON_DAMAGE = 2.5f;
+    public const float BASE_POISON_DAMAGE = 1.75f;
 
     /// <summary>
     /// 会心の威力の倍率
@@ -1076,7 +1086,12 @@ public class BattleRepo : IBattleRepo
         {
             NotifySynergy(SynergyType.Ignite, baseEnemy);
         }
+        BlastRequest? burst = TakeBurst(baseEnemy);
         EnemyDestroyed?.Invoke(baseEnemy);
+        if (burst is BlastRequest request)
+        {
+            RequestBlast(request);
+        }
     }
 
     public void ActivateSP()
@@ -1151,12 +1166,12 @@ public class BattleRepo : IBattleRepo
     /// <inheritdoc/>
     /// </summary>
     public float HitEnemy(IBaseEnemy enemy, IBaseBullet bullet) => Hit(
-        enemy, bullet.Status.Atk * bullet.DamageMultiplier, bullet.CollisionStrategy.DamageKind, bullet.Status.Def, enemy.Status.Def);
+        enemy, bullet.Status.Atk * bullet.DamageMultiplier, bullet.CollisionStrategy.DamageKind, bullet.Status.Def, enemy.Status.Def, bullet.SourceWeapon);
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind) => Hit(enemy, atk, kind, 0f, 0f);
+    public float HitEnemy(IBaseEnemy enemy, float atk, DamageKind kind, WeaponType? weapon = null) => Hit(enemy, atk, kind, 0f, 0f, weapon);
 
     /// <summary>
     /// 会ったもの・起こしたことの数え役
@@ -1167,6 +1182,11 @@ public class BattleRepo : IBattleRepo
     /// <inheritdoc/>
     /// </summary>
     public IReadOnlyDictionary<string, int> Findings => _tally.With(_acquiredCards.Value);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public DamageReport DamageReport => _tally.Report();
 
     private void NotifySynergy(SynergyType type, IBaseEnemy enemy)
     {
@@ -1206,7 +1226,7 @@ public class BattleRepo : IBattleRepo
             multiplier *= 1f + bonus.LastStandRate;
         }
         // 敵どうしの誘爆は自分の攻撃ではないので、会心は起きない
-        if (bonus.CritRate > 0f && kind != DamageKind.ChainBlast && Roll() < bonus.CritRate)
+        if (bonus.CritRate > 0f && kind is not (DamageKind.ChainBlast or DamageKind.Burst) && Roll() < bonus.CritRate)
         {
             multiplier *= CRIT_DAMAGE;
             CriticalHit?.Invoke(enemy);
@@ -1214,16 +1234,58 @@ public class BattleRepo : IBattleRepo
         return multiplier;
     }
 
-    private float Hit(IBaseEnemy enemy, float atk, DamageKind kind, float bulletDef, float enemyDef)
+    private float Hit(IBaseEnemy enemy, float atk, DamageKind kind, float bulletDef, float enemyDef, WeaponType? weapon)
     {
         SynergyType? synergy = WeaponSynergy.OnHit(kind, enemy.IsStunned, enemy.IsPoisoned);
-        float damage = atk * enemy.DamageTakenScale * WeaponSynergy.DamageMultiplier(synergy, enemy.IsBoss)
+        float synergyRate = WeaponSynergy.DamageMultiplier(synergy, enemy.IsBoss);
+        float damage = atk * enemy.DamageTakenScale * synergyRate
             * SpecialMultiplier(enemy, kind);
         if (synergy is SynergyType type && damage > 0f)
         {
             NotifySynergy(type, enemy);
         }
-        return ReduceEnemyDurability(enemy.Status.CurrentDur, damage, bulletDef, enemyDef, kind);
+        float before = enemy.Status.CurrentDur;
+        float after = ReduceEnemyDurability(before, damage, bulletDef, enemyDef, kind);
+        _tally.Damaged(kind, weapon, before, before - after, synergyRate);
+        if (before > 0f)
+        {
+            MarkBurst(enemy, weapon, after <= 0f && WeaponSynergy.Bursts(synergy, enemy.IsBoss));
+        }
+        return after;
+    }
+
+    /// <summary>
+    /// 相乗効果で耐久が尽きた敵と、倒した武器（撃破が伝わるのは次の物理フレームなので、それまで覚えておく）
+    /// </summary>
+    private readonly Dictionary<IBaseEnemy, WeaponType?> _bursts = new();
+
+    /// <summary>
+    /// 破裂する敵を覚える。使い回された敵に前の印が残らないよう、破裂しない命中では消す
+    /// </summary>
+    private void MarkBurst(IBaseEnemy enemy, WeaponType? weapon, bool bursts)
+    {
+        if (bursts)
+        {
+            _bursts[enemy] = weapon;
+        }
+        else
+        {
+            _bursts.Remove(enemy);
+        }
+    }
+
+    /// <summary>
+    /// 相乗効果で倒した敵の破裂を取り出す（ふつうに倒したなら null）
+    /// </summary>
+    private BlastRequest? TakeBurst(IBaseEnemy enemy)
+    {
+        if (!_bursts.Remove(enemy, out WeaponType? weapon))
+        {
+            return null;
+        }
+        return new BlastRequest(
+            enemy.GlobalPosition, WeaponSynergy.BURST_RADIUS, enemy.Status.MaxDur * WeaponSynergy.BURST_DAMAGE_RATE,
+            Weapon: weapon, Kind: DamageKind.Burst, Source: enemy);
     }
 
     /// <summary>

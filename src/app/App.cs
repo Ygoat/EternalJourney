@@ -131,9 +131,6 @@ public partial class App : CanvasLayer, IApp
         // クルーCSVリーダインスタンス化
         CrewCsvReader = new CrewCsvReader();
 
-        // メニュー：スタートゲームシグナル受信時のイベント設定
-        Menu.StartGame += OnStartGame;
-
         // メニュー：デバッグモードゲームスタートシグナル受信時のイベント設定
         Menu.StartDebugGame += OnStartDebugGame;
 
@@ -237,14 +234,6 @@ public partial class App : CanvasLayer, IApp
     }
 
     /// <summary>
-    /// ゲーム開始イベント
-    /// </summary>
-    public void OnStartGame()
-    {
-        AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.SelectLoadout));
-    }
-
-    /// <summary>
     /// デバッグモードゲーム開始イベント
     /// </summary>
     public void OnStartDebugGame()
@@ -270,7 +259,6 @@ public partial class App : CanvasLayer, IApp
         // 終了時に、まだ書き込んでいない設定と、終えた時刻（留守中の報酬に使う）を保存する
         ProgressRepo.Touch();
         SaveRepo.Flush();
-        Menu.StartGame -= OnStartGame;
         Menu.StartDebugGame -= OnStartDebugGame;
         _volumeBinding?.Dispose();
         _bgmVolumeBinding?.Dispose();

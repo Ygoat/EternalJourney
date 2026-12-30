@@ -31,16 +31,20 @@ LOOK = {
     ("primary", "normal"): dict(edge=GOLD, claw=("ffffff", "fff09a", "ffc93c"), face=("8adcff", "2a86e4", "1a56ae", "4aa2f2"), lamp=("fff09a", "ffffff"), lip=("9a5618", "5a2c14")),
     ("primary", "hover"): dict(edge=("ffffff", "fff09a", "ffc93c"), claw=("ffffff",) * 3, face=("d0f4ff", "4ab0f8", "1d6fd0", "7ccafc"), lamp=("ffffff", "ffffff"), lip=("dc9420", "9a5618")),
     ("primary", "pressed"): dict(edge=("ffffff", "fff09a", "ffc93c"), claw=("ffffff",) * 3, face=("fff09a", "ffb42c", "dc9420", "ffc654"), lamp=("ffffff", "ffffff"), lip=("9a5618", "5a2c14")),
+    # 取り返しのつかない操作: 赤い面
+    ("danger", "normal"): dict(edge=STEEL, claw=("ffe0d0", "ff8a70", "d83a34"), face=("ff7a64", "c82c30", "7c1424", "de4440"), lamp=("ffb050", "ffffff"), lip=("6e1420", "3a0c18")),
+    ("danger", "hover"): dict(edge=("ffffff", "ffd0c4", "ff8a70"), claw=("ffffff",) * 3, face=("ffb4a0", "ec4440", "a01c2c", "ff6a5c"), lamp=("ffe08a", "ffffff"), lip=("a01c2c", "6e1420")),
+    ("danger", "pressed"): dict(edge=GOLD, claw=("ffffff", "fff09a", "ffc93c"), face=("ffc93c", "dc6420", "9a3418", "e88434"), lamp=("fff09a", "ffffff"), lip=("9a3418", "5a1c14")),
     # 選択タイル: 暗い面。選ぶと金具と灯が点く
     ("tile", "normal"): dict(edge=BLUE, claw=ICE, face=("1d6fd0", "15398a", "12204e", "1c4aa4"), lamp=("16408c", "1d6fd0"), lip=("16408c", "12204e")),
     ("tile", "hover"): dict(edge=ICE, claw=("ffffff",) * 3, face=("38a4f5", "1a56ae", "16408c", "2468c4"), lamp=("38a4f5", "8adcff"), lip=("1d6fd0", "16408c")),
     ("tile", "pressed"): dict(edge=GOLD, claw=("ffffff", "fff09a", "ffc93c"), face=("8adcff", "1d6fd0", "16408c", "2a7ede"), lamp=("fff09a", "ffffff"), lip=("9a5618", "5a2c14")),
 }
-for k in ("normal", "primary", "tile"):
+for k in ("normal", "primary", "tile", "danger"):
     LOOK[k, "disabled"] = dict(edge=DULL, claw=DIM, face=("4c5374", "2f3350", "1a1c30", "383d5e"), lamp=("1a1c30", "2f3350"), lip=("2f3350", "1a1c30"))
 
 # 9分割の余白（ドット）: 左右・上・下。どれも最小のボタン（64×48px）に収まる
-MARGIN = {"normal": (12, 10, 14), "primary": (14, 10, 14), "tile": (12, 14, 20)}
+MARGIN = {"normal": (12, 10, 14), "primary": (14, 10, 14), "tile": (12, 14, 20), "danger": (12, 10, 14)}
 # 市松より細かい濃淡（4×4 の組織的ディザ）
 BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
@@ -105,7 +109,7 @@ def button(kind, state):
                         put(x, y, k["edge"][1] if t % 8 < 4 else k["lip"][1])
             for x in (10, w - 11):
                 put(x, y, line)
-    elif kind == "normal":                  # 左右の発光ライン（縦にくり返す）
+    elif kind in ("normal", "danger"):      # 左右の発光ライン（縦にくり返す）
         for y in range(top - 1, h - (bottom - LIP) + 1):
             for x in (6, w - 7):
                 on = y % 4 != 1

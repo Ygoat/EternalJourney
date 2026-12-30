@@ -34,7 +34,7 @@ public partial class BaseEnemyLogic : LogicBlock, IBaseEnemyLogic
         /// <summary>
         /// 弾以外のダメージ（レーザー・放射・毒・爆発・SP）
         /// </summary>
-        public readonly record struct Damaged(float Damage, DamageKind Kind);
+        public readonly record struct Damaged(float Damage, DamageKind Kind, WeaponType? Weapon = null);
 
         /// <summary>
         /// 毒が回った（一定の間隔ごと）
@@ -114,13 +114,13 @@ public abstract partial record BaseEnemyState : LogicBlockState
         {
         }
 
-        public Type On(in BaseEnemyLogic.Input.Damaged input) => Hit(input.Damage, input.Kind);
+        public Type On(in BaseEnemyLogic.Input.Damaged input) => Hit(input.Damage, input.Kind, input.Weapon);
 
         public Type On(in BaseEnemyLogic.Input.PoisonTicked input) => Hit(Get<IBattleRepo>().PoisonDamage, DamageKind.Poison);
 
-        private Type Hit(float damage, DamageKind kind)
+        private Type Hit(float damage, DamageKind kind, WeaponType? weapon = null)
         {
-            Output(new BaseEnemyLogic.Output.ReduceDurability(Get<IBattleRepo>().HitEnemy(Get<IBaseEnemy>(), damage, kind)));
+            Output(new BaseEnemyLogic.Output.ReduceDurability(Get<IBattleRepo>().HitEnemy(Get<IBaseEnemy>(), damage, kind, weapon)));
             return ToSelf();
         }
 

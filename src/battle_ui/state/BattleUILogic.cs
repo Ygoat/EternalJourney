@@ -227,7 +227,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 SkillDefinition skill = SkillCatalog.Get(skills[i]);
                 slots[i].SetLabel(skill.Name);
                 slots[i].SetBaseCooldown(skill.Cooldown);
-                slots[i].SetIcon(skill.IconPath);
+                slots[i].SetIcon(skill.IconPath, skill.Tone);
                 slots[i].Activated += battleUI.GetSkill(skills[i]).Activate;
             }
             SpSkillDefinition sp = SpSkillCatalog.Get(Get<IGameRepo>().SelectedSpSkill);
@@ -409,7 +409,8 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.ThreatLevel.Value + 1,
                 battleRepo.Stage.Id,
                 battleRepo.Findings,
-                battleRepo.ShipSunk.Value));
+                battleRepo.ShipSunk.Value,
+                battleRepo.DamageReport));
             Get<IGameRepo>().NotifyGameOver();
             Output(new BattleUILogic.Output.GameOver());
         }

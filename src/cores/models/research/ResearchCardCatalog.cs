@@ -112,7 +112,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.LastStand, ResearchTarget.Ship, "逆境",
             "HP半分以下の威力 +{0}%", new[] { 15f, 30f, 50f, 80f }),
         new ResearchCardDefinition(ResearchCardType.KillHealUp, ResearchTarget.Ship, "残骸吸収",
-            "撃破時の回復 +{0}", new[] { 3f, 6f, 10f, 16f }),
+            "リペアコアが出る確率 +{0}%", new[] { 3f, 6f, 10f, 16f }),
         new ResearchCardDefinition(ResearchCardType.ScrapGainUp, ResearchTarget.Ship, "精錬効率",
             "スクラップの量 +{0}%", new[] { 10f, 20f, 35f, 60f }),
     };

@@ -22,6 +22,7 @@ public class ResearchUILogicSkipTest : TestClass
         logic.Set(new ResearchUILogic.Settings(5, new ResearchUILogic.Pace(2f, 0.5f), new ResearchUILogic.Pace(2f, 0.5f)));
         logic.Set(new Random(7));
         logic.Set<IGameRepo>(new GameRepo());
+        logic.Set<ISaveRepo>(new SaveRepo());
         logic.Start<ResearchUIState.Hidden>();
         repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
         repo.TryStartResearch().ShouldBeTrue();
@@ -44,6 +45,7 @@ public class ResearchUILogicSkipTest : TestClass
         logic.Set(new ResearchUILogic.Settings(5, new ResearchUILogic.Pace(2f, 0.5f), new ResearchUILogic.Pace(2f, 0.5f)));
         logic.Set(new Random(7));
         logic.Set<IGameRepo>(new GameRepo());
+        logic.Set<ISaveRepo>(new SaveRepo());
         logic.Start<ResearchUIState.Hidden>();
         repo.AddScrap(BattleRepo.INITIAL_RESEARCH_COST);
         repo.TryStartResearch();

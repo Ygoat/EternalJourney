@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/options/Options.cs" id="1_options"]
 [ext_resource type="PackedScene" path="res://src/options/OptionsPanel.tscn" id="2_panel"]
@@ -20,6 +20,24 @@ corner_radius_bottom_right = 4
 corner_detail = 1
 anti_aliasing = false
 shadow_color = Color(0.2, 0.6, 1, 0.25)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm"]
+content_margin_left = 36.0
+content_margin_top = 28.0
+content_margin_right = 36.0
+content_margin_bottom = 32.0
+bg_color = Color(0.03, 0.06, 0.12, 0.95)
+border_width_left = 5
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.35, 0.3, 0.9)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
+shadow_color = Color(1, 0.25, 0.2, 0.25)
 shadow_size = 16
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_sep"]
@@ -59,6 +77,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(540, 0)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -80,6 +99,22 @@ theme_override_styles/separator = SubResource("StyleBoxLine_sep")
 [node name="OptionsPanel" parent="Center/Panel/VBox" instance=ExtResource("2_panel")]
 layout_mode = 2
 
+[node name="NoticeLabel" type="Label" parent="Center/Panel/VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 1, 0.75, 1)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="EraseButton" type="Button" parent="Center/Panel/VBox"]
+theme_type_variation = &"DangerButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "データ消去"
+
 [node name="CloseButton" type="Button" parent="Center/Panel/VBox"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
@@ -87,3 +122,49 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Close"
 icon = ExtResource("3_back")
+
+[node name="ConfirmPanel" type="PanelContainer" parent="Center"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_confirm")
+
+[node name="VBox" type="VBoxContainer" parent="Center/ConfirmPanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="QuestionLabel" type="Label" parent="Center/ConfirmPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 1
+
+[node name="DetailLabel" type="Label" parent="Center/ConfirmPanel/VBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(500, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Answers" type="HBoxContainer" parent="Center/ConfirmPanel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="NoButton" type="Button" parent="Center/ConfirmPanel/VBox/Answers"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "やめる"
+
+[node name="YesButton" type="Button" parent="Center/ConfirmPanel/VBox/Answers"]
+theme_type_variation = &"DangerButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "はい"

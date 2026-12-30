@@ -2,6 +2,7 @@ namespace EternalJourney.ResultUI.State;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
@@ -35,6 +36,26 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         Set(new ResultUIState.InHangar());
         Set(new ResultUIState.Leaving());
     }
+
+    /// <summary>
+    /// 与ダメージの内訳に出す行の数（残りは1行にまとめる）
+    /// </summary>
+    public const int DAMAGE_ROWS = 5;
+
+    /// <summary>
+    /// まとめた行の名前
+    /// </summary>
+    public const string OTHERS = "その他";
+
+    /// <summary>
+    /// 与ダメージの内訳の1行
+    /// </summary>
+    /// <param name="Name">武器などの名前</param>
+    /// <param name="IconPath">絵（ないものは空）</param>
+    /// <param name="Ratio">棒の長さ（一番多いものを 1 とする）</param>
+    /// <param name="Share">全体に占める割合の表示</param>
+    /// <param name="Best">一番働いた武器か</param>
+    public readonly record struct DamageRow(string Name, string IconPath, float Ratio, string Share, bool Best);
 
     /// <summary>
     /// 入力定義
@@ -110,6 +131,13 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         public readonly record struct Achieved(string Text);
 
         /// <summary>
+        /// 与ダメージの内訳
+        /// </summary>
+        /// <param name="Rows">多い順の行（1つも与えていなければ空）</param>
+        /// <param name="Synergy">相乗効果の回数と、上乗せの割合</param>
+        public readonly record struct DamageShown(IReadOnlyList<DamageRow> Rows, string Synergy);
+
+        /// <summary>
         /// 再出撃までの秒読み（空なら出さない）
         /// </summary>
         public readonly record struct CountdownChanged(string Text);
@@ -131,6 +159,35 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     public static Output.CoresChanged ToCores(int earned, long owned, bool debug) => debug
         ? new Output.CoresChanged("", false)
         : new Output.CoresChanged($"コア +{earned}（所持 {ProgressText.Cores(owned)}）", true);
+
+    /// <summary>
+    /// 与ダメージの内訳を表示用にする
+    /// </summary>
+    public static Output.DamageShown ToDamage(DamageReport? report)
+    {
+        float total = report?.Shares.Sum(share => share.Damage) ?? 0f;
+        if (report is null || total <= 0f)
+        {
+            return new Output.DamageShown(Array.Empty<DamageRow>(), "");
+        }
+        List<DamageShare> shares = report.Shares.OrderByDescending(share => share.Damage).ToList();
+        DamageShare? best = shares.Find(share => share.IsWeapon);
+        if (shares.Count > DAMAGE_ROWS)
+        {
+            float rest = shares.Skip(DAMAGE_ROWS - 1).Sum(share => share.Damage);
+            shares = shares.Take(DAMAGE_ROWS - 1).Append(new DamageShare(OTHERS, "", rest, false)).ToList();
+        }
+        float most = shares.Max(share => share.Damage);
+        DamageRow[] rows = shares
+            .Select(share => new DamageRow(share.Name, share.IconPath, share.Damage / most, $"{100f * share.Damage / total:0}%", share == best))
+            .ToArray();
+        float extra = 100f * report.SynergyDamage / total;
+        string synergy = report.SynergyCount == 0
+            ? "相乗効果なし（止める＋爆発、毒＋レーザーで起きる）"
+            // 誘爆だけなら、範囲が広がるだけで威力の上乗せはない
+            : $"相乗効果 {report.SynergyCount}回{(extra >= 1f ? $" / 与ダメージの {extra:0}% を上乗せ" : "")}";
+        return new Output.DamageShown(rows, synergy);
+    }
 
     /// <summary>
     /// 新しいステージが開いた知らせ
@@ -205,6 +262,7 @@ public abstract partial record ResultUIState : LogicBlockState
                 _left = ResultUILogic.AUTO_REDEPLOY_DELAY;
                 _shownText = "";
                 Output(ResultUILogic.ToDisplay(gameRepo.Result, gameRepo.Outcome));
+                Output(ResultUILogic.ToDamage(gameRepo.Result.Damage));
                 Output(ResultUILogic.ToCores(
                     gameRepo.Reward.Cores, Get<IProgressRepo>().Progress.Value.Cores, Get<IAppRepo>().IsDebugMode));
                 Output(new ResultUILogic.Output.StageOpened(ResultUILogic.StageOpenedText(gameRepo.Reward.OpenedStage)));

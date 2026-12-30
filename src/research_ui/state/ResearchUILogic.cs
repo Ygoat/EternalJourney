@@ -78,10 +78,11 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
     /// <param name="Value">効果量（"+20%" など。ないカードは空）</param>
     /// <param name="Effect">何に効くか</param>
     /// <param name="RarityText">レアリティの表記</param>
-    /// <param name="Hint">進化までの枚数（関係ないカードは空）</param>
+    /// <param name="Hint">進化までの枚数（関係ないカードは空。効かないカードはその旨）</param>
+    /// <param name="Works">今の装備で効くか（効かないカードは暗くする）</param>
     public readonly record struct CardView(
         ResearchRarity Rarity, ResearchTarget Target, string TargetText, string Name,
-        string Value, string Effect, string RarityText, string Hint);
+        string Value, string Effect, string RarityText, string Hint, bool Works);
 
     /// <summary>
     /// カードを出すときの音（流れている BGM の調に合わせる）
@@ -98,23 +99,28 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
         best >= ResearchRarity.Legendary ? fanfare.GrandPath : fanfare.RevealPath, fanfare.ChimePitches, fanfare.AccentPitch);
 
     /// <summary>
+    /// 今の装備では効かないカードに出す文
+    /// </summary>
+    public const string USELESS_HINT = "今の装備では効かない";
+
+    /// <summary>
     /// 提示カードを表示内容に変換する
     /// </summary>
     /// <param name="cards">提示するカード</param>
-    /// <param name="acquired">これまでに取ったカード</param>
-    /// <param name="weapons">積んでいる武器</param>
-    public static IReadOnlyList<CardView> ToViews(
-        IReadOnlyList<ResearchCard> cards, IReadOnlyList<AcquiredCard> acquired, IReadOnlyList<WeaponType> weapons)
+    /// <param name="context">今の装備と、これまでの研究</param>
+    public static IReadOnlyList<CardView> ToViews(IReadOnlyList<ResearchCard> cards, ResearchContext context)
     {
+        IReadOnlyList<AcquiredCard> acquired = context.Acquired ?? Array.Empty<AcquiredCard>();
         var views = new CardView[cards.Count];
         for (int i = 0; i < cards.Count; i++)
         {
             ResearchCard card = cards[i];
             ResearchCardDefinition def = ResearchCardCatalog.Get(card.Type);
+            bool works = ResearchCardScorer.Score(card, context) > 0f;
             views[i] = new CardView(
                 card.Rarity, def.Target, ResearchCardCatalog.TargetLabel(def.Target), def.Name,
                 def.DescribeValue(card.Rarity), def.DescribeSubject(), card.Rarity.ToString().ToUpperInvariant(),
-                EvolutionCatalog.HintFor(card.Type, acquired, weapons));
+                works ? EvolutionCatalog.HintFor(card.Type, acquired, context.Weapons) : USELESS_HINT, works);
         }
         return views;
     }
@@ -200,6 +206,18 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
 public abstract partial record ResearchUIState : LogicBlockState
 {
     /// <summary>
+    /// 今の装備と、これまでの研究（カードを引く・効くかを示す・自動で選ぶ、のどれも同じものを見る）
+    /// </summary>
+    protected ResearchContext Context()
+    {
+        IGameRepo gameRepo = Get<IGameRepo>();
+        IBattleRepo battleRepo = Get<IBattleRepo>();
+        return new ResearchContext(
+            gameRepo.SelectedWeapons, gameRepo.SelectedSkills, gameRepo.SelectedSpSkill,
+            battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy, battleRepo.AcquiredCards.Value);
+    }
+
+    /// <summary>
     /// 非表示（研究開始待ち）
     /// </summary>
     public record Hidden : ResearchUIState, IGet<ResearchUILogic.Input.ResearchStarted>
@@ -241,8 +259,7 @@ public abstract partial record ResearchUIState : LogicBlockState
                 // 先に抽選しておき、溜めの演出で一番良いレアリティの色をほのめかす
                 Choosing choosing = Get<Choosing>();
                 choosing.Cards = ResearchCardPicker.Draw(
-                    Get<Random>(), Get<ResearchUILogic.Settings>().CardCount,
-                    Get<IBattleRepo>().AcquiredCards.Value, Get<IGameRepo>().SelectedWeapons);
+                    Get<Random>(), Get<ResearchUILogic.Settings>().CardCount, Context());
                 choosing.Instant = false;
                 Output(new ResearchUILogic.Output.Opened(
                     ResearchUILogic.RESEARCHING_TITLE, ResearchUILogic.BestRarity(choosing.Cards),
@@ -302,7 +319,7 @@ public abstract partial record ResearchUIState : LogicBlockState
                 ResearchRarity best = ResearchUILogic.BestRarity(Cards);
                 Output(new ResearchUILogic.Output.CardsShown(
                     ResearchUILogic.CHOOSING_TITLE,
-                    ResearchUILogic.ToViews(Cards, Get<IBattleRepo>().AcquiredCards.Value, Get<IGameRepo>().SelectedWeapons),
+                    ResearchUILogic.ToViews(Cards, Context()),
                     best, Instant,
                     Quick: !ResearchUILogic.IsFirst(Get<IBattleRepo>()),
                     ResearchUILogic.SoundsFor(FanfareCatalog.For(Get<IAppRepo>().Bgm.Value), best)));
@@ -323,11 +340,7 @@ public abstract partial record ResearchUIState : LogicBlockState
             {
                 return ToSelf();
             }
-            IGameRepo gameRepo = Get<IGameRepo>();
-            var context = new ResearchContext(
-                gameRepo.SelectedWeapons, gameRepo.SelectedSkills, gameRepo.SelectedSpSkill,
-                battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy, battleRepo.AcquiredCards.Value);
-            return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards, context)));
+            return On(new ResearchUILogic.Input.CardSelected(ResearchCardPicker.BestIndex(Cards, Context())));
         }
 
         public Type On(in ResearchUILogic.Input.Skip input)

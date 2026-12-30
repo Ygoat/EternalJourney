@@ -414,7 +414,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             foreach (Area2D area in EnemyQuery.Near(world, origin, chain.Range, chain.Count, new[] { from }))
             {
                 Vector2 to = area.GlobalPosition;
-                ((IBaseEnemy)area).TakeDamage(chain.Damage, DamageKind.Bullet);
+                ((IBaseEnemy)area).TakeDamage(chain.Damage, DamageKind.Bullet, chain.Weapon);
                 LightningArc.Draw(parent, origin, to, ChainColor, CHAIN_THICKNESS, CHAIN_DURATION);
             }
         }).CallDeferred();

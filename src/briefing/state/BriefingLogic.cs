@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ui;
 
 /// <summary>
@@ -51,6 +52,11 @@ public partial class BriefingLogic : LogicBlock, IBriefingLogic
         public readonly record struct StartPressed;
 
         /// <summary>
+        /// 編成し直すボタンを押した
+        /// </summary>
+        public readonly record struct ChangePressed;
+
+        /// <summary>
         /// 戻るボタンを押した
         /// </summary>
         public readonly record struct BackPressed;
@@ -69,7 +75,9 @@ public partial class BriefingLogic : LogicBlock, IBriefingLogic
         /// <summary>
         /// 並べる装備が変わった
         /// </summary>
-        public readonly record struct ItemsChanged(IReadOnlyList<EquipmentSlot> Items);
+        /// <param name="Items">装備</param>
+        /// <param name="Synergies">積んだ武器で成立した相乗効果の札</param>
+        public readonly record struct ItemsChanged(IReadOnlyList<EquipmentSlot> Items, IReadOnlyList<TileMark> Synergies);
 
         /// <summary>
         /// 説明を出している項目が変わった
@@ -116,6 +124,7 @@ public abstract partial record BriefingState : LogicBlockState
     public record Open : BriefingState,
         IGet<BriefingLogic.Input.ItemSelected>,
         IGet<BriefingLogic.Input.StartPressed>,
+        IGet<BriefingLogic.Input.ChangePressed>,
         IGet<BriefingLogic.Input.BackPressed>
     {
         /// <summary>
@@ -129,8 +138,9 @@ public abstract partial record BriefingState : LogicBlockState
         {
             this.OnEnter(() =>
             {
-                _items = EquipmentInfo.Slots(Get<ISaveRepo>().Loadout!, Get<IProgressRepo>().Progress.Value);
-                Output(new BriefingLogic.Output.ItemsChanged(_items));
+                Loadout loadout = Get<ISaveRepo>().Loadout!;
+                _items = EquipmentInfo.Slots(loadout, Get<IProgressRepo>().Progress.Value);
+                Output(new BriefingLogic.Output.ItemsChanged(_items, TileMark.SynergyTags(loadout.Weapons)));
                 Select(BriefingLogic.FIRST_ITEM);
             });
         }
@@ -153,7 +163,16 @@ public abstract partial record BriefingState : LogicBlockState
 
         public Type On(in BriefingLogic.Input.StartPressed input)
         {
-            Get<IAppRepo>().RequestQuickLaunch();
+            Get<IAppRepo>().RequestLaunch(GameEntry.LastLoadout);
+            return To<Closed>();
+        }
+
+        /// <summary>
+        /// 選択画面から、構成を選び直して出撃する
+        /// </summary>
+        public Type On(in BriefingLogic.Input.ChangePressed input)
+        {
+            Get<IAppRepo>().RequestLaunch(GameEntry.SelectLoadout);
             return To<Closed>();
         }
 

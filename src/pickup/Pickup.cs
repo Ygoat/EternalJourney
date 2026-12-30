@@ -55,7 +55,7 @@ public interface IPickup : IArea2D
 }
 
 /// <summary>
-/// 回収物クラス（敵が落とすスクラップ・エナジーコア。散らばったあと下に流れ、磁気パルスで船に集まる）
+/// 回収物クラス（敵が落とすスクラップ・エナジーコア・リペアコア。散らばったあと下に流れ、磁気パルスで船に集まる）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class Pickup : Area2D, IPickup, IPoolable

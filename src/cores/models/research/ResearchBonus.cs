@@ -86,8 +86,8 @@ public readonly record struct ResearchBonus
     /// <summary>ボスへのダメージの増加率</summary>
     public float BossDamageRate { get; init; }
 
-    /// <summary>敵を倒したときの回復量の加算値</summary>
-    public float KillHeal { get; init; }
+    /// <summary>リペアコアが出る確率の加算値</summary>
+    public float RepairDropRate { get; init; }
 
     /// <summary>集めるスクラップの増加率</summary>
     public float ScrapGainRate { get; init; }
@@ -174,7 +174,7 @@ public readonly record struct ResearchBonus
         BlastRadiusRate = BlastRadiusRate * count,
         ChainBlastRate = ChainBlastRate * count,
         BossDamageRate = BossDamageRate * count,
-        KillHeal = KillHeal * count,
+        RepairDropRate = RepairDropRate * count,
         ScrapGainRate = ScrapGainRate * count,
         LastStandRate = LastStandRate * count,
         DodgeRate = DodgeRate * count,
@@ -207,7 +207,7 @@ public readonly record struct ResearchBonus
         BlastRadiusRate = a.BlastRadiusRate + b.BlastRadiusRate,
         ChainBlastRate = a.ChainBlastRate + b.ChainBlastRate,
         BossDamageRate = a.BossDamageRate + b.BossDamageRate,
-        KillHeal = a.KillHeal + b.KillHeal,
+        RepairDropRate = a.RepairDropRate + b.RepairDropRate,
         ScrapGainRate = a.ScrapGainRate + b.ScrapGainRate,
         LastStandRate = a.LastStandRate + b.LastStandRate,
         DodgeRate = a.DodgeRate + b.DodgeRate,
@@ -248,7 +248,7 @@ public readonly record struct ResearchBonus
             ResearchCardType.BlastRadiusUp => this with { BlastRadiusRate = BlastRadiusRate + pct },
             ResearchCardType.ChainBlastUp => this with { ChainBlastRate = ChainBlastRate + pct },
             ResearchCardType.BossDamageUp => this with { BossDamageRate = BossDamageRate + pct },
-            ResearchCardType.KillHealUp => this with { KillHeal = KillHeal + v },
+            ResearchCardType.KillHealUp => this with { RepairDropRate = RepairDropRate + v / 100f },
             ResearchCardType.ScrapGainUp => this with { ScrapGainRate = ScrapGainRate + pct },
             ResearchCardType.LastStand => this with { LastStandRate = LastStandRate + pct },
             _ => this,

@@ -129,4 +129,27 @@ public class PickupLogicTest : TestClass
         repo.AddEnergy(1000f);
         repo.SpPercent.ShouldBe(100f);
     }
+
+    /// <summary>
+    /// リペアコアは、集めたときに船を直す
+    /// </summary>
+    [Test]
+    public void RepairCoreHealsTheShip()
+    {
+        using var repo = new BattleRepo();
+        var pickup = new Pickup { Kind = PickupKind.Repair };
+        PickupLogic logic = Create(repo, pickup);
+        float healed = 0f;
+        repo.ShipHealRequested += amount => healed += amount;
+
+        logic.Input(new PickupLogic.Input.Drop(new Vector2(300f, 200f), new LootPiece(30f, PickupSize.Small), Vector2.Zero, AREA));
+        healed.ShouldBe(0f);
+        logic.Input(new PickupLogic.Input.PulseTouched());
+        logic.Input(new PickupLogic.Input.ShipTouched());
+        healed.ShouldBe(30f);
+        repo.Scrap.Value.ShouldBe(0);
+        repo.SpPercent.ShouldBe(0f);
+        logic.Dispose();
+        pickup.Free();
+    }
 }

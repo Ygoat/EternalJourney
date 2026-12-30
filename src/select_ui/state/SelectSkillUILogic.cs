@@ -65,6 +65,11 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         public readonly record struct SelectButtonPressed;
 
         /// <summary>
+        /// 積む武器が決まった（相性の印を付け直す）
+        /// </summary>
+        public readonly record struct WeaponsChanged;
+
+        /// <summary>
         /// 戻るボタン押下
         /// </summary>
         public readonly record struct BackPressed;
@@ -84,6 +89,12 @@ public partial class SelectSkillUILogic : LogicBlock, ISelectSkillUILogic
         /// 開いているタブの変化（選んでいる数もタブに出す）
         /// </summary>
         public readonly record struct TabChanged(TabView View);
+
+        /// <summary>
+        /// 積んでいる武器との相性の変化
+        /// </summary>
+        /// <param name="Marks">スキルごとの印（合うものは札、効かないものは暗くする）</param>
+        public readonly record struct MarksChanged(IReadOnlyList<TileMark> Marks);
 
         /// <summary>
         /// 選択状態の変化
@@ -109,11 +120,12 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         IGet<SelectSkillUILogic.Input.SkillToggled>,
         IGet<SelectSkillUILogic.Input.RandomPressed>,
         IGet<SelectSkillUILogic.Input.SelectButtonPressed>,
-        IGet<SelectSkillUILogic.Input.BackPressed>
+        IGet<SelectSkillUILogic.Input.BackPressed>,
+        IGet<SelectSkillUILogic.Input.WeaponsChanged>
     {
         private static readonly TileSheet _sheet = TileSheet.Create(
             SkillCatalog.All, Enum.GetValues<SkillGroup>(), skill => skill.Group, SkillCatalog.GroupName,
-            skill => new TileView(skill.Name, skill.IconPath));
+            skill => new TileView(skill.Name, skill.IconPath, Tone: skill.Tone));
 
         // 選択状態（選んだ順）と開いているタブ。OnEnterで初期化する
         private int _tab;
@@ -122,14 +134,33 @@ public abstract partial record SelectSkillUIState : LogicBlockState
 
         public Idle()
         {
+            this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
             this.OnEnter(() =>
             {
                 _tab = 0;
                 _selected.Clear();
                 _info = new[] { SelectSkillUILogic.Guide };
                 Output(new SelectSkillUILogic.Output.Initialized(_sheet));
+                NotifyMarks();
                 NotifySelection();
             });
+            this.OnExit(() => Get<IGameRepo>().WeaponSelected -= OnWeaponSelected);
+        }
+
+        private void OnWeaponSelected() => Input(new SelectSkillUILogic.Input.WeaponsChanged());
+
+        /// <summary>
+        /// 武器を選び直したら、相性の印と説明を付け直す（選んだスキルは残す）
+        /// </summary>
+        public Type On(in SelectSkillUILogic.Input.WeaponsChanged input)
+        {
+            if (_selected.Count > 0)
+            {
+                _info = new[] { Entry(_selected[^1], _selected.Count, compact: false) };
+            }
+            NotifyMarks();
+            NotifySelection();
+            return ToSelf();
         }
 
         public Type On(in SelectSkillUILogic.Input.TabPressed input)
@@ -148,8 +179,7 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             if (input.Pressed && !_selected.Contains(input.Index) && _selected.Count < SelectSkillUILogic.MAX_SKILLS)
             {
                 _selected.Add(input.Index);
-                SkillType skill = SkillCatalog.All[input.Index].Type;
-                _info = new[] { EquipmentInfo.Skill(skill, $"SKILL {_selected.Count}/{SelectSkillUILogic.MAX_SKILLS}", compact: false) };
+                _info = new[] { Entry(input.Index, _selected.Count, compact: false) };
             }
             else if (!input.Pressed)
             {
@@ -167,11 +197,10 @@ public abstract partial record SelectSkillUIState : LogicBlockState
         public Type On(in SelectSkillUILogic.Input.RandomPressed input)
         {
             _selected.Clear();
-            _selected.AddRange(RandomPick.Distinct(Get<Random>(), SkillCatalog.All.Count, SelectSkillUILogic.MAX_SKILLS));
-            _info = _selected
-                .Select((index, order) => EquipmentInfo.Skill(
-                    SkillCatalog.All[index].Type, $"SKILL {order + 1}/{SelectSkillUILogic.MAX_SKILLS}", compact: true))
-                .ToArray();
+            // 積んだ武器に効かないスキルは引かない
+            int[] usable = Enumerable.Range(0, SkillCatalog.All.Count).Where(i => FitOf(i) != Fit.Weak).ToArray();
+            _selected.AddRange(RandomPick.Distinct(Get<Random>(), usable.Length, SelectSkillUILogic.MAX_SKILLS).Select(i => usable[i]));
+            _info = _selected.Select((index, order) => Entry(index, order + 1, compact: true)).ToArray();
             _tab = _sheet.TabOf[_selected[0]];
             NotifySelection();
             return ToSelf();
@@ -194,6 +223,15 @@ public abstract partial record SelectSkillUIState : LogicBlockState
             Get<IGameRepo>().RequestBack();
             return ToSelf();
         }
+
+        private Fit FitOf(int index) => LoadoutFit.Of(SkillCatalog.All[index], Get<IGameRepo>().SelectedWeapons);
+
+        private InfoEntry Entry(int index, int order, bool compact) => EquipmentInfo.Skill(
+            SkillCatalog.All[index].Type, $"SKILL {order}/{SelectSkillUILogic.MAX_SKILLS}", compact, FitOf(index));
+
+        private TileMark[] Marks() => Enumerable.Range(0, SkillCatalog.All.Count).Select(i => TileMark.Of(FitOf(i))).ToArray();
+
+        private void NotifyMarks() => Output(new SelectSkillUILogic.Output.MarksChanged(Marks()));
 
         private void NotifySelection()
         {

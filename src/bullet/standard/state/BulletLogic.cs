@@ -109,7 +109,8 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
         /// <param name="Count">飛び移る数</param>
         /// <param name="Range">飛び移る距離（px）</param>
         /// <param name="Damage">威力</param>
-        public readonly record struct Chain(IBaseEnemy From, int Count, float Range, float Damage);
+        /// <param name="Weapon">撃った武器</param>
+        public readonly record struct Chain(IBaseEnemy From, int Count, float Range, float Damage, WeaponType? Weapon);
 
         /// <summary>
         /// 当たった敵の次に近い敵へ跳ね返る
@@ -211,7 +212,7 @@ public abstract partial record BulletState : LogicBlockState
             {
                 _nextPulse += perks.PulseInterval;
                 Get<IBattleRepo>().RequestBlast(new BlastRequest(
-                    input.Motion.Position, perks.PulseRadius, Power(baseBullet) * perks.PulseDamageRate));
+                    input.Motion.Position, perks.PulseRadius, Power(baseBullet) * perks.PulseDamageRate, Weapon: baseBullet.SourceWeapon));
             }
             // 飛んでいられる時間が過ぎたら尽きる（爆発弾はその場で爆発する）
             bool expired = perks.LifeSeconds > 0f && input.Motion.ElapsedTime >= perks.LifeSeconds;
@@ -258,7 +259,7 @@ public abstract partial record BulletState : LogicBlockState
             }
             if (perks.ChainCount > 0)
             {
-                Output(new BulletLogic.Output.Chain(enemy, perks.ChainCount, perks.ChainRange, Power(bullet) * perks.ChainDamageRate));
+                Output(new BulletLogic.Output.Chain(enemy, perks.ChainCount, perks.ChainRange, Power(bullet) * perks.ChainDamageRate, bullet.SourceWeapon));
             }
             // 進化「連鎖電撃」: 弾が当たると、ときどき稲妻が走る（爆発弾は対象外）
             else if (bullet.CollisionStrategy.DamageKind == DamageKind.Bullet
@@ -266,7 +267,7 @@ public abstract partial record BulletState : LogicBlockState
                 && battleRepo.Roll() < EvolutionCatalog.CHAIN_CHANCE)
             {
                 Output(new BulletLogic.Output.Chain(
-                    enemy, EvolutionCatalog.CHAIN_COUNT, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * EvolutionCatalog.CHAIN_DAMAGE_RATE));
+                    enemy, EvolutionCatalog.CHAIN_COUNT, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * EvolutionCatalog.CHAIN_DAMAGE_RATE, bullet.SourceWeapon));
             }
             if (perks.RicochetRange > 0f && currentDur > 0f)
             {
@@ -346,7 +347,8 @@ public abstract partial record BulletState : LogicBlockState
                 // 弾の向きに対して斜めに広げ、進む先と左右をまんべんなく覆う
                 float angle = bullet.Rotation + ((i + 0.5f) * Mathf.Tau / count);
                 Get<IBattleRepo>().RequestBlast(new BlastRequest(
-                    bullet.GlobalPosition + (Vector2.FromAngle(angle) * distance), radius, Power(bullet) * damageRate));
+                    bullet.GlobalPosition + (Vector2.FromAngle(angle) * distance), radius, Power(bullet) * damageRate,
+                    Weapon: bullet.SourceWeapon));
             }
         }
 

@@ -93,6 +93,11 @@ public interface IProgressRepo : IDisposable
     /// </summary>
     /// <returns>加えたコア（なければ 0）</returns>
     int ClaimAchievements();
+
+    /// <summary>
+    /// 記録・構成・進み具合をすべて消して、初めて遊ぶ状態に戻す（音量などの設定は残す）
+    /// </summary>
+    void EraseAll();
 }
 
 /// <summary>
@@ -180,8 +185,7 @@ public class ProgressRepo : IProgressRepo
     }
 
     public float WeaponAtkMultiplier(WeaponType type) =>
-        WeaponCatalog.Get(type).AtkMultiplier
-        * (1f + ProgressCatalog.WEAPON_ATK_PER_LEVEL * Data.LevelOf(ProgressCatalog.IdOf(type)));
+        WeaponCatalog.MountMultiplier(WeaponCatalog.Get(type), Data.LevelOf(ProgressCatalog.IdOf(type)));
 
     public CrewDefinition Trained(CrewDefinition crew) =>
         crew.Trained(Data.LevelOf(ProgressCatalog.IdOfCrew(crew.Id)));
@@ -225,6 +229,14 @@ public class ProgressRepo : IProgressRepo
     /// </summary>
     private ProgressData Seen(ProgressData data) =>
         PendingOffline is null ? data with { LastSeen = _clock.GetUtcNow() } : data;
+
+    public void EraseAll()
+    {
+        PendingOffline = null;
+        _saveRepo.Erase();
+        _achieved = Achieved(_saveRepo.Progress);
+        _progress.Value = _saveRepo.Progress;
+    }
 
     private void Update(ProgressData data)
     {

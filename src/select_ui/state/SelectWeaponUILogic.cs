@@ -123,6 +123,13 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         public readonly record struct TabChanged(TabView View);
 
         /// <summary>
+        /// 相乗効果の表示の変化
+        /// </summary>
+        /// <param name="Marks">武器ごとの印（積んだ武器と相乗効果を起こす武器を目立たせる）</param>
+        /// <param name="Synergies">積んだ武器で成立した相乗効果の札</param>
+        public readonly record struct SynergyChanged(IReadOnlyList<TileMark> Marks, IReadOnlyList<TileMark> Synergies);
+
+        /// <summary>
         /// 選択状態の変化
         /// </summary>
         /// <param name="Equipped">武器ごとに、どこかの銃座にセットされているか</param>
@@ -302,11 +309,22 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
 
         private bool CanConfirm => _slots.All(i => i != SelectWeaponUILogic.EMPTY);
 
+        /// <summary>
+        /// 積んだ武器の相手になる武器の印（なければ付けない）
+        /// </summary>
+        private static TileMark PartnerMark(IReadOnlyList<WeaponType> mounted, WeaponDefinition weapon) =>
+            WeaponSynergy.PartnerOf(mounted, weapon) is SynergyType type
+                ? new TileMark(TileMark.ToneOf(type), WeaponSynergy.NameOf(type))
+                : default;
+
         private void NotifySelection()
         {
             bool[] equipped = Enumerable.Range(0, WeaponCatalog.All.Count).Select(i => _slots.Contains(i)).ToArray();
             SelectWeaponUILogic.SlotView[] slots = _slots.Select(SelectWeaponUILogic.ToSlotView).ToArray();
-            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_tab, i => _slots.Count(weapon => weapon == i))));
+            WeaponType[] mounted = _slots.Where(i => i != SelectWeaponUILogic.EMPTY).Select(i => WeaponCatalog.All[i].Type).ToArray();
+            TileMark[] marks = WeaponCatalog.All.Select((weapon, i) => equipped[i] || !CanUse(weapon) ? default : PartnerMark(mounted, weapon)).ToArray();
+            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_tab, i => _slots.Count(weapon => weapon == i), marks)));
+            Output(new SelectWeaponUILogic.Output.SynergyChanged(marks, TileMark.SynergyTags(mounted)));
             Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, slots, _active, _info, CanConfirm));
         }
     }

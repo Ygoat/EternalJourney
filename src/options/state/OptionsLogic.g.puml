@@ -1,12 +1,22 @@
 @startuml OptionsState
 state "OptionsState" as EternalJourney_Options_State_OptionsState {
   state "Closed" as EternalJourney_Options_State_OptionsState_Closed
+  state "EraseAsked" as EternalJourney_Options_State_OptionsState_EraseAsked
+  state "EraseAskedAgain" as EternalJourney_Options_State_OptionsState_EraseAskedAgain
   state "Open" as EternalJourney_Options_State_OptionsState_Open
 }
 
 EternalJourney_Options_State_OptionsState_Closed --> EternalJourney_Options_State_OptionsState_Open : Requested
+EternalJourney_Options_State_OptionsState_EraseAsked --> EternalJourney_Options_State_OptionsState_EraseAskedAgain : Confirmed
+EternalJourney_Options_State_OptionsState_EraseAsked --> EternalJourney_Options_State_OptionsState_Open : Cancelled
+EternalJourney_Options_State_OptionsState_EraseAskedAgain --> EternalJourney_Options_State_OptionsState_Open : Cancelled
+EternalJourney_Options_State_OptionsState_EraseAskedAgain --> EternalJourney_Options_State_OptionsState_Open : Confirmed
 EternalJourney_Options_State_OptionsState_Open --> EternalJourney_Options_State_OptionsState_Closed : ClosePressed
+EternalJourney_Options_State_OptionsState_Open --> EternalJourney_Options_State_OptionsState_EraseAsked : ErasePressed
 
 EternalJourney_Options_State_OptionsState_Closed : OnEnter → VisibilityChanged
 EternalJourney_Options_State_OptionsState_Closed : OnExit → VisibilityChanged
+EternalJourney_Options_State_OptionsState_EraseAsked : OnEnter → PromptChanged
+EternalJourney_Options_State_OptionsState_EraseAskedAgain : OnEnter → PromptChanged
+EternalJourney_Options_State_OptionsState_Open : OnEnter → NoticeChanged, PromptChanged
 @enduml

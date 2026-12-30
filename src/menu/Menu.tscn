@@ -51,7 +51,22 @@ theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
 theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 
-[node name="Buttons" type="VBoxContainer" parent="."]
+[node name="DebugButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -152.0
+offset_top = 20.0
+offset_right = -32.0
+offset_bottom = 72.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 20
+text = "Debug"
+
+[node name="Buttons" type="GridContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 modulate = Color(1, 1, 1, 0)
@@ -61,52 +76,36 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -330.0
-offset_top = -640.0
-offset_right = 330.0
-offset_bottom = -100.0
+offset_left = -328.0
+offset_top = -264.0
+offset_right = 328.0
+offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 20
-alignment = 2
-
-[node name="QuickStartButton" type="Button" parent="Buttons"]
-theme_type_variation = &"PrimaryButton"
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(340, 84)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 32
-text = "Quick Launch"
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 20
+columns = 2
 
 [node name="StartGameButton" type="Button" parent="Buttons"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(340, 84)
+custom_minimum_size = Vector2(318, 92)
 layout_mode = 2
-size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 32
 text = "Start Game"
 
-[node name="Records" type="HBoxContainer" parent="Buttons"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="HangarButton" type="Button" parent="Buttons/Records"]
+[node name="HangarButton" type="Button" parent="Buttons"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 72)
+custom_minimum_size = Vector2(318, 92)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Hangar"
 alignment = 0
 icon = ExtResource("4_hangar")
 
-[node name="CoreBadge" type="HBoxContainer" parent="Buttons/Records/HangarButton"]
+[node name="CoreBadge" type="HBoxContainer" parent="Buttons/HangarButton"]
 layout_mode = 1
 anchors_preset = 6
 anchor_left = 1.0
@@ -123,30 +122,30 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 2
 
-[node name="CoreIcon" type="TextureRect" parent="Buttons/Records/HangarButton/CoreBadge"]
+[node name="CoreIcon" type="TextureRect" parent="Buttons/HangarButton/CoreBadge"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 texture = ExtResource("px_core")
 
-[node name="CoresLabel" type="Label" parent="Buttons/Records/HangarButton/CoreBadge"]
+[node name="CoresLabel" type="Label" parent="Buttons/HangarButton/CoreBadge"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
 theme_override_font_sizes/font_size = 22
 text = "0"
 
-[node name="CodexButton" type="Button" parent="Buttons/Records"]
+[node name="CodexButton" type="Button" parent="Buttons"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 72)
+custom_minimum_size = Vector2(318, 92)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Codex"
 alignment = 0
 icon = ExtResource("5_codex")
 
-[node name="ClaimableLabel" type="Label" parent="Buttons/Records/CodexButton"]
+[node name="ClaimableLabel" type="Label" parent="Buttons/CodexButton"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 6
@@ -165,24 +164,12 @@ theme_override_font_sizes/font_size = 24
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="System" type="HBoxContainer" parent="Buttons"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="OptionsButton" type="Button" parent="Buttons/System"]
+[node name="OptionsButton" type="Button" parent="Buttons"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 72)
+custom_minimum_size = Vector2(318, 92)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Options"
 alignment = 0
 icon = ExtResource("6_options")
-
-[node name="DebugButton" type="Button" parent="Buttons/System"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(320, 72)
-layout_mode = 2
-text = "Debug"

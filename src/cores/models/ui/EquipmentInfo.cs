@@ -54,17 +54,23 @@ public static class EquipmentInfo
     /// <summary>
     /// スキル1つ分の説明（compact のときは本文を省く）
     /// </summary>
-    public static InfoEntry Skill(SkillType type, string caption, bool compact)
+    /// <param name="type">スキル</param>
+    /// <param name="caption">見出しの上の分類</param>
+    /// <param name="compact">本文を省くか</param>
+    /// <param name="fit">積んでいる武器との相性</param>
+    public static InfoEntry Skill(SkillType type, string caption, bool compact, Fit fit = Fit.Neutral)
     {
         SkillDefinition skill = SkillCatalog.Get(type);
-        return new InfoEntry(caption, skill.Name, skill.Tag, compact ? "" : skill.FullDescription,
-            new[] { new InfoStat("CT", $"{skill.Cooldown:0}秒") }, skill.IconPath);
+        return new InfoEntry(caption, skill.Name, EffectTones.NameOf(skill.Tone), compact ? "" : skill.FullDescription,
+            FitStats(fit).Prepend(new InfoStat("CT", $"{skill.Cooldown:0}秒")).ToArray(), skill.IconPath, skill.Tone);
     }
 
     /// <summary>
     /// SPスキル1つ分の説明
     /// </summary>
-    public static InfoEntry SpSkill(SpSkillDefinition def)
+    /// <param name="def">SPスキル</param>
+    /// <param name="fit">積んでいる武器との相性</param>
+    public static InfoEntry SpSkill(SpSkillDefinition def, Fit fit = Fit.Neutral)
     {
         var stats = new List<InfoStat>();
         if (def.Burst is { Damage: > 0f } burst)
@@ -83,8 +89,19 @@ public static class EquipmentInfo
         {
             stats.Add(new InfoStat("TIME", $"{def.DisplayDuration:0}秒"));
         }
-        return new InfoEntry("SP SKILL", def.Name, def.Tag, def.Description, stats, def.IconPath);
+        stats.AddRange(FitStats(fit));
+        return new InfoEntry("SP SKILL", def.Name, EffectTones.NameOf(def.Tone), def.Description, stats, def.IconPath, def.Tone);
     }
+
+    /// <summary>
+    /// 積んでいる武器との相性の欄（ふつうに効くものには出さない）
+    /// </summary>
+    private static InfoStat[] FitStats(Fit fit) => fit switch
+    {
+        Fit.Good => new[] { new InfoStat("今の武器", "よく合う") },
+        Fit.Weak => new[] { new InfoStat("今の武器", "効かない") },
+        _ => Array.Empty<InfoStat>(),
+    };
 
     /// <summary>
     /// 武器1つ分の説明
@@ -99,7 +116,7 @@ public static class EquipmentInfo
     public static InfoEntry Weapon(WeaponDefinition def, string caption, int level)
     {
         WeaponSpec spec = def.Spec;
-        float damage = spec.Damage * def.AtkMultiplier * (1f + ProgressCatalog.WEAPON_ATK_PER_LEVEL * level);
+        float damage = spec.Damage * WeaponCatalog.MountMultiplier(def, level);
         return Weapon(def, caption) with
         {
             Stats = new[]
@@ -188,9 +205,9 @@ public static class EquipmentInfo
             return new EquipmentSlot(EquipmentSection.Weapon, $"{def.Name}\nLV {level}",
                 Weapon(def, $"WEAPON / {WeaponCatalog.SlotName(slot)}", level));
         }));
-        slots.Add(new(EquipmentSection.Skill, sp.Name, SpSkill(sp)));
+        slots.Add(new(EquipmentSection.Skill, sp.Name, SpSkill(sp, LoadoutFit.Of(sp, loadout.Weapons))));
         slots.AddRange(loadout.Skills.Select(skill =>
-            new EquipmentSlot(EquipmentSection.Skill, SkillCatalog.Get(skill).Name, Skill(skill, "SKILL", compact: false))));
+            new EquipmentSlot(EquipmentSection.Skill, SkillCatalog.Get(skill).Name, Skill(skill, "SKILL", compact: false, LoadoutFit.Of(SkillCatalog.Get(skill), loadout.Weapons)))));
         slots.AddRange(CrewCatalog.Commanders.Where(crew => crew.Id == loadout.CommanderId)
             .Concat(loadout.WorkerIds.SelectMany(id => CrewCatalog.Workers.Where(crew => crew.Id == id)))
             .Select(crew =>

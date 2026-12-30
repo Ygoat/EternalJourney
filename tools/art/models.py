@@ -543,17 +543,17 @@ def scrap_large():
     gear(5, -3.6, 8, 4)
     nut(-5.4, 5, 5.2, 3.6)
 
-def orb(r, bands):
-    """エナジーコア: 光を抱えた金色の球。大きいほど、巻き付く輪が増える"""
+def orb(r, bands, shell="orb", light="ggold"):
+    """エナジーコア（金）・リペアコア（緑）: 光を抱えた球。大きいほど、巻き付く輪が増える"""
     def f():
-        ball(0, 0, 0, r, r, r, "orb")
-        ball(-r * .16, -r * .16, r * .42, r * .62, r * .62, r * .62, "ggold")
+        ball(0, 0, 0, r, r, r, shell)
+        ball(-r * .16, -r * .16, r * .42, r * .62, r * .62, r * .62, light)
         if bands >= 1:
-            tube(0, 0, r * 1.14, r * 1.36, -1, 1.6, "orb", 0.4)
+            tube(0, 0, r * 1.14, r * 1.36, -1, 1.6, shell, 0.4)
         if bands >= 2:
             for i in range(4):
                 a = i * math.tau / 4 + math.tau / 8
-                ball(r * 1.25 * math.cos(a), r * 1.25 * math.sin(a), 2, 2.2, 2.2, 2.2, "ggold")
+                ball(r * 1.25 * math.cos(a), r * 1.25 * math.sin(a), 2, 2.2, 2.2, 2.2, light)
     return f
 
 MODELS = {
@@ -592,6 +592,9 @@ MODELS = {
     "energy_core_small": (14, 14, orb(5.8, 0), 0.7),
     "energy_core_medium": (22, 22, orb(7.2, 1), 0.7),
     "energy_core_large": (32, 32, orb(10, 2), 0.7),
+    "repair_core_small": (14, 14, orb(5.8, 0, "rorb", "ggreen"), 0.7),
+    "repair_core_medium": (22, 22, orb(7.2, 1, "rorb", "ggreen"), 0.7),
+    "repair_core_large": (32, 32, orb(10, 2, "rorb", "ggreen"), 0.7),
     "gun_swarm": (4, 12, gun_swarm, 0.6),
     # タイトルのデモ用の縮小版（最後の値が倍率）
     "ship_icon": (72, 84, ship, 0.9, 0.42),

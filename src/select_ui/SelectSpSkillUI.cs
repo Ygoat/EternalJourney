@@ -78,6 +78,7 @@ public partial class SelectSpSkillUI : Control, ISelectSpSkillUI
         Binding
             .OnOutput((in SelectSpSkillUILogic.Output.Initialized output) => SpSkillTabs.Build(output.Sheet))
             .OnOutput((in SelectSpSkillUILogic.Output.TabChanged output) => SpSkillTabs.ShowTab(output.View))
+            .OnOutput((in SelectSpSkillUILogic.Output.MarksChanged output) => SpSkillTabs.SetMarks(output.Marks))
             .OnOutput((in SelectSpSkillUILogic.Output.SelectionChanged output) =>
             {
                 SpSkillTabs.SetSelected(output.Selected);

@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/briefing/Briefing.cs" id="1_briefing"]
 [ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="2_info"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="3_back"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="4_start"]
+[ext_resource type="Script" path="res://src/ui_fx/SynergyTags.cs" id="5_synergy"]
 
 [node name="Briefing" type="Control"]
 visible = false
@@ -56,11 +57,22 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="WeaponHeader" type="Label" parent="MarginContainer/VBoxContainer/WeaponGroup"]
+[node name="WeaponRow" type="HBoxContainer" parent="MarginContainer/VBoxContainer/WeaponGroup"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="WeaponHeader" type="Label" parent="MarginContainer/VBoxContainer/WeaponGroup/WeaponRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
 theme_override_font_sizes/font_size = 18
 text = "武器"
+
+[node name="SynergyTags" type="HBoxContainer" parent="MarginContainer/VBoxContainer/WeaponGroup/WeaponRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+script = ExtResource("5_synergy")
+FontSize = 16
 
 [node name="WeaponList" type="HBoxContainer" parent="MarginContainer/VBoxContainer/WeaponGroup"]
 unique_name_in_owner = true
@@ -113,11 +125,18 @@ theme_override_constants/separation = 20
 [node name="BackButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 64)
+custom_minimum_size = Vector2(170, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Back"
 icon = ExtResource("3_back")
+
+[node name="ChangeButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Change"
 
 [node name="StartButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
 theme_type_variation = &"PrimaryButton"

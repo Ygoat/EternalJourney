@@ -199,4 +199,28 @@ public class SaveRepoTest : TestClass
         repo.SetCrashSite(null);
         new SaveRepo(new SaveStore(PATH)).CrashSite.ShouldBeNull();
     }
+
+    /// <summary>
+    /// 消去したら控えからも戻らず、設定だけが残る
+    /// </summary>
+    [Test]
+    public void EraseRemovesEverythingButSettings()
+    {
+        var repo = new SaveRepo(new SaveStore(PATH));
+        repo.SetSettings(repo.Settings with { MasterVolume = 0.4f });
+        repo.SetProgress(new ProgressData { Cores = 500 });
+        repo.RecordBattle(new BattleResult(500, 60f, 5, 0, 1));
+        // 2回書いて、控えも作っておく
+        repo.RecordBattle(new BattleResult(700, 60f, 5, 0, 1));
+        repo.Flush();
+
+        repo.Erase();
+        repo.Records.TotalBattles.ShouldBe(0);
+
+        var loaded = new SaveRepo(new SaveStore(PATH));
+        loaded.Records.TotalBattles.ShouldBe(0);
+        loaded.Progress.Cores.ShouldBe(0);
+        loaded.Loadout.ShouldBeNull();
+        loaded.Settings.MasterVolume.ShouldBe(0.4f);
+    }
 }

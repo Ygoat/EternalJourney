@@ -59,8 +59,10 @@ public class ProgressRepoTest : TestClass
     {
         using ProgressRepo repo = TestProgress.Fresh(new ProgressData { Cores = 100_000 });
         repo.TryBuy(ProgressCatalog.IdOf(WeaponType.Normal)).ShouldBeTrue();
-        repo.WeaponAtkMultiplier(WeaponType.Normal).ShouldBe(1.06f, 0.0001f);
-        repo.WeaponAtkMultiplier(WeaponType.Explosion).ShouldBe(WeaponCatalog.Get(WeaponType.Explosion).AtkMultiplier);
+        repo.WeaponAtkMultiplier(WeaponType.Normal).ShouldBe(
+            WeaponCatalog.PLAYER_DAMAGE * WeaponCatalog.Get(WeaponType.Normal).AtkMultiplier * 1.06f, 0.0001f);
+        repo.WeaponAtkMultiplier(WeaponType.Explosion).ShouldBe(
+            WeaponCatalog.PLAYER_DAMAGE * WeaponCatalog.Get(WeaponType.Explosion).AtkMultiplier, 0.0001f);
     }
 
     [Test]

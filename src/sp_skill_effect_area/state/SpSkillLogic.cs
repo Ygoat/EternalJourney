@@ -93,7 +93,7 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
         /// 衝撃波の輪を見せる（衝撃波のない SP でも、発動の合図として出す）
         /// </summary>
         /// <param name="Tone">色合い</param>
-        public readonly record struct ShowWave(SpTone Tone);
+        public readonly record struct ShowWave(EffectTone Tone);
 
         /// <summary>
         /// 降り注ぐ爆発の、次の1発の狙いを付ける

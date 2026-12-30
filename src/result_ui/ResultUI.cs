@@ -56,6 +56,24 @@ public partial class ResultUI : Control, IResultUI
     public ILabel DetailLabel { get; set; } = default!;
 
     /// <summary>
+    /// 与ダメージの内訳の枠
+    /// </summary>
+    [Node]
+    public IPanelContainer DamagePanel { get; set; } = default!;
+
+    /// <summary>
+    /// 与ダメージの内訳
+    /// </summary>
+    [Node]
+    public IDamageList DamageList { get; set; } = default!;
+
+    /// <summary>
+    /// 相乗効果のまとめ
+    /// </summary>
+    [Node]
+    public ILabel SynergyLabel { get; set; } = default!;
+
+    /// <summary>
     /// 自己ベストのラベル
     /// </summary>
     [Node]
@@ -163,6 +181,12 @@ public partial class ResultUI : Control, IResultUI
                 DetailLabel.Text = o.Detail;
                 BestLabel.Text = o.Best;
                 NewRecordLabel.Visible = o.NewRecord;
+            })
+            .OnOutput((in ResultUILogic.Output.DamageShown o) =>
+            {
+                DamagePanel.Visible = o.Rows.Count > 0;
+                DamageList.SetRows(o.Rows);
+                SynergyLabel.Text = o.Synergy;
             })
             .OnOutput((in ResultUILogic.Output.StageOpened o) =>
             {

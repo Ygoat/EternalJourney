@@ -94,7 +94,7 @@ public partial class ChainBlast : Node2D, IChainBlast
             float damage = ChainBlastLogic.DamageAt(blast.Damage, blast.Radius, enemy.GlobalPosition.DistanceTo(blast.Position));
             if (damage > 0f)
             {
-                enemy.TakeDamage(damage, blast.Kind);
+                enemy.TakeDamage(damage, blast.Kind, blast.Weapon);
             }
         }
     }

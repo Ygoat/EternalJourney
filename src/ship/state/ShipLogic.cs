@@ -124,11 +124,6 @@ public abstract partial record ShipState : LogicBlockState
         private float _appliedMaxHpBonus;
 
         /// <summary>
-        /// 敵を倒したときの回復量（強化なし）
-        /// </summary>
-        private const float KILL_HEAL = 10f;
-
-        /// <summary>
         /// 研究による防御加算値（OnEnterで初期化する）
         /// </summary>
         private float _researchDef;
@@ -144,7 +139,6 @@ public abstract partial record ShipState : LogicBlockState
                 ShipDefinition definition = Get<IProgressRepo>().Ship;
                 ship.AreaEntered += OnAreaEntered;
                 battleRepo.BattleStarted += OnBattleStarted;
-                battleRepo.EnemyDestroyed += OnEnemyDestroyed;
                 battleRepo.ShipHealRequested += OnHealRequested;
                 battleRepo.ShipDamageRequested += OnDamageRequested;
                 _barrierBinding = battleRepo.ShipBarrier.Bind();
@@ -160,7 +154,6 @@ public abstract partial record ShipState : LogicBlockState
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 ship.AreaEntered -= OnAreaEntered;
                 battleRepo.BattleStarted -= OnBattleStarted;
-                battleRepo.EnemyDestroyed -= OnEnemyDestroyed;
                 battleRepo.ShipHealRequested -= OnHealRequested;
                 battleRepo.ShipDamageRequested -= OnDamageRequested;
                 _barrierBinding?.Dispose();
@@ -241,11 +234,6 @@ public abstract partial record ShipState : LogicBlockState
             // 時間経過の脅威レベルで敵の攻撃は強くなる
             return enemyAtk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.Buff.EnemyAtkMultiplier
                 * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + Math.Max(MIN_DEF, shipDef)));
-        }
-
-        private void OnEnemyDestroyed(IBaseEnemy _)
-        {
-            ApplyHeal(KILL_HEAL + Get<IBattleRepo>().Research.Value.KillHeal);
         }
 
         private void OnHealRequested(float amount)

@@ -37,6 +37,11 @@ public interface ITileTabs : IVBoxContainer
     /// タイルごとの押下状態を表示する
     /// </summary>
     void SetSelected(IReadOnlyList<bool> selected);
+
+    /// <summary>
+    /// タイルごとの印（相性）を付け替える
+    /// </summary>
+    void SetMarks(IReadOnlyList<TileMark> marks);
 }
 
 /// <summary>
@@ -149,6 +154,7 @@ public partial class TileTabs : VBoxContainer, ITileTabs
             tile.AutowrapMode = WrapAnywhere ? TextServer.AutowrapMode.Arbitrary : TextServer.AutowrapMode.WordSmart;
             tile.Toggled += pressed => TileToggled?.Invoke(index, pressed);
             grid.AddChild(tile);
+            EffectColors.Tint(tile, view.Tone);
             TileLock.Apply(tile, view.Locked);
             _tiles.Add(tile);
         }
@@ -160,6 +166,7 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         {
             _tabs[i].Text = view.Labels[i];
             _tabs[i].SetPressedNoSignal(i == view.Active);
+            TileMarks.Apply(_tabs[i], new TileMark(view.Marks[i]));
         }
         for (int i = 0; i < _tiles.Count; i++)
         {
@@ -172,6 +179,14 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         for (int i = 0; i < _tiles.Count; i++)
         {
             _tiles[i].SetPressedNoSignal(selected[i]);
+        }
+    }
+
+    public void SetMarks(IReadOnlyList<TileMark> marks)
+    {
+        for (int i = 0; i < _tiles.Count; i++)
+        {
+            TileMarks.Apply(_tiles[i], marks[i]);
         }
     }
 

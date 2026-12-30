@@ -13,7 +13,9 @@ using EternalJourney.BattleEffects.State;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -205,7 +207,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
             .OnOutput((in BattleEffectsLogic.Output.StartBeamSound output) => StartBeam(output.Type, output.Cue))
             .OnOutput((in BattleEffectsLogic.Output.StopBeamSound output) => StopBeam(output.Type))
             .OnOutput((in BattleEffectsLogic.Output.StopAllBeamSounds _) => StopAllBeams())
-            .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnPopup(SynergyColor(output.Type), output.Text, output.Position))
+            .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnPopup(EffectColors.Of(TileMark.ToneOf(output.Type)), output.Text, output.Position))
             .OnOutput((in BattleEffectsLogic.Output.ShowCritical output) => SpawnPopup(_criticalColor, output.Text, output.Position))
             .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
             .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
@@ -432,17 +434,6 @@ public partial class BattleEffects : Node2D, IBattleEffects
         tween.TweenProperty(ring, "modulate:a", 0f, 0.35f);
         tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
     }
-
-    /// <summary>
-    /// 相乗効果の色（粉砕は氷、過熱は熱、誘爆は毒の炎）
-    /// </summary>
-    private static Color SynergyColor(SynergyType type) => type switch
-    {
-        SynergyType.Shatter => new Color(0.55f, 0.95f, 1f),
-        SynergyType.Overheat => new Color(1f, 0.45f, 0.35f),
-        SynergyType.Ignite => new Color(0.95f, 0.55f, 1f),
-        _ => Colors.White,
-    };
 
     /// <summary>
     /// 相乗効果と会心の文字の大きさ

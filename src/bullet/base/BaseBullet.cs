@@ -8,6 +8,7 @@ using EternalJourney.Bullet.Strategies.Movement;
 using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.StatusEffect;
 using EternalJourney.Common.Traits;
+using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Pooling;
 using Godot;
 
@@ -25,6 +26,11 @@ public interface IBaseBullet : IBaseEntity
     /// 撃った機体（自分の弾に当たらないよう除外する）
     /// </summary>
     public Node? Shooter { get; set; }
+
+    /// <summary>
+    /// 撃った船の武器（ダメージの内訳に使う。敵の弾は null）
+    /// </summary>
+    public WeaponType? SourceWeapon { get; set; }
 
     /// <summary>
     /// ヒットシグナル
@@ -205,6 +211,11 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     /// <inheritdoc/>
     /// </summary>
     public Node? Shooter { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public WeaponType? SourceWeapon { get; set; }
 
     /// <summary>
     /// プールから取得された時のコールバック（IPoolable実装）

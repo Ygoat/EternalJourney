@@ -10,6 +10,6 @@ EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_Select
 EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : TabPressed
 EternalJourney_SelectUI_State_SelectWeaponUIState_Idle --> EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : WeaponPressed
 
-EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : NotifySelection() → SelectionChanged, TabChanged
+EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : NotifySelection() → SelectionChanged, SynergyChanged, TabChanged
 EternalJourney_SelectUI_State_SelectWeaponUIState_Idle : OnEnter → Initialized
 @enduml

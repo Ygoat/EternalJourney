@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Progress;
 
 /// <summary>
 /// 船に積める武器の種類
@@ -215,13 +216,25 @@ public static class WeaponCatalog
     public const int SLOT_COUNT = 4;
 
     /// <summary>
+    /// 船の武器全体の威力（敵も同じ武器シーンを使うので、船に積んだときだけ掛ける）。
+    /// 武器を並べるだけでは押し切れず、相乗効果のある組で差が付くよう低めにしている
+    /// </summary>
+    public const float PLAYER_DAMAGE = 0.75f;
+
+    /// <summary>
+    /// 船に積んだときの威力の倍率（全体・武器ごとの調整・強化レベル）
+    /// </summary>
+    public static float MountMultiplier(WeaponDefinition weapon, int level) =>
+        PLAYER_DAMAGE * weapon.AtkMultiplier * (1f + ProgressCatalog.WEAPON_ATK_PER_LEVEL * level);
+
+    /// <summary>
     /// 選択可能な武器（選択画面の並び順）
     /// </summary>
     public static readonly IReadOnlyList<WeaponDefinition> All = new[]
     {
         // 弾
         new WeaponDefinition(WeaponType.Normal, WeaponKind.Bullet, "通常弾", WeaponTraitType.Reload, "弾を連射し、当たった敵に毒を与える",
-            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png", new WeaponSpec(1f, 0.1f), Effects: WeaponEffect.Poison),
+            "res://src/weapon/01_NormalWeapon.tscn", "res://assets/pixel/ui/gun_normal.png", new WeaponSpec(1f, 0.1f), AtkMultiplier: 0.85f, Effects: WeaponEffect.Poison),
         new WeaponDefinition(WeaponType.Penetrate, WeaponKind.Bullet, "貫通弾", WeaponTraitType.None, "敵を貫通し、当たった敵を止める弾を撃つ",
             "res://src/weapon/02_PenetrateWeapon.tscn", "res://assets/pixel/ui/gun_penetrate.png", new WeaponSpec(1f, 0.1f), Effects: WeaponEffect.Stun | WeaponEffect.Pierce),
         new WeaponDefinition(WeaponType.Scatter, WeaponKind.Bullet, "拡散弾", WeaponTraitType.Reload, "扇状に5発の弾をばらまき、当たった敵に毒を与える。群れで来る敵に強い",
@@ -265,7 +278,7 @@ public static class WeaponCatalog
 
         // レーザー
         new WeaponDefinition(WeaponType.Laser, WeaponKind.Laser, "レーザー", WeaponTraitType.Battery, "最寄りの敵を照射し続ける",
-            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png", new WeaponSpec(1.5f, 0.1f)),
+            "res://src/weapon/04_LaserWeapon.tscn", "res://assets/pixel/ui/gun_laser.png", new WeaponSpec(1.5f, 0.1f), AtkMultiplier: 1.35f),
         new WeaponDefinition(WeaponType.PiercingLaser, WeaponKind.Laser, "貫通レーザー", WeaponTraitType.Battery, "射線上の敵をまとめて照射する",
             "res://src/weapon/05_PiercingLaserWeapon.tscn", "res://assets/pixel/ui/gun_piercing.png", new WeaponSpec(1.2f, 0.1f), Effects: WeaponEffect.Pierce),
         new WeaponDefinition(WeaponType.FreezeLaser, WeaponKind.Laser, "凍結レーザー", WeaponTraitType.Battery, "照射した敵を凍らせて止める",
@@ -281,7 +294,7 @@ public static class WeaponCatalog
         new WeaponDefinition(WeaponType.Flame, WeaponKind.Flame, "火炎", WeaponTraitType.Overheat, "扇状に炎を放ち毒を与える",
             "res://src/weapon/06_FlameWeapon.tscn", "res://assets/pixel/ui/gun_flame.png", new WeaponSpec(0.5f, 0.2f), Effects: WeaponEffect.Poison),
         new WeaponDefinition(WeaponType.Cold, WeaponKind.Flame, "冷気", WeaponTraitType.Overheat, "扇状に冷気を放ちスタンさせる",
-            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png", new WeaponSpec(0.45f, 0.25f), Effects: WeaponEffect.Stun),
+            "res://src/weapon/07_ColdWeapon.tscn", "res://assets/pixel/ui/gun_cold.png", new WeaponSpec(0.45f, 0.25f), AtkMultiplier: 1.2f, Effects: WeaponEffect.Stun),
         new WeaponDefinition(WeaponType.Toxic, WeaponKind.Flame, "毒霧", WeaponTraitType.Overheat, "とても広い範囲に毒の霧をまく",
             "res://src/weapon/29_ToxicWeapon.tscn", "res://assets/pixel/ui/gun_toxic.png", new WeaponSpec(0.35f, 0.25f), Effects: WeaponEffect.Poison),
         new WeaponDefinition(WeaponType.PlasmaTorch, WeaponKind.Flame, "プラズマ火炎", WeaponTraitType.Overheat, "細く絞った炎を遠くまで伸ばす。狙った敵をよく焼く",

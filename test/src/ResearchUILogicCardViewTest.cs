@@ -2,6 +2,7 @@ namespace EternalJourney.ResearchUI.State;
 
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
@@ -17,14 +18,34 @@ public class ResearchUILogicCardViewTest : TestClass
         {
             new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Rare),
             new ResearchCard(ResearchCardType.ShipDefUp, ResearchRarity.Legendary),
-        }, System.Array.Empty<AcquiredCard>(), new[] { WeaponType.Explosion });
+        }, new ResearchContext(new[] { WeaponType.Explosion }, System.Array.Empty<SkillType>(), default, default));
 
         views.Count.ShouldBe(2);
         views[0].ShouldBe(new ResearchUILogic.CardView(
-            ResearchRarity.Rare, ResearchTarget.Weapon, "WEAPON", "攻撃力増強", "+20%", "全ダメージ", "RARE", "進化 分裂爆発 1/3"));
+            ResearchRarity.Rare, ResearchTarget.Weapon, "WEAPON", "攻撃力増強", "+20%", "全ダメージ", "RARE", "進化 分裂爆発 1/3", Works: true));
         views[1].TargetText.ShouldBe("SHIP");
         views[1].Rarity.ShouldBe(ResearchRarity.Legendary);
         views[1].Hint.ShouldBe("");
+    }
+
+    /// <summary>
+    /// 今の装備で効かないカードは、その旨を書いて暗くする
+    /// </summary>
+    [Test]
+    public void UselessCardsSaySo()
+    {
+        var views = ResearchUILogic.ToViews(new[]
+        {
+            new ResearchCard(ResearchCardType.ReachUp, ResearchRarity.Rare),
+            new ResearchCard(ResearchCardType.HealUp, ResearchRarity.Rare),
+            new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Common),
+        }, new ResearchContext(new[] { WeaponType.Normal }, new[] { SkillType.ShipAtkUp }, SpSkillType.Stun, default));
+
+        views[0].Works.ShouldBeFalse();
+        views[0].Hint.ShouldBe("今の装備では効かない");
+        views[1].Works.ShouldBeFalse();
+        views[2].Works.ShouldBeTrue();
+        views[2].Hint.ShouldNotBe("今の装備では効かない");
     }
 
     [Test]
