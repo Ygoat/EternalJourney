@@ -22,8 +22,8 @@ SwayFrequency = 0.7
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
 script = ExtResource("2_status")
-MaxDur = 83.4
-CurrentDur = 83.4
+MaxDur = 60.0
+CurrentDur = 60.0
 Atk = 1.5
 Spd = 0.8
 Def = 80.0
