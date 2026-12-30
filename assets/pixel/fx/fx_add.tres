@@ -1,6 +1,9 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bnxj58dayl3yt"]
 
-[ext_resource type="Shader" path="res://assets/pixel/fx/fx_add.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://i8o30yxp0vqr" path="res://assets/pixel/fx/fx_add.gdshader" id="1"]
 
 [resource]
 shader = ExtResource("1")
+shader_parameter/dot_px = 2.0
+shader_parameter/alpha_steps = 5.0
+shader_parameter/tone_steps = 0.0
