@@ -3,6 +3,7 @@ import math
 from kit import poly, box, ring, cyl, tube, ball, rod, circle, mx, both
 from card_models import card_body, emblem_weapon, emblem_skill, emblem_sp
 import arsenal
+import canopy
 
 def ship(accent="blue"):
     """accent は船の種類を表す差し色。部屋・砲座の位置はどの種類でも同じにする"""
@@ -155,6 +156,13 @@ def ship_assault():
         x0, x1 = sorted((sx * 18, sx * 36))
         box(x0, 80, x1, 90, 10, 14.6, "navy", 1.2)
         box(x0 + 3, 87, x1 - 3, 92, 6, 13, "gorange", 0.6)
+
+def closed(build, style):
+    """天井をかぶせた船"""
+    def f():
+        build()
+        canopy.canopy(style)
+    return f
 
 def span(sx, a, b):
     """左右対称の部品の x 範囲（sx=-1 なら左側）"""
@@ -677,7 +685,7 @@ MODELS = {
     "gun_swarm": (4, 12, gun_swarm, 0.6),
     # タイトルのデモ用の縮小版（最後の値が倍率）
     "ship_icon": (72, 84, ship, 0.9, 0.42),
-    "ship_small": (94, 112, ship, 0.9, 0.55),
+    "ship_small": (118, 144, closed(ship, canopy.STANDARD), 0.9, 0.55),
     "ship_heavy": (168, 200, ship_heavy, 0.9),
     "ship_heavy_icon": (72, 84, ship_heavy, 0.9, 0.42),
     "ship_assault": (168, 200, ship_assault, 0.9),
