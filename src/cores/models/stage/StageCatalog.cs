@@ -82,7 +82,7 @@ public static class StageCatalog
             BossKind.Summoner, "母艦", BgmTrack.Graveyard, 2.8f, 1.8f, 2.2f),
         new(StageId.Fortress, "敵要塞", "敵の本拠地。硬い部隊が守りを固める", ImageOf("fortress"),
             new[] { EnemyKind.Heavy, EnemyKind.Column, EnemyKind.Guardian, EnemyKind.Lancer }, "重装・縦列・盾持ち・光線砲",
-            BossKind.Citadel, "要塞砲台", BgmTrack.Fortress, 4.5f, 2.5f, 3f),
+            BossKind.Citadel, "要塞砲台", BgmTrack.Fortress, 3.2f, 2f, 3f),
     };
 
     public static StageDefinition Get(StageId id) => All.First(stage => stage.Id == id);

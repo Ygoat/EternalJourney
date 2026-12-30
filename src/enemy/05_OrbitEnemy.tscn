@@ -11,8 +11,8 @@
 [sub_resource type="Resource" id="Resource_orbit_status"]
 resource_local_to_scene = true
 script = ExtResource("2_status")
-MaxDur = 50.0
-CurrentDur = 50.0
+MaxDur = 42.0
+CurrentDur = 42.0
 Atk = 1.0
 Spd = 1.0
 Def = 20.0
