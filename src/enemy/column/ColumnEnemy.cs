@@ -251,8 +251,8 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
     public override void OnPhysicsProcess(double delta)
     {
         base.OnPhysicsProcess(delta);
-        GlobalRotation = Mathf.LerpAngle(GlobalRotation, _faceAngle, BODY_ROTATION_SPEED);
-        // 感電中は動き全体を遅くする
+        GlobalRotation = Mathf.LerpAngle(GlobalRotation, _faceAngle, BODY_ROTATION_SPEED * MoveSpeedFactor);
+        // 状態異常に合わせて動き全体を遅くする
         Logic.Input(new ColumnEnemyLogic.Input.PhysicsProcess((float)delta * MoveSpeedFactor));
         UpdateBeamEnds();
     }
@@ -311,18 +311,15 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
         _hitFlash.TweenMethod(Callable.From<float>(v => Sprite2D.SelfModulate = new Color(1f + 2f * v, 1f + 2f * v, 1f + 2f * v)), 1f, 0f, 0.1f);
     }
 
-    public override void Spawn(Vector2 spawnGlobalPosition, float spawnGlobalAngle) =>
+    public override void Spawn(Vector2 spawnGlobalPosition, float spawnGlobalAngle)
+    {
+        BeginStatus();
         Logic.Input(new ColumnEnemyLogic.Input.Spawn(spawnGlobalPosition));
-
-    protected override void OnStunStart() => SetPhysicsProcess(false);
-
-    protected override void OnStunEnd() => SetPhysicsProcess(true);
-
-    protected override void OnDepletedWhileStunned() => Logic.Input(new ColumnEnemyLogic.Input.Depleted());
+    }
 
     private void OnAreaEntered(Area2D area)
     {
-        // 自分の撃った弾（ハッキング中）には当たらない
+        // 自分の撃った弾（混乱中）には当たらない
         if (area is IBaseBullet baseBullet && baseBullet.Shooter != this)
         {
             Logic.Input(new ColumnEnemyLogic.Input.BulletHit(baseBullet));
@@ -334,7 +331,7 @@ public partial class ColumnEnemy : BaseEnemy, IColumnEnemy
         GetParent().RemoveChild(this);
         GlobalPosition = Vector2.Zero;
         Status.CurrentDur = Status.MaxDur;
-        StatusEffectReceiverManager.RemoveAll();
+        EndStatus();
         BeamLine.Visible = false;
         AimLine.Visible = false;
         ChargeGlow.Visible = false;

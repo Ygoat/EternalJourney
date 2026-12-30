@@ -83,18 +83,6 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     public float Atk { get; set; } = 1f;
 
     /// <summary>
-    /// 毒を付与するか
-    /// </summary>
-    [Export]
-    public bool PoisonEnabled { get; set; }
-
-    /// <summary>
-    /// スタンを付与するか
-    /// </summary>
-    [Export]
-    public bool StunEnabled { get; set; }
-
-    /// <summary>
     /// 武器特性（リロード・オーバーヒート・チャージ・バッテリー。未設定は特性なし）
     /// </summary>
     [Export]
@@ -190,9 +178,7 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
 
         // 継続ダメージ判定に効果を伝える
         DamageArea.Atk = Atk;
-        DamageArea.SourceWeapon = MountedType;
-        DamageArea.PoisonEnabled = PoisonEnabled;
-        DamageArea.StunEnabled = StunEnabled;
+        DamageArea.Source = this.Source();
 
         ContinuousWeaponBinding
             .OnOutput((in ContinuousWeaponLogic.Output.Idling _) =>
@@ -242,6 +228,7 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
         }
 
         // 敵発見・未発見イベント
+        Radar.Prefers = this.TargetPreference(BattleRepo.Status);
         Radar.Searched += OnSearched;
         Radar.NotSearched += OnNotSearched;
 

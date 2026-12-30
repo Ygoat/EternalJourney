@@ -21,7 +21,6 @@ Piercing = false
 Thickness = 5.0
 ExtendSpeed = 600.0
 Atk = 1.15
-StunEnabled = true
 BeamColor = Color(0.55, 0.9, 1, 0.9)
 
 [node name="Sprite2D" parent="."]

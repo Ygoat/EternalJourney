@@ -243,10 +243,10 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
         if (ship != null)
         {
             Vector2 dir = GlobalPosition.DirectionTo(ship.AimPointFrom(GlobalPosition));
-            GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BODY_ROTATION_SPEED);
+            GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BODY_ROTATION_SPEED * MoveSpeedFactor);
         }
 
-        // 感電中は動き全体を遅くする
+        // 状態異常に合わせて動き全体を遅くする
         OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.PhysicsProcess(delta * MoveSpeedFactor));
     }
 
@@ -270,24 +270,13 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
 
     public override void Spawn(Vector2 spawnGlobalPosition, float spawnGlobalAngle)
     {
+        BeginStatus();
         OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.Spawn(spawnGlobalPosition, spawnGlobalAngle));
     }
 
-    /// <summary>
-    /// スタン開始：移動を停止する
-    /// </summary>
-    protected override void OnStunStart() => SetPhysicsProcess(false);
-
-    /// <summary>
-    /// スタン終了：移動を再開する
-    /// </summary>
-    protected override void OnStunEnd() => SetPhysicsProcess(true);
-
-    protected override void OnDepletedWhileStunned() => OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.Depleted());
-
     private void OnAreaEntered(Area2D area)
     {
-        // 自分の撃った弾（ハッキング中）には当たらない
+        // 自分の撃った弾（混乱中）には当たらない
         if (area is IBaseBullet baseBullet && baseBullet.Shooter != this)
         {
             OrbitEnemyLogic.Input(new OrbitEnemyLogic.Input.BulletHit(baseBullet));
@@ -317,6 +306,6 @@ public partial class OrbitEnemy : BaseEnemy, IOrbitEnemy
     {
         GlobalPosition = Vector2.Zero;
         Status.CurrentDur = Status.MaxDur;
-        StatusEffectReceiverManager.RemoveAll();
+        EndStatus();
     }
 }

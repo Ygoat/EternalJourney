@@ -273,25 +273,27 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     {
         base.OnPhysicsProcess(delta);
 
-        // 経過時間を更新
-        _elapsedTime += (float)delta;
+        // 経過時間を更新（状態異常で遅くなっている間は、動きの時間も遅く進む）
+        float moveScale = MoveSpeedFactor;
+        _elapsedTime += (float)delta * moveScale;
 
         // 船体を、いちばん近いターゲットマーカーに向けて回転
         IShip? ship = EntityTable.Get<IShip>(0);
         if (ship != null)
         {
             Vector2 dir = GlobalPosition.DirectionTo(ship.AimPointFrom(GlobalPosition));
-            GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BodyRotationSpeed);
+            GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BodyRotationSpeed * moveScale);
         }
 
         // PhysicsProcess入力（移動戦略を使用）
         StandardEnemyLogic.Input(new StandardEnemyLogic.Input.PhysicsProcess(
             Direction,
-            Status.Spd * MoveSpeedFactor,
+            Status.Spd,
             _elapsedTime,
             _movementStrategy,
             GlobalPosition,
-            GetViewportRect()));
+            GetViewportRect(),
+            moveScale));
     }
 
     /// <summary>
@@ -300,7 +302,7 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// <param name="area"></param>
     public void OnAreaEntered(Area2D area)
     {
-        // 自分の撃った弾（ハッキング中）には当たらない
+        // 自分の撃った弾（混乱中）には当たらない
         if (area is IBaseBullet baseBullet && baseBullet.Shooter != this)
         {
             StandardEnemyLogic.Input(new StandardEnemyLogic.Input.BulletHit(baseBullet));
@@ -333,21 +335,10 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
 
     public override void Spawn(Vector2 spawnGlobalPosition, float spawnGlobalAngle)
     {
+        BeginStatus();
         // TargetDiscover入力
         StandardEnemyLogic.Input(new StandardEnemyLogic.Input.Spawn(spawnGlobalPosition, spawnGlobalAngle));
     }
-
-    /// <summary>
-    /// スタン開始：移動を停止する
-    /// </summary>
-    protected override void OnStunStart() => SetPhysicsProcess(false);
-
-    /// <summary>
-    /// スタン終了：移動を再開する
-    /// </summary>
-    protected override void OnStunEnd() => SetPhysicsProcess(true);
-
-    protected override void OnDepletedWhileStunned() => StandardEnemyLogic.Input(new StandardEnemyLogic.Input.Depleted());
 
     /// <summary>
     /// 自インスタンスをツリーから一時的に取り除く
@@ -379,7 +370,7 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
         // 耐久値を回復
         Status.CurrentDur = Status.MaxDur;
         // 状態異常解除
-        StatusEffectReceiverManager.RemoveAll();
+        EndStatus();
         // 経過時間リセット
         _elapsedTime = 0f;
         // 移動戦略リセット

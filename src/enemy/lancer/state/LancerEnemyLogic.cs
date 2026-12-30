@@ -144,8 +144,8 @@ public abstract partial record LancerEnemyState : LogicBlockState
         public Type On(in LancerEnemyLogic.Input.PhysicsProcess input)
         {
             ILancerEnemy enemy = Get<ILancerEnemy>();
-            // ハッキング中は船に当てない
-            if (!enemy.IsHacked)
+            // 混乱中は船に当てない
+            if (!enemy.IsConfused)
             {
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 battleRepo.RequestShipDamage(enemy.BeamAtk * input.Delta);

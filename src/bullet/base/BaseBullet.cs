@@ -1,12 +1,13 @@
 namespace EternalJourney.Bullet.Base;
 
 using System;
+using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
 using EternalJourney.Bullet.Strategies.Collision;
 using EternalJourney.Bullet.Strategies.Movement;
 using EternalJourney.Common.BaseEntity;
-using EternalJourney.Common.StatusEffect;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Common.Traits;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Pooling;
@@ -28,9 +29,14 @@ public interface IBaseBullet : IBaseEntity
     public Node? Shooter { get; set; }
 
     /// <summary>
-    /// 撃った船の武器（ダメージの内訳に使う。敵の弾は null）
+    /// 撃った船の武器（ダメージの内訳と、状態異常の蓄積に使う。敵の弾は null）
     /// </summary>
-    public WeaponType? SourceWeapon { get; set; }
+    public WeaponSource? Source { get; set; }
+
+    /// <summary>
+    /// ほかの敵に当たったときにうつす状態異常（誤射・混乱中の敵の弾だけ）
+    /// </summary>
+    public IReadOnlyList<StatusPayload> Payload { get; set; }
 
     /// <summary>
     /// ヒットシグナル
@@ -48,11 +54,6 @@ public interface IBaseBullet : IBaseEntity
     /// <param name="shotGlobalPosition"></param>
     /// <param name="shotGlobalAngle"></param>
     public void Emit(Vector2 shotGlobalPosition, float shotGlobalAngle);
-
-    /// <summary>
-    /// 状態異常付与マネージャー
-    /// </summary>
-    public StatusEffectServerManager StatusEffectServerManager { get; set; }
 
     /// <summary>
     /// 衝突ストラテジー
@@ -86,17 +87,6 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     public delegate void RemovedEventHandler(BaseBullet bullet);
 
     /// <summary>
-    /// 状態異常の付与マネージャー。
-    /// 継承シーンはスクリプトを差し替えるため、初期化子で作ると2回作られて1つが解放されずに残る。最初に使うときに作る。
-    /// </summary>
-    public StatusEffectServerManager StatusEffectServerManager
-    {
-        get => _statusEffectServerManager ??= new StatusEffectServerManager();
-        set => _statusEffectServerManager = value;
-    }
-    private StatusEffectServerManager? _statusEffectServerManager;
-
-    /// <summary>
     /// 移動方向
     /// </summary>
     public Vector2 Direction { get; set; } = new Vector2(1, 0);
@@ -127,18 +117,6 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     /// </summary>
     [Export]
     public BulletCollisionStrategyResource? CollisionStrategyResource { get; set; }
-
-    /// <summary>
-    /// 毒状態異常の有効・無効
-    /// </summary>
-    [Export]
-    public bool PoisonEnabled { get; set; }
-
-    /// <summary>
-    /// スタン状態異常の有効・無効
-    /// </summary>
-    [Export]
-    public bool StunEnabled { get; set; }
 
     /// <summary>
     /// 特別な働き（未設定なら何もしない）
@@ -215,7 +193,12 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public WeaponType? SourceWeapon { get; set; }
+    public WeaponSource? Source { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public IReadOnlyList<StatusPayload> Payload { get; set; } = Array.Empty<StatusPayload>();
 
     /// <summary>
     /// プールから取得された時のコールバック（IPoolable実装）
@@ -235,23 +218,6 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
         // 移動・衝突ストラテジーを毎回新規生成（プール内での状態共有を避けるため）
         MovementStrategy = MovementStrategyResource?.CreateStrategy() ?? new LinearBulletMovement();
         CollisionStrategy = CollisionStrategyResource?.CreateStrategy() ?? new NormalCollisionStrategy();
-
-        // 状態異常設定を適用
-        StatusEffectServerManager.Configure<PoisonEffect>(PoisonEnabled ? 1f : 0f);
-        StatusEffectServerManager.Configure<StunEffect>(StunEnabled ? 1f : 0f);
-        StatusEffectServerManager.Configure<HackEffect>(Perks.HackChance);
-        StatusEffectServerManager.Configure<SparkEffect>(Perks.SparkChance);
-    }
-
-    /// <summary>
-    /// 状態異常の付与マネージャーはツリーに入れない（親がいない）ため、弾と一緒に解放する
-    /// </summary>
-    public virtual void OnPredelete()
-    {
-        if (IsInstanceValid(_statusEffectServerManager))
-        {
-            _statusEffectServerManager!.Free();
-        }
     }
 
     /// <summary>

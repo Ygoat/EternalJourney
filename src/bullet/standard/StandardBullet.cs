@@ -11,6 +11,7 @@ using EternalJourney.Bullet.Standard.State;
 using EternalJourney.Bullet.Strategies.Collision;
 using EternalJourney.Bullet.Strategies.Movement;
 using EternalJourney.Common.Effects;
+using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using Godot;
@@ -447,17 +448,18 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// <param name="shotGlobalAngle"></param>
     public override void Emit(Vector2 shotGlobalPosition, float shotGlobalAngle)
     {
-        // 撃った陣営で弾の見た目を変える（味方は青、敵は赤）
-        Texture2D? texture = IsPlayerOwned ? PlayerTexture : EnemyTexture;
+        // 当たる相手で弾の見た目を変える（敵に当たる弾は青、船に当たる弾は赤。混乱した敵の弾は青になる）
+        bool friendly = CollisionLayer == CollisionEntity.PlayerBullet;
+        Texture2D? texture = friendly ? PlayerTexture : EnemyTexture;
         if (texture != null && BulletSprite2D != null)
         {
             BulletSprite2D.Texture = texture;
         }
         if (Glow != null)
         {
-            Glow.Modulate = IsPlayerOwned ? PlayerGlowColor : EnemyGlowColor;
+            Glow.Modulate = friendly ? PlayerGlowColor : EnemyGlowColor;
         }
-        Color trailColor = IsPlayerOwned ? PlayerGlowColor : EnemyGlowColor;
+        Color trailColor = friendly ? PlayerGlowColor : EnemyGlowColor;
         // 線の色はグラデーション（白→透明）に陣営の色を掛けて出す
         Trail.Modulate = new Color(trailColor, 1f);
         BulletLogic.Input(new BulletLogic.Input.Emit(shotGlobalPosition, shotGlobalAngle));
@@ -481,7 +483,7 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
 
     private void OnAreaEntered(Area2D area)
     {
-        // 撃った本人には当たらない（ハッキング中の敵の弾）
+        // 撃った本人には当たらない（混乱した敵の弾）
         if (Shooter != null && area == Shooter)
         {
             return;

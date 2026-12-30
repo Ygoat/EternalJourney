@@ -21,7 +21,7 @@ MaxDur = 70.0
 CurrentDur = 70.0
 Atk = 3.0
 Spd = 0.6
-Def = 5.0
+Def = 100.0
 Size = 2.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_heavy"]

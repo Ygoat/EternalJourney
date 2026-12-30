@@ -34,11 +34,6 @@ public interface IBulletCollisionStrategy
     float GetDurabilityCost();
 
     /// <summary>
-    /// ステータスエフェクトを適用するか
-    /// </summary>
-    bool ShouldApplyStatusEffects();
-
-    /// <summary>
     /// 耐久値枯渇時のアクション
     /// </summary>
     OnDepletedAction GetOnDepletedAction();

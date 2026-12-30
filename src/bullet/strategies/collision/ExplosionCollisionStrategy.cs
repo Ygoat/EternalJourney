@@ -30,11 +30,6 @@ public class ExplosionCollisionStrategy : IBulletCollisionStrategy
     public float GetDurabilityCost() => 1.0f;
 
     /// <summary>
-    /// ステータスエフェクトは適用しない
-    /// </summary>
-    public bool ShouldApplyStatusEffects() => false;
-
-    /// <summary>
     /// 耐久値枯渇時は爆風フェーズへ
     /// </summary>
     public OnDepletedAction GetOnDepletedAction() => OnDepletedAction.Blast;

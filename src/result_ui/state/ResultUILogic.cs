@@ -197,7 +197,7 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// 与ダメージの内訳
         /// </summary>
         /// <param name="Rows">多い順の行（1つも与えていなければ空）</param>
-        /// <param name="Synergy">相乗効果の回数と、上乗せの割合</param>
+        /// <param name="Synergy">掛け合わせの回数と、与えたダメージの割合</param>
         public readonly record struct DamageShown(IReadOnlyList<DamageRow> Rows, string Synergy);
 
         /// <summary>
@@ -273,11 +273,11 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         DamageRow[] rows = shares
             .Select(share => new DamageRow(share.Name, share.IconPath, share.Damage / most, $"{100f * share.Damage / total:0}%", share == best))
             .ToArray();
-        float extra = 100f * report.SynergyDamage / total;
-        string synergy = report.SynergyCount == 0
-            ? "相乗効果なし（止める＋爆発、毒＋レーザーで起きる）"
-            // 誘爆だけなら、範囲が広がるだけで威力の上乗せはない
-            : $"相乗効果 {report.SynergyCount}回{(extra >= 1f ? $" / 与ダメージの {extra:0}% を上乗せ" : "")}";
+        float extra = 100f * report.ReactionDamage / total;
+        string synergy = report.ReactionCount == 0
+            ? "掛け合わせなし（違う属性の武器を並べると起きる）"
+            // 電解など、武器や状態異常の側を強める掛け合わせだけなら、割合は出さない
+            : $"掛け合わせ {report.ReactionCount}回{(extra >= 1f ? $" / 与ダメージの {extra:0}%" : "")}";
         return new Output.DamageShown(rows, synergy);
     }
 

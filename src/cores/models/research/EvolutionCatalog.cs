@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -40,7 +41,7 @@ public enum Evolution
     ChainLightning = 1 << 4,
 
     /// <summary>
-    /// 毒の連鎖: 毒を受けた敵を倒すと、まわりの敵へ毒が広がる
+    /// 腐食の連鎖: 腐食した敵を倒すと、まわりの敵へ腐食が広がる
     /// </summary>
     Plague = 1 << 5,
 }
@@ -139,7 +140,7 @@ public static class EvolutionCatalog
     public const float CHAIN_DAMAGE_RATE = 1f;
 
     /// <summary>
-    /// 毒の連鎖: 毒が広がる範囲の半径（px）
+    /// 腐食の連鎖: 腐食が広がる範囲の半径（px）
     /// </summary>
     public const float PLAGUE_RADIUS = 130f;
 
@@ -173,7 +174,7 @@ public static class EvolutionCatalog
             WeaponsWhere(w => w.Kind == WeaponKind.Bullet),
             new[] { ResearchCardType.CritUp, ResearchCardType.AtkUp, ResearchCardType.BossDamageUp, ResearchCardType.LastStand }),
         new EvolutionDefinition(ResearchCardType.Plague, Evolution.Plague,
-            WeaponsWhere(w => w.Has(WeaponEffect.Poison)),
+            WeaponsWhere(w => w.Element == StatusElement.Corrosion),
             new[] { ResearchCardType.PoisonUp, ResearchCardType.StatusDurationUp, ResearchCardType.ChainBlastUp }),
     };
 

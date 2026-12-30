@@ -48,10 +48,10 @@ public enum ResearchCardType
     /// <summary>会心率（ときどき威力が2倍になる）</summary>
     CritUp,
 
-    /// <summary>毒のダメージ</summary>
+    /// <summary>状態異常と掛け合わせのダメージ</summary>
     PoisonUp,
 
-    /// <summary>敵に掛けた状態異常の長さ</summary>
+    /// <summary>状態異常の溜まりやすさ</summary>
     StatusDurationUp,
 
     /// <summary>自分の爆発の範囲</summary>
@@ -87,7 +87,7 @@ public enum ResearchCardType
     /// <summary>進化: 連鎖電撃（弾）</summary>
     ChainLightning,
 
-    /// <summary>進化: 毒の連鎖（毒を与える武器）</summary>
+    /// <summary>進化: 腐食の連鎖（腐食の武器）</summary>
     Plague,
 }
 

@@ -39,7 +39,6 @@ ExtendSpeed = 260.0
 MaxReach = 165.0
 DamageInterval = 0.25
 Atk = 0.35
-PoisonEnabled = true
 GlowColor = Color(0.35, 1, 0.3, 0.5)
 
 [node name="Sprite2D" parent="."]

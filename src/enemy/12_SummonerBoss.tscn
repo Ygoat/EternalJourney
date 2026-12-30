@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
@@ -13,6 +13,7 @@
 [ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="11_add"]
 [ext_resource type="Texture2D" path="res://assets/pixel/gun_boss.tres" id="93_gun"]
 [ext_resource type="PackedScene" uid="uid://ckea0f5qnrrrv" path="res://src/weapon/03_ExplosionWeapon.tscn" id="12_explosion"]
+[ext_resource type="Script" path="res://src/weapon_trait/WeaponTraitConfig.cs" id="trait_cfg"]
 
 [sub_resource type="Resource" id="Resource_move"]
 script = ExtResource("3_move")
@@ -23,15 +24,27 @@ SwayFrequency = 0.7
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
 script = ExtResource("2_status")
-MaxDur = 460.0
-CurrentDur = 460.0
+MaxDur = 288.0
+CurrentDur = 288.0
 Atk = 3.0
 Spd = 1.3
-Def = 3.0
+Def = 60.0
 Size = 3.0
 
 [sub_resource type="RectangleShape2D" id="Shape_body"]
 size = Vector2(116, 168)
+
+[sub_resource type="Resource" id="Resource_boss_volley"]
+script = ExtResource("2_status")
+Spd = 0.9
+
+[sub_resource type="Resource" id="Resource_boss_charge"]
+script = ExtResource("trait_cfg")
+Type = 3
+Capacity = 1.0
+CostPerShot = 1.0
+LockTime = 1.5
+DamageMultiplier = 3.0
 
 [node name="12_SummonerBoss" instance=ExtResource("1_boss")]
 script = ExtResource("4_script")
@@ -66,6 +79,11 @@ shape = SubResource("Shape_body")
 [node name="Gun0" parent="." instance=ExtResource("8_normal")]
 position = Vector2(30, -76)
 BulletScale = 1.4
+PelletCount = 3
+PelletSpreadDeg = 6.0
+EnemyTraitCapacityScale = 0.125
+MountAtkMultiplier = 2.0
+Status = SubResource("Resource_boss_volley")
 
 [node name="Sprite2D" parent="Gun0"]
 scale = Vector2(2, 2)
@@ -75,6 +93,11 @@ offset = Vector2(0, 4)
 [node name="Gun1" parent="." instance=ExtResource("8_normal")]
 position = Vector2(30, 76)
 BulletScale = 1.4
+PelletCount = 3
+PelletSpreadDeg = 6.0
+EnemyTraitCapacityScale = 0.125
+MountAtkMultiplier = 2.0
+Status = SubResource("Resource_boss_volley")
 
 [node name="Sprite2D" parent="Gun1"]
 scale = Vector2(2, 2)
@@ -84,6 +107,8 @@ offset = Vector2(0, 4)
 [node name="Gun2" parent="." instance=ExtResource("12_explosion")]
 position = Vector2(46, 0)
 BulletScale = 1.4
+TraitConfig = SubResource("Resource_boss_charge")
+MountAtkMultiplier = 2.0
 
 [node name="Sprite2D" parent="Gun2"]
 scale = Vector2(2, 2)

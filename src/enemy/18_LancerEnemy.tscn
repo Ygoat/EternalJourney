@@ -18,11 +18,11 @@ SwayFrequency = 0.9
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
 script = ExtResource("2_status")
-MaxDur = 34.0
-CurrentDur = 34.0
+MaxDur = 52.0
+CurrentDur = 52.0
 Atk = 1.0
 Spd = 0.9
-Def = 2.0
+Def = 30.0
 Size = 1.6
 
 [sub_resource type="RectangleShape2D" id="Shape_body"]

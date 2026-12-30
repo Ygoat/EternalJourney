@@ -16,8 +16,8 @@ Chase = 4.0
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
 script = ExtResource("2_status")
-MaxDur = 9.0
-CurrentDur = 9.0
+MaxDur = 18.0
+CurrentDur = 18.0
 Atk = 1.0
 Spd = 1.0
 Def = 0.0

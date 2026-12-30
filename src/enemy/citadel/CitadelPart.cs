@@ -7,6 +7,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Bullet.Base;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Enemy.Base;
@@ -42,6 +43,11 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
     /// ボスの部位なので、雑魚としては数えない
     /// </summary>
     public override EnemyKind? Species => null;
+
+    /// <summary>
+    /// 状態異常は本体に溜まる
+    /// </summary>
+    public override IStatusTarget StatusHost => GetParent() as IStatusTarget ?? this;
 
     /// <summary>
     /// 壊れているか
@@ -110,7 +116,7 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
             .OnOutput((in CitadelPartLogic.Output.BrokenChanged output) => ShowBroken(output.Broken));
         AreaEntered += OnAreaEntered;
         Logic.Start<CitadelPartState.Intact>();
-        // 弾以外（レーザー・炎・毒）で減った耐久も、毎フレーム見る
+        // 弾以外（レーザー・炎）で減った耐久も、毎フレーム見る
         SetPhysicsProcess(true);
     }
 
@@ -126,7 +132,6 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
     public void Restore()
     {
         Status.CurrentDur = Status.MaxDur;
-        StatusEffectReceiverManager.RemoveAll();
         Logic.Input(new CitadelPartLogic.Input.Restored());
     }
 
@@ -135,7 +140,7 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
         IsBroken = broken;
         Sprite2D.Texture = broken ? WreckTexture : IntactTexture;
         PixelGlow.Visible = !broken;
-        // 残っていた毒などで、壊れた後も耐久が減り続けないようにする
+        // 壊れた後も当たっている炎などで、耐久が減り続けないようにする
         DamageTakenScale = broken ? 0f : 1f;
         // 残骸は狙われず、弾も素通りする（当たり判定は物理の処理中に変えられないため、フレームの終わりに変える）
         SetDeferred(CollisionObject2D.PropertyName.CollisionLayer, broken ? 0u : CollisionEntity.Enemy);
@@ -146,7 +151,6 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
         }
         if (broken)
         {
-            StatusEffectReceiverManager.RemoveAll();
             Broken?.Invoke();
         }
     }
@@ -160,7 +164,7 @@ public partial class CitadelPart : BaseEnemy, ICitadelPart
 
     private void OnAreaEntered(Area2D area)
     {
-        // 自分の撃った弾（ハッキング中）には当たらない
+        // 自分の撃った弾（混乱中）には当たらない
         if (area is IBaseBullet baseBullet && baseBullet.Shooter != this)
         {
             Logic.Input(new CitadelPartLogic.Input.BulletHit(baseBullet));

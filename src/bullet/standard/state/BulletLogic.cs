@@ -110,7 +110,7 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
         /// <param name="Range">飛び移る距離（px）</param>
         /// <param name="Damage">威力</param>
         /// <param name="Weapon">撃った武器</param>
-        public readonly record struct Chain(IBaseEnemy From, int Count, float Range, float Damage, WeaponType? Weapon);
+        public readonly record struct Chain(IBaseEnemy From, int Count, float Range, float Damage, WeaponSource? Weapon);
 
         /// <summary>
         /// 当たった敵の次に近い敵へ跳ね返る
@@ -212,7 +212,7 @@ public abstract partial record BulletState : LogicBlockState
             {
                 _nextPulse += perks.PulseInterval;
                 Get<IBattleRepo>().RequestBlast(new BlastRequest(
-                    input.Motion.Position, perks.PulseRadius, Power(baseBullet) * perks.PulseDamageRate, Weapon: baseBullet.SourceWeapon));
+                    input.Motion.Position, perks.PulseRadius, Power(baseBullet) * perks.PulseDamageRate, Source: baseBullet.Source));
             }
             // 飛んでいられる時間が過ぎたら尽きる（爆発弾はその場で爆発する）
             bool expired = perks.LifeSeconds > 0f && input.Motion.ElapsedTime >= perks.LifeSeconds;
@@ -228,12 +228,6 @@ public abstract partial record BulletState : LogicBlockState
 
             float durabilityCost = collisionStrategy.GetDurabilityCost();
             float currentDur = battleRepo.ReduceBulletDurability(baseBullet.Status.CurrentDur, durabilityCost);
-
-            // 衝突ストラテジーに基づいてステータスエフェクト適用
-            if (collisionStrategy.ShouldApplyStatusEffects())
-            {
-                baseBullet.StatusEffectServerManager.Apply(input.BaseEnemy.StatusEffectReceiverManager, battleRepo.Roll);
-            }
 
             // 耐久値変更を通知
             Output(new BulletLogic.Output.CurrentDurChange(currentDur));
@@ -259,7 +253,7 @@ public abstract partial record BulletState : LogicBlockState
             }
             if (perks.ChainCount > 0)
             {
-                Output(new BulletLogic.Output.Chain(enemy, perks.ChainCount, perks.ChainRange, Power(bullet) * perks.ChainDamageRate, bullet.SourceWeapon));
+                Output(new BulletLogic.Output.Chain(enemy, perks.ChainCount, perks.ChainRange, Power(bullet) * perks.ChainDamageRate, bullet.Source));
             }
             // 進化「連鎖電撃」: 弾が当たると、ときどき稲妻が走る（爆発弾は対象外）
             else if (bullet.CollisionStrategy.DamageKind == DamageKind.Bullet
@@ -267,7 +261,7 @@ public abstract partial record BulletState : LogicBlockState
                 && battleRepo.Roll() < EvolutionCatalog.CHAIN_CHANCE)
             {
                 Output(new BulletLogic.Output.Chain(
-                    enemy, EvolutionCatalog.CHAIN_COUNT, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * EvolutionCatalog.CHAIN_DAMAGE_RATE, bullet.SourceWeapon));
+                    enemy, EvolutionCatalog.CHAIN_COUNT, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * EvolutionCatalog.CHAIN_DAMAGE_RATE, bullet.Source));
             }
             if (perks.RicochetRange > 0f && currentDur > 0f)
             {
@@ -348,7 +342,7 @@ public abstract partial record BulletState : LogicBlockState
                 float angle = bullet.Rotation + ((i + 0.5f) * Mathf.Tau / count);
                 Get<IBattleRepo>().RequestBlast(new BlastRequest(
                     bullet.GlobalPosition + (Vector2.FromAngle(angle) * distance), radius, Power(bullet) * damageRate,
-                    Weapon: bullet.SourceWeapon));
+                    Source: bullet.Source));
             }
         }
 
@@ -360,13 +354,7 @@ public abstract partial record BulletState : LogicBlockState
             return To<EmitWait>();
         }
 
-        public Type On(in BulletLogic.Input.EnemyHit input)
-        {
-            // 爆風に触れた敵に状態異常を掛ける（毒・凍結の爆弾）
-            Get<IBaseBullet>().StatusEffectServerManager.Apply(
-                input.BaseEnemy.StatusEffectReceiverManager, Get<IBattleRepo>().Roll);
-            return ToSelf();
-        }
+        public Type On(in BulletLogic.Input.EnemyHit input) => ToSelf();
 
         public Type On(in BulletLogic.Input.TargetHit input)
         {

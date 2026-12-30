@@ -14,6 +14,7 @@ using EternalJourney.Common.Traits;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Crew.Domain;
+using EternalJourney.Enemy.Base;
 using EternalJourney.Radar;
 using EternalJourney.Weapon.Base;
 using EternalJourney.Weapon.Standard.State;
@@ -42,14 +43,9 @@ public interface IStandardWeapon : IBaseWeapon
     void SetActive(bool active);
 
     /// <summary>
-    /// ハッキングの有無を切り替える（敵の武器がほかの敵を狙うようになる）
+    /// 混乱の有無を切り替える（敵の武器がほかの敵を探すようになる）
     /// </summary>
-    void SetHacked(bool hacked);
-
-    /// <summary>
-    /// 状態異常（感電）による射撃間隔の倍率を設定する
-    /// </summary>
-    void SetFireIntervalScale(float scale);
+    void SetConfused(bool confused);
 }
 
 /// <summary>
@@ -134,6 +130,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    [Export]
     public float MountAtkMultiplier { get; set; } = 1f;
 
     /// <summary>
@@ -246,7 +243,9 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         StandardBulletFactory.BulletScale = BulletScale;
         // 撃った機体を弾に覚えさせる（敵の武器なら持ち主の敵）
         StandardBulletFactory.Shooter = GetParent();
-        StandardBulletFactory.SourceWeapon = StationIndex >= 0 ? MountedType : null;
+        StandardBulletFactory.Source = this.Source();
+        // 敵の武器は、持ち主の状態異常に従って撃つ
+        StandardBulletFactory.StatusOwner = (GetParent() as IBaseEnemy)?.StatusHost;
         StandardBulletFactory.SpreadDeg = SpreadDeg;
         StandardBulletFactory.PelletCount = PelletCount;
         StandardBulletFactory.MultiShotSpreadDeg = PelletSpreadDeg;
@@ -265,6 +264,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
                 SetPhysicsProcess(true);
             });
         // 敵発見イベント
+        Radar.Prefers = this.TargetPreference(BattleRepo.Status);
         Radar.Searched += OnSearched;
         // 敵未発見イベント
         Radar.NotSearched += OnNotSearched;
@@ -378,7 +378,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         // センターマーカーと発射口マーカーから武器の方向を計算
         WeaponDirection = CenterMarker.GlobalPosition.DirectionTo(Marker2D.GlobalPosition);
         // レーダーにて索敵された敵のうち一番近い敵のArea2Dを取得
-        // ハッキング中は持ち主の敵自身も見えるので除く
+        // 混乱中は持ち主の敵自身も見えるので除く
         Node? owner = GetParent();
         Area2D? enemy = Radar.OnAreaEnemies.FirstOrDefault(area => area != owner);
         if (enemy != null)
@@ -394,11 +394,6 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         CrewRepo.ReportThreat(StationIndex, Radar.OnAreaEnemies.Count);
         // 武器特性で撃てない間は撃たない（作業クルー不在時も自動攻撃モードで撃つ）
         if (!WeaponTrait.CanFire)
-        {
-            return;
-        }
-        // ハッキング中は狙う相手（ほかの敵）がいなければ撃たない
-        if (_hacked && enemy == null)
         {
             return;
         }
@@ -431,34 +426,9 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     public void StandDown() => Radar.SetActive(false);
 
     /// <summary>
-    /// ハッキング中か
+    /// <inheritdoc/>
     /// </summary>
-    private bool _hacked;
-
-    /// <summary>
-    /// 状態異常による射撃間隔の倍率
-    /// </summary>
-    private float _statusFireIntervalScale = 1f;
-
-    public void SetHacked(bool hacked)
-    {
-        if (IsPlayerOwned || _hacked == hacked)
-        {
-            return;
-        }
-        _hacked = hacked;
-        SetTargetMask(hacked ? CollisionEntity.Enemy : CollisionEntity.Ship);
-        StandardBulletFactory.Hacked = hacked;
-    }
-
-    public void SetFireIntervalScale(float scale)
-    {
-        _statusFireIntervalScale = scale;
-        if (_resolved)
-        {
-            UpdateWaitTime();
-        }
-    }
+    public void SetConfused(bool confused) => SetTargetMask(confused ? CollisionEntity.Enemy : CollisionEntity.Ship);
 
     public void SetPlayerOwned(bool isPlayer)
     {
@@ -490,7 +460,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     {
         StandardBulletFactory.WaitTime = IsPlayerOwned
             ? _baseFireInterval / (1f + BattleRepo.Buff.FireRate) * BattleRepo.Research.Value.FireIntervalMultiplier * _crewBonus.FireIntervalMultiplier
-            : _baseFireInterval * BattleRepo.Buff.EnemyFireIntervalMultiplier * _statusFireIntervalScale;
+            : _baseFireInterval * BattleRepo.Buff.EnemyFireIntervalMultiplier;
     }
 
     // 注意: プール運用される敵の子として、返却のたびにツリーから外れるため、OnExitTree では Dispose / 購読解除をしない。

@@ -1,5 +1,6 @@
 namespace EternalJourney.Radar;
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.AutoInject;
@@ -35,6 +36,11 @@ public interface IRadar : IArea2D
     /// 検知対象のコリジョンマスク
     /// </summary>
     public uint TargetMask { get; set; }
+
+    /// <summary>
+    /// 近さより先に選ぶ敵か（決めなければ、いちばん近い敵から並べる）
+    /// </summary>
+    public Func<Area2D, bool>? Prefers { get; set; }
 
     /// <summary>
     /// 索敵の有効・無効を切り替える（無効の間は敵を検知しない）
@@ -74,6 +80,11 @@ public partial class Radar : Area2D, IRadar
     /// </summary>
     [Export]
     public uint TargetMask { get; set; } = CollisionEntity.Enemy;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Func<Area2D, bool>? Prefers { get; set; }
 
     /// <summary>
     /// レーダーロジック
@@ -143,6 +154,7 @@ public partial class Radar : Area2D, IRadar
             .Where(e => (e.CollisionLayer & TargetMask) != 0)
             // 射撃を引きつける敵（盾持ち型）がいれば、近さより先に選ぶ
             .OrderByDescending(enemy => enemy is IBaseEnemy { DrawsFire: true })
+            .ThenByDescending(enemy => Prefers?.Invoke(enemy) == true)
             .ThenBy(enemy => GlobalPosition.DistanceTo(enemy.GlobalPosition))
             .ToList();
         // ロジックブロックにオーバーラップしている敵のArea2Dノードリストを入力

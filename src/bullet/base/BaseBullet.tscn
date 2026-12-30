@@ -17,6 +17,4 @@ Size = 0.0
 script = ExtResource("2_6x8ms")
 MovementStrategyResource = null
 CollisionStrategyResource = null
-PoisonEnabled = false
-StunEnabled = false
 Status = SubResource("Resource_suwpi")

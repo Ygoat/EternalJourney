@@ -13,6 +13,7 @@ using EternalJourney.BattleEffects.State;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.UiFx;
@@ -107,6 +108,15 @@ public partial class BattleEffects : Node2D, IBattleEffects
     /// </summary>
     [Export]
     public float HitGainDb { get; set; } = -2f;
+
+    [Export]
+    public AudioStream? StatusPeakSound { get; set; }
+
+    /// <summary>
+    /// 状態異常が最大の段階になった音に足す音量（dB）
+    /// </summary>
+    [Export]
+    public float StatusPeakGainDb { get; set; } = -10f;
 
     /// <summary>
     /// 焼ける音に足す音量（dB）
@@ -207,7 +217,9 @@ public partial class BattleEffects : Node2D, IBattleEffects
             .OnOutput((in BattleEffectsLogic.Output.StartBeamSound output) => StartBeam(output.Type, output.Cue))
             .OnOutput((in BattleEffectsLogic.Output.StopBeamSound output) => StopBeam(output.Type))
             .OnOutput((in BattleEffectsLogic.Output.StopAllBeamSounds _) => StopAllBeams())
-            .OnOutput((in BattleEffectsLogic.Output.ShowSynergy output) => SpawnPopup(EffectColors.Of(TileMark.ToneOf(output.Type)), output.Text, output.Position))
+            .OnOutput((in BattleEffectsLogic.Output.ShowReaction output) => SpawnPopup(EffectColors.Of(output.Tone), output.Text, output.Position))
+            .OnOutput((in BattleEffectsLogic.Output.ShowDischarge output) =>
+                LightningArc.Draw(this, output.From, output.To, EffectColors.Of(StatusElement.Shock), DISCHARGE_THICKNESS, DISCHARGE_DURATION))
             .OnOutput((in BattleEffectsLogic.Output.ShowCritical output) => SpawnPopup(_criticalColor, output.Text, output.Position))
             .OnOutput((in BattleEffectsLogic.Output.HitStop output) => StartHitStop(output.Duration, output.TimeScale))
             .OnOutput((in BattleEffectsLogic.Output.ScreenShake output) =>
@@ -301,6 +313,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
         SoundKind.SpActivated => SpActivatedSound,
         SoundKind.CardSelected => CardSelectedSound,
         SoundKind.GameOver => GameOverSound,
+        SoundKind.StatusPeak => StatusPeakSound,
         _ => null,
     };
 
@@ -308,6 +321,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     {
         SoundKind.Hit => HitGainDb,
         SoundKind.Sizzle => SizzleGainDb,
+        SoundKind.StatusPeak => StatusPeakGainDb,
         _ => 0f,
     };
 
@@ -436,9 +450,16 @@ public partial class BattleEffects : Node2D, IBattleEffects
     }
 
     /// <summary>
-    /// 相乗効果と会心の文字の大きさ
+    /// 掛け合わせと会心の文字の大きさ
     /// </summary>
     private const int POPUP_FONT_SIZE = 24;
+
+    /// <summary>
+    /// 放電の稲妻の太さ（px）と、消えるまでの時間（秒）
+    /// </summary>
+    private const float DISCHARGE_THICKNESS = 4f;
+
+    private const float DISCHARGE_DURATION = 0.16f;
 
     /// <summary>
     /// 会心の色（金）
@@ -446,7 +467,7 @@ public partial class BattleEffects : Node2D, IBattleEffects
     private static readonly Color _criticalColor = new(1f, 0.82f, 0.25f);
 
     /// <summary>
-    /// 相乗効果と会心: 起きた位置に短い文字を浮かべ、専用の色の光と火花を出す
+    /// 掛け合わせと会心: 起きた位置に短い文字を浮かべ、専用の色の光と火花を出す
     /// </summary>
     private void SpawnPopup(Color color, string text, Vector2 globalPosition)
     {

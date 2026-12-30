@@ -4,8 +4,9 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
-using EternalJourney.Common.StatusEffect;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
@@ -167,12 +168,21 @@ public abstract partial record SpSkillState : LogicBlockState,
         }
         IBattleRepo battleRepo = Get<IBattleRepo>();
         IBaseEnemy enemy = input.Enemy;
-        StatusEffectReceiverManager status = enemy.StatusEffectReceiverManager;
-        // 状態異常を先に掛ける（倒した敵の誘爆などが、この波の毒で起きるように）
-        ApplyStatus<PoisonEffect>(status, burst.Poison, burst.StatusDuration);
-        ApplyStatus<StunEffect>(status, burst.Stun, burst.StatusDuration);
-        ApplyStatus<HackEffect>(status, burst.Hack, burst.StatusDuration);
-        ApplyStatus<SparkEffect>(status, burst.Spark, burst.StatusDuration);
+        // 状態異常を先に与える（この波で倒した敵からも広がるように）
+        StatusField status = battleRepo.Status;
+        IStatusTarget host = enemy.StatusHost;
+        if (burst.Infects is StatusElement element)
+        {
+            status.Infect(host, element, 1f + battleRepo.Research.Value.StatusPowerRate);
+        }
+        if (burst.Stop > 0f)
+        {
+            status.Stop(host, burst.Stop);
+        }
+        if (burst.Confuse > 0f)
+        {
+            status.Confuse(host, burst.Confuse);
+        }
         if (burst.LeechPerHit > 0f)
         {
             battleRepo.RequestShipRepair(burst.LeechPerHit);
@@ -182,14 +192,6 @@ public abstract partial record SpSkillState : LogicBlockState,
             enemy.TakeDamage(battleRepo.CalcSpSkillDamage(burst.Damage) * (enemy.IsBoss ? burst.BossMultiplier : 1f), DamageKind.Sp);
         }
         return ToSelf();
-    }
-
-    private static void ApplyStatus<T>(StatusEffectReceiverManager status, bool enabled, float duration) where T : TimedStatusEffect
-    {
-        if (enabled)
-        {
-            status.Get<T>()?.Apply(duration);
-        }
     }
 
     /// <summary>

@@ -89,7 +89,7 @@ abstract class BaseEnemy {
     エネミー基底
     --
     + Status
-    + StatusEffectReceiverManager
+    + StatusHost : IStatusTarget
     --
     + Spawn()
     + RemoveSelf()
@@ -139,7 +139,7 @@ interface IPoolable {
     + OnReleased()
 }
 
-interface IStatusEffectTarget {
+interface IStatusTarget {
     状態異常対応
 }
 
@@ -159,7 +159,7 @@ BaseEnemy <|-- CitadelPart
 CitadelEnemy "1" *-- "2" CitadelPart
 
 BaseEnemy ..|> IPoolable
-BaseEnemy ..|> IStatusEffectTarget
+BaseEnemy ..|> IStatusTarget
 StandardEnemy ..|> IStandardEnemy
 @enduml
 ```
@@ -255,7 +255,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | --- | --- |
 | 雑魚 | 縁の 90px 手前から曲がり始め、縁に沿って回り込んで抜けていく（`Steer`） |
 | ボス | 船体に入る分だけを打ち消す。回り込みはしない（`Block`） |
-| 突撃型 | よけない。縁から `RamDistance` まで近づいたら体当たりする。ハッキング中は体当たりしないのでよける |
+| 突撃型 | よけない。縁から `RamDistance` まで近づいたら体当たりする。混乱中は体当たりしないのでよける |
 | 吸着機 | 回り込まず、縁で止まって取り付く（`GrabsHull`、`Block`） |
 | 周回・隊列型 | もともと船体の外（半径 300px 以上）を回るので、よける処理はない |
 
@@ -306,7 +306,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 編隊機 | `15_SquadEnemy.tscn` | 3 | 5機で船の前を左右に動き、くさび形 → 横一列 → 逆くさび形と隊形を変える（`SquadFormation`） |
 | 分裂機・分裂体 | `16_SplitterEnemy.tscn`・`17_FragmentEnemy.tscn` | 4 | 倒すと3つの分裂体が飛び散り、船へ体当たりしに来る。分裂体は分裂しない |
 | 光線砲機 | `18_LancerEnemy.tscn` | 6 | 2.6秒溜めてから 0.9秒の強い光線を撃つ。溜めている間に予告線が出る |
-| 吸着機 | `19_LeechEnemy.tscn` | 4 | 船体に取り付き、HP と SP ゲージを減らし続ける。バリアとハッキングの間は奪えない |
+| 吸着機 | `19_LeechEnemy.tscn` | 4 | 船体に取り付き、HP と SP ゲージを減らし続ける。バリアと混乱の間は奪えない |
 
 - 編隊・分裂体は `StandardEnemy` のまま、移動戦略（`SquadMovementStrategy`・`ScatterMovementStrategy`）だけで動く。何番目かは `IMovementStrategy.SetFormation` で受け取る
 - 盾・溜め・取り付きのように状態を持つ敵は、ボスと同じく `src/enemy/{型}/state/` に専用の LogicBlock を置く
@@ -334,7 +334,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 - 硬さを変えるときは `BaseEnemy.DamageTakenScale` を使う。どの攻撃にも掛かる（掛けるのは `IBattleRepo.HitEnemy` の中だけ）
 - 増援は `IBattleRepo.RequestReinforcement` で頼む。`EnemySpawner` はボス戦の間だけ受け付ける
 - ボスのゲージは「本体の耐久 ＋ `PartsDur`」。本体が倒れたら、部位が残っていても空にする
-- 壊れた部位は消さずに残骸へ差し替え、当たり判定の層を 0、`DamageTakenScale` も 0 にする（狙われ続けたり、残った毒で減り続けたりしない）
+- 壊れた部位は消さずに残骸へ差し替え、当たり判定の層を 0、`DamageTakenScale` も 0 にする（狙われ続けたり、残った腐食で減り続けたりしない）
 
 ### ステージを足す手順
 
@@ -345,20 +345,20 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 
 ---
 
-## 被弾・状態異常・相乗効果
+## 被弾・状態異常・掛け合わせ
 
-敵の耐久の計算は、すべて `IBattleRepo.HitEnemy` を通す（弾は `HitEnemy(敵, 弾)`、それ以外は `IBaseEnemy.TakeDamage(量, DamageKind)`）。防御・`DamageTakenScale`・相乗効果をここで1回だけ掛ける。
+敵の耐久の計算は、すべて `IBattleRepo.HitEnemy` を通す（弾は `HitEnemy(敵, 弾)`、それ以外は `IBaseEnemy.TakeDamage(量, DamageKind, WeaponSource)`、状態異常は `TakeStatusDamage`）。防御・`DamageTakenScale`・粉砕をここで1回だけ掛ける。
 
-| 相乗効果 | 起きる条件 | 効果 |
-| --- | --- | --- |
-| 粉砕 | 止まっている敵（冷気・貫通弾・SP のスタン）に爆発弾の爆発（敵船の爆発の巻き込みでは起きない） | 威力2倍（ボスは1.3倍） |
-| 過熱 | 毒を受けた敵（火炎・通常弾）にレーザー | 威力1.5倍 |
-| 誘爆 | 毒を受けた敵が倒れる | 爆発の半径1.5倍 |
-
-- 条件と倍率は `src/cores/models/weapon/WeaponSynergy.cs` だけで決める。起きると `SynergyTriggered` が出て、`BattleEffects` が文字と光を出す（同じ種類は1秒に1回まで）
-- 状態異常は `TimedStatusEffect` を継承して1クラス作り、`StatusEffectReceiverManager` に1行足す。時間は `TimedEffectLogic` が数える。Godot の `Timer` は使わない（ツリーに入る前の敵に掛けると動かないため）
-- 止まっている敵は物理処理が動かないので、耐久が尽きたことを `OnDepletedWhileStunned` で伝える
+- 決まりは [状態異常仕様](状態異常仕様.md)、数値は `data/masters/StatusConfig.json` にある
+- 計算は `src/common/status_effect/domain/`（Godot の描画に依存しない）。`StatusHolder` が敵1体のゲージ・起爆・継続型の反応、`StatusField` が戦場全体（範囲ダメージ・混乱・伝染・漏電・撃破の順番）を受け持つ。`IBattleRepo.Status` から使い、時間は `Battle` が物理フレームごとに進める
+- 敵は `Spawn` で `BeginStatus()`、戦場を離れるときに `EndStatus()` を呼ぶ。プールで使い回しても、前の状態は残らない
+- 移動には `MoveSpeedFactor` を掛ける。射撃の停止・混乱・発射間隔は、弾のファクトリのロジックが見る
+- 状態異常が溜まる先は `StatusHost`（ボスの部位なら本体）
+- 見た目は `EnemyStatusVisual`（アイコン・粒・混乱の輪）、文字と光と音は `BattleEffects` が出す
+- 防御はすべての攻撃に効く。敵を足すときは `Def` も決める（重装は 100、ボスは 60 が目安）
+- **燃焼は撃つたびに自損する**ので、耐久の高い敵に連射させない。ボスの砲は `PelletCount`（まとめて撃つ数）・`Status.Spd`（間隔）・`MountAtkMultiplier`（1発の威力）で決める
 - 撃破によらない爆発は `IBattleRepo.RequestBlast` で頼む。ダメージは `ChainBlast`、見た目は `BattleEffects` が受け持つ
+- デバッグモードでは、武器枠ごとのゲージ・Lv・続いている反応・残り時間が敵の横に出る
 
 ### 終盤の群れ
 

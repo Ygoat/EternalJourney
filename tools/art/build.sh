@@ -17,6 +17,7 @@ ROOT="$(cd ../.. && { pwd -W 2>/dev/null || pwd; })"
 "$PY" export_godot.py "$ABS/px" "$ROOT/assets/pixel"
 # Blender を使わない絵（効果・クルー・UI）
 "$PY" fx.py "$ROOT/assets/pixel/fx"
+"$PY" status_icons.py
 "$PY" crew.py "$ROOT/assets/pixel/crew"
 "$PY" navigator.py "$ROOT/assets/pixel/navigator"
 "$PY" ui.py "$ROOT"

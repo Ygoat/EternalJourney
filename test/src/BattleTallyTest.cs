@@ -2,7 +2,9 @@ namespace EternalJourney.Battle.Domain;
 
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
@@ -15,39 +17,51 @@ public class BattleTallyTest : TestClass
     public void DamageIsCountedPerWeaponWithoutOverkill()
     {
         var tally = new BattleTally();
-        tally.Damaged(DamageKind.Laser, WeaponType.Laser, remaining: 100f, damage: 30f, synergyRate: 1f);
+        tally.Damaged(DamageKind.Laser, WeaponType.Laser, remaining: 100f, damage: 30f, shatter: 1f);
         // 倒しきった後の余りは数えない
-        tally.Damaged(DamageKind.Laser, WeaponType.Laser, remaining: 20f, damage: 500f, synergyRate: 1f);
-        tally.Damaged(DamageKind.Poison, null, remaining: 100f, damage: 5f, synergyRate: 1f);
+        tally.Damaged(DamageKind.Laser, WeaponType.Laser, remaining: 20f, damage: 500f, shatter: 1f);
+        tally.Damaged(new StatusDamage(5f, Element: StatusElement.Corrosion), remaining: 100f, damage: 5f);
 
         DamageReport report = tally.Report();
         report.Shares[0].Damage.ShouldBe(50f);
         report.Shares[1].Damage.ShouldBe(5f);
         report.Shares[0].Name.ShouldBe("レーザー");
         report.Shares[0].IsWeapon.ShouldBeTrue();
+        report.Shares[1].Name.ShouldBe("腐食");
         report.Shares[1].IsWeapon.ShouldBeFalse();
-        report.SynergyDamage.ShouldBe(0f);
+        report.ReactionDamage.ShouldBe(0f);
     }
 
     /// <summary>
-    /// 相乗効果の上乗せは、なければ与えられなかった分だけ
+    /// 粉砕の上乗せは、なければ与えられなかった分だけ
     /// </summary>
     [Test]
-    public void SynergyDamageIsOnlyTheExtraPart()
+    public void ShatterDamageIsOnlyTheExtraPart()
     {
         var tally = new BattleTally();
-        tally.SynergyTriggered(SynergyType.Shatter);
-        tally.Damaged(DamageKind.Explosion, WeaponType.Explosion, remaining: 100f, damage: 60f, synergyRate: 3f);
-        tally.Report().SynergyDamage.ShouldBe(40f, 0.001f);
+        tally.ReactionTriggered(StatusReaction.Shatter);
+        tally.Damaged(DamageKind.Explosion, WeaponType.Explosion, remaining: 100f, damage: 60f, shatter: 3f);
+        tally.Report().ReactionDamage.ShouldBe(40f, 0.001f);
+        tally.Report().ReactionCount.ShouldBe(1);
 
-        // 相乗効果がなくても倒せていたなら、上乗せは 0
-        tally.Damaged(DamageKind.Explosion, WeaponType.Explosion, remaining: 10f, damage: 60f, synergyRate: 3f);
-        tally.Report().SynergyDamage.ShouldBe(40f, 0.001f);
-        tally.Report().SynergyCount.ShouldBe(1);
+        // 粉砕がなくても倒せていたなら、上乗せは 0
+        tally.Damaged(DamageKind.Explosion, WeaponType.Explosion, remaining: 10f, damage: 60f, shatter: 3f);
+        tally.Report().ReactionDamage.ShouldBe(40f, 0.001f);
+    }
 
-        // 破裂の巻き込みは丸ごと上乗せに数え、倒した武器の働きにする
-        tally.Damaged(DamageKind.Burst, WeaponType.Explosion, remaining: 100f, damage: 25f, synergyRate: 1f);
-        tally.Report().SynergyDamage.ShouldBe(65f, 0.001f);
-        tally.Report().Shares[0].Damage.ShouldBe(95f, 0.001f);
+    /// <summary>
+    /// 掛け合わせそのもののダメージは丸ごと数え、名前ごとの行にする
+    /// </summary>
+    [Test]
+    public void ReactionDamageHasItsOwnRow()
+    {
+        var tally = new BattleTally();
+        var shock = new StatusDamage(60f, Reaction: StatusReaction.ThermalShock);
+        tally.Damaged(shock, remaining: 100f, damage: 60f);
+        tally.Damaged(shock, remaining: 40f, damage: 60f);
+
+        DamageReport report = tally.Report();
+        report.ReactionDamage.ShouldBe(100f, 0.001f);
+        report.Shares.ShouldHaveSingleItem().ShouldBe(new DamageShare("熱衝撃", report.Shares[0].IconPath, 100f, IsWeapon: false));
     }
 }

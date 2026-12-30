@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -45,7 +46,7 @@ public static class LoadoutFit
         weapons.Count == 0 ? Fit.Neutral : OfBuff(skill.Buff, Definitions(weapons));
 
     /// <summary>
-    /// SPスキルとの相性（武器をまだ選んでいなければ Neutral）。敵に掛ける状態異常や爆発が、武器と相乗効果を起こすなら「合う」
+    /// SPスキルとの相性（武器をまだ選んでいなければ Neutral）。敵に与える状態異常が、武器の属性と掛け合わせを起こすなら「合う」
     /// </summary>
     public static Fit Of(SpSkillDefinition sp, IReadOnlyList<WeaponType> weapons)
     {
@@ -54,10 +55,10 @@ public static class LoadoutFit
             return Fit.Neutral;
         }
         IReadOnlyList<WeaponDefinition> defs = Definitions(weapons);
-        bool synergy = (sp.Burst?.Poison == true && defs.Any(WeaponSynergy.IsLaser))
-            || (sp.Burst?.Stun == true && defs.Any(WeaponSynergy.Explodes))
-            || (sp.Barrage != null && defs.Any(WeaponSynergy.Stuns));
-        if (synergy)
+        // 混乱した敵は、受けている状態異常をほかの敵へうつす
+        bool reacts = (sp.Burst?.Infects is StatusElement element && defs.Any(def => def.Element is StatusElement other && StatusReactions.Between(element, other) != null))
+            || (sp.Burst is { Confuse: > 0f } && defs.Any(def => def.Element != null));
+        if (reacts)
         {
             return Fit.Good;
         }
@@ -86,25 +87,20 @@ public static class LoadoutFit
         }
         if (bonus.BlastRadiusRate > 0f)
         {
-            matches.Add(Count(WeaponSynergy.Explodes));
+            matches.Add(Count(w => w.Kind == WeaponKind.Explosion));
         }
         if (bonus.LockTimeReduction > 0f)
         {
             matches.Add(Count(w => w.TraitType is WeaponTraitType.Reload or WeaponTraitType.Overheat or WeaponTraitType.Charge));
         }
-        if (bonus.PoisonRate > 0f)
+        if (bonus.StatusPowerRate > 0f || bonus.StatusGainRate > 0f)
         {
-            // 毒は1つの武器が掛ければ、その敵に効き続ける
-            matches.Add(weapons.Any(WeaponSynergy.Poisons) ? GOOD_WEAPONS : 0);
+            // 状態異常は1つの武器が与えれば、その敵に効き続ける
+            matches.Add(weapons.Any(w => w.Element != null) ? GOOD_WEAPONS : 0);
         }
         if (bonus.Evolutions != Evolution.None)
         {
             matches.Add(Count(w => EvolutionCatalog.All.Any(e => bonus.Has(e.Effect) && e.Weapons.Contains(w.Type))));
-        }
-        if (bonus.ChainBlastRate > 0f && weapons.Any(WeaponSynergy.Poisons))
-        {
-            // 毒を受けた敵は「誘爆」で大きく爆発する
-            matches.Add(GOOD_WEAPONS);
         }
         if (matches.Count == 0)
         {

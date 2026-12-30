@@ -17,11 +17,11 @@ MaxTurnAngle = 45.0
 [sub_resource type="Resource" id="Resource_hmenm_status"]
 resource_local_to_scene = true
 script = ExtResource("2_hmsts")
-MaxDur = 8.0
-CurrentDur = 8.0
+MaxDur = 16.0
+CurrentDur = 16.0
 Atk = 3.0
 Spd = 0.4
-Def = 0.5
+Def = 0.0
 Size = 0.8
 
 [node name="03_HomingEnemy" instance=ExtResource("1_hmenm")]

@@ -7,6 +7,7 @@ using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
@@ -59,10 +60,11 @@ public static class BuildInfo
             $"武器: {string.Join(" / ", build.Weapons.Select(type => WeaponCatalog.Get(type).Name))}",
             $"SP: {SpSkillCatalog.Get(build.SpSkill).Name}   指揮官: {commander}",
             $"スキル: {string.Join(" / ", build.Skills.Select(type => SkillCatalog.Get(type).Name))}");
-        IReadOnlyList<SynergyType> synergies = WeaponSynergy.Formed(build.Weapons);
+        string[] reactions = WeaponReactions.Formed(build.Weapons).Select(def => def.Name)
+            .Concat(WeaponReactions.Infects(build.Weapons) ? new[] { WeaponReactions.INFECTION } : Array.Empty<string>()).ToArray();
         return new InfoEntry("BUILD", name, StageCatalog.Get(build.Stage).Name, body,
-            synergies.Count == 0
+            reactions.Length == 0
                 ? Array.Empty<InfoStat>()
-                : new[] { new InfoStat("相乗効果", string.Join(" / ", synergies.Select(WeaponSynergy.NameOf))) });
+                : new[] { new InfoStat("掛け合わせ", string.Join(" / ", reactions)) });
     }
 }

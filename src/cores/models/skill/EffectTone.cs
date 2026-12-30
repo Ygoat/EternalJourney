@@ -25,16 +25,16 @@ public enum EffectTone
     /// <summary>爆発</summary>
     Blast,
 
-    /// <summary>毒</summary>
+    /// <summary>腐食などの状態異常</summary>
     Poison,
 
-    /// <summary>凍結・スタン</summary>
+    /// <summary>停止</summary>
     Freeze,
 
     /// <summary>感電</summary>
     Spark,
 
-    /// <summary>ハッキングと弱体化</summary>
+    /// <summary>混乱と弱体化</summary>
     Disrupt,
 
     /// <summary>防御・回避・無敵</summary>
@@ -62,8 +62,8 @@ public static class EffectTones
         EffectTone.Bullet => "弾",
         EffectTone.Beam => "光線",
         EffectTone.Blast => "爆発",
-        EffectTone.Poison => "毒",
-        EffectTone.Freeze => "凍結",
+        EffectTone.Poison => "異常",
+        EffectTone.Freeze => "停止",
         EffectTone.Spark => "感電",
         EffectTone.Disrupt => "妨害",
         EffectTone.Guard => "防御",
@@ -81,7 +81,7 @@ public static class EffectTones
         { Regen: > 0f } or { Bonus.RepairDropRate: > 0f } => EffectTone.Repair,
         { Barrier: > 0 } or { ShipDef: > 0f } or { Bonus.DodgeRate: > 0f } => EffectTone.Guard,
         { EnemyAtkCut: > 0f } or { EnemyFireDelay: > 0f } => EffectTone.Disrupt,
-        { Bonus.PoisonRate: > 0f } => EffectTone.Poison,
+        { Bonus.StatusPowerRate: > 0f } => EffectTone.Poison,
         { Bonus.ReachRate: > 0f } or { Bonus.Evolutions: Evolution.BranchBeam | Evolution.RingSpray } => EffectTone.Beam,
         { BulletSpeed: > 0f } or { ArmorPierce: > 0f } or { Bonus.ExtraShots: > 0 } or { Bonus.BulletSizeRate: > 0f }
             or { Bonus.Evolutions: Evolution.OmniShot | Evolution.SplitBlast } => EffectTone.Bullet,

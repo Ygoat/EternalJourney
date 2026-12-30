@@ -17,6 +17,8 @@ public static class GDJsonHelper
     private static readonly JsonSerializerOptions Options = new()
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+        // JSON の camelCase と C# の PascalCase を対応させる
+        PropertyNameCaseInsensitive = true,
     };
 
     /// <summary>

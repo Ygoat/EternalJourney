@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://src/battle_effects/BattleEffects.cs" id="1_effects"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/sizzle.tres" id="5_sizzle"]
@@ -8,6 +8,7 @@
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/card_selected.tres" id="10_card"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/game_over.tres" id="11_lose"]
 [ext_resource type="AudioStream" path="res://assets/sounds/sets/hit.tres" id="14_hit"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sfx_zap.ogg" id="15_peak"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/flash.png" id="px_flash"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/ring.png" id="px_ring"]
@@ -29,3 +30,4 @@ DamagedSound = ExtResource("7_damaged")
 SpActivatedSound = ExtResource("8_sp")
 CardSelectedSound = ExtResource("10_card")
 GameOverSound = ExtResource("11_lose")
+StatusPeakSound = ExtResource("15_peak")

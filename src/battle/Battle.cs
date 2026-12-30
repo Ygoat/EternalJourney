@@ -142,6 +142,11 @@ public partial class Battle : Node2D, IBattle
         BattleRepo.NotifyBattleStarted();
     }
 
+    /// <summary>
+    /// 敵の状態異常の時間を進める
+    /// </summary>
+    public void OnPhysicsProcess(double delta) => BattleRepo.Status.Advance((float)delta);
+
     public void OnExitTree()
     {
         // バトルを抜けたら一時停止を残さない（タイトルへ戻る・リザルトへ進む場合）

@@ -9,7 +9,6 @@
 
 [sub_resource type="Resource" id="Resource_perks"]
 script = ExtResource("6_perks")
-SparkChance = 0.2
 ChainCount = 3
 ChainRange = 190.0
 ChainDamageRate = 0.6

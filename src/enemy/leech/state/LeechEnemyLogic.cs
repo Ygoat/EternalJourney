@@ -107,9 +107,9 @@ public abstract partial record LeechEnemyState : LogicBlockState
         public Type On(in LeechEnemyLogic.Input.PhysicsProcess input)
         {
             ILeechEnemy enemy = Get<ILeechEnemy>();
-            // ハッキング中と、バリアに守られている間は奪えない
+            // 混乱中と、バリアに守られている間は奪えない
             IBattleRepo battleRepo = Get<IBattleRepo>();
-            if (!enemy.IsHacked && !battleRepo.ShipBarrier.Value)
+            if (!enemy.IsConfused && !battleRepo.ShipBarrier.Value)
             {
                 battleRepo.RequestShipDamage(enemy.BiteAtk * input.Delta);
                 battleRepo.DrainEnergy(enemy.SpDrain * input.Delta);

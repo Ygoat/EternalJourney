@@ -9,6 +9,7 @@ using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
@@ -29,6 +30,7 @@ public class CatalogIconPathTest : TestClass
             .Concat(CodexCatalog.All.Select(d => d.IconPath))
             .Concat(ShipCatalog.All.SelectMany(d => new[] { d.SpritePath, d.GlowPath, d.IconPath, d.ModelPath }))
             .Concat(StageCatalog.All.Select(d => d.ImagePath))
+            .Concat(Enum.GetValues<StatusElement>().Select(StatusElements.IconPathOf))
             .ToArray();
 
         foreach (string path in paths)

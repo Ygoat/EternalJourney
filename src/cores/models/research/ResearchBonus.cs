@@ -71,11 +71,11 @@ public readonly record struct ResearchBonus
     /// <summary>会心（威力2倍）の確率</summary>
     public float CritRate { get; init; }
 
-    /// <summary>毒のダメージの増加率</summary>
-    public float PoisonRate { get; init; }
+    /// <summary>状態異常と掛け合わせのダメージの増加率</summary>
+    public float StatusPowerRate { get; init; }
 
-    /// <summary>敵に掛けた状態異常の長さの増加率</summary>
-    public float StatusDurationRate { get; init; }
+    /// <summary>状態異常の溜まりやすさの増加率</summary>
+    public float StatusGainRate { get; init; }
 
     /// <summary>自分の爆発の範囲の増加率</summary>
     public float BlastRadiusRate { get; init; }
@@ -169,8 +169,8 @@ public readonly record struct ResearchBonus
         LockTimeReduction = LockTimeReduction * count,
         ScrapRangeRate = ScrapRangeRate * count,
         CritRate = CritRate * count,
-        PoisonRate = PoisonRate * count,
-        StatusDurationRate = StatusDurationRate * count,
+        StatusPowerRate = StatusPowerRate * count,
+        StatusGainRate = StatusGainRate * count,
         BlastRadiusRate = BlastRadiusRate * count,
         ChainBlastRate = ChainBlastRate * count,
         BossDamageRate = BossDamageRate * count,
@@ -202,8 +202,8 @@ public readonly record struct ResearchBonus
         LockTimeReduction = a.LockTimeReduction + b.LockTimeReduction,
         ScrapRangeRate = a.ScrapRangeRate + b.ScrapRangeRate,
         CritRate = a.CritRate + b.CritRate,
-        PoisonRate = a.PoisonRate + b.PoisonRate,
-        StatusDurationRate = a.StatusDurationRate + b.StatusDurationRate,
+        StatusPowerRate = a.StatusPowerRate + b.StatusPowerRate,
+        StatusGainRate = a.StatusGainRate + b.StatusGainRate,
         BlastRadiusRate = a.BlastRadiusRate + b.BlastRadiusRate,
         ChainBlastRate = a.ChainBlastRate + b.ChainBlastRate,
         BossDamageRate = a.BossDamageRate + b.BossDamageRate,
@@ -243,8 +243,8 @@ public readonly record struct ResearchBonus
             ResearchCardType.ReloadUp => this with { LockTimeReduction = LockTimeReduction + pct },
             ResearchCardType.ScrapRangeUp => this with { ScrapRangeRate = ScrapRangeRate + pct },
             ResearchCardType.CritUp => this with { CritRate = CritRate + pct },
-            ResearchCardType.PoisonUp => this with { PoisonRate = PoisonRate + pct },
-            ResearchCardType.StatusDurationUp => this with { StatusDurationRate = StatusDurationRate + pct },
+            ResearchCardType.PoisonUp => this with { StatusPowerRate = StatusPowerRate + pct },
+            ResearchCardType.StatusDurationUp => this with { StatusGainRate = StatusGainRate + pct },
             ResearchCardType.BlastRadiusUp => this with { BlastRadiusRate = BlastRadiusRate + pct },
             ResearchCardType.ChainBlastUp => this with { ChainBlastRate = ChainBlastRate + pct },
             ResearchCardType.BossDamageUp => this with { BossDamageRate = BossDamageRate + pct },

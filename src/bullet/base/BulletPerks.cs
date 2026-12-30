@@ -13,19 +13,6 @@ public partial class BulletPerks : Resource
     /// </summary>
     public static readonly BulletPerks None = new();
 
-    [ExportGroup("状態異常")]
-    /// <summary>
-    /// 当たった敵をハッキングする確率
-    /// </summary>
-    [Export(PropertyHint.Range, "0,1")]
-    public float HackChance { get; set; }
-
-    /// <summary>
-    /// 当たった敵を感電させる確率
-    /// </summary>
-    [Export(PropertyHint.Range, "0,1")]
-    public float SparkChance { get; set; }
-
     [ExportGroup("命中したとき")]
     /// <summary>
     /// 稲妻が飛び移る敵の数

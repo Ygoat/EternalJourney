@@ -1,21 +1,27 @@
 namespace EternalJourney.Enemy;
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleEffects.State;
-using EternalJourney.Common.StatusEffect;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Enemy;
+using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
+using EternalJourney.Cores.Repositories;
 using EternalJourney.Enemy.Base;
+using EternalJourney.Enemy.Base.State;
 using EternalJourney.Enemy.Standard;
 using Godot;
 using Shouldly;
 
 /// <summary>
-/// 敵のシーンでの状態異常と相乗効果
+/// 敵のシーンでの状態異常と掛け合わせ
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Cleanup で解放する")]
 public class EnemyStatusSceneTest : TestClass
@@ -28,7 +34,7 @@ public class EnemyStatusSceneTest : TestClass
     private BossSceneTestShip _ship = default!;
     private StandardEnemy _enemy = default!;
 
-    private readonly List<SynergyType> _synergies = new();
+    private readonly List<StatusReaction> _reactions = new();
 
     [Setup]
     public async Task Setup()
@@ -44,8 +50,8 @@ public class EnemyStatusSceneTest : TestClass
         await Frames(1);
         _enemy.ApplyBuff(new EnemyBuff(100f, 0f, 1));
         _enemy.Spawn(new Vector2(200f, 200f), 0f);
-        _synergies.Clear();
-        _repo.SynergyTriggered += (type, _) => _synergies.Add(type);
+        _reactions.Clear();
+        _repo.Status.ReactionTriggered += (_, reaction, _) => _reactions.Add(reaction);
     }
 
     [Cleanup]
@@ -57,117 +63,165 @@ public class EnemyStatusSceneTest : TestClass
         _appRepo.Dispose();
     }
 
-    private T Effect<T>() where T : TimedStatusEffect => _enemy.StatusEffectReceiverManager.Get<T>()!;
+    private StatusHolder Status => _repo.Status.Of(_enemy)!;
 
-    [Test]
-    public void PoisonWorksEvenBeforeTheEnemyIsInTheTree()
+    /// <summary>
+    /// 属性を Lv3 まで溜める（1回で溜まりきらないので、続けて当てる）
+    /// </summary>
+    private void Raise(StatusElement element, int slot, params StandardEnemy[] others)
     {
-        // ツリーに入る前の敵に掛けても、時間が進めばダメージを受ける
-        var manager = new StatusEffectReceiverManager();
-        PoisonEffect poison = manager.Get<PoisonEffect>()!;
-        int ticks = 0;
-        poison.Ticked += () => ticks++;
-        poison.Apply();
-        poison.IsActive.ShouldBeTrue();
-        for (int i = 0; i < 25; i++)
+        for (int i = 0; i < 60 && Status.LevelOf(element) < 3; i++)
         {
-            poison._Process(0.1);
+            foreach (StandardEnemy enemy in others.Append(_enemy))
+            {
+                _repo.Status.Of(enemy)!.Hit(new StatusHit(slot, element, 20f, 1f, 1f));
+            }
+            _repo.Status.Advance(1f / 60f);
         }
-        ticks.ShouldBe(2);
-        manager.RemoveAll();
-        poison.IsActive.ShouldBeFalse();
-        poison.Free();
-        manager.Free();
-    }
-
-    [Test]
-    public void PoisonTicksReduceDurability()
-    {
-        float before = _enemy.Status.CurrentDur;
-        Effect<PoisonEffect>().Apply();
-        _enemy.IsPoisoned.ShouldBeTrue();
-        Effect<PoisonEffect>()._Process(PoisonEffect.DAMAGE_INTERVAL);
-        (before - _enemy.Status.CurrentDur).ShouldBe(_repo.PoisonDamage, 0.001f);
-    }
-
-    [Test]
-    public void ExplosionOnStunnedEnemyShatters()
-    {
-        float before = _enemy.Status.CurrentDur;
-        _enemy.TakeDamage(3f, DamageKind.Explosion);
-        (before - _enemy.Status.CurrentDur).ShouldBe(3f, 0.001f);
-        _synergies.ShouldBeEmpty();
-
-        Effect<StunEffect>().Apply();
-        before = _enemy.Status.CurrentDur;
-        _enemy.TakeDamage(3f, DamageKind.Explosion);
-        (before - _enemy.Status.CurrentDur).ShouldBe(9f, 0.001f);
-        _synergies.ShouldBe(new[] { SynergyType.Shatter });
+        Status.LevelOf(element).ShouldBe(3);
     }
 
     /// <summary>
-    /// 相乗効果で倒した敵だけが破裂する（1回だけ、自分には当てない）
+    /// 近くにもう1体出す
+    /// </summary>
+    private StandardEnemy SpawnOther()
+    {
+        var other = GD.Load<PackedScene>("res://src/enemy/01_NormalEnemy.tscn").Instantiate<StandardEnemy>();
+        _host.AddChild(other);
+        other.ApplyBuff(new EnemyBuff(100f, 0f, 1));
+        other.Spawn(new Vector2(260f, 200f), 0f);
+        return other;
+    }
+
+    /// <summary>
+    /// 命中した武器の属性が溜まり、時間が進むとダメージを受ける
     /// </summary>
     [Test]
-    public async Task EnemyKilledBySynergyBursts()
+    public void HitByElementalWeaponCorrodes()
     {
-        var blasts = new List<BlastRequest>();
-        _repo.BlastRequested += blasts.Add;
-        Effect<PoisonEffect>().Apply();
+        _enemy.TakeDamage(1f, DamageKind.Spray, new WeaponSource(WeaponType.Toxic, 0));
+        Status.LevelOf(StatusElement.Corrosion).ShouldBe(1);
+        _enemy.IsConfused.ShouldBeFalse();
 
-        _enemy.TakeDamage(1e6f, DamageKind.Laser, WeaponType.Laser);
-        // 倒れたことは次の物理フレームで伝わる。それまでに毒などが当たっても印は消えない
-        _enemy.TakeDamage(1f, DamageKind.Poison);
-        await Frames(4);
-
-        blasts.Count.ShouldBe(1);
-        blasts[0].Kind.ShouldBe(DamageKind.Burst);
-        blasts[0].Weapon.ShouldBe(WeaponType.Laser);
-        blasts[0].Source.ShouldBe(_enemy);
-        blasts[0].Damage.ShouldBe(_enemy.Status.MaxDur * WeaponSynergy.BURST_DAMAGE_RATE, 0.001f);
+        float before = _enemy.Status.CurrentDur;
+        _repo.Status.Advance(StatusConfigReader.Load().Effects.CorrosionTickInterval + 0.01f);
+        _enemy.Status.CurrentDur.ShouldBeLessThan(before);
+        _repo.DamageReport.Shares.ShouldContain(share => share.Name == "腐食");
     }
 
     [Test]
-    public async Task EnemyKilledWithoutSynergyDoesNotBurst()
+    public void DebugTextListsGaugesAndReactions()
     {
-        var blasts = new List<BlastRequest>();
-        _repo.BlastRequested += blasts.Add;
-
-        _enemy.TakeDamage(1e6f, DamageKind.Laser, WeaponType.Laser);
-        // 倒れたことは次の物理フレームで伝わる。それまでに毒などが当たっても印は消えない
-        _enemy.TakeDamage(1f, DamageKind.Poison);
-        await Frames(4);
-
-        _enemy.IsInsideTree().ShouldBeFalse();
-        blasts.ShouldBeEmpty();
+        BaseEnemyLogic.DebugTextOf(Status).ShouldBe("");
+        Raise(StatusElement.Freeze, 1);
+        _repo.Status.Infect(_enemy, StatusElement.Shock, 1f);
+        _repo.Status.Stop(_enemy, 2f);
+        string text = BaseEnemyLogic.DebugTextOf(Status);
+        text.ShouldContain("枠2:凍結");
+        text.ShouldContain("伝染:感電 60 Lv2");
+        text.ShouldContain("停止 2.0s");
     }
 
     [Test]
-    public async Task EnemyDiesWhileStunnedAndComesBackClean()
+    public void WeaponWithoutElementLeavesNoStatus()
+    {
+        _enemy.TakeDamage(1f, DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0));
+        System.Enum.GetValues<StatusElement>().ShouldAllBe(element => Status.LevelOf(element) == 0);
+    }
+
+    /// <summary>
+    /// 停止している間は進まず、解けるとまた進む
+    /// </summary>
+    [Test]
+    public async Task StoppedEnemyDoesNotMove()
+    {
+        _enemy.ApplyBuff(new EnemyBuff(100f, 1f, 1));
+        _repo.Status.Stop(_enemy, 0.5f);
+        await Frames(2);
+        Vector2 at = _enemy.GlobalPosition;
+        await Frames(5);
+        _enemy.GlobalPosition.ShouldBe(at);
+        _repo.Status.Advance(0.6f);
+        await Frames(5);
+        _enemy.GlobalPosition.ShouldNotBe(at);
+    }
+
+    /// <summary>
+    /// 両方の属性が Lv3 になった時に1回だけ起爆し、ダメージを受ける
+    /// </summary>
+    [Test]
+    public void BothElementsAtTheTopDetonateOnce()
+    {
+        Raise(StatusElement.Freeze, 0);
+        _reactions.ShouldBeEmpty();
+        float before = _enemy.Status.CurrentDur;
+        Raise(StatusElement.Burn, 1);
+        for (int i = 0; i < 60; i++)
+        {
+            _repo.Status.Advance(1f / 60f);
+        }
+        _reactions.ShouldBe(new[] { StatusReaction.ThermalShock });
+        _enemy.Status.CurrentDur.ShouldBeLessThan(before);
+    }
+
+    [Test]
+    public async Task EnemyDiesWithStatusAndComesBackClean()
     {
         int destroyed = 0;
         _repo.EnemyDestroyed += _ => destroyed++;
-        Effect<StunEffect>().Apply();
-        Effect<PoisonEffect>().Apply();
+        Raise(StatusElement.Freeze, 0);
         _enemy.Modulate.ShouldNotBe(Colors.White);
 
         _enemy.TakeDamage(1e6f, DamageKind.Laser);
-        destroyed.ShouldBe(1);
-        _synergies.ShouldBe(new[] { SynergyType.Overheat, SynergyType.Ignite });
-        // 同じ敵が2回倒されることはない
+        // 倒れたことは次の物理フレームで伝わる。それまでに当たっても、同じ敵が2回倒されることはない
         _enemy.TakeDamage(1f, DamageKind.Laser);
-        destroyed.ShouldBe(1);
+        _enemy.TakeStatusDamage(new StatusDamage(1f, Element: StatusElement.Corrosion));
 
         await Frames(2);
+        destroyed.ShouldBe(1);
         _enemy.IsInsideTree().ShouldBeFalse();
-        _enemy.IsStunned.ShouldBeFalse();
-        _enemy.IsPoisoned.ShouldBeFalse();
+        _repo.Status.Of(_enemy).ShouldBeNull();
         _enemy.Modulate.ShouldBe(Colors.White);
+        _enemy.MoveSpeedFactor.ShouldBe(1f);
         _host.AddChild(_enemy);
     }
 
+    /// <summary>
+    /// 状態異常のダメージで倒れても、ふつうに倒した時と同じに数える
+    /// </summary>
     [Test]
-    public void SynergyTextIsThrottledPerType()
+    public async Task EnemyKilledByStatusDamageCountsAsDestroyed()
+    {
+        int destroyed = 0;
+        _repo.EnemyDestroyed += _ => destroyed++;
+        _enemy.TakeStatusDamage(new StatusDamage(1e6f, Element: StatusElement.Corrosion));
+        await Frames(2);
+        destroyed.ShouldBe(1);
+        _enemy.IsInsideTree().ShouldBeFalse();
+        _host.AddChild(_enemy);
+    }
+
+    /// <summary>
+    /// 進化「腐食の連鎖」: 腐食したまま倒した敵から、まわりへ広がる
+    /// </summary>
+    [Test]
+    public async Task PlagueSpreadsCorrosionFromTheDefeated()
+    {
+        StatusHolder near = _repo.Status.Of(SpawnOther())!;
+        Raise(StatusElement.Corrosion, 0);
+
+        _repo.SetBuff("test", new BattleBuff { Bonus = new ResearchBonus { Evolutions = Evolution.Plague } });
+        _enemy.TakeDamage(1e6f, DamageKind.Laser);
+        await Frames(2);
+        near.LevelOf(StatusElement.Corrosion).ShouldBeGreaterThan(0);
+        _host.AddChild(_enemy);
+    }
+
+    /// <summary>
+    /// 同じ掛け合わせの文字は続けて出さず、別の掛け合わせはすぐに出す
+    /// </summary>
+    [Test]
+    public void ReactionTextIsThrottledPerType()
     {
         var logic = new BattleEffectsLogic();
         logic.Set<IBattleRepo>(_repo);
@@ -175,17 +229,20 @@ public class EnemyStatusSceneTest : TestClass
         var texts = new List<string>();
         using (var binding = logic.Bind())
         {
-            binding.OnOutput((in BattleEffectsLogic.Output.ShowSynergy o) => texts.Add(o.Text));
+            binding.OnOutput((in BattleEffectsLogic.Output.ShowReaction o) => texts.Add(o.Text));
             logic.Start<BattleEffectsState.Active>();
-            Effect<StunEffect>().Apply();
-            Effect<PoisonEffect>().Apply();
-            _enemy.TakeDamage(1f, DamageKind.Explosion);
-            _enemy.TakeDamage(1f, DamageKind.Explosion);
-            _enemy.TakeDamage(1f, DamageKind.Laser);
-            string.Join("・", texts).ShouldBe("粉砕・過熱");
-            logic.Input(new BattleEffectsLogic.Input.Tick(BattleEffectsLogic.SYNERGY_INTERVAL + 0.01));
-            _enemy.TakeDamage(1f, DamageKind.Explosion);
-            texts.Count.ShouldBe(3);
+            StandardEnemy other = SpawnOther();
+            Raise(StatusElement.Freeze, 0, other);
+            Raise(StatusElement.Burn, 1, other);
+            // 2体で同時に起きても、文字は1つ
+            _reactions.Count(reaction => reaction == StatusReaction.ThermalShock).ShouldBe(2);
+            string.Join("・", texts).ShouldBe("熱衝撃");
+            Raise(StatusElement.ArmorBreak, 2);
+            for (int i = 0; i < 90; i++)
+            {
+                _repo.Status.Advance(1f / 60f);
+            }
+            string.Join("・", texts).ShouldBe("熱衝撃・延焼・粉砕");
         }
         logic.Dispose();
     }
