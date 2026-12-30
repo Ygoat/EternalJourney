@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.BattleMenu.State;
+using EternalJourney.InfoPanel;
 using Godot;
 
 /// <summary>
@@ -44,6 +45,24 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
     public Control Overlay { get; set; } = default!;
 
     [Node]
+    public IButton SystemTab { get; set; } = default!;
+
+    [Node]
+    public IButton BattleTab { get; set; } = default!;
+
+    /// <summary>
+    /// 設定と、バトルをやめる操作のページ
+    /// </summary>
+    [Node]
+    public IControl SystemPage { get; set; } = default!;
+
+    /// <summary>
+    /// 研究で得た効果の一覧のページ
+    /// </summary>
+    [Node]
+    public IInfoPanel ResearchList { get; set; } = default!;
+
+    [Node]
     public IButton ResumeButton { get; set; } = default!;
 
     [Node]
@@ -77,8 +96,12 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         Binding
             .OnOutput((in BattleMenuLogic.Output.Hidden _) => SetOverlayVisible(false))
             .OnOutput((in BattleMenuLogic.Output.Closed _) => SetOverlayVisible(false))
-            .OnOutput((in BattleMenuLogic.Output.Opened _) => SetOverlayVisible(true));
+            .OnOutput((in BattleMenuLogic.Output.Opened _) => SetOverlayVisible(true))
+            .OnOutput((in BattleMenuLogic.Output.TabChanged output) => ShowTab(output.Tab))
+            .OnOutput((in BattleMenuLogic.Output.ResearchShown output) => ResearchList.SetEntries(output.Entries));
 
+        SystemTab.Pressed += OnSystemTabPressed;
+        BattleTab.Pressed += OnBattleTabPressed;
         ResumeButton.Pressed += OnResumePressed;
         TitleButton.Pressed += OnTitlePressed;
         ResultButton.Pressed += OnResultPressed;
@@ -103,6 +126,18 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
         _fade.TweenProperty(Overlay, "modulate:a", 1f, FadeDuration);
     }
 
+    private void ShowTab(BattleMenuTab tab)
+    {
+        SystemTab.SetPressedNoSignal(tab == BattleMenuTab.System);
+        BattleTab.SetPressedNoSignal(tab == BattleMenuTab.Battle);
+        SystemPage.Visible = tab == BattleMenuTab.System;
+        ResearchList.Visible = tab == BattleMenuTab.Battle;
+    }
+
+    private void OnSystemTabPressed() => Logic.Input(new BattleMenuLogic.Input.TabPressed(BattleMenuTab.System));
+
+    private void OnBattleTabPressed() => Logic.Input(new BattleMenuLogic.Input.TabPressed(BattleMenuTab.Battle));
+
     private void OnResumePressed() => Logic.Input(new BattleMenuLogic.Input.ResumePressed());
 
     private void OnTitlePressed() => Logic.Input(new BattleMenuLogic.Input.TitlePressed());
@@ -111,6 +146,8 @@ public partial class BattleMenu : CanvasLayer, IBattleMenu
 
     public void OnExitTree()
     {
+        SystemTab.Pressed -= OnSystemTabPressed;
+        BattleTab.Pressed -= OnBattleTabPressed;
         ResumeButton.Pressed -= OnResumePressed;
         TitleButton.Pressed -= OnTitlePressed;
         ResultButton.Pressed -= OnResultPressed;

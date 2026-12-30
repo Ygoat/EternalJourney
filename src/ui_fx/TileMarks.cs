@@ -23,7 +23,7 @@ public static class TileMarks
     /// <summary>
     /// 札の文字サイズ
     /// </summary>
-    private const int FONT_SIZE = 15;
+    private const int FONT_SIZE = 22;
 
     /// <summary>
     /// 印を付け替える

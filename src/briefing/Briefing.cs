@@ -40,7 +40,13 @@ public partial class Briefing : Control, IBriefing
     /// タイルの文字サイズ
     /// </summary>
     [Export]
-    public int TileFontSize { get; set; } = 17;
+    public int TileFontSize { get; set; } = 28;
+
+    /// <summary>
+    /// 装備のタイルの高さ（絵を左、名前を右に置いた横長の形）
+    /// </summary>
+    [Export]
+    public float TileHeight { get; set; } = 108f;
     #endregion Exports
 
     #region Nodes
@@ -66,13 +72,13 @@ public partial class Briefing : Control, IBriefing
     public HBoxContainer RouteList { get; set; } = default!;
 
     [Node]
-    public HBoxContainer WeaponList { get; set; } = default!;
+    public GridContainer WeaponList { get; set; } = default!;
 
     [Node]
-    public HBoxContainer SkillList { get; set; } = default!;
+    public GridContainer SkillList { get; set; } = default!;
 
     [Node]
-    public HBoxContainer CrewList { get; set; } = default!;
+    public GridContainer CrewList { get; set; } = default!;
 
     /// <summary>
     /// 成立した相乗効果の札
@@ -146,7 +152,7 @@ public partial class Briefing : Control, IBriefing
         Logic.Start<BriefingState.Closed>();
     }
 
-    private HBoxContainer ListOf(EquipmentSection section) => section switch
+    private Container ListOf(EquipmentSection section) => section switch
     {
         EquipmentSection.Weapon => WeaponList,
         EquipmentSection.Skill => SkillList,
@@ -172,18 +178,23 @@ public partial class Briefing : Control, IBriefing
 
     private Button CreateTile(int index, EquipmentSlot item)
     {
+        // ステージと船は大きな絵を上に、装備は絵を左に置いて名前を大きく見せる
+        bool picture = item.Section == EquipmentSection.Route;
         var button = new Button
         {
             Text = item.Label,
             Icon = GD.Load<Texture2D>(item.Info.IconPath),
+            CustomMinimumSize = new Vector2(0f, picture ? 0f : TileHeight),
             ToggleMode = true,
             SizeFlagsHorizontal = SizeFlags.ExpandFill,
             SizeFlagsStretchRatio = 1f,
             // 名前の長さで幅が変わらないようにする
             ClipText = true,
             ThemeTypeVariation = "BayButton",
-            IconAlignment = HorizontalAlignment.Center,
-            VerticalIconAlignment = VerticalAlignment.Top,
+            IconAlignment = picture ? HorizontalAlignment.Center : HorizontalAlignment.Left,
+            VerticalIconAlignment = picture ? VerticalAlignment.Top : VerticalAlignment.Center,
+            // なぞったときに一覧を送れるようにする
+            MouseFilter = MouseFilterEnum.Pass,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         button.AddThemeFontSizeOverride("font_size", TileFontSize);

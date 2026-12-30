@@ -99,6 +99,12 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
     [Node]
     public CpuParticles2D Burst { get; set; } = default!;
 
+    /// <summary>
+    /// 種類の絵（取ったあと、画面の左に並ぶものと同じ）
+    /// </summary>
+    [Node]
+    public ITextureRect TypeIcon { get; set; } = default!;
+
     [Node]
     public ILabel TargetLabel { get; set; } = default!;
 
@@ -164,6 +170,7 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
         float phase = GetIndex() * 1.3f;
         _time = phase;
 
+        TypeIcon.Texture = GD.Load<Texture2D>(view.IconPath);
         TargetLabel.Text = view.TargetText;
         NameLabel.Text = view.Name;
         ValueLabel.Text = view.Value;

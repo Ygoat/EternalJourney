@@ -149,10 +149,10 @@ public partial class OptionsPanel : VBoxContainer, IOptionsPanel
                 Text = def.Name,
                 ToggleMode = true,
                 ThemeTypeVariation = "SlimButton",
-                CustomMinimumSize = new Vector2(0f, 52f),
+                CustomMinimumSize = new Vector2(0f, 60f),
                 SizeFlagsHorizontal = SizeFlags.ExpandFill,
             };
-            button.AddThemeFontSizeOverride("font_size", 20);
+            button.AddThemeFontSizeOverride("font_size", 28);
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Pressed += () => Logic.Input(new OptionsPanelLogic.Input.WindowSizeSelected(def.Size));
             WindowSizeRow.AddChild(button);

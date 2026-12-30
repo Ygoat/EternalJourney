@@ -50,7 +50,7 @@ offset_bottom = 56.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 28
 horizontal_alignment = 1
 
 [node name="DebugButton" type="Button" parent="."]
@@ -65,7 +65,7 @@ offset_top = 20.0
 offset_right = -32.0
 offset_bottom = 72.0
 grow_horizontal = 0
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
 text = "Debug"
 
 [node name="Buttons" type="GridContainer" parent="."]
@@ -94,7 +94,7 @@ theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 34
 text = "Start Game"
 
 [node name="QuickStartButton" type="Button" parent="Buttons"]
@@ -102,7 +102,7 @@ theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
 text = "Quick Start"
 icon = ExtResource("7_quick")
 
@@ -111,7 +111,7 @@ theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Hangar"
 alignment = 0
 icon = ExtResource("4_hangar")
@@ -143,7 +143,7 @@ texture = ExtResource("px_core")
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 26
 text = "0"
 
 [node name="CodexButton" type="Button" parent="Buttons"]
@@ -151,7 +151,7 @@ theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Codex"
 alignment = 0
 icon = ExtResource("5_codex")
@@ -171,7 +171,7 @@ offset_bottom = 16.0
 grow_horizontal = 0
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.55, 1, 0.75, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 26
 horizontal_alignment = 2
 vertical_alignment = 1
 
@@ -180,7 +180,7 @@ theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Options"
 alignment = 0
 icon = ExtResource("6_options")
@@ -190,7 +190,7 @@ theme_type_variation = &"WideButton"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Quit"
 alignment = 0
 icon = ExtResource("8_quit")

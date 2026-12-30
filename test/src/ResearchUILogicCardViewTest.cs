@@ -22,7 +22,7 @@ public class ResearchUILogicCardViewTest : TestClass
 
         views.Count.ShouldBe(2);
         views[0].ShouldBe(new ResearchUILogic.CardView(
-            ResearchRarity.Rare, ResearchTarget.Weapon, "WEAPON", "攻撃力増強", "+20%", "全ダメージ", "RARE", "進化 分裂爆発 1/3", Works: true));
+            ResearchRarity.Rare, ResearchTarget.Weapon, "WEAPON", "攻撃力増強", "+20%", "全ダメージ", "RARE", "進化 分裂爆発 1/3", Works: true, ResearchCardCatalog.IconOf(ResearchCardType.AtkUp)));
         views[1].TargetText.ShouldBe("SHIP");
         views[1].Rarity.ShouldBe(ResearchRarity.Legendary);
         views[1].Hint.ShouldBe("");

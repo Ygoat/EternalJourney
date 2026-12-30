@@ -53,6 +53,11 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         public readonly record struct TabPressed(int Tab);
 
         /// <summary>
+        /// ページ送り（1: 次へ / -1: 前へ）
+        /// </summary>
+        public readonly record struct PageTurned(int Step);
+
+        /// <summary>
         /// SPスキルボタンのトグル
         /// </summary>
         public readonly record struct SpSkillToggled(int Index, bool Pressed);
@@ -89,7 +94,7 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
         public readonly record struct Initialized(TileSheet Sheet);
 
         /// <summary>
-        /// 開いているタブの変化（選んでいる数もタブに出す）
+        /// 開いているタブ・ページの変化（選んでいる数もタブに出す）
         /// </summary>
         public readonly record struct TabChanged(TabView View);
 
@@ -120,6 +125,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
     /// </summary>
     public record Idle : SelectSpSkillUIState,
         IGet<SelectSpSkillUILogic.Input.TabPressed>,
+        IGet<SelectSpSkillUILogic.Input.PageTurned>,
         IGet<SelectSpSkillUILogic.Input.SpSkillToggled>,
         IGet<SelectSpSkillUILogic.Input.ConfirmPressed>,
         IGet<SelectSpSkillUILogic.Input.RandomPressed>,
@@ -142,9 +148,9 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
         private TileSheet _sheet = default!;
 
         /// <summary>
-        /// 開いているタブ（OnEnterで初期化する）
+        /// 開いているタブとページ（OnEnterで初期化する）
         /// </summary>
-        private int _tab;
+        private TilePlace _place;
 
         public Idle()
         {
@@ -158,7 +164,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
                 _sheet = TileSheet.Create(
                     SpSkillCatalog.All, Enum.GetValues<SpSkillGroup>(), sp => sp.Group, SpSkillCatalog.GroupName,
                     sp => new TileView(sp.Name, sp.IconPath, Locked: !CanUse(sp), Tone: sp.Tone));
-                _tab = _selected == SelectSpSkillUILogic.NO_SELECTION ? 0 : _sheet.TabOf[_selected];
+                _place = _selected == SelectSpSkillUILogic.NO_SELECTION ? default : _sheet.PlaceOf(_selected);
                 Output(new SelectSpSkillUILogic.Output.Initialized(_sheet));
                 NotifyMarks();
                 NotifySelection();
@@ -180,7 +186,14 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
 
         public Type On(in SelectSpSkillUILogic.Input.TabPressed input)
         {
-            _tab = input.Tab;
+            _place = new TilePlace(input.Tab);
+            NotifySelection();
+            return ToSelf();
+        }
+
+        public Type On(in SelectSpSkillUILogic.Input.PageTurned input)
+        {
+            _place = _sheet.Turn(_place, input.Step);
             NotifySelection();
             return ToSelf();
         }
@@ -214,7 +227,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
         {
             int[] usable = Enumerable.Range(0, SpSkillCatalog.All.Count).Where(i => CanUse(SpSkillCatalog.All[i]) && FitOf(i) != Fit.Weak).ToArray();
             _selected = usable[Get<Random>().Next(usable.Length)];
-            _tab = _sheet.TabOf[_selected];
+            _place = _sheet.PlaceOf(_selected);
             _locked = SelectSpSkillUILogic.NO_SELECTION;
             NotifySelection();
             return ToSelf();
@@ -256,7 +269,7 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
                 : selected
                 ? EquipmentInfo.SpSkill(SpSkillCatalog.All[_selected], FitOf(_selected))
                 : SelectSpSkillUILogic.Guide;
-            Output(new SelectSpSkillUILogic.Output.TabChanged(_sheet.Show(_tab, i => i == _selected ? 1 : 0)));
+            Output(new SelectSpSkillUILogic.Output.TabChanged(_sheet.Show(_place, i => i == _selected ? 1 : 0)));
             Output(new SelectSpSkillUILogic.Output.SelectionChanged(
                 Enumerable.Range(0, SpSkillCatalog.All.Count).Select(i => i == _selected).ToArray(), new[] { info }, selected));
         }

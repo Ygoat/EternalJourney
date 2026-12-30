@@ -31,25 +31,25 @@ public partial class DamageList : VBoxContainer, IDamageList
     /// 1行の高さ（px）
     /// </summary>
     [Export]
-    public float RowHeight { get; set; } = 28f;
+    public float RowHeight { get; set; } = 38f;
 
     /// <summary>
     /// 名前の幅（px）
     /// </summary>
     [Export]
-    public float NameWidth { get; set; } = 170f;
+    public float NameWidth { get; set; } = 200f;
 
     /// <summary>
     /// 棒の太さ（px）
     /// </summary>
     [Export]
-    public float BarHeight { get; set; } = 12f;
+    public float BarHeight { get; set; } = 14f;
 
     /// <summary>
     /// 文字サイズ
     /// </summary>
     [Export]
-    public int FontSize { get; set; } = 20;
+    public int FontSize { get; set; } = 26;
     #endregion Exports
 
     private static readonly Color BestColor = new(1f, 0.84f, 0.3f);
@@ -98,7 +98,7 @@ public partial class DamageList : VBoxContainer, IDamageList
             AnchorBottom = 1f,
         });
         line.AddChild(track);
-        line.AddChild(CreateLabel(row.Share, 54f, HorizontalAlignment.Right, row.Best));
+        line.AddChild(CreateLabel(row.Share, 66f, HorizontalAlignment.Right, row.Best));
         return line;
     }
 

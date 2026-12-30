@@ -1,12 +1,15 @@
 namespace EternalJourney.BattleMenu.State;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
+using EternalJourney.Cores.Models.Ui;
 
 /// <summary>
 /// バトルメニューロジックインターフェース
@@ -14,7 +17,19 @@ using EternalJourney.Cores.Models.Research;
 public interface IBattleMenuLogic : ILogicBlock;
 
 /// <summary>
-/// バトルメニューロジック（一時停止・タイトルへ戻る・リザルトへ進む・音量調整）
+/// バトルメニューのタブ
+/// </summary>
+public enum BattleMenuTab
+{
+    /// <summary>音量などの設定と、バトルをやめる操作</summary>
+    System,
+
+    /// <summary>研究で得た効果の一覧</summary>
+    Battle,
+}
+
+/// <summary>
+/// バトルメニューロジック（一時停止・タブの切り替え・タイトルへ戻る・リザルトへ進む）
 /// </summary>
 [Meta]
 public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
@@ -37,6 +52,11 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         /// メニューボタン押下
         /// </summary>
         public readonly record struct MenuPressed;
+
+        /// <summary>
+        /// タブの押下
+        /// </summary>
+        public readonly record struct TabPressed(BattleMenuTab Tab);
 
         /// <summary>
         /// 再開ボタン押下
@@ -73,6 +93,16 @@ public partial class BattleMenuLogic : LogicBlock, IBattleMenuLogic
         /// メニューを開いた
         /// </summary>
         public readonly record struct Opened;
+
+        /// <summary>
+        /// 開いているタブの変化
+        /// </summary>
+        public readonly record struct TabChanged(BattleMenuTab Tab);
+
+        /// <summary>
+        /// 研究で得た効果の一覧
+        /// </summary>
+        public readonly record struct ResearchShown(IReadOnlyList<InfoEntry> Entries);
 
         /// <summary>
         /// メニューを閉じた
@@ -171,13 +201,31 @@ public abstract partial record BattleMenuState : LogicBlockState
     /// 開いている（バトルは一時停止）
     /// </summary>
     public record Open : BattleMenuState,
+        IGet<BattleMenuLogic.Input.TabPressed>,
         IGet<BattleMenuLogic.Input.ResumePressed>,
         IGet<BattleMenuLogic.Input.TitlePressed>,
         IGet<BattleMenuLogic.Input.ResultPressed>
     {
         public Open()
         {
-            this.OnEnter(() => Output(new BattleMenuLogic.Output.Opened()));
+            this.OnEnter(() =>
+            {
+                Output(new BattleMenuLogic.Output.TabChanged(BattleMenuTab.System));
+                Output(new BattleMenuLogic.Output.Opened());
+            });
+        }
+
+        public Type On(in BattleMenuLogic.Input.TabPressed input)
+        {
+            Output(new BattleMenuLogic.Output.TabChanged(input.Tab));
+            if (input.Tab == BattleMenuTab.Battle)
+            {
+                // 開いている間はバトルが止まっていて増えないので、開いたときの内容を出せばよい
+                IReadOnlyList<AcquiredResearch> items = AcquiredResearch.Merge(Get<IBattleRepo>().AcquiredCards.Value);
+                Output(new BattleMenuLogic.Output.ResearchShown(
+                    items.Count == 0 ? new[] { AcquiredResearch.Guide } : items.Select(item => item.ToInfo()).ToArray()));
+            }
+            return ToSelf();
         }
 
         public Type On(in BattleMenuLogic.Input.ResumePressed input)

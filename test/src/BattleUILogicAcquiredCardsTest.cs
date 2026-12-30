@@ -1,6 +1,6 @@
 namespace EternalJourney.BattleUI.State;
 
-using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Research;
@@ -11,24 +11,48 @@ public class BattleUILogicAcquiredCardsTest : TestClass
 {
     public BattleUILogicAcquiredCardsTest(Node testScene) : base(testScene) { }
 
+    /// <summary>
+    /// 同じ種類は1つのアイコンにまとめ、いちばん高いレアリティの色と、2枚目からの枚数を出す
+    /// </summary>
     [Test]
-    public void ToRowsFormatsNameRarityAndCount()
+    public void IconsMergeTheSameTypeInOrder()
     {
         using var repo = new BattleRepo();
-        var card = new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Rare);
-        repo.ApplyResearchCard(card);
-        repo.ApplyResearchCard(card);
+        repo.ApplyResearchCard(new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Common));
+        repo.ApplyResearchCard(new ResearchCard(ResearchCardType.HealUp, ResearchRarity.Common));
+        repo.ApplyResearchCard(new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Epic));
 
-        IReadOnlyList<BattleUILogic.AcquiredCardRow> rows = BattleUILogic.ToRows(repo.AcquiredCards.Value);
-
-        rows.Count.ShouldBe(1);
-        rows[0].Text.ShouldBe("[R] 攻撃力増強 ×2");
-        rows[0].Rarity.ShouldBe(ResearchRarity.Rare);
+        BattleUILogic.ToIcons(repo.AcquiredCards.Value).ShouldBe(new[]
+        {
+            new BattleUILogic.AcquiredCardIcon(ResearchCardCatalog.IconOf(ResearchCardType.AtkUp), "2", ResearchRarity.Epic),
+            new BattleUILogic.AcquiredCardIcon(ResearchCardCatalog.IconOf(ResearchCardType.HealUp), "", ResearchRarity.Common),
+        });
+        BattleUILogic.ToIcons(System.Array.Empty<AcquiredCard>()).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// アイコンだけで見分けるので、種類ごとに違う絵を割り当てる
+    /// </summary>
     [Test]
-    public void ToRowsReturnsEmptyForNoCards()
+    public void EveryCardHasItsOwnIcon() =>
+        ResearchCardCatalog.All.Concat(ResearchCardCatalog.Evolutions).Select(card => card.IconPath).ShouldBeUnique();
+
+    private static readonly string[] Breakdown = { "RARE +20% ×1", "COMMON +10% ×2" };
+
+    /// <summary>
+    /// 効果の説明は、レアリティをまたいで合計した値を出す
+    /// </summary>
+    [Test]
+    public void InfoShowsTheTotalEffect()
     {
-        BattleUILogic.ToRows(System.Array.Empty<AcquiredCard>()).Count.ShouldBe(0);
+        AcquiredResearch item = AcquiredResearch.Merge(new[]
+        {
+            new AcquiredCard(ResearchCardType.AtkUp, ResearchRarity.Common, 2),
+            new AcquiredCard(ResearchCardType.AtkUp, ResearchRarity.Rare, 1),
+        }).Single();
+
+        item.ToInfo().Tag.ShouldBe("×3");
+        item.ToInfo().Body.ShouldBe("全ダメージ +40%");
+        item.ToInfo().Stats.Select(stat => $"{stat.Label} {stat.Value}").ShouldBe(Breakdown);
     }
 }

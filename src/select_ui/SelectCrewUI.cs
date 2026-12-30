@@ -1,7 +1,6 @@
 namespace EternalJourney.SelectUI;
 
 using System;
-using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -21,7 +20,7 @@ public interface ISelectCrewUI : IControl
 }
 
 /// <summary>
-/// クルー選択UIクラス（候補ボタンの生成と表示、シグナルの中継のみ）
+/// クルー選択UIクラス（表示とシグナルの中継のみ）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class SelectCrewUI : Control, ISelectCrewUI
@@ -33,26 +32,12 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
     public LogicBlock.Binding Binding { get; set; } = default!;
     #endregion State
 
-    #region Exports
-    /// <summary>
-    /// 候補ボタンの大きさ
-    /// </summary>
-    [Export]
-    public Vector2 ButtonSize { get; set; } = new(130f, 90f);
-
-    /// <summary>
-    /// 候補ボタンの文字サイズ
-    /// </summary>
-    [Export]
-    public int ButtonFontSize { get; set; } = 20;
-    #endregion Exports
-
     #region Nodes
+    /// <summary>
+    /// クルーのタブとタイル
+    /// </summary>
     [Node]
-    public IGridContainer CommanderList { get; set; } = default!;
-
-    [Node]
-    public IGridContainer WorkerList { get; set; } = default!;
+    public ITileTabs CrewTabs { get; set; } = default!;
 
     [Node]
     public IButton ConfirmButton { get; set; } = default!;
@@ -78,9 +63,6 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
     public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
     #endregion Dependencies
 
-    private readonly List<Button> _commanderButtons = new();
-    private readonly List<Button> _workerButtons = new();
-
     public void Setup()
     {
         Logic = new SelectCrewUILogic();
@@ -94,57 +76,29 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
         Logic.Set(new Random());
 
         Binding
-            .OnOutput((in SelectCrewUILogic.Output.Initialized output) =>
-            {
-                CreateButtons(CommanderList, _commanderButtons, output.CommanderNames, output.CommanderIcons, output.CommanderLocked,
-                    (i, pressed) => Logic.Input(new SelectCrewUILogic.Input.CommanderToggled(i, pressed)));
-                CreateButtons(WorkerList, _workerButtons, output.WorkerNames, output.WorkerIcons, output.WorkerLocked,
-                    (i, pressed) => Logic.Input(new SelectCrewUILogic.Input.WorkerToggled(i, pressed)));
-            })
+            .OnOutput((in SelectCrewUILogic.Output.Initialized output) => CrewTabs.Build(output.Sheet))
+            .OnOutput((in SelectCrewUILogic.Output.TabChanged output) => CrewTabs.ShowTab(output.View))
             .OnOutput((in SelectCrewUILogic.Output.SelectionChanged output) =>
             {
-                for (int i = 0; i < _commanderButtons.Count; i++)
-                {
-                    _commanderButtons[i].SetPressedNoSignal(i == output.CommanderIndex);
-                }
-                for (int i = 0; i < _workerButtons.Count && i < output.WorkerSelected.Count; i++)
-                {
-                    _workerButtons[i].SetPressedNoSignal(output.WorkerSelected[i]);
-                }
+                CrewTabs.SetSelected(output.Selected);
                 InfoPanel.SetEntries(output.Info);
                 ConfirmButton.Disabled = !output.CanConfirm;
             });
 
+        CrewTabs.TabPressed += OnTabPressed;
+        CrewTabs.PageTurned += OnPageTurned;
+        CrewTabs.TileToggled += OnCrewToggled;
         ConfirmButton.Pressed += OnConfirmPressed;
         RandomButton.Pressed += OnRandomPressed;
         BackButton.Pressed += OnBackPressed;
         Logic.Start<SelectCrewUIState.Idle>();
     }
 
-    private void CreateButtons(IGridContainer container, List<Button> buttons, IReadOnlyList<string> labels, IReadOnlyList<string> icons, IReadOnlyList<bool> locked, Action<int, bool> onToggled)
-    {
-        buttons.Clear();
-        for (int i = 0; i < labels.Count; i++)
-        {
-            int index = i;
-            var button = new Button
-            {
-                Text = labels[i],
-                Icon = GD.Load<Texture2D>(icons[i]),
-                IconAlignment = HorizontalAlignment.Center,
-                VerticalIconAlignment = VerticalAlignment.Top,
-                ToggleMode = true,
-                CustomMinimumSize = ButtonSize,
-                ThemeTypeVariation = "BayButton",
-            };
-            button.AddThemeFontSizeOverride("font_size", ButtonFontSize);
-            // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
-            button.Toggled += pressed => onToggled(index, pressed);
-            container.AddChild(button);
-            TileLock.Apply(button, locked[i]);
-            buttons.Add(button);
-        }
-    }
+    private void OnTabPressed(int tab) => Logic.Input(new SelectCrewUILogic.Input.TabPressed(tab));
+
+    private void OnPageTurned(int step) => Logic.Input(new SelectCrewUILogic.Input.PageTurned(step));
+
+    private void OnCrewToggled(int index, bool pressed) => Logic.Input(new SelectCrewUILogic.Input.CrewToggled(index, pressed));
 
     private void OnConfirmPressed() => Logic.Input(new SelectCrewUILogic.Input.ConfirmPressed());
 
@@ -154,6 +108,9 @@ public partial class SelectCrewUI : Control, ISelectCrewUI
 
     public void OnExitTree()
     {
+        CrewTabs.TabPressed -= OnTabPressed;
+        CrewTabs.PageTurned -= OnPageTurned;
+        CrewTabs.TileToggled -= OnCrewToggled;
         ConfirmButton.Pressed -= OnConfirmPressed;
         RandomButton.Pressed -= OnRandomPressed;
         BackButton.Pressed -= OnBackPressed;

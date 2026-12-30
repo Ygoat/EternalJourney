@@ -34,7 +34,7 @@ shadow_size = 12
 shadow_color = Color(0.3, 0.8, 1, 0.35)
 
 [sub_resource type="LabelSettings" id="LabelSettings_hint"]
-font_size = 22
+font_size = 28
 font_color = Color(0.7, 0.85, 1, 1)
 
 [node name="ResearchUI" type="CanvasLayer"]
@@ -178,7 +178,7 @@ offset_top = 900.0
 offset_bottom = 940.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 34
 text = "研究成果を1つ選択"
 horizontal_alignment = 1
 

@@ -59,7 +59,8 @@ public class SelectSkillUILogicTest : TestClass
         logic.Start<SelectSkillUIState.Idle>();
 
         view.Active.ShouldBe(0);
-        view.Visible.Count(v => v).ShouldBe(10);
+        view.Visible.Count(v => v).ShouldBe(TileSheet.PER_PAGE);
+        view.Pages.ShouldBe(2);
         logic.Input(new SelectSkillUILogic.Input.SkillToggled(0, true));
         logic.Input(new SelectSkillUILogic.Input.SkillToggled(3, true));
         logic.Input(new SelectSkillUILogic.Input.TabPressed(2));

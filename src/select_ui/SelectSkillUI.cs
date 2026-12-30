@@ -79,6 +79,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
             });
 
         SkillTabs.TabPressed += OnTabPressed;
+        SkillTabs.PageTurned += OnPageTurned;
         SkillTabs.TileToggled += OnSkillToggled;
         SelectButton.Pressed += OnSelectPressed;
         RandomButton.Pressed += OnRandomPressed;
@@ -88,6 +89,8 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
     }
 
     private void OnTabPressed(int tab) => Logic.Input(new SelectSkillUILogic.Input.TabPressed(tab));
+
+    private void OnPageTurned(int step) => Logic.Input(new SelectSkillUILogic.Input.PageTurned(step));
 
     private void OnSkillToggled(int index, bool pressed) => Logic.Input(new SelectSkillUILogic.Input.SkillToggled(index, pressed));
 
@@ -100,6 +103,7 @@ public partial class SelectSkillUI : Control, ISelectSkillUI
     public void OnExitTree()
     {
         SkillTabs.TabPressed -= OnTabPressed;
+        SkillTabs.PageTurned -= OnPageTurned;
         SkillTabs.TileToggled -= OnSkillToggled;
         SelectButton.Pressed -= OnSelectPressed;
         RandomButton.Pressed -= OnRandomPressed;

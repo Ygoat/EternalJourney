@@ -47,80 +47,92 @@ theme_override_constants/separation = 20
 [node name="TitleLabel" type="Label" parent="LoadoutPage/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 34
+theme_override_font_sizes/font_size = 42
 text = "Loadout"
 horizontal_alignment = 1
 
-[node name="RouteList" type="HBoxContainer" parent="LoadoutPage/VBoxContainer"]
+[node name="Scroll" type="ScrollContainer" parent="LoadoutPage/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Lists" type="VBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 18
+
+[node name="RouteList" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 216)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="WeaponGroup" type="VBoxContainer" parent="LoadoutPage/VBoxContainer"]
+[node name="WeaponGroup" type="VBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="WeaponRow" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/WeaponGroup"]
+[node name="WeaponRow" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists/WeaponGroup"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="WeaponHeader" type="Label" parent="LoadoutPage/VBoxContainer/WeaponGroup/WeaponRow"]
+[node name="WeaponHeader" type="Label" parent="LoadoutPage/VBoxContainer/Scroll/Lists/WeaponGroup/WeaponRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 28
 text = "武器"
 
-[node name="SynergyTags" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/WeaponGroup/WeaponRow"]
+[node name="SynergyTags" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists/WeaponGroup/WeaponRow"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 10
 script = ExtResource("5_synergy")
-FontSize = 16
+FontSize = 22
 
-[node name="WeaponList" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/WeaponGroup"]
+[node name="WeaponList" type="GridContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists/WeaponGroup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 124)
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
 
-[node name="SkillGroup" type="VBoxContainer" parent="LoadoutPage/VBoxContainer"]
+[node name="SkillGroup" type="VBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="SkillHeader" type="Label" parent="LoadoutPage/VBoxContainer/SkillGroup"]
+[node name="SkillHeader" type="Label" parent="LoadoutPage/VBoxContainer/Scroll/Lists/SkillGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 28
 text = "SP / スキル"
 
-[node name="SkillList" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/SkillGroup"]
+[node name="SkillList" type="GridContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists/SkillGroup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
 
-[node name="CrewGroup" type="VBoxContainer" parent="LoadoutPage/VBoxContainer"]
+[node name="CrewGroup" type="VBoxContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists"]
 layout_mode = 2
 theme_override_constants/separation = 4
 
-[node name="CrewHeader" type="Label" parent="LoadoutPage/VBoxContainer/CrewGroup"]
+[node name="CrewHeader" type="Label" parent="LoadoutPage/VBoxContainer/Scroll/Lists/CrewGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 28
 text = "クルー"
 
-[node name="CrewList" type="HBoxContainer" parent="LoadoutPage/VBoxContainer/CrewGroup"]
+[node name="CrewList" type="GridContainer" parent="LoadoutPage/VBoxContainer/Scroll/Lists/CrewGroup"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
 
 [node name="InfoPanel" parent="LoadoutPage/VBoxContainer" instance=ExtResource("2_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 200)
+custom_minimum_size = Vector2(0, 250)
 layout_mode = 2
-size_flags_vertical = 3
 
 [node name="Actions" type="HBoxContainer" parent="LoadoutPage/VBoxContainer"]
 layout_mode = 2
@@ -129,19 +141,19 @@ theme_override_constants/separation = 20
 [node name="BackButton" type="Button" parent="LoadoutPage/VBoxContainer/Actions"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(190, 64)
+custom_minimum_size = Vector2(210, 80)
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 30
 text = "Back"
 icon = ExtResource("3_back")
 
 [node name="StartButton" type="Button" parent="LoadoutPage/VBoxContainer/Actions"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 64)
+custom_minimum_size = Vector2(0, 80)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 36
 text = "Start"
 icon = ExtResource("4_start")
 

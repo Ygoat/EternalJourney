@@ -26,5 +26,5 @@ EternalJourney_BattleUI_State_BattleUIState_Active : OnSpPercentChanged() → Sp
 EternalJourney_BattleUI_State_BattleUIState_Active : OnSunkChanged() → Dismissed
 EternalJourney_BattleUI_State_BattleUIState_Active : OnThreatChanged() → ThreatChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : UpdateTime() → TimeChanged
-EternalJourney_BattleUI_State_BattleUIState_InActive : OnBattleStarted → ActivateBattleUI, SpSkillNameChanged
+EternalJourney_BattleUI_State_BattleUIState_InActive : OnBattleStarted → ActivateBattleUI, SpSkillChanged
 @enduml

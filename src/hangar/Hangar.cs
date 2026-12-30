@@ -39,25 +39,31 @@ public partial class Hangar : Control, IHangar
     /// 項目のタイルの大きさ
     /// </summary>
     [Export]
-    public Vector2 TileSize { get; set; } = new(138f, 116f);
+    public Vector2 TileSize { get; set; } = new(186f, 178f);
 
     /// <summary>
     /// 項目のタイルの文字サイズ
     /// </summary>
     [Export]
-    public int TileFontSize { get; set; } = 17;
+    public int TileFontSize { get; set; } = 24;
+
+    /// <summary>
+    /// 項目の絵の高さ（余白の違う絵の高さをそろえる）
+    /// </summary>
+    [Export]
+    public int TileIconHeight { get; set; } = 76;
 
     /// <summary>
     /// 説明の欄の高さ
     /// </summary>
     [Export]
-    public float InfoHeight { get; set; } = 220f;
+    public float InfoHeight { get; set; } = 236f;
 
     /// <summary>
     /// 説明の欄の高さ（ビルドのタブ。装備を全部書くので広く取る）
     /// </summary>
     [Export]
-    public float BuildInfoHeight { get; set; } = 314f;
+    public float BuildInfoHeight { get; set; } = 330f;
 
     /// <summary>
     /// 買えたときにコアの数が光る色
@@ -209,7 +215,7 @@ public partial class Hangar : Control, IHangar
         for (int i = 0; i < items.Count; i++)
         {
             _tiles[i].Text = items[i].Label;
-            _tiles[i].Icon = GD.Load<Texture2D>(items[i].IconPath);
+            _tiles[i].Icon = PixelIcons.Load(items[i].IconPath, items[i].Large ? 1 : 2, items[i].Large ? 0 : TileIconHeight);
             TileLock.Apply(_tiles[i], items[i].Locked);
         }
     }

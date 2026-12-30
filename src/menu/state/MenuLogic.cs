@@ -145,7 +145,7 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
     {
         PlayRecords records = saveRepo.Records;
         string record = records.TotalBattles > 0
-            ? $"Best: {records.BestScore}   {TimeText.Format(records.BestTimeSeconds)}   Battles: {records.TotalBattles}"
+            ? $"Best: {CompactNumber.Of(records.BestScore)}   {TimeText.Format(records.BestTimeSeconds)}   Battles: {records.TotalBattles}"
             : "";
         return new Output.ShowLastPlay(record);
     }

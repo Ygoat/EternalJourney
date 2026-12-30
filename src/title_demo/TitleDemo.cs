@@ -165,7 +165,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
 
     private readonly Dictionary<int, Node2D> _enemies = new();
 
-    private readonly HashSet<int> _arrived = new();
+    private readonly Dictionary<int, float> _arrived = new();
 
     /// <summary>
     /// 自機ではなく、進む向きに機首を向けている敵
@@ -183,7 +183,10 @@ public partial class TitleDemo : Node2D, ITitleDemo
 
     private float _time;
 
-    private bool _shipReady;
+    /// <summary>
+    /// 自機が定位置に着いた時刻（着いていなければ null）
+    /// </summary>
+    private float? _shipArrivedAt;
 
     private Tween? _shipTween;
 
@@ -245,18 +248,17 @@ public partial class TitleDemo : Node2D, ITitleDemo
         _time += dt;
         Logic.Input(new TitleDemoLogic.Input.Tick(dt));
 
-        if (_shipReady)
+        if (_shipArrivedAt is float shipArrivedAt)
         {
             // 定位置でゆったり揺れる
-            Ship.Position = ShipHome + new Vector2(Mathf.Sin(_time * 0.9f) * 10f, Mathf.Sin(_time * 1.7f) * 6f);
+            Ship.Position = ShipHome + DemoSway.Ship(_time - shipArrivedAt);
         }
         foreach ((int id, Node2D enemy) in _enemies)
         {
-            if (_arrived.Contains(id))
+            if (_arrived.TryGetValue(id, out float arrivedAt))
             {
                 Vector2 home = (Vector2)enemy.GetMeta("home");
-                float phase = id * 1.3f;
-                enemy.Position = home + new Vector2(Mathf.Sin(_time * 1.6f + phase) * 26f, Mathf.Cos(_time * 1.2f + phase) * 16f);
+                enemy.Position = home + DemoSway.Enemy(_time - arrivedAt, id * 1.3f);
             }
             // 機首（+X）を自機へ向ける
             if (!_cruising.Contains(id))
@@ -286,7 +288,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
 
     private void EnterShip(Vector2 from, Vector2 to)
     {
-        _shipReady = false;
+        _shipArrivedAt = null;
         Ship.Position = from;
         Ship.Visible = true;
         _shipTween?.Kill();
@@ -295,7 +297,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         _shipTween.TweenCallback(Callable.From(() =>
         {
-            _shipReady = true;
+            _shipArrivedAt = _time;
             Logic.Input(new TitleDemoLogic.Input.ShipArrived());
         }));
     }
@@ -326,7 +328,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
         tween.TweenCallback(Callable.From(() =>
         {
-            _arrived.Add(id);
+            _arrived[id] = _time;
             Logic.Input(new TitleDemoLogic.Input.EnemyArrived(id));
         }));
     }
@@ -531,7 +533,7 @@ public partial class TitleDemo : Node2D, ITitleDemo
     private void ClearAll()
     {
         _shipTween?.Kill();
-        _shipReady = false;
+        _shipArrivedAt = null;
         Ship.Visible = false;
         Ship.Modulate = Colors.White;
         foreach (Node child in Actors.GetChildren())

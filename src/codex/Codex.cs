@@ -9,6 +9,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Codex.State;
 using EternalJourney.InfoPanel;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -42,7 +43,7 @@ public partial class Codex : Control, ICodex
     /// 項目のタイルの大きさ
     /// </summary>
     [Export]
-    public Vector2 TileSize { get; set; } = new(148f, 128f);
+    public Vector2 TileSize { get; set; } = new(202f, 170f);
 
     /// <summary>
     /// 絵の大きい項目のタイルの大きさ
@@ -54,7 +55,13 @@ public partial class Codex : Control, ICodex
     /// 項目のタイルの文字サイズ
     /// </summary>
     [Export]
-    public int TileFontSize { get; set; } = 18;
+    public int TileFontSize { get; set; } = 26;
+
+    /// <summary>
+    /// 絵の高さ（余白の違う絵の高さをそろえる）
+    /// </summary>
+    [Export]
+    public int TileIconHeight { get; set; } = 92;
 
     /// <summary>
     /// まだ載っていないものの影の色
@@ -235,7 +242,7 @@ public partial class Codex : Control, ICodex
             tile.QueueFree();
         }
         _tiles.Clear();
-        ItemList.Columns = large ? 2 : 4;
+        ItemList.Columns = large ? 2 : 3;
         for (int i = 0; i < items.Count; i++)
         {
             Button tile = CreateTile(i, items[i], large);
@@ -249,7 +256,7 @@ public partial class Codex : Control, ICodex
         var button = new Button
         {
             Text = item.Label,
-            Icon = GD.Load<Texture2D>(item.IconPath),
+            Icon = PixelIcons.Load(item.IconPath, large ? 1 : 2, large ? 0 : TileIconHeight),
             ToggleMode = true,
             CustomMinimumSize = large ? LargeTileSize : TileSize,
             ThemeTypeVariation = "TileButton",

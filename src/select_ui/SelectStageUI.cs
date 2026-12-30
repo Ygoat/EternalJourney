@@ -39,13 +39,13 @@ public partial class SelectStageUI : Control, ISelectStageUI
     /// ステージのボタンの大きさ
     /// </summary>
     [Export]
-    public Vector2 ButtonSize { get; set; } = new(290f, 250f);
+    public Vector2 ButtonSize { get; set; } = new(290f, 272f);
 
     /// <summary>
     /// ステージのボタンの文字サイズ
     /// </summary>
     [Export]
-    public int ButtonFontSize { get; set; } = 20;
+    public int ButtonFontSize { get; set; } = 28;
     #endregion Exports
 
     #region Nodes
@@ -116,7 +116,6 @@ public partial class SelectStageUI : Control, ISelectStageUI
             int index = i;
             var button = new Button
             {
-                Text = rows[i].Label,
                 Icon = GD.Load<Texture2D>(rows[i].ImagePath),
                 ToggleMode = true,
                 CustomMinimumSize = ButtonSize,
@@ -124,10 +123,10 @@ public partial class SelectStageUI : Control, ISelectStageUI
                 IconAlignment = HorizontalAlignment.Center,
                 VerticalIconAlignment = VerticalAlignment.Top,
             };
-            button.AddThemeFontSizeOverride("font_size", ButtonFontSize);
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             button.Pressed += () => Logic.Input(new SelectStageUILogic.Input.StagePressed(index));
             StageList.AddChild(button);
+            TileName.Add(button, rows[i].Label, ButtonFontSize, rows[i].Locked);
             TileLock.Apply(button, rows[i].Locked);
             _buttons.Add(button);
         }
