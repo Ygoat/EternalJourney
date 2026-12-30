@@ -37,13 +37,13 @@ public partial class Hangar : Control, IHangar
     /// 項目のタイルの大きさ
     /// </summary>
     [Export]
-    public Vector2 TileSize { get; set; } = new(152f, 116f);
+    public Vector2 TileSize { get; set; } = new(138f, 116f);
 
     /// <summary>
     /// 項目のタイルの文字サイズ
     /// </summary>
     [Export]
-    public int TileFontSize { get; set; } = 18;
+    public int TileFontSize { get; set; } = 17;
 
     /// <summary>
     /// 買えたときにコアの数が光る色
@@ -208,7 +208,7 @@ public partial class Hangar : Control, IHangar
         {
             ToggleMode = true,
             CustomMinimumSize = TileSize,
-            ThemeTypeVariation = "TileButton",
+            ThemeTypeVariation = "BayButton",
             IconAlignment = HorizontalAlignment.Center,
             VerticalIconAlignment = VerticalAlignment.Top,
             ClipText = true,

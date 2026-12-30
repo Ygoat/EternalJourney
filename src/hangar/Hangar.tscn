@@ -32,13 +32,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 72
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 32
 theme_override_constants/margin_bottom = 32
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -51,7 +51,7 @@ layout_mode = 2
 theme_override_constants/separation = 10
 
 [node name="ShipTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
-theme_type_variation = &"TileButton"
+theme_type_variation = &"BayTab"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
@@ -61,7 +61,7 @@ toggle_mode = true
 text = "船"
 
 [node name="WeaponTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
-theme_type_variation = &"TileButton"
+theme_type_variation = &"BayTab"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
@@ -71,7 +71,7 @@ toggle_mode = true
 text = "武器"
 
 [node name="CrewTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
-theme_type_variation = &"TileButton"
+theme_type_variation = &"BayTab"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
@@ -81,7 +81,7 @@ toggle_mode = true
 text = "クルー"
 
 [node name="UnlockTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
-theme_type_variation = &"TileButton"
+theme_type_variation = &"BayTab"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
@@ -90,34 +90,39 @@ theme_override_font_sizes/font_size = 26
 toggle_mode = true
 text = "解放"
 
-[node name="Scroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer"]
+[node name="Rack" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_type_variation = &"BayRack"
+
+[node name="Scroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/Rack"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Lists" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Scroll"]
+[node name="Lists" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Rack/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="ShipList" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Scroll/Lists"]
+[node name="ShipList" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Rack/Scroll/Lists"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="ItemList" type="GridContainer" parent="MarginContainer/VBoxContainer/Scroll/Lists"]
+[node name="ItemList" type="GridContainer" parent="MarginContainer/VBoxContainer/Rack/Scroll/Lists"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_constants/h_separation = 14
+theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 4
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 252)
+custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
 
 [node name="ActionButton" type="Button" parent="MarginContainer/VBoxContainer"]
@@ -131,12 +136,12 @@ text = "項目を選択"
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(120, 64)
 layout_mode = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 132.0
-offset_bottom = 60.0
+offset_left = 32.0
+offset_top = 16.0
+offset_right = 152.0
+offset_bottom = 80.0
 theme_override_font_sizes/font_size = 20
 text = "Back"
 icon = ExtResource("3_back")
@@ -146,10 +151,10 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -240.0
-offset_top = 16.0
-offset_right = -28.0
-offset_bottom = 58.0
+offset_left = -244.0
+offset_top = 23.0
+offset_right = -32.0
+offset_bottom = 65.0
 grow_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 10

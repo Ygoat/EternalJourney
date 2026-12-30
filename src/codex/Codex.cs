@@ -42,13 +42,13 @@ public partial class Codex : Control, ICodex
     /// 項目のタイルの大きさ
     /// </summary>
     [Export]
-    public Vector2 TileSize { get; set; } = new(152f, 128f);
+    public Vector2 TileSize { get; set; } = new(148f, 128f);
 
     /// <summary>
     /// 絵の大きい項目のタイルの大きさ
     /// </summary>
     [Export]
-    public Vector2 LargeTileSize { get; set; } = new(320f, 232f);
+    public Vector2 LargeTileSize { get; set; } = new(308f, 232f);
 
     /// <summary>
     /// 項目のタイルの文字サイズ

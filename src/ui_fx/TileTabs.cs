@@ -126,7 +126,7 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         for (int i = 0; i < sheet.Tabs.Count; i++)
         {
             int index = i;
-            Button tab = NewTile(sheet.Tabs[i], new Vector2(0f, TabHeight), TabFontSize);
+            Button tab = NewTile("BayTab", sheet.Tabs[i], new Vector2(0f, TabHeight), TabFontSize);
             tab.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             // ボタンはこのノードと一緒に破棄されるため、購読解除は不要
             tab.Pressed += () => TabPressed?.Invoke(index);
@@ -142,7 +142,7 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         {
             int index = i;
             TileView view = sheet.Tiles[i];
-            Button tile = NewTile(view.Name, TileSize, TileFontSize);
+            Button tile = NewTile("BayButton", view.Name, TileSize, TileFontSize);
             tile.Icon = GD.Load<Texture2D>(view.IconPath);
             tile.IconAlignment = HorizontalAlignment.Center;
             tile.VerticalIconAlignment = VerticalAlignment.Top;
@@ -175,14 +175,14 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         }
     }
 
-    private static Button NewTile(string text, Vector2 size, int fontSize)
+    private static Button NewTile(string style, string text, Vector2 size, int fontSize)
     {
         var button = new Button
         {
             Text = text,
             ToggleMode = true,
             CustomMinimumSize = size,
-            ThemeTypeVariation = "TileButton",
+            ThemeTypeVariation = style,
         };
         button.AddThemeFontSizeOverride("font_size", fontSize);
         return button;

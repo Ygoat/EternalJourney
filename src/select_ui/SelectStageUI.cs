@@ -45,7 +45,7 @@ public partial class SelectStageUI : Control, ISelectStageUI
     /// ステージのボタンの文字サイズ
     /// </summary>
     [Export]
-    public int ButtonFontSize { get; set; } = 26;
+    public int ButtonFontSize { get; set; } = 20;
     #endregion Exports
 
     #region Nodes
@@ -120,7 +120,7 @@ public partial class SelectStageUI : Control, ISelectStageUI
                 Icon = GD.Load<Texture2D>(rows[i].ImagePath),
                 ToggleMode = true,
                 CustomMinimumSize = ButtonSize,
-                ThemeTypeVariation = "TileButton",
+                ThemeTypeVariation = "BayButton",
                 IconAlignment = HorizontalAlignment.Center,
                 VerticalIconAlignment = VerticalAlignment.Top,
             };

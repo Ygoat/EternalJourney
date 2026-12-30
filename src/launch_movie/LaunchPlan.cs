@@ -57,7 +57,7 @@ public sealed record LaunchPlan(
     public bool IsCrash { get; init; }
 
     /// <summary>
-    /// カメラが大きく揺れる時刻（秒。点火のほかに揺らすとき）
+    /// カメラが大きく揺れる時刻（秒。不時着で、最初の衝撃のあとに弾むとき）
     /// </summary>
     public IReadOnlyList<float> Jolts { get; init; } = System.Array.Empty<float>();
 
@@ -165,25 +165,22 @@ public sealed record LaunchPlan(
     }
 
     /// <summary>
-    /// 不時着した場所からの出撃: クルーが直した船が、一度エンジンを空振りさせてから、体を揺すって抜け出す
+    /// 不時着した場所からの出撃: 修理を終えてまっすぐ立っている船が、見送られながら真上へ浮き、空へ加速する
     /// </summary>
     private static LaunchPlan RelaunchOf(CrashSite site)
     {
-        (Vector3 rest, Vector3 lean) = RestOf(site);
+        // 海では水面に浮き、陸では着陸脚の高さで立つ（どちらも傾いていない）
+        Vector3 ready = site == CrashSite.Ocean ? V(0f, 0.35f, 0f) : V(0f, 1f, 0f);
         return new LaunchPlan(
-            new LaunchTrack((0f, rest), (1.75f, rest), (2.4f, V(0f, 1.9f, 0f)), (3.3f, V(0f, 7f, -10f)), (4.5f, V(0f, 19f, -34f)), (6.8f, V(0f, 128f, -62f))),
-            new LaunchTrack((0f, lean), (1.6f, lean), (1.95f, V(-2f, 11f, -7f)), (2.25f, V(3f, 7f, 6f)), (2.6f, V(5f, 3f, -2f)), (3.3f, V(16f, 0f, -11f)), (4.5f, V(32f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
-            new LaunchTrack((0.75f, V(0f, 0f, 0f)), (0.85f, V(0.9f, 0.7f, 0f)), (1f, V(0f, 0f, 0f)), (1.15f, V(0.7f, 0.5f, 0f)), (1.25f, V(0f, 0f, 0f)), (1.55f, V(0f, 0f, 0f)),
-                (1.75f, V(0.8f, 1.5f, 0f)), (2.5f, V(1f, 1.4f, 0f)), (3.2f, V(1.8f, 0.3f, 0f)), (5f, V(1.9f, 0f, 0f))),
+            new LaunchTrack((0f, ready), (0.95f, ready), (2.35f, V(0f, 4.6f, -1f)), (3.3f, V(0f, 9f, -13f)), (4.5f, V(0f, 20f, -36f)), (6.8f, V(0f, 128f, -62f))),
+            new LaunchTrack((1.2f, V(0f, 14f, 0f)), (2.35f, V(4f, 4f, 0f)), (3.3f, V(16f, 0f, -10f)), (4.5f, V(32f, 0f, 0f)), (6.3f, V(0f, 0f, 0f))),
+            new LaunchTrack((0.5f, V(0f, 0f, 0f)), (0.95f, V(0.35f, 1.1f, 0f)), (2.3f, V(0.9f, 1.3f, 0f)), (3.2f, V(1.8f, 0.3f, 0f)), (5f, V(1.9f, 0f, 0f))),
             new LaunchShot[]
             {
                 new(0f, new LaunchTrack((0f, V(-7f, 1.7f, 8.4f)), (2.35f, V(-7.8f, 1.9f, 7.4f))), LaunchTrack.Fixed(0.4f, 0.8f, 0f), LookAtShip: false, Fov: 58f, Focus: 10f),
                 new(2.35f, new LaunchTrack((2.35f, V(5f, 3.4f, 11f)), (4.5f, V(2.4f, 9f, 2f))), LaunchTrack.Fixed(0f, 0f, -2f), Fov: 54f, Focus: 22f),
                 Ascent,
-            }, 1.65f)
-        {
-            Jolts = new[] { 0.8f },
-        };
+            }, 0.65f);
     }
 
     private static Vector3 V(float x, float y, float z) => new(x, y, z);

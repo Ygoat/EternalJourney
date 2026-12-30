@@ -21,20 +21,27 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 262
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 147
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 296
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 104
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 20
 
-[node name="SkillTabs" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="Rack" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_type_variation = &"BayRack"
+
+[node name="SkillTabs" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Rack"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 script = ExtResource("92_tabs")
+TileSize = Vector2(112, 136)
+TileFontSize = 16
+TileGap = 10
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
@@ -46,45 +53,45 @@ layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 78.0
-offset_top = -124.0
-offset_right = 628.0
-offset_bottom = -60.0
+offset_left = 100.0
+offset_top = -84.0
+offset_right = 620.0
+offset_bottom = -20.0
 grow_vertical = 0
-theme_override_constants/separation = 150
+theme_override_constants/separation = 40
 
 [node name="RandomButton" type="Button" parent="Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
+custom_minimum_size = Vector2(240, 64)
 layout_mode = 2
 text = "Random"
 
 [node name="SelectButton" type="Button" parent="Buttons"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 50)
+custom_minimum_size = Vector2(240, 64)
 layout_mode = 2
 disabled = true
 text = "Select"
 
 [node name="Title" type="Label" parent="."]
 layout_mode = 0
-offset_left = 152.0
-offset_top = 6.0
-offset_right = 704.0
-offset_bottom = 60.0
+offset_left = 172.0
+offset_top = 18.0
+offset_right = 688.0
+offset_bottom = 78.0
 theme_override_font_sizes/font_size = 42
 text = "Select Skills"
 vertical_alignment = 1
 
 [node name="BackButton" type="Button" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(120, 48)
+custom_minimum_size = Vector2(120, 64)
 layout_mode = 0
-offset_left = 12.0
-offset_top = 12.0
-offset_right = 132.0
-offset_bottom = 60.0
+offset_left = 32.0
+offset_top = 16.0
+offset_right = 152.0
+offset_bottom = 80.0
 theme_override_font_sizes/font_size = 20
 text = "Back"
 icon = ExtResource("91_back")

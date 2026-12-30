@@ -37,6 +37,7 @@ visible = false
 
 [node name="NavigatorGuide" parent="." instance=ExtResource("11_navi")]
 unique_name_in_owner = true
+z_index = 210
 
 [node name="Battle" parent="." instance=ExtResource("2_yxavj")]
 unique_name_in_owner = true

@@ -32,17 +32,17 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 8
 theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_bottom = 20
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 34
 text = "Loadout"
 horizontal_alignment = 1
 
@@ -50,47 +50,59 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 216)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="WeaponHeader" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="WeaponGroup" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WeaponHeader" type="Label" parent="MarginContainer/VBoxContainer/WeaponGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "武器"
 
-[node name="WeaponList" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="WeaponList" type="HBoxContainer" parent="MarginContainer/VBoxContainer/WeaponGroup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 124)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="SkillHeader" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="SkillGroup" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SkillHeader" type="Label" parent="MarginContainer/VBoxContainer/SkillGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "SP / スキル"
 
-[node name="SkillList" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="SkillList" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SkillGroup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 100)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
-[node name="CrewHeader" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="CrewGroup" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="CrewHeader" type="Label" parent="MarginContainer/VBoxContainer/CrewGroup"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "クルー"
 
-[node name="CrewList" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="CrewList" type="HBoxContainer" parent="MarginContainer/VBoxContainer/CrewGroup"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 128)
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 240)
+custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -101,7 +113,7 @@ theme_override_constants/separation = 20
 [node name="BackButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 76)
+custom_minimum_size = Vector2(200, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Back"
@@ -110,7 +122,7 @@ icon = ExtResource("3_back")
 [node name="StartButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 76)
+custom_minimum_size = Vector2(0, 64)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 32

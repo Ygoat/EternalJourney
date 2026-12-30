@@ -60,8 +60,10 @@ public class CrashCatalogTest : TestClass
             LaunchPlan relaunch = LaunchPlan.Of(CrashCatalog.RelaunchSceneOf(site));
             crash.IsCrash.ShouldBeTrue();
             crash.Duration.ShouldBe(LaunchPlan.CRASH_DURATION);
-            // 止まった場所と、次に飛び立つ場所が同じ
-            crash.Ship.At(crash.Duration).DistanceTo(relaunch.Ship.At(0f)).ShouldBeLessThan(0.6f);
+            // 止まった場所と、次に飛び立つ場所が同じ。修理が済んでいるので、船は傾いていない
+            crash.Ship.At(crash.Duration).DistanceTo(relaunch.Ship.At(0f)).ShouldBeLessThan(0.7f);
+            relaunch.Turn.At(0f).X.ShouldBe(0f);
+            relaunch.Turn.At(0f).Z.ShouldBe(0f);
             crash.EngineAt(crash.Duration).ShouldBe(0f, 0.01f);
             // 飛び立った後は、ふだんの出撃と同じ眺めで終わる
             relaunch.Shots[^1].Position.At(LaunchPlan.LAUNCH_DURATION).Y.ShouldBe(22.4f, 0.01f);

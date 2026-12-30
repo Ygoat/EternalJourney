@@ -106,12 +106,21 @@ public partial class NavigatorTalk : Control, INavigatorTalk
             .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
     }
 
+    /// <summary>
+    /// 現れたときと逆に消える（映像が乱れて画面が閉じ、来た方へ滑り出る）
+    /// </summary>
     private void HideLine()
     {
+        Screen.Jolt();
+        Screen.PowerOff();
+        // 画面が横線まで閉じてから、枠ごと去る
+        float wait = Mathf.Max(0f, Screen.PowerTime - Fade * 0.5f);
         _tween?.Kill();
-        _tween = CreateTween();
-        _tween.TweenProperty(Bubble, "modulate", Colors.Transparent, Fade);
-        _tween.TweenCallback(Callable.From(Bubble.Hide));
+        _tween = CreateTween().SetParallel();
+        _tween.TweenProperty(Bubble, "modulate", Colors.Transparent, Fade).SetDelay(wait);
+        _tween.TweenProperty(Bubble, "position", _home - new Vector2(SlideDistance, 0f), Fade).SetDelay(wait)
+            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.In);
+        _tween.Chain().TweenCallback(Callable.From(Bubble.Hide));
     }
 
     public void OnExitTree()
