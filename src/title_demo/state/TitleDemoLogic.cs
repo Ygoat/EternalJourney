@@ -8,6 +8,32 @@ using Chickensoft.LogicBlocks;
 using Godot;
 
 /// <summary>
+/// デモの敵の動き方。どれも自機の横だけを使い、前後（自機の上下）には出ない
+/// </summary>
+public enum DemoMove
+{
+    /// <summary>
+    /// 横に留まり、倒されるまで撃ち合う
+    /// </summary>
+    Duel,
+
+    /// <summary>
+    /// 横に留まって少しの間だけ撃ち合い、来た側へ引き上げる
+    /// </summary>
+    Raid,
+
+    /// <summary>
+    /// 自機の横を、撃ちながら弧を描いて通る
+    /// </summary>
+    Strafe,
+
+    /// <summary>
+    /// 撃たずに、そのまま横を通り過ぎる
+    /// </summary>
+    Pass,
+}
+
+/// <summary>
 /// タイトル画面のデモ戦闘ロジックインターフェース
 /// </summary>
 public interface ITitleDemoLogic : ILogicBlock;
@@ -42,6 +68,10 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
     /// <param name="EnemyFireMin">敵の射撃間隔の最小（秒）</param>
     /// <param name="EnemyFireMax">敵の射撃間隔の最大（秒）</param>
     /// <param name="SpawnMargin">敵を出す位置の画面外への距離</param>
+    /// <param name="MaxFlyers">そのうち、横を通るだけの敵の数</param>
+    /// <param name="RaidStay">少しだけ撃ち合う敵が留まる時間（秒）</param>
+    /// <param name="PassDuration">通り過ぎる敵が横切る時間（秒）</param>
+    /// <param name="StrafeDuration">撃ちながら通る敵が横切る時間（秒）</param>
     /// <param name="Turrets">自機の砲台の位置（自機の定位置からの相対位置）。空なら砲台 0 番だけで撃つ</param>
     public sealed record Settings(
         Vector2 ScreenSize,
@@ -56,10 +86,20 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         float EnemyFireMin = 0.7f,
         float EnemyFireMax = 1.5f,
         float SpawnMargin = 80f,
+        int MaxFlyers = 3,
+        float RaidStay = 2.4f,
+        float PassDuration = 2.2f,
+        float StrafeDuration = 3.8f,
         IReadOnlyList<Vector2>? Turrets = null);
 
     /// <summary>
-    /// 留まる位置に近い左右の画面外から出す（上寄りの位置なら画面上から）
+    /// 弧の上の位置（t は 0〜1）
+    /// </summary>
+    public static Vector2 PointOn(Vector2 from, Vector2 via, Vector2 to, float t) =>
+        from.Lerp(via, t).Lerp(via.Lerp(to, t), t);
+
+    /// <summary>
+    /// 留まる位置に近い、左右の画面外の位置
     /// </summary>
     /// <param name="settings">設定</param>
     /// <param name="to">留まる位置</param>
@@ -68,12 +108,8 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
     {
         float margin = settings.SpawnMargin;
         Vector2 size = settings.ScreenSize;
-        if (to.Y < size.Y * 0.3f)
-        {
-            return new Vector2(to.X + jitter * 120f, -margin);
-        }
         float x = to.X < size.X * 0.5f ? -margin : size.X + margin;
-        return new Vector2(x, to.Y + jitter * 160f);
+        return new Vector2(x, to.Y + jitter * 110f);
     }
 
     /// <summary>
@@ -107,6 +143,11 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         public readonly record struct EnemyArrived(int Id);
 
         /// <summary>
+        /// 敵が画面の外へ去った
+        /// </summary>
+        public readonly record struct EnemyLeft(int Id);
+
+        /// <summary>
         /// 自機の弾が敵に当たった
         /// </summary>
         public readonly record struct EnemyHit(int Id);
@@ -128,9 +169,20 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         public readonly record struct ShipEnter(Vector2 From, Vector2 To);
 
         /// <summary>
-        /// 敵を出す
+        /// 横に留まる敵を出す
         /// </summary>
         public readonly record struct SpawnEnemy(int Id, Vector2 From, Vector2 To, int Variant);
+
+        /// <summary>
+        /// 横を通る敵を出す（From から Via に引かれる弧を描いて To へ抜ける）
+        /// </summary>
+        /// <param name="FacesShip">自機を向いたまま進むか（そうでなければ進む向き）</param>
+        public readonly record struct FlyBy(int Id, Vector2 From, Vector2 Via, Vector2 To, float Duration, bool FacesShip, int Variant);
+
+        /// <summary>
+        /// 留まっていた敵が引き上げる
+        /// </summary>
+        public readonly record struct Retreat(int Id, Vector2 To);
 
         /// <summary>
         /// 自機の砲台が敵を撃つ
@@ -201,6 +253,7 @@ public abstract partial record TitleDemoState : LogicBlockState
     public record Battling : Running,
         IGet<TitleDemoLogic.Input.Tick>,
         IGet<TitleDemoLogic.Input.EnemyArrived>,
+        IGet<TitleDemoLogic.Input.EnemyLeft>,
         IGet<TitleDemoLogic.Input.EnemyHit>
     {
         /// <summary>
@@ -209,11 +262,38 @@ public abstract partial record TitleDemoState : LogicBlockState
         private sealed class DemoEnemy
         {
             public int Id;
-            public int Slot;
+            public DemoMove Move;
+            /// <summary>留まる位置の番号（通るだけの敵は NO_SLOT）</summary>
+            public int Slot = NO_SLOT;
             public int Hp;
-            public bool Arrived;
+            /// <summary>撃ち合える所にいるか</summary>
+            public bool Engaged;
+            public Vector2 Position;
             public float FireTimer;
+            /// <summary>現れてから（留まる敵は着いてから）の時間</summary>
+            public float Elapsed;
+            /// <summary>通る弧と、かける時間</summary>
+            public (Vector2 From, Vector2 Via, Vector2 To, float Duration) Path;
+            public bool Flies => Move is DemoMove.Strafe or DemoMove.Pass;
         }
+
+        private const int NO_SLOT = -1;
+
+        /// <summary>
+        /// 通る敵と撃ち合う区間（弧の始めと終わりは画面の外）
+        /// </summary>
+        private const float FLY_START = 0.2f;
+
+        private const float FLY_END = 0.8f;
+
+        /// <summary>
+        /// 動き方の出やすさ（同じものほど多く入れる）
+        /// </summary>
+        private static readonly DemoMove[] Moves =
+        {
+            DemoMove.Duel, DemoMove.Duel, DemoMove.Duel, DemoMove.Raid, DemoMove.Raid,
+            DemoMove.Strafe, DemoMove.Strafe, DemoMove.Pass, DemoMove.Pass, DemoMove.Pass,
+        };
 
         // 可変フィールドは OnEnter で初期化する
         private readonly List<DemoEnemy> _enemies = new();
@@ -252,24 +332,26 @@ public abstract partial record TitleDemoState : LogicBlockState
                 Spawn(settings, rng);
             }
 
+            Advance(settings, rng, input.Delta);
+
             // 自機: 砲台を順番に使い、それぞれ一番近い敵を狙う
             _shipFireTimer += input.Delta;
             if (_shipFireTimer >= settings.ShipFireInterval)
             {
-                DemoEnemy[] targets = _enemies.Where(e => e.Arrived).ToArray();
+                DemoEnemy[] targets = _enemies.Where(e => e.Engaged).ToArray();
                 if (targets.Length > 0)
                 {
                     _shipFireTimer = 0f;
                     int turretCount = Math.Max(1, settings.Turrets?.Count ?? 0);
                     int turret = _turretCursor++ % turretCount;
                     Vector2 from = settings.ShipHome + (settings.Turrets is { Count: > 0 } turrets ? turrets[turret] : Vector2.Zero);
-                    DemoEnemy target = targets.MinBy(e => settings.Slots[e.Slot].DistanceSquaredTo(from))!;
+                    DemoEnemy target = targets.MinBy(e => e.Position.DistanceSquaredTo(from))!;
                     Output(new TitleDemoLogic.Output.ShipFire(target.Id, turret));
                 }
             }
 
-            // 敵: それぞれの間隔で撃ち返す
-            foreach (DemoEnemy enemy in _enemies.Where(e => e.Arrived))
+            // 敵: それぞれの間隔で撃ち返す（通り過ぎるだけの敵は撃たない）
+            foreach (DemoEnemy enemy in _enemies.Where(e => e.Engaged && e.Move != DemoMove.Pass))
             {
                 enemy.FireTimer -= input.Delta;
                 if (enemy.FireTimer <= 0f)
@@ -287,9 +369,17 @@ public abstract partial record TitleDemoState : LogicBlockState
             DemoEnemy? enemy = _enemies.Find(e => e.Id == id);
             if (enemy != null)
             {
-                enemy.Arrived = true;
+                enemy.Engaged = true;
+                enemy.Elapsed = 0f;
                 enemy.FireTimer = NextFireInterval(Get<TitleDemoLogic.Settings>(), Get<Random>()) * 0.5f;
             }
+            return ToSelf();
+        }
+
+        public Type On(in TitleDemoLogic.Input.EnemyLeft input)
+        {
+            int id = input.Id;
+            _enemies.RemoveAll(e => e.Id == id);
             return ToSelf();
         }
 
@@ -312,24 +402,78 @@ public abstract partial record TitleDemoState : LogicBlockState
         }
 
         /// <summary>
-        /// 空いている位置に、近い画面端から敵を出す
+        /// 通る敵を弧に沿って進め、少しだけ撃ち合う敵を引き上げさせる
+        /// </summary>
+        private void Advance(TitleDemoLogic.Settings settings, Random rng, float delta)
+        {
+            foreach (DemoEnemy enemy in _enemies)
+            {
+                enemy.Elapsed += delta;
+                if (enemy.Flies)
+                {
+                    float t = Math.Min(1f, enemy.Elapsed / enemy.Path.Duration);
+                    enemy.Position = TitleDemoLogic.PointOn(enemy.Path.From, enemy.Path.Via, enemy.Path.To, t);
+                    enemy.Engaged = t is >= FLY_START and <= FLY_END;
+                }
+                else if (enemy.Move == DemoMove.Raid && enemy.Engaged && enemy.Elapsed >= settings.RaidStay)
+                {
+                    enemy.Engaged = false;
+                    Output(new TitleDemoLogic.Output.Retreat(enemy.Id, TitleDemoLogic.SpawnPoint(settings, enemy.Position, Jitter(rng))));
+                }
+            }
+        }
+
+        /// <summary>
+        /// 動き方を選び、左右の画面外から敵を出す
         /// </summary>
         private void Spawn(TitleDemoLogic.Settings settings, Random rng)
         {
-            int[] free = Enumerable.Range(0, settings.Slots.Count)
-                .Where(slot => _enemies.All(e => e.Slot != slot))
-                .ToArray();
-            if (free.Length == 0)
+            var enemy = new DemoEnemy { Id = _nextId, Hp = settings.EnemyHp, Move = Moves[rng.Next(Moves.Length)] };
+            int variant = rng.Next(Math.Max(1, settings.EnemyVariants));
+            if (enemy.Flies)
             {
-                return;
+                if (_enemies.Count(e => e.Flies) >= settings.MaxFlyers)
+                {
+                    return;
+                }
+                enemy.Path = FlightPath(settings, rng, enemy.Move == DemoMove.Pass ? settings.PassDuration : settings.StrafeDuration);
+                Output(new TitleDemoLogic.Output.FlyBy(
+                    enemy.Id, enemy.Path.From, enemy.Path.Via, enemy.Path.To, enemy.Path.Duration, enemy.Move == DemoMove.Strafe, variant));
             }
-            int slot = free[rng.Next(free.Length)];
-            Vector2 to = settings.Slots[slot];
-            Vector2 from = TitleDemoLogic.SpawnPoint(settings, to, (float)(rng.NextDouble() * 2.0 - 1.0));
-            var enemy = new DemoEnemy { Id = _nextId++, Slot = slot, Hp = settings.EnemyHp };
+            else
+            {
+                int[] free = Enumerable.Range(0, settings.Slots.Count).Where(slot => _enemies.All(e => e.Slot != slot)).ToArray();
+                if (free.Length == 0)
+                {
+                    return;
+                }
+                enemy.Slot = free[rng.Next(free.Length)];
+                enemy.Position = settings.Slots[enemy.Slot];
+                Output(new TitleDemoLogic.Output.SpawnEnemy(
+                    enemy.Id, TitleDemoLogic.SpawnPoint(settings, enemy.Position, Jitter(rng)), enemy.Position, variant));
+            }
+            _nextId++;
             _enemies.Add(enemy);
-            Output(new TitleDemoLogic.Output.SpawnEnemy(enemy.Id, from, to, rng.Next(Math.Max(1, settings.EnemyVariants))));
         }
+
+        /// <summary>
+        /// 自機の横を通る弧。左右どちらかの画面外から入り、同じ側へ抜ける（前から後ろ、または後ろから前へ）
+        /// </summary>
+        private static (Vector2 From, Vector2 Via, Vector2 To, float Duration) FlightPath(
+            TitleDemoLogic.Settings settings, Random rng, float duration)
+        {
+            bool left = rng.Next(2) == 0;
+            float outside = left ? -settings.SpawnMargin : settings.ScreenSize.X + settings.SpawnMargin;
+            // 弧が一番内側に来ても、船の横に収まる
+            float inside = settings.ScreenSize.X * (0.42f + 0.14f * (float)rng.NextDouble());
+            float via = left ? inside : settings.ScreenSize.X - inside;
+            float reach = (rng.Next(3) == 0 ? -1f : 1f) * (190f + 70f * (float)rng.NextDouble());
+            float y = settings.ShipHome.Y;
+            return (new Vector2(outside, y - reach), new Vector2(via, y + Jitter(rng) * 40f), new Vector2(outside, y + reach),
+                duration * (0.85f + 0.3f * (float)rng.NextDouble()));
+        }
+
+        private static float Jitter(Random rng) => (float)(rng.NextDouble() * 2.0 - 1.0);
 
         private static float NextFireInterval(TitleDemoLogic.Settings settings, Random rng) =>
             settings.EnemyFireMin + (float)rng.NextDouble() * (settings.EnemyFireMax - settings.EnemyFireMin);

@@ -1,0 +1,26 @@
+@startuml BuildEditorState
+state "BuildEditorState" as EternalJourney_BuildEditor_State_BuildEditorState {
+  state "Closed" as EternalJourney_BuildEditor_State_BuildEditorState_Closed
+  state "Editing" as EternalJourney_BuildEditor_State_BuildEditorState_Editing {
+    state "CrewStep" as EternalJourney_BuildEditor_State_BuildEditorState_CrewStep
+    state "SkillStep" as EternalJourney_BuildEditor_State_BuildEditorState_SkillStep
+    state "SpSkillStep" as EternalJourney_BuildEditor_State_BuildEditorState_SpSkillStep
+    state "StageStep" as EternalJourney_BuildEditor_State_BuildEditorState_StageStep
+    state "WeaponStep" as EternalJourney_BuildEditor_State_BuildEditorState_WeaponStep
+  }
+}
+
+EternalJourney_BuildEditor_State_BuildEditorState_Closed --> EternalJourney_BuildEditor_State_BuildEditorState_StageStep : Requested
+EternalJourney_BuildEditor_State_BuildEditorState_CrewStep --> EternalJourney_BuildEditor_State_BuildEditorState_SpSkillStep : Back
+EternalJourney_BuildEditor_State_BuildEditorState_SkillStep --> EternalJourney_BuildEditor_State_BuildEditorState_SpSkillStep : Chosen
+EternalJourney_BuildEditor_State_BuildEditorState_SkillStep --> EternalJourney_BuildEditor_State_BuildEditorState_WeaponStep : Back
+EternalJourney_BuildEditor_State_BuildEditorState_SpSkillStep --> EternalJourney_BuildEditor_State_BuildEditorState_CrewStep : Chosen
+EternalJourney_BuildEditor_State_BuildEditorState_SpSkillStep --> EternalJourney_BuildEditor_State_BuildEditorState_SkillStep : Back
+EternalJourney_BuildEditor_State_BuildEditorState_StageStep --> EternalJourney_BuildEditor_State_BuildEditorState_WeaponStep : Chosen
+EternalJourney_BuildEditor_State_BuildEditorState_WeaponStep --> EternalJourney_BuildEditor_State_BuildEditorState_SkillStep : Chosen
+EternalJourney_BuildEditor_State_BuildEditorState_WeaponStep --> EternalJourney_BuildEditor_State_BuildEditorState_StageStep : Back
+
+EternalJourney_BuildEditor_State_BuildEditorState_Closed : OnRequested → Opened
+EternalJourney_BuildEditor_State_BuildEditorState_Editing : Begin() → StepShown
+EternalJourney_BuildEditor_State_BuildEditorState_Editing : Close() → Closed
+@enduml

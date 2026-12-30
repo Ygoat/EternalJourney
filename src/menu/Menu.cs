@@ -89,6 +89,12 @@ public partial class Menu : Control, IMenu
     public IButton StartGameButton { get; set; } = default!;
 
     /// <summary>
+    /// ビルドを選んですぐに始めるボタン
+    /// </summary>
+    [Node]
+    public IButton QuickStartButton { get; set; } = default!;
+
+    /// <summary>
     /// 格納庫を開くボタン
     /// </summary>
     [Node]
@@ -117,6 +123,12 @@ public partial class Menu : Control, IMenu
     /// </summary>
     [Node]
     public IButton OptionsButton { get; set; } = default!;
+
+    /// <summary>
+    /// ゲームを終えるボタン
+    /// </summary>
+    [Node]
+    public IButton QuitButton { get; set; } = default!;
 
     /// <summary>
     /// 自己ベスト
@@ -165,9 +177,11 @@ public partial class Menu : Control, IMenu
         _logoHome = Logo.Position;
         _buttonsHome = Buttons.Position;
         StartGameButton.Pressed += OnStartGamePressed;
+        QuickStartButton.Pressed += OnQuickStartPressed;
         HangarButton.Pressed += OnHangarPressed;
         CodexButton.Pressed += OnCodexPressed;
         OptionsButton.Pressed += OnOptionsPressed;
+        QuitButton.Pressed += OnQuitPressed;
         DebugButton.Pressed += OnDebugButtonPressed;
     }
 
@@ -263,13 +277,19 @@ public partial class Menu : Control, IMenu
     /// <summary>
     /// スタートボタン押下イベントファンクション
     /// </summary>
-    public void OnStartGamePressed() => Logic.Input(new MenuLogic.Input.StartPressed());
+    public void OnStartGamePressed() => Press(MenuChoice.Start);
 
-    private void OnHangarPressed() => Logic.Input(new MenuLogic.Input.HangarPressed());
+    private void OnQuickStartPressed() => Press(MenuChoice.QuickStart);
 
-    private void OnCodexPressed() => Logic.Input(new MenuLogic.Input.CodexPressed());
+    private void OnHangarPressed() => Press(MenuChoice.Hangar);
 
-    private void OnOptionsPressed() => Logic.Input(new MenuLogic.Input.OptionsPressed());
+    private void OnCodexPressed() => Press(MenuChoice.Codex);
+
+    private void OnOptionsPressed() => Press(MenuChoice.Options);
+
+    private void OnQuitPressed() => Press(MenuChoice.Quit);
+
+    private void Press(MenuChoice button) => Logic.Input(new MenuLogic.Input.ButtonPressed(button));
 
     /// <summary>
     /// デバッグボタン押下イベントファンクション
@@ -283,9 +303,11 @@ public partial class Menu : Control, IMenu
     {
         VisibilityChanged -= OnVisibilityChanged;
         StartGameButton.Pressed -= OnStartGamePressed;
+        QuickStartButton.Pressed -= OnQuickStartPressed;
         HangarButton.Pressed -= OnHangarPressed;
         CodexButton.Pressed -= OnCodexPressed;
         OptionsButton.Pressed -= OnOptionsPressed;
+        QuitButton.Pressed -= OnQuitPressed;
         DebugButton.Pressed -= OnDebugButtonPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();

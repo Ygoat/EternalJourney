@@ -1,0 +1,91 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/build_picker/BuildPicker.cs" id="1_picker"]
+[ext_resource type="Script" path="res://src/build_picker/BuildList.cs" id="2_list"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="3_info"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="4_back"]
+
+[node name="BuildPicker" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_picker")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.045, 0.1, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 1
+
+[node name="Rack" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
+theme_type_variation = &"BayRack"
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Scroll" type="ScrollContainer" parent="MarginContainer/VBoxContainer/Rack"]
+layout_mode = 2
+horizontal_scroll_mode = 0
+
+[node name="BuildList" type="GridContainer" parent="MarginContainer/VBoxContainer/Rack/Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 10
+columns = 2
+script = ExtResource("2_list")
+
+[node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("3_info")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 314)
+layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PickerBackButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
+theme_type_variation = &"WideButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Back"
+icon = ExtResource("4_back")
+
+[node name="PickerActionButton" type="Button" parent="MarginContainer/VBoxContainer/Actions"]
+theme_type_variation = &"PrimaryButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+text = "Select"

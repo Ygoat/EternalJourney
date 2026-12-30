@@ -8,7 +8,9 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ui;
+using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 
 /// <summary>
@@ -149,12 +151,14 @@ public abstract partial record SelectSpSkillUIState : LogicBlockState
             this.OnEnter(() => Get<IGameRepo>().WeaponSelected += OnWeaponSelected);
             this.OnEnter(() =>
             {
-                _selected = SelectSpSkillUILogic.NO_SELECTION;
+                _selected = Get<IGameRepo>().Draft is Loadout draft
+                    ? SpSkillCatalog.All.IndexWhere(sp => sp.Type == draft.SpSkill && CanUse(sp))
+                    : SelectSpSkillUILogic.NO_SELECTION;
                 _locked = SelectSpSkillUILogic.NO_SELECTION;
-                _tab = 0;
                 _sheet = TileSheet.Create(
                     SpSkillCatalog.All, Enum.GetValues<SpSkillGroup>(), sp => sp.Group, SpSkillCatalog.GroupName,
                     sp => new TileView(sp.Name, sp.IconPath, Locked: !CanUse(sp), Tone: sp.Tone));
+                _tab = _selected == SelectSpSkillUILogic.NO_SELECTION ? 0 : _sheet.TabOf[_selected];
                 Output(new SelectSpSkillUILogic.Output.Initialized(_sheet));
                 NotifyMarks();
                 NotifySelection();

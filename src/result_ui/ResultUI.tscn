@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://dda4wih6v7p3n"]
+[gd_scene load_steps=9 format=3 uid="uid://dda4wih6v7p3n"]
 
 [ext_resource type="Script" path="res://src/result_ui/ResultUI.cs" id="1_jc437"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/resume.tres" id="2_retry"]
@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/ui/home.tres" id="4_home"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/hangar.tres" id="5_hangar"]
 [ext_resource type="Script" path="res://src/result_ui/DamageList.cs" id="6_damage"]
+[ext_resource type="PackedScene" path="res://src/build_picker/BuildPicker.tscn" id="7_picker"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/save.tres" id="8_save"]
 
 [node name="ResultUI" type="Control"]
 layout_mode = 3
@@ -152,13 +154,29 @@ layout_mode = 2
 text = "Redeploy"
 icon = ExtResource("2_retry")
 
-[node name="LoadoutButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="Builds" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="LoadoutButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Builds"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(440, 72)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
 text = "Change Loadout"
 icon = ExtResource("3_loadout")
+
+[node name="SaveBuildButton" type="Button" parent="MarginContainer/HBoxContainer/VBoxContainer/Builds"]
+theme_type_variation = &"WideButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "ビルドを保存"
+icon = ExtResource("8_save")
 
 [node name="Places" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
 layout_mode = 2
@@ -183,3 +201,9 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 24
 text = "Back to Title"
 icon = ExtResource("4_home")
+
+[node name="BuildPicker" parent="." instance=ExtResource("7_picker")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+Title = "Save Build"

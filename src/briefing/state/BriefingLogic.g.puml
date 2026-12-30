@@ -1,18 +1,23 @@
 @startuml BriefingState
 state "BriefingState" as EternalJourney_Briefing_State_BriefingState {
+  state "Choosing" as EternalJourney_Briefing_State_BriefingState_Choosing
   state "Closed" as EternalJourney_Briefing_State_BriefingState_Closed
   state "Open" as EternalJourney_Briefing_State_BriefingState_Open
 }
 
-EternalJourney_Briefing_State_BriefingState_Closed --> EternalJourney_Briefing_State_BriefingState_Closed : Requested
-EternalJourney_Briefing_State_BriefingState_Closed --> EternalJourney_Briefing_State_BriefingState_Open : Requested
-EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Closed : BackPressed
-EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Closed : ChangePressed
+EternalJourney_Briefing_State_BriefingState_Choosing --> EternalJourney_Briefing_State_BriefingState_Choosing : BuildConfirmed
+EternalJourney_Briefing_State_BriefingState_Choosing --> EternalJourney_Briefing_State_BriefingState_Choosing : BuildSelected
+EternalJourney_Briefing_State_BriefingState_Choosing --> EternalJourney_Briefing_State_BriefingState_Closed : BackPressed
+EternalJourney_Briefing_State_BriefingState_Choosing --> EternalJourney_Briefing_State_BriefingState_Open : BuildConfirmed
+EternalJourney_Briefing_State_BriefingState_Closed --> EternalJourney_Briefing_State_BriefingState_Choosing : Requested
+EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Choosing : BackPressed
 EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Closed : StartPressed
 EternalJourney_Briefing_State_BriefingState_Open --> EternalJourney_Briefing_State_BriefingState_Open : ItemSelected
 
+EternalJourney_Briefing_State_BriefingState_Choosing : OnEnter → BuildsChanged, PageChanged
+EternalJourney_Briefing_State_BriefingState_Choosing : Select() → BuildSelectionChanged
 EternalJourney_Briefing_State_BriefingState_Closed : OnEnter → VisibilityChanged
 EternalJourney_Briefing_State_BriefingState_Closed : OnExit → VisibilityChanged
-EternalJourney_Briefing_State_BriefingState_Open : OnEnter → ItemsChanged
+EternalJourney_Briefing_State_BriefingState_Open : OnEnter → ItemsChanged, PageChanged
 EternalJourney_Briefing_State_BriefingState_Open : Select() → SelectionChanged
 @enduml

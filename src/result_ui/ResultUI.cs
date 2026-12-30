@@ -5,6 +5,7 @@ using Chickensoft.LogicBlocks;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.App.Domain;
+using EternalJourney.BuildPicker;
 using EternalJourney.Game.Domain;
 using EternalJourney.ResultUI.State;
 using Godot;
@@ -128,6 +129,18 @@ public partial class ResultUI : Control, IResultUI
     public IButton LoadoutButton { get; set; } = default!;
 
     /// <summary>
+    /// 今の構成をビルドとして保存するボタン
+    /// </summary>
+    [Node]
+    public IButton SaveBuildButton { get; set; } = default!;
+
+    /// <summary>
+    /// 保存先の枠を選ぶ画面
+    /// </summary>
+    [Node]
+    public IBuildPicker BuildPicker { get; set; } = default!;
+
+    /// <summary>
     /// タイトルへ戻るボタン
     /// </summary>
     [Node]
@@ -203,11 +216,26 @@ public partial class ResultUI : Control, IResultUI
                 CoresLabel.Text = o.Text;
                 HangarButton.Visible = o.CanOpenHangar;
             })
+            .OnOutput((in ResultUILogic.Output.SaveChanged o) =>
+            {
+                SaveBuildButton.Text = o.Text;
+                SaveBuildButton.Visible = o.CanSave;
+            })
+            .OnOutput((in ResultUILogic.Output.SlotsShown o) =>
+            {
+                BuildPicker.Visible = o.Visible;
+                BuildPicker.ShowSlots(o.Slots);
+            })
+            .OnOutput((in ResultUILogic.Output.SlotChanged o) => BuildPicker.ShowSelection(o.Slot, o.Info, o.ActionText, true))
             .OnOutput((in ResultUILogic.Output.CountdownChanged o) => CountdownLabel.Text = o.Text);
         RetryButton.Pressed += OnRetryPressed;
         LoadoutButton.Pressed += OnLoadoutPressed;
         TitleButton.Pressed += OnTitlePressed;
         HangarButton.Pressed += OnHangarPressed;
+        SaveBuildButton.Pressed += OnSavePressed;
+        BuildPicker.SlotPressed += OnSlotSelected;
+        BuildPicker.ActionPressed += OnSaveConfirmed;
+        BuildPicker.BackPressed += OnSaveCancelled;
         ResultUILogic.Start<ResultUIState.Waiting>();
         SetProcess(true);
     }
@@ -222,12 +250,24 @@ public partial class ResultUI : Control, IResultUI
 
     private void OnHangarPressed() => ResultUILogic.Input(new ResultUILogic.Input.HangarPressed());
 
+    private void OnSavePressed() => ResultUILogic.Input(new ResultUILogic.Input.SavePressed());
+
+    private void OnSlotSelected(int slot) => ResultUILogic.Input(new ResultUILogic.Input.SlotSelected(slot));
+
+    private void OnSaveConfirmed() => ResultUILogic.Input(new ResultUILogic.Input.SaveConfirmed());
+
+    private void OnSaveCancelled() => ResultUILogic.Input(new ResultUILogic.Input.SaveCancelled());
+
     public void OnExitTree()
     {
         RetryButton.Pressed -= OnRetryPressed;
         LoadoutButton.Pressed -= OnLoadoutPressed;
         TitleButton.Pressed -= OnTitlePressed;
         HangarButton.Pressed -= OnHangarPressed;
+        SaveBuildButton.Pressed -= OnSavePressed;
+        BuildPicker.SlotPressed -= OnSlotSelected;
+        BuildPicker.ActionPressed -= OnSaveConfirmed;
+        BuildPicker.BackPressed -= OnSaveCancelled;
         ResultUIBinding.Dispose();
         ((System.IDisposable)ResultUILogic).Dispose();
     }

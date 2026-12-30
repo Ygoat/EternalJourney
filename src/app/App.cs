@@ -7,6 +7,7 @@ using Chickensoft.Introspection;
 using EternalJourney.App.Domain;
 using EternalJourney.App.State;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Repositories;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game;
@@ -120,6 +121,16 @@ public partial class App : CanvasLayer, IApp
     private Chickensoft.Sync.Primitives.AutoValue<float>.Binding? _seVolumeBinding;
 
     /// <summary>
+    /// 画面の大きさの購読
+    /// </summary>
+    private Chickensoft.Sync.Primitives.AutoValue<WindowSize>.Binding? _windowSizeBinding;
+
+    /// <summary>
+    /// 今の画面の大きさ（起動した時は Small）
+    /// </summary>
+    private WindowSize _windowSize;
+
+    /// <summary>
     /// NodeがReady状態になる前の初期処理
     /// <inheritdoc/>
     /// </summary>
@@ -141,6 +152,7 @@ public partial class App : CanvasLayer, IApp
         AppRepo.SetMasterVolume(SaveRepo.Settings.MasterVolume);
         AppRepo.SetBgmVolume(SaveRepo.Settings.BgmVolume);
         AppRepo.SetSeVolume(SaveRepo.Settings.SeVolume);
+        AppRepo.SetWindowSize(SaveRepo.Settings.WindowSize);
 
         // アプリケーションロジックインスタンス化
         AppLogic = new AppLogic();
@@ -219,6 +231,14 @@ public partial class App : CanvasLayer, IApp
             SaveRepo.SetSettings(SaveRepo.Settings with { SeVolume = volume });
         });
 
+        _windowSizeBinding = AppRepo.WindowSize.Bind();
+        _windowSizeBinding.OnValue(size =>
+        {
+            ApplyWindowSize(size);
+            SaveRepo.SetSettings(SaveRepo.Settings with { WindowSize = size });
+        });
+        AppRepo.QuitRequested += OnQuitRequested;
+
         // 初期状態（SplashScreen）開始
         AppLogic.Start<AppState.SplashScreen>();
     }
@@ -232,6 +252,38 @@ public partial class App : CanvasLayer, IApp
         AudioServer.SetBusMute(bus, volume <= 0f);
         AudioServer.SetBusVolumeDb(bus, Mathf.LinearToDb(Mathf.Max(volume, 0.0001f)));
     }
+
+    /// <summary>
+    /// ウィンドウの大きさを変え、画面の中央に置き直す
+    /// </summary>
+    private void ApplyWindowSize(WindowSize size)
+    {
+        if (size == _windowSize)
+        {
+            return;
+        }
+        _windowSize = size;
+        if (size == WindowSize.Fullscreen)
+        {
+            DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+            return;
+        }
+        WindowSizeDefinition def = WindowSizes.Get(size);
+        DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+        Rect2I usable = DisplayServer.ScreenGetUsableRect();
+        // 保存した後にモニターを替えた場合など、入りきらない大きさは縦横比を保って縮める
+        var wanted = new Vector2(def.Width, def.Height);
+        float scale = Mathf.Min(1f, Mathf.Min(usable.Size.X / wanted.X, (usable.Size.Y - WindowSizes.TITLE_BAR) / wanted.Y));
+        DisplayServer.WindowSetSize((Vector2I)(wanted * scale));
+        Vector2I frame = DisplayServer.WindowGetSizeWithDecorations();
+        Vector2I border = DisplayServer.WindowGetPosition() - DisplayServer.WindowGetPositionWithDecorations();
+        DisplayServer.WindowSetPosition(usable.Position + (usable.Size - frame) / 2 + border);
+    }
+
+    /// <summary>
+    /// ゲームを終える（保存は OnExitTree で行う）
+    /// </summary>
+    private void OnQuitRequested() => GetTree().Quit();
 
     /// <summary>
     /// デバッグモードゲーム開始イベント
@@ -263,6 +315,8 @@ public partial class App : CanvasLayer, IApp
         _volumeBinding?.Dispose();
         _bgmVolumeBinding?.Dispose();
         _seVolumeBinding?.Dispose();
+        _windowSizeBinding?.Dispose();
+        AppRepo.QuitRequested -= OnQuitRequested;
         AppBinding.Dispose();
         ((System.IDisposable)AppLogic).Dispose();
         ProgressRepo.Dispose();

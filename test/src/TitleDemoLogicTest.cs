@@ -21,6 +21,11 @@ public class TitleDemoLogicTest : TestClass
         EnemyHp: 2,
         SpawnInterval: 1f);
 
+    /// <summary>
+    /// 横に留まる敵だけを出す設定
+    /// </summary>
+    private static readonly TitleDemoLogic.Settings NoFlyers = Settings with { MaxFlyers = 0, RaidStay = 1000f };
+
     private static readonly int[] BothTurrets = { 0, 1 };
 
     private sealed class Recorder
@@ -32,10 +37,10 @@ public class TitleDemoLogicTest : TestClass
         public int ShipEntered;
     }
 
-    private static TitleDemoLogic Create(Recorder rec)
+    private static TitleDemoLogic Create(Recorder rec, TitleDemoLogic.Settings? settings = null)
     {
         var logic = new TitleDemoLogic();
-        logic.Set(Settings);
+        logic.Set(settings ?? NoFlyers);
         logic.Set(new Random(3));
         var binding = logic.Bind();
         binding
@@ -68,8 +73,8 @@ public class TitleDemoLogicTest : TestClass
         rec.Spawned.ShouldBeEmpty();
 
         logic.Input(new TitleDemoLogic.Input.ShipArrived());
-        Run(logic, 0.2f);
-        rec.Spawned.Count.ShouldBe(1);
+        Run(logic, 4f);
+        rec.Spawned.Count.ShouldBeGreaterThan(0);
         logic.Dispose();
     }
 
@@ -81,12 +86,12 @@ public class TitleDemoLogicTest : TestClass
         logic.Input(new TitleDemoLogic.Input.Begin());
         logic.Input(new TitleDemoLogic.Input.ShipArrived());
 
-        Run(logic, 10f);
+        Run(logic, 30f);
 
         rec.Spawned.Count.ShouldBe(Settings.MaxEnemies);
         rec.Spawned.Select(s => s.To).Distinct().Count().ShouldBe(Settings.MaxEnemies);
-        // 画面外から出てくる
-        rec.Spawned.ShouldAllBe(s => s.From.X < 0f || s.From.X > Settings.ScreenSize.X || s.From.Y < 0f);
+        // 左右の画面外から出てくる
+        rec.Spawned.ShouldAllBe(s => s.From.X < 0f || s.From.X > Settings.ScreenSize.X);
         logic.Dispose();
     }
 
@@ -97,7 +102,10 @@ public class TitleDemoLogicTest : TestClass
         var logic = Create(rec);
         logic.Input(new TitleDemoLogic.Input.Begin());
         logic.Input(new TitleDemoLogic.Input.ShipArrived());
-        Run(logic, 0.2f);
+        while (rec.Spawned.Count == 0)
+        {
+            Run(logic, 1f);
+        }
         int id = rec.Spawned[0].Id;
 
         // 着く前は撃ち合わない
@@ -142,7 +150,7 @@ public class TitleDemoLogicTest : TestClass
     public void TurretsTakeTurnsAndAimAtNearestEnemy()
     {
         // 左の敵と右の敵が1体ずつ。左の砲台は左の敵、右の砲台は右の敵を撃つ
-        var settings = Settings with
+        var settings = NoFlyers with
         {
             Slots = new[] { new Vector2(100f, 660f), new Vector2(620f, 660f) },
             MaxEnemies = 2,
@@ -161,7 +169,7 @@ public class TitleDemoLogicTest : TestClass
         logic.Start<TitleDemoState.Idle>();
         logic.Input(new TitleDemoLogic.Input.Begin());
         logic.Input(new TitleDemoLogic.Input.ShipArrived());
-        Run(logic, 2.5f);
+        Run(logic, 30f);
         spawned.Count.ShouldBe(2);
         foreach (TitleDemoLogic.Output.SpawnEnemy enemy in spawned)
         {
@@ -176,6 +184,56 @@ public class TitleDemoLogicTest : TestClass
         int rightId = spawned.Single(e => e.To.X > 360f).Id;
         shots.Where(s => s.Turret == 0).ShouldAllBe(s => s.TargetId == leftId);
         shots.Where(s => s.Turret == 1).ShouldAllBe(s => s.TargetId == rightId);
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 留まる・引き上げる・撃ちながら通る・通り過ぎる敵が混ざり、どれも自機の前後には来ない
+    /// </summary>
+    [Test]
+    public void EnemiesUseOnlyTheSidesAndVaryTheirMoves()
+    {
+        var rec = new Recorder();
+        TitleDemoLogic logic = Create(rec, Settings with { MaxEnemies = 6, SpawnInterval = 0.4f });
+        var flights = new List<TitleDemoLogic.Output.FlyBy>();
+        var retreats = new List<TitleDemoLogic.Output.Retreat>();
+        logic.Bind()
+            .OnOutput((in TitleDemoLogic.Output.FlyBy o) => flights.Add(o))
+            .OnOutput((in TitleDemoLogic.Output.Retreat o) => retreats.Add(o));
+        logic.Input(new TitleDemoLogic.Input.Begin());
+        logic.Input(new TitleDemoLogic.Input.ShipArrived());
+        var arrived = new HashSet<int>();
+        var left = new HashSet<int>();
+        for (int i = 0; i < 600; i++)
+        {
+            Run(logic, 0.1f);
+            foreach (int id in rec.Spawned.Select(s => s.Id).Where(arrived.Add).ToArray())
+            {
+                logic.Input(new TitleDemoLogic.Input.EnemyArrived(id));
+            }
+            foreach (int id in retreats.Select(r => r.Id).Concat(flights.SkipLast(3).Select(f => f.Id)).Where(left.Add).ToArray())
+            {
+                logic.Input(new TitleDemoLogic.Input.EnemyLeft(id));
+            }
+        }
+
+        flights.ShouldContain(flight => flight.FacesShip);
+        flights.ShouldContain(flight => !flight.FacesShip);
+        retreats.ShouldNotBeEmpty();
+        // 船の幅（左右に 100px）より内側へは入らず、来た側へ抜ける
+        float center = Settings.ShipHome.X;
+        foreach (TitleDemoLogic.Output.FlyBy flight in flights)
+        {
+            flight.From.X.ShouldBe(flight.To.X);
+            for (float t = 0f; t <= 1f; t += 0.05f)
+            {
+                Math.Abs(TitleDemoLogic.PointOn(flight.From, flight.Via, flight.To, t).X - center).ShouldBeGreaterThan(130f);
+            }
+        }
+        retreats.ShouldAllBe(r => r.To.X < 0f || r.To.X > Settings.ScreenSize.X);
+        // 通り過ぎるだけの敵は撃たない
+        int[] passers = flights.Where(flight => !flight.FacesShip).Select(flight => flight.Id).ToArray();
+        rec.EnemyShots.ShouldNotContain(id => passers.Contains(id));
         logic.Dispose();
     }
 }

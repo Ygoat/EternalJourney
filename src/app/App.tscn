@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://cdan1g0ou7pal"]
+[gd_scene load_steps=17 format=3 uid="uid://cdan1g0ou7pal"]
 
 [ext_resource type="PackedScene" uid="uid://cpx0n2a2oceg5" path="res://src/menu/Menu.tscn" id="1_myadh"]
 [ext_resource type="Script" path="res://src/app/App.cs" id="1_tus4s"]
@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://src/codex/Codex.tscn" id="10_codex"]
 [ext_resource type="PackedScene" path="res://src/options/Options.tscn" id="11_options"]
 [ext_resource type="PackedScene" path="res://src/briefing/Briefing.tscn" id="12_briefing"]
+[ext_resource type="PackedScene" path="res://src/build_editor/BuildEditor.tscn" id="13_builder"]
 [ext_resource type="PackedScene" path="res://src/offline_reward/OfflineRewardUI.tscn" id="9_offline"]
 [ext_resource type="Shader" path="res://src/space_backdrop/edge_focus.gdshader" id="px_edge_focus"]
 
@@ -81,6 +82,8 @@ unique_name_in_owner = true
 visible = false
 
 [node name="Hangar" parent="." instance=ExtResource("8_hangar")]
+
+[node name="BuildEditor" parent="." instance=ExtResource("13_builder")]
 
 [node name="Codex" parent="." instance=ExtResource("10_codex")]
 

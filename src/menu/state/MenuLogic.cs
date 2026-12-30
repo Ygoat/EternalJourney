@@ -10,6 +10,26 @@ using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Utils;
 
 /// <summary>
+/// タイトル画面のボタン
+/// </summary>
+public enum MenuChoice
+{
+    /// <summary>
+    /// 選択画面から始める
+    /// </summary>
+    Start,
+
+    /// <summary>
+    /// 前回のビルドや、格納庫で組んだビルドで始める
+    /// </summary>
+    QuickStart,
+    Hangar,
+    Codex,
+    Options,
+    Quit,
+}
+
+/// <summary>
 /// タイトル画面ロジックインターフェース
 /// </summary>
 public interface IMenuLogic : ILogicBlock;
@@ -61,24 +81,9 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         public readonly record struct Skip;
 
         /// <summary>
-        /// 格納庫ボタンを押した
+        /// ボタンを押した
         /// </summary>
-        public readonly record struct HangarPressed;
-
-        /// <summary>
-        /// 図鑑ボタンを押した
-        /// </summary>
-        public readonly record struct CodexPressed;
-
-        /// <summary>
-        /// オプションボタンを押した
-        /// </summary>
-        public readonly record struct OptionsPressed;
-
-        /// <summary>
-        /// スタートボタンを押した
-        /// </summary>
-        public readonly record struct StartPressed;
+        public readonly record struct ButtonPressed(MenuChoice Button);
     }
 
     /// <summary>
@@ -170,18 +175,31 @@ public abstract partial record MenuState : LogicBlockState
     }
 
     /// <summary>
-    /// 出撃する（前回の構成があれば装備の一覧を挟み、なければ選択画面から始める）
+    /// ボタンの行き先を開く（どれも今の画面の上に重なるか、別の画面へ移る）
     /// </summary>
-    protected void Launch()
+    protected void Open(MenuChoice button)
     {
         IAppRepo appRepo = Get<IAppRepo>();
-        if (Get<ISaveRepo>().Loadout is null)
+        switch (button)
         {
-            appRepo.RequestLaunch(GameEntry.SelectLoadout);
-        }
-        else
-        {
-            appRepo.RequestBriefing();
+            case MenuChoice.Start:
+                appRepo.RequestLaunch(GameEntry.SelectLoadout);
+                break;
+            case MenuChoice.QuickStart:
+                appRepo.RequestBriefing();
+                break;
+            case MenuChoice.Hangar:
+                appRepo.RequestHangar();
+                break;
+            case MenuChoice.Codex:
+                appRepo.RequestCodex();
+                break;
+            case MenuChoice.Options:
+                appRepo.RequestOptions();
+                break;
+            default:
+                appRepo.RequestQuit();
+                break;
         }
     }
 
@@ -226,7 +244,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// ボタンのフェードイン中
     /// </summary>
-    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.StartPressed>
+    public record ButtonsIntro : Showing, IGet<MenuLogic.Input.ButtonsShown>, IGet<MenuLogic.Input.Skip>, IGet<MenuLogic.Input.ButtonPressed>
     {
         public ButtonsIntro()
         {
@@ -235,31 +253,10 @@ public abstract partial record MenuState : LogicBlockState
 
         public Type On(in MenuLogic.Input.ButtonsShown input) => To<Ready>();
 
-        public Type On(in MenuLogic.Input.HangarPressed input)
+        public Type On(in MenuLogic.Input.ButtonPressed input)
         {
             Output(new MenuLogic.Output.ShowAllNow());
-            Get<IAppRepo>().RequestHangar();
-            return To<Ready>();
-        }
-
-        public Type On(in MenuLogic.Input.CodexPressed input)
-        {
-            Output(new MenuLogic.Output.ShowAllNow());
-            Get<IAppRepo>().RequestCodex();
-            return To<Ready>();
-        }
-
-        public Type On(in MenuLogic.Input.OptionsPressed input)
-        {
-            Output(new MenuLogic.Output.ShowAllNow());
-            Get<IAppRepo>().RequestOptions();
-            return To<Ready>();
-        }
-
-        public Type On(in MenuLogic.Input.StartPressed input)
-        {
-            Output(new MenuLogic.Output.ShowAllNow());
-            Launch();
+            Open(input.Button);
             return To<Ready>();
         }
 
@@ -273,7 +270,7 @@ public abstract partial record MenuState : LogicBlockState
     /// <summary>
     /// 操作可能（背景でデモ戦闘が流れる）
     /// </summary>
-    public record Ready : Showing, IGet<MenuLogic.Input.HangarPressed>, IGet<MenuLogic.Input.CodexPressed>, IGet<MenuLogic.Input.OptionsPressed>, IGet<MenuLogic.Input.StartPressed>
+    public record Ready : Showing, IGet<MenuLogic.Input.ButtonPressed>
     {
         private AutoValue<ProgressData>.Binding? _progressBinding;
 
@@ -293,27 +290,9 @@ public abstract partial record MenuState : LogicBlockState
             });
         }
 
-        public Type On(in MenuLogic.Input.HangarPressed input)
+        public Type On(in MenuLogic.Input.ButtonPressed input)
         {
-            Get<IAppRepo>().RequestHangar();
-            return ToSelf();
-        }
-
-        public Type On(in MenuLogic.Input.CodexPressed input)
-        {
-            Get<IAppRepo>().RequestCodex();
-            return ToSelf();
-        }
-
-        public Type On(in MenuLogic.Input.OptionsPressed input)
-        {
-            Get<IAppRepo>().RequestOptions();
-            return ToSelf();
-        }
-
-        public Type On(in MenuLogic.Input.StartPressed input)
-        {
-            Launch();
+            Open(input.Button);
             return ToSelf();
         }
     }

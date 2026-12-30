@@ -2,10 +2,12 @@ namespace EternalJourney.Options.State;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using Chickensoft.Sync.Primitives;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Research;
 
 /// <summary>
@@ -59,7 +61,14 @@ public partial class OptionsPanelLogic : LogicBlock, IOptionsPanelLogic
         /// <summary>
         /// 表示された（ほかの場所で変わった設定を読み直す）
         /// </summary>
-        public readonly record struct Shown;
+        /// <param name="UsableWidth">モニターの使える幅（px）</param>
+        /// <param name="UsableHeight">モニターの使える高さ（px）</param>
+        public readonly record struct Shown(int UsableWidth, int UsableHeight);
+
+        /// <summary>
+        /// 画面の大きさの選択
+        /// </summary>
+        public readonly record struct WindowSizeSelected(WindowSize Size);
 
         /// <summary>
         /// 音量スライダーの変更
@@ -89,6 +98,14 @@ public partial class OptionsPanelLogic : LogicBlock, IOptionsPanelLogic
         /// Auto モードの方針の表示
         /// </summary>
         public readonly record struct PolicyShown(ResearchPolicy Policy);
+
+        /// <summary>
+        /// 画面の大きさの表示
+        /// </summary>
+        /// <param name="Size">選んでいる大きさ</param>
+        /// <param name="Text">選んでいる大きさの文字</param>
+        /// <param name="Available">大きさごとに、モニターに収まって選べるか（WindowSize の順）</param>
+        public readonly record struct WindowSizeShown(WindowSize Size, string Text, IReadOnlyList<bool> Available);
     }
 }
 
@@ -104,9 +121,17 @@ public abstract partial record OptionsPanelState : LogicBlockState
     public record Active : OptionsPanelState,
         IGet<OptionsPanelLogic.Input.Shown>,
         IGet<OptionsPanelLogic.Input.VolumeChanged>,
-        IGet<OptionsPanelLogic.Input.PolicySelected>
+        IGet<OptionsPanelLogic.Input.PolicySelected>,
+        IGet<OptionsPanelLogic.Input.WindowSizeSelected>
     {
         private readonly List<AutoValue<float>.Binding> _bindings = new();
+
+        private AutoValue<WindowSize>.Binding? _windowSizeBinding;
+
+        /// <summary>
+        /// モニターの使える広さ（まだ分からない間は、どの大きさも選べる）
+        /// </summary>
+        private (int Width, int Height) _usable;
 
         public Active()
         {
@@ -117,9 +142,14 @@ public abstract partial record OptionsPanelState : LogicBlockState
                 Watch(VolumeKind.Bgm, repo.BgmVolume);
                 Watch(VolumeKind.Se, repo.SeVolume);
                 NotifyPolicy();
+                _usable = (int.MaxValue, int.MaxValue);
+                _windowSizeBinding = repo.WindowSize.Bind();
+                _windowSizeBinding.OnValue(NotifyWindowSize);
             });
             this.OnExit(() =>
             {
+                _windowSizeBinding?.Dispose();
+                _windowSizeBinding = null;
                 _bindings.ForEach(binding => binding.Dispose());
                 _bindings.Clear();
             });
@@ -136,9 +166,22 @@ public abstract partial record OptionsPanelState : LogicBlockState
         private void NotifyPolicy() =>
             Output(new OptionsPanelLogic.Output.PolicyShown(Get<ISaveRepo>().Settings.ResearchPolicy));
 
+        private void NotifyWindowSize(WindowSize size) => Output(new OptionsPanelLogic.Output.WindowSizeShown(
+            size, WindowSizes.Get(size).Text, WindowSizes.All.Select(def => def.Fits(_usable.Width, _usable.Height)).ToArray()));
+
+        public Type On(in OptionsPanelLogic.Input.WindowSizeSelected input)
+        {
+            Get<IAppRepo>().SetWindowSize(input.Size);
+            // 同じ大きさを押し直したときも、押された見た目を元に戻す
+            NotifyWindowSize(input.Size);
+            return ToSelf();
+        }
+
         public Type On(in OptionsPanelLogic.Input.Shown input)
         {
+            _usable = (input.UsableWidth, input.UsableHeight);
             NotifyPolicy();
+            NotifyWindowSize(Get<IAppRepo>().WindowSize.Value);
             return ToSelf();
         }
 

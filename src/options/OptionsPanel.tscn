@@ -167,3 +167,23 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 toggle_mode = true
 text = "防御重視"
+
+[node name="WindowHeader" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="WindowLabel" type="Label" parent="WindowHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "画面の大きさ"
+
+[node name="WindowSizeValue" type="Label" parent="WindowHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+text = "360 x 640"
+
+[node name="WindowSizeRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10

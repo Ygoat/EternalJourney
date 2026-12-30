@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://cpx0n2a2oceg5"]
+[gd_scene load_steps=10 format=3 uid="uid://cpx0n2a2oceg5"]
 
 [ext_resource type="Script" path="res://src/menu/Menu.cs" id="1_shufv"]
 [ext_resource type="PackedScene" path="res://src/title_demo/TitleDemo.tscn" id="3_demo"]
@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/ui/hangar.tres" id="4_hangar"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/codex.tres" id="5_codex"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/options.tres" id="6_options"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/quick.tres" id="7_quick"]
+[ext_resource type="Texture2D" path="res://assets/icons/ui/quit.tres" id="8_quit"]
 
 [node name="Menu" type="Control"]
 layout_mode = 3
@@ -77,28 +79,37 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -328.0
-offset_top = -264.0
+offset_top = -348.0
 offset_right = 328.0
 offset_bottom = -60.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 20
+theme_override_constants/v_separation = 18
 columns = 2
 
 [node name="StartGameButton" type="Button" parent="Buttons"]
 theme_type_variation = &"PrimaryButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(318, 92)
+custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "Start Game"
 
+[node name="QuickStartButton" type="Button" parent="Buttons"]
+theme_type_variation = &"PrimaryButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(318, 84)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Quick Start"
+icon = ExtResource("7_quick")
+
 [node name="HangarButton" type="Button" parent="Buttons"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(318, 92)
+custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Hangar"
@@ -138,7 +149,7 @@ text = "0"
 [node name="CodexButton" type="Button" parent="Buttons"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(318, 92)
+custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Codex"
@@ -167,9 +178,19 @@ vertical_alignment = 1
 [node name="OptionsButton" type="Button" parent="Buttons"]
 theme_type_variation = &"WideButton"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(318, 92)
+custom_minimum_size = Vector2(318, 84)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Options"
 alignment = 0
 icon = ExtResource("6_options")
+
+[node name="QuitButton" type="Button" parent="Buttons"]
+theme_type_variation = &"WideButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(318, 84)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Quit"
+alignment = 0
+icon = ExtResource("8_quit")

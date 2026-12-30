@@ -7,8 +7,10 @@ using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
 using EternalJourney.App.State;
 using EternalJourney.Cores.Models.Progress;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ships;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
@@ -34,6 +36,14 @@ public class BriefingLogicTest : TestClass
 
     private bool _visible;
 
+    private bool _choosing;
+
+    private IReadOnlyList<BuildSlotView> _builds = Array.Empty<BuildSlotView>();
+
+    private BriefingLogic.Output.BuildSelectionChanged _choice;
+
+    private SaveRepo _saveRepo = default!;
+
     private BriefingLogic Create(AppRepo appRepo, bool hasLoadout = true)
     {
         _infoCount = 0;
@@ -44,6 +54,7 @@ public class BriefingLogicTest : TestClass
         }
         var logic = new BriefingLogic();
         logic.Set<IAppRepo>(appRepo);
+        _saveRepo = saveRepo;
         logic.Set<ISaveRepo>(saveRepo);
         logic.Set<IProgressRepo>(TestProgress.Fresh(new ProgressData
         {
@@ -53,6 +64,9 @@ public class BriefingLogicTest : TestClass
         }));
         logic.Bind()
             .OnOutput((in BriefingLogic.Output.VisibilityChanged o) => _visible = o.Visible)
+            .OnOutput((in BriefingLogic.Output.PageChanged o) => _choosing = o.Choosing)
+            .OnOutput((in BriefingLogic.Output.BuildsChanged o) => _builds = o.Builds)
+            .OnOutput((in BriefingLogic.Output.BuildSelectionChanged o) => _choice = o)
             .OnOutput((in BriefingLogic.Output.ItemsChanged o) => _items = o.Items)
             .OnOutput((in BriefingLogic.Output.SelectionChanged o) => { _info = o.Info; _infoCount++; });
         logic.Start<BriefingState.Closed>();
@@ -67,6 +81,7 @@ public class BriefingLogicTest : TestClass
         _visible.ShouldBeFalse();
         appRepo.RequestBriefing();
         _visible.ShouldBeTrue();
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
 
         // ステージ・船、武器4、SP＋スキル2、指揮官＋作業クルー4
         _items.GroupBy(item => item.Section).Select(group => group.Count()).ShouldBe(SectionCounts);
@@ -91,37 +106,89 @@ public class BriefingLogicTest : TestClass
     {
         using var appRepo = new AppRepo();
         BriefingLogic logic = Create(appRepo);
-        int launched = 0;
-        GameEntry? asked = null;
-        appRepo.LaunchRequested += entry => { launched++; asked = entry; };
+        var launches = new List<GameEntry>();
+        appRepo.LaunchRequested += launches.Add;
 
         appRepo.RequestBriefing();
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
+        _choosing.ShouldBeFalse();
+        // 中身から戻るとビルド選び、もう一度戻るとタイトル
+        logic.Input(new BriefingLogic.Input.BackPressed());
+        _choosing.ShouldBeTrue();
+        _visible.ShouldBeTrue();
         logic.Input(new BriefingLogic.Input.BackPressed());
         _visible.ShouldBeFalse();
-        launched.ShouldBe(0);
+        launches.ShouldBeEmpty();
 
         appRepo.RequestBriefing();
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
         logic.Input(new BriefingLogic.Input.StartPressed());
-        launched.ShouldBe(1);
-        asked.ShouldBe(GameEntry.LastLoadout);
-        _visible.ShouldBeFalse();
-
-        // 編成し直すなら、選択画面から始める
-        appRepo.RequestBriefing();
-        logic.Input(new BriefingLogic.Input.ChangePressed());
-        launched.ShouldBe(2);
-        asked.ShouldBe(GameEntry.SelectLoadout);
+        launches.ShouldBe(new[] { GameEntry.LastLoadout });
         _visible.ShouldBeFalse();
         logic.Dispose();
     }
 
+    /// <summary>
+    /// 最初は前回のビルドを選んでいて、格納庫で保存したビルドに替えて出撃できる
+    /// </summary>
     [Test]
-    public void DoesNotOpenBeforeTheFirstBattle()
+    public void SavedBuildsCanBeChosenInsteadOfTheLastOne()
+    {
+        using var appRepo = new AppRepo();
+        BriefingLogic logic = Create(appRepo);
+        Loadout saved = new EternalJourney.Game.Domain.GameRepo().ToLoadout() with { SpSkill = SpSkillType.BigDamage };
+        _saveRepo.SetBuild(2, saved);
+        appRepo.RequestBriefing();
+
+        _builds.Count.ShouldBe(1 + BuildSlots.COUNT);
+        _choice.Selected.ShouldBe(0);
+        _choice.Info.Title.ShouldBe(BuildInfo.LAST_NAME);
+        // 空の枠は選べない
+        logic.Input(new BriefingLogic.Input.BuildSelected(1));
+        _choice.Selected.ShouldBe(0);
+        logic.Input(new BriefingLogic.Input.BuildSelected(3));
+        _choice.Selected.ShouldBe(3);
+        _choice.Info.Title.ShouldBe("ビルド 3");
+
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
+        _items.ShouldContain(item => item.Label == SpSkillCatalog.Get(SpSkillType.BigDamage).Name);
+        // 見比べて戻っても、選んだ所が残っている
+        logic.Input(new BriefingLogic.Input.BackPressed());
+        _choice.Selected.ShouldBe(3);
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
+        _saveRepo.Loadout!.SpSkill.ShouldNotBe(SpSkillType.BigDamage);
+        logic.Input(new BriefingLogic.Input.StartPressed());
+        _saveRepo.Loadout!.SameAs(saved).ShouldBeTrue();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void WithoutAnyBuildThereIsNothingToLaunch()
     {
         using var appRepo = new AppRepo();
         BriefingLogic logic = Create(appRepo, hasLoadout: false);
         appRepo.RequestBriefing();
-        _visible.ShouldBeFalse();
+        _choice.Selected.ShouldBe(BriefingLogic.NO_SELECTION);
+        _choice.CanConfirm.ShouldBeFalse();
+        logic.Input(new BriefingLogic.Input.BuildSelected(4));
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
+        _choosing.ShouldBeTrue();
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 開いていないステージを指すビルドは、最初のステージで出撃する
+    /// </summary>
+    [Test]
+    public void BuildForAClosedStageFallsBackToTheFirstOne()
+    {
+        using var appRepo = new AppRepo();
+        BriefingLogic logic = Create(appRepo);
+        _saveRepo.SetLoadout(_saveRepo.Loadout! with { Stage = StageId.Fortress });
+        appRepo.RequestBriefing();
+        logic.Input(new BriefingLogic.Input.BuildConfirmed());
+        logic.Input(new BriefingLogic.Input.StartPressed());
+        _saveRepo.Loadout!.Stage.ShouldBe(StageId.Asteroid);
         logic.Dispose();
     }
 

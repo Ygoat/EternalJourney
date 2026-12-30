@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Crews;
 using EternalJourney.Cores.Models.Progress;
+using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
@@ -136,6 +137,13 @@ public abstract partial record SelectCrewUIState : LogicBlockState
             {
                 _commander = SelectCrewUILogic.NO_SELECTION;
                 _workers.Clear();
+                if (Get<IGameRepo>().Draft is Loadout draft)
+                {
+                    _commander = CrewCatalog.Commanders.IndexWhere(crew => crew.Id == draft.CommanderId && CanUse(crew));
+                    _workers.AddRange(draft.WorkerIds
+                        .Select(id => CrewCatalog.Workers.IndexWhere(crew => crew.Id == id && CanUse(crew)))
+                        .Where(index => index >= 0));
+                }
                 _locked = null;
                 Output(new SelectCrewUILogic.Output.Initialized(
                     CrewCatalog.Commanders.Select(SelectCrewUILogic.ButtonLabel).ToArray(),

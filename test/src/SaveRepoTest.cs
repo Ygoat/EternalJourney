@@ -2,6 +2,7 @@ namespace EternalJourney.App.Domain;
 
 using System.IO;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Research;
@@ -74,6 +75,38 @@ public class SaveRepoTest : TestClass
         loadout.WorkerIds.ShouldBe(Workers);
         loaded.Records.BestScore.ShouldBe(500);
         loaded.Records.TotalKills.ShouldBe(12);
+    }
+
+    /// <summary>
+    /// ビルドの枠は 10 個。保存した枠だけが残り、使えない中身や足りない枠は読み込むときに直す
+    /// </summary>
+    [Test]
+    public void BuildsSurviveReloadAndBrokenOnesAreDropped()
+    {
+        var repo = new SaveRepo(new SaveStore(PATH));
+        repo.Builds.Count.ShouldBe(BuildSlots.COUNT);
+        repo.SetSettings(repo.Settings with { WindowSize = WindowSize.Large });
+        int changed = 0;
+        repo.BuildsChanged += () => changed++;
+        repo.SetBuild(0, ValidLoadout());
+        repo.SetBuild(9, ValidLoadout() with { SpSkill = SpSkillType.Stun });
+        repo.SetBuild(4, ValidLoadout() with { WorkerIds = DuplicatedWorkers });
+        changed.ShouldBe(3);
+
+        var loaded = new SaveRepo(new SaveStore(PATH));
+        loaded.Settings.WindowSize.ShouldBe(WindowSize.Large);
+        loaded.Builds.Count.ShouldBe(BuildSlots.COUNT);
+        loaded.Builds.Find(ValidLoadout()).ShouldBe(0);
+        loaded.Builds.Find(ValidLoadout() with { SpSkill = SpSkillType.Stun }).ShouldBe(9);
+        loaded.Builds.Find(ValidLoadout() with { CommanderId = 1 }).ShouldBe(-1);
+        loaded.Builds[4].ShouldBeNull();
+        BuildSlots.Sanitize(null).Count.ShouldBe(BuildSlots.COUNT);
+        BuildSlots.Sanitize(new[] { ValidLoadout() }).Count.ShouldBe(BuildSlots.COUNT);
+
+        // データを消すと、ビルドも消える
+        loaded.Erase();
+        loaded.Builds.ShouldAllBe(build => build == null);
+        loaded.Settings.WindowSize.ShouldBe(WindowSize.Large);
     }
 
     [Test]

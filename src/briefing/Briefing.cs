@@ -8,6 +8,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Briefing.State;
+using EternalJourney.BuildPicker;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.InfoPanel;
 using EternalJourney.UiFx;
@@ -21,7 +22,7 @@ public interface IBriefing : IControl
 }
 
 /// <summary>
-/// 出撃前の装備一覧（タイトルのスタートから開く。何を並べるかは BriefingLogic が決める）
+/// 出撃前の画面（タイトルのクイックスタートから開く。ビルドを選ぶ画面と、中身を見る画面がある）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class Briefing : Control, IBriefing
@@ -43,6 +44,21 @@ public partial class Briefing : Control, IBriefing
     #endregion Exports
 
     #region Nodes
+    /// <summary>
+    /// ビルドを選ぶ画面
+    /// </summary>
+    [Node]
+    public IBuildPicker BuildPicker { get; set; } = default!;
+
+    /// <summary>
+    /// 選んだビルドの中身を見る画面
+    /// </summary>
+    [Node]
+    public IControl LoadoutPage { get; set; } = default!;
+
+    [Node]
+    public ILabel TitleLabel { get; set; } = default!;
+
     /// <summary>
     /// ステージと船を並べる所
     /// </summary>
@@ -69,12 +85,6 @@ public partial class Briefing : Control, IBriefing
 
     [Node]
     public IButton BackButton { get; set; } = default!;
-
-    /// <summary>
-    /// 構成を選び直すボタン
-    /// </summary>
-    [Node]
-    public IButton ChangeButton { get; set; } = default!;
 
     [Node]
     public IButton StartButton { get; set; } = default!;
@@ -106,8 +116,17 @@ public partial class Briefing : Control, IBriefing
         Logic.Set(ProgressRepo);
         Binding
             .OnOutput((in BriefingLogic.Output.VisibilityChanged output) => Visible = output.Visible)
+            .OnOutput((in BriefingLogic.Output.PageChanged output) =>
+            {
+                BuildPicker.Visible = output.Choosing;
+                LoadoutPage.Visible = !output.Choosing;
+            })
+            .OnOutput((in BriefingLogic.Output.BuildsChanged output) => BuildPicker.ShowSlots(output.Builds))
+            .OnOutput((in BriefingLogic.Output.BuildSelectionChanged output) =>
+                BuildPicker.ShowSelection(output.Selected, output.Info, "Select", output.CanConfirm))
             .OnOutput((in BriefingLogic.Output.ItemsChanged output) =>
             {
+                TitleLabel.Text = output.Name;
                 ShowTiles(output.Items);
                 SynergyTags.Show(output.Synergies);
             })
@@ -120,7 +139,9 @@ public partial class Briefing : Control, IBriefing
                 InfoPanel.SetEntries(new[] { output.Info });
             });
         BackButton.Pressed += OnBackPressed;
-        ChangeButton.Pressed += OnChangePressed;
+        BuildPicker.SlotPressed += OnBuildSelected;
+        BuildPicker.ActionPressed += OnBuildConfirmed;
+        BuildPicker.BackPressed += OnBackPressed;
         StartButton.Pressed += OnStartPressed;
         Logic.Start<BriefingState.Closed>();
     }
@@ -180,14 +201,18 @@ public partial class Briefing : Control, IBriefing
 
     private void OnBackPressed() => Logic.Input(new BriefingLogic.Input.BackPressed());
 
-    private void OnChangePressed() => Logic.Input(new BriefingLogic.Input.ChangePressed());
+    private void OnBuildSelected(int index) => Logic.Input(new BriefingLogic.Input.BuildSelected(index));
+
+    private void OnBuildConfirmed() => Logic.Input(new BriefingLogic.Input.BuildConfirmed());
 
     private void OnStartPressed() => Logic.Input(new BriefingLogic.Input.StartPressed());
 
     public void OnExitTree()
     {
         BackButton.Pressed -= OnBackPressed;
-        ChangeButton.Pressed -= OnChangePressed;
+        BuildPicker.SlotPressed -= OnBuildSelected;
+        BuildPicker.ActionPressed -= OnBuildConfirmed;
+        BuildPicker.BackPressed -= OnBackPressed;
         StartButton.Pressed -= OnStartPressed;
         Binding.Dispose();
         ((IDisposable)Logic).Dispose();
