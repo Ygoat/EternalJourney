@@ -27,6 +27,9 @@ public class BattleUILogicAcquiredCardsTest : TestClass
             new BattleUILogic.AcquiredCardIcon(ResearchCardCatalog.IconOf(ResearchCardType.AtkUp), "2", ResearchRarity.Epic),
             new BattleUILogic.AcquiredCardIcon(ResearchCardCatalog.IconOf(ResearchCardType.HealUp), "", ResearchRarity.Common),
         });
+        // 説明はアイコンと同じ順に並ぶ
+        BattleUILogic.ToDetails(repo.AcquiredCards.Value).Select(entry => entry.IconPath)
+            .ShouldBe(BattleUILogic.ToIcons(repo.AcquiredCards.Value).Select(icon => icon.IconPath));
         BattleUILogic.ToIcons(System.Array.Empty<AcquiredCard>()).ShouldBeEmpty();
     }
 

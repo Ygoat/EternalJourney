@@ -12,6 +12,7 @@ using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
 using EternalJourney.SkillButton;
@@ -135,7 +136,14 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         /// <summary>
         /// 取得済み研究カードの変化
         /// </summary>
-        public readonly record struct AcquiredCardsChanged(IReadOnlyList<AcquiredCardIcon> Cards);
+        /// <param name="Cards">アイコン</param>
+        /// <param name="Details">アイコンにマウスを乗せたときの説明（アイコンと同じ順）</param>
+        public readonly record struct AcquiredCardsChanged(IReadOnlyList<AcquiredCardIcon> Cards, IReadOnlyList<InfoEntry> Details);
+
+        /// <summary>
+        /// 船のまわりを見やすくするため、表示を半透明にする／戻す（マウスを近づけると、はっきり見える）
+        /// </summary>
+        public readonly record struct HudFadeChanged(bool Faded);
 
         /// <summary>
         /// 脅威レベルの変化
@@ -182,6 +190,12 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
     /// ボス接近の警告の補足
     /// </summary>
     public const string WARNING_SUBTITLE = "HUGE ENEMY APPROACHING";
+
+    /// <summary>
+    /// 取得済みカードの、種類ごとの説明（アイコンと同じ順に並ぶ）
+    /// </summary>
+    public static IReadOnlyList<InfoEntry> ToDetails(IReadOnlyList<AcquiredCard> cards) =>
+        AcquiredResearch.Merge(cards).Select(item => item.ToInfo()).ToArray();
 
     /// <summary>
     /// 取得済みカードを、種類ごとのアイコンに変換する（取った順に並ぶ）
@@ -279,6 +293,11 @@ public abstract partial record BattleUIState : LogicBlockState
         private AutoValue<bool>.Binding? _sunkBinding;
 
         /// <summary>
+        /// 戦闘が始まったかの購読
+        /// </summary>
+        private AutoValue<bool>.Binding? _engagedBinding;
+
+        /// <summary>
         /// 直前の脅威レベル（上がったときだけ目立たせる。OnEnterで初期化する）
         /// </summary>
         private int _lastThreat = -1;
@@ -317,6 +336,9 @@ public abstract partial record BattleUIState : LogicBlockState
                 _threatBinding.OnValue(OnThreatChanged);
                 _sunkBinding = battleRepo.ShipSunk.Bind();
                 _sunkBinding.OnValue(OnSunkChanged);
+                // 始まりの演出の間ははっきり見せ、敵が来るようになったら半透明にする
+                _engagedBinding = battleRepo.Engaged.Bind();
+                _engagedBinding.OnValue(OnEngagedChanged);
                 battleRepo.BossWarning += OnBossWarning;
                 battleRepo.BossHpChanged += OnBossHpChanged;
                 battleRepo.BossDefeated += OnBossDefeated;
@@ -342,6 +364,8 @@ public abstract partial record BattleUIState : LogicBlockState
                 _threatBinding = null;
                 _sunkBinding?.Dispose();
                 _sunkBinding = null;
+                _engagedBinding?.Dispose();
+                _engagedBinding = null;
                 battleRepo.BossWarning -= OnBossWarning;
                 battleRepo.BossHpChanged -= OnBossHpChanged;
                 battleRepo.BossDefeated -= OnBossDefeated;
@@ -368,6 +392,11 @@ public abstract partial record BattleUIState : LogicBlockState
             }
         }
 
+        /// <summary>
+        /// 戦闘が始まったら、表示を半透明にする
+        /// </summary>
+        private void OnEngagedChanged(bool engaged) => Output(new BattleUILogic.Output.HudFadeChanged(engaged));
+
         private void OnBossWarning() =>
             Output(new BattleUILogic.Output.BossWarning(
                 BattleUILogic.WARNING_TITLE, BattleUILogic.WARNING_SUBTITLE, Get<IBattleRepo>().Stage.BossName));
@@ -387,7 +416,7 @@ public abstract partial record BattleUIState : LogicBlockState
             Output(new BattleUILogic.Output.SkillCooldownChanged(bonus.CooldownMultiplier));
 
         public void OnAcquiredCardsChanged(IReadOnlyList<AcquiredCard> cards) =>
-            Output(new BattleUILogic.Output.AcquiredCardsChanged(BattleUILogic.ToIcons(cards)));
+            Output(new BattleUILogic.Output.AcquiredCardsChanged(BattleUILogic.ToIcons(cards), BattleUILogic.ToDetails(cards)));
 
         public void OnShipHpChanged(float currentHp, float maxHp) =>
             Output(new BattleUILogic.Output.ShipHpChanged(

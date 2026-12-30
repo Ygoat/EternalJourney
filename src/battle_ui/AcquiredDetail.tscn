@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/battle_ui/AcquiredDetail.cs" id="1_detail"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoEntryView.tscn" id="2_entry"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 14.0
+bg_color = Color(0.03, 0.06, 0.12, 0.96)
+border_width_left = 5
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.78, 1, 0.8)
+corner_detail = 1
+anti_aliasing = false
+
+[node name="AcquiredDetail" type="PanelContainer"]
+custom_minimum_size = Vector2(480, 0)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+script = ExtResource("1_detail")
+
+[node name="Entry" parent="." instance=ExtResource("2_entry")]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
