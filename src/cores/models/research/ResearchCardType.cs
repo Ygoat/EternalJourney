@@ -85,7 +85,7 @@ public enum ResearchCardType
     Escort,
 
     /// <summary>
-    /// 刃輪（回転する刃の輪が、触れた敵を削る）
+    /// 刃輪（4枚刃のレーザーブレード6つが船のまわりを回り、触れた敵を削る）
     /// </summary>
     BladeRing,
 

@@ -78,6 +78,12 @@ public partial class PickupLogic : LogicBlock, IPickupLogic
         public readonly record struct Move(Vector2 PositionDelta);
 
         /// <summary>
+        /// 磁気パルスに捕まり、船へ引かれている（尾の演出用）
+        /// </summary>
+        /// <param name="Velocity">引かれる向きと速さ（px/秒）</param>
+        public readonly record struct Pulled(Vector2 Velocity);
+
+        /// <summary>
         /// 船に回収された（きらめきの演出用）
         /// </summary>
         public readonly record struct Collected;
@@ -237,6 +243,7 @@ public abstract partial record PickupState : LogicBlockState
             // 行き過ぎないよう、残りの距離で移動量を制限する
             Vector2 move = toShip.Length() <= step ? toShip : toShip.Normalized() * step;
             Output(new PickupLogic.Output.Move(move));
+            Output(new PickupLogic.Output.Pulled(toShip.Normalized() * _speed));
             return ToSelf();
         }
 

@@ -177,6 +177,7 @@ public partial class Pickup : Area2D, IPickup, IPoolable
             .OnOutput((in PickupLogic.Output.Appeared output) =>
             {
                 GlobalPosition = output.GlobalPosition;
+                SetTail(Vector2.Zero);
                 Body.Texture = Textures[(int)output.Size];
                 if (Glow is Sprite2D glow)
                 {
@@ -192,6 +193,7 @@ public partial class Pickup : Area2D, IPickup, IPoolable
             {
                 GlobalPosition += output.PositionDelta;
             })
+            .OnOutput((in PickupLogic.Output.Pulled output) => SetTail(output.Velocity * TAIL_TIME))
             .OnOutput((in PickupLogic.Output.Collected _) =>
             {
                 // 回収のきらめき
@@ -220,6 +222,44 @@ public partial class Pickup : Area2D, IPickup, IPoolable
     {
         PickupLogic.Input(new PickupLogic.Input.Drop(globalPosition, piece, scatter, GetViewportRect(), Ship.Hull));
     }
+
+    /// <summary>
+    /// 磁気パルスに引かれている間の光の尾（磁気パルスの波と同じ色）
+    /// </summary>
+    public override void _Draw()
+    {
+        if (_tail == Vector2.Zero)
+        {
+            return;
+        }
+        const int DOTS = 9;
+        for (int i = DOTS; i > 0; i--)
+        {
+            float back = (float)i / DOTS;
+            PixelFx.DrawDot(this, -_tail * back, Mathf.RoundToInt(Mathf.Lerp(7f, 1f, back)), new Color(_pullColor, 0.9f * (1f - (back * 0.8f))));
+        }
+    }
+
+    private void SetTail(Vector2 tail)
+    {
+        if (tail != _tail)
+        {
+            _tail = tail;
+            QueueRedraw();
+        }
+    }
+
+    /// <summary>
+    /// 尾の長さ（引かれる速さの何秒分か）と色
+    /// </summary>
+    private const float TAIL_TIME = 0.09f;
+
+    private static readonly Color _pullColor = new(0.35f, 0.9f, 1f);
+
+    /// <summary>
+    /// 光の尾（引かれる向きと長さ。引かれていなければ 0）
+    /// </summary>
+    private Vector2 _tail;
 
     /// <summary>
     /// 上へ跳ね飛ぶときの、飛び出す光と回転

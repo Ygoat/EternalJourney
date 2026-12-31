@@ -139,7 +139,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.Escort, ResearchTarget.Ship, "護衛機",
             "味方機がレーザーで敵を焼く 威力 {0}", new[] { 2.5f, 4f, 6.5f, 10f }),
         new ResearchCardDefinition(ResearchCardType.BladeRing, ResearchTarget.Ship, "刃輪",
-            "船を囲む刃が敵を削る 刃の威力 +{0}", new[] { 1f, 1.5f, 2.5f, 4f }),
+            "4枚刃の光刃6つが船を回る 刃の威力 +{0}", new[] { 1f, 1.5f, 2.5f, 4f }),
         new ResearchCardDefinition(ResearchCardType.GrowingShot, ResearchTarget.Weapon, "成長弾",
             "弾が飛ぶほど大きく強くなる 最大 +{0}%", new[] { 20f, 35f, 60f, 100f }),
         new ResearchCardDefinition(ResearchCardType.CloneShot, ResearchTarget.Weapon, "分身弾",

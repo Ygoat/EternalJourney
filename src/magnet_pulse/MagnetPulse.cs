@@ -4,7 +4,6 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
-using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.MagnetPulse.State;
 using EternalJourney.Battle.Domain;
@@ -35,9 +34,9 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
     public LogicBlock.Binding MagnetPulseBinding { get; set; } = default!;
 
     /// <summary>
-    /// 描画中の半径（0のときは描画しない）
+    /// 広がり終わった波が消えていく動き
     /// </summary>
-    private float _drawRadius;
+    private Tween? _fade;
     #endregion State
 
     #region Exports
@@ -61,21 +60,21 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
     public float ExpandSpeed { get; set; } = 640f;
 
     /// <summary>
-    /// リングの色
+    /// 広がり終わった波が、船へ吸い込まれながら消えるまでの時間（秒）
     /// </summary>
     [Export]
-    public Color RingColor { get; set; } = new Color(0.4f, 0.8f, 1f, 0.8f);
-
-    /// <summary>
-    /// リングの太さ（px）
-    /// </summary>
-    [Export]
-    public float RingWidth { get; set; } = 3f;
+    public float FadeTime { get; set; } = 0.45f;
     #endregion Exports
 
     #region Nodes
     [Node]
     public CollisionShape2D CollisionShape2D { get; set; } = default!;
+
+    /// <summary>
+    /// 波の絵（縁の輪・尾・内向きの矢印。描き方は magnet_wave.gdshader）
+    /// </summary>
+    [Node]
+    public ColorRect Wave { get; set; } = default!;
     #endregion Nodes
 
     #region Dependencies
@@ -104,14 +103,12 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
             {
                 ((CircleShape2D)CollisionShape2D.Shape).Radius = output.Radius;
                 CollisionShape2D.SetDeferred(CollisionShape2D.PropertyName.Disabled, false);
-                _drawRadius = output.Radius;
-                QueueRedraw();
+                ShowWave(output.Radius, output.Reach);
             })
             .OnOutput((in MagnetPulseLogic.Output.Ended _) =>
             {
                 CollisionShape2D.SetDeferred(CollisionShape2D.PropertyName.Disabled, true);
-                _drawRadius = 0f;
-                QueueRedraw();
+                FadeWave();
             });
 
         MagnetPulseLogic.Start<MagnetPulseState.Waiting>();
@@ -123,13 +120,36 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
         MagnetPulseLogic.Input(new MagnetPulseLogic.Input.PhysicsProcess(delta));
     }
 
-    public override void _Draw()
+    private void ShowWave(float radius, float reach)
     {
-        if (_drawRadius > 0f)
-        {
-            PixelFx.DrawRing(this, Vector2.Zero, _drawRadius, Mathf.RoundToInt(RingWidth / PixelFx.DOT), RingColor);
-        }
+        _fade?.Kill();
+        Wave.Visible = true;
+        // 縁の光がはみ出す分だけ広く取る
+        Wave.Size = Vector2.One * (reach + WAVE_MARGIN) * 2f;
+        Wave.Position = -Wave.Size / 2f;
+        var material = (ShaderMaterial)Wave.Material;
+        material.SetShaderParameter("size", Wave.Size.X);
+        material.SetShaderParameter("radius", radius);
+        material.SetShaderParameter("reach", reach);
+        material.SetShaderParameter("fade", 0f);
     }
+
+    private void FadeWave()
+    {
+        if (!Wave.Visible)
+        {
+            return;
+        }
+        _fade?.Kill();
+        _fade = CreateTween();
+        _fade.TweenProperty(Wave.Material, "shader_parameter/fade", 1f, FadeTime).From(0f);
+        _fade.TweenProperty(Wave, "visible", false, 0f);
+    }
+
+    /// <summary>
+    /// 届く距離の外に残す余白（px）
+    /// </summary>
+    private const float WAVE_MARGIN = 12f;
 
     public void OnExitTree()
     {

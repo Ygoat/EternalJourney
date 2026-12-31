@@ -21,7 +21,7 @@ EternalJourney_Pickup_State_PickupState_Idle --> EternalJourney_Pickup_State_Pic
 EternalJourney_Pickup_State_PickupState_Scattering --> EternalJourney_Pickup_State_PickupState_Attracted : PulseTouched
 
 EternalJourney_Pickup_State_PickupState : Collect() → Collected, RemoveSelf
-EternalJourney_Pickup_State_PickupState_Attracted : OnPhysicsProcess → Move
+EternalJourney_Pickup_State_PickupState_Attracted : OnPhysicsProcess → Move, Pulled
 EternalJourney_Pickup_State_PickupState_Drifting : OnPhysicsProcess → Move, RemoveSelf
 EternalJourney_Pickup_State_PickupState_Flying : OnPhysicsProcess → Move
 EternalJourney_Pickup_State_PickupState_Idle : OnDrop → Appeared

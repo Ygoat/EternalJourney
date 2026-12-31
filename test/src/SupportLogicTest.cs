@@ -158,6 +158,30 @@ public class SupportLogicTest : TestClass
     }
 
     /// <summary>
+    /// 刃輪は6つの回転刃が等間隔に並び、刃の届く所にいる敵だけに当たる。船を回るので、当たる場所も動く
+    /// </summary>
+    [Test]
+    public void BladeRotorsHitOnlyWhatTheirBladesReach()
+    {
+        AssistCatalog.BLADE_ROTORS.ShouldBe(6);
+        foreach (float orbit in new[] { 0f, 0.4f, 3f, 6.2f })
+        {
+            for (int i = 0; i < AssistCatalog.BLADE_ROTORS; i++)
+            {
+                Vector2 rotor = AssistCatalog.RotorAt(i, orbit);
+                AssistCatalog.TouchesRotor(rotor, orbit).ShouldBeTrue();
+                AssistCatalog.TouchesRotor(rotor + (rotor.Normalized() * AssistCatalog.BLADE_LENGTH), orbit).ShouldBeTrue();
+                AssistCatalog.TouchesRotor(rotor + (rotor.Normalized() * (AssistCatalog.BLADE_LENGTH + 20f)), orbit).ShouldBeFalse();
+                // 隣の回転刃との真ん中には届かない
+                Vector2 gap = rotor.Rotated(Mathf.Pi / AssistCatalog.BLADE_ROTORS);
+                AssistCatalog.TouchesRotor(gap, orbit).ShouldBeFalse();
+                AssistCatalog.TouchesRotor(gap, orbit + (Mathf.Pi / AssistCatalog.BLADE_ROTORS)).ShouldBeTrue();
+            }
+        }
+        AssistCatalog.TouchesRotor(Vector2.Zero, 0f).ShouldBeFalse();
+    }
+
+    /// <summary>
     /// 護衛機は4機まで増え、その後も含めて、どのカードでも威力は下がらない
     /// </summary>
     [Test]

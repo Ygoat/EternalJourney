@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Skill;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 
 /// <summary>
 /// 船のまわりに出る援護1つ分の働き（威力と数は仮の値）
@@ -65,13 +66,48 @@ public static class AssistCatalog
     public const float ESCORT_RANGE = 380f;
 
     /// <summary>
-    /// 刃輪（研究）が削る間隔（秒）・輪の半径（px）・刃の届く幅（px）
+    /// 刃輪（研究）の回転刃の数（1つの回転刃は4枚刃）
+    /// </summary>
+    public const int BLADE_ROTORS = 6;
+
+    /// <summary>
+    /// 刃輪が削る間隔（秒）・回転刃が船を回る軌道の半径（px）・刃の長さ（px）
     /// </summary>
     public const float BLADE_INTERVAL = 0.25f;
 
-    public const float BLADE_RADIUS = 250f;
+    public const float BLADE_ORBIT = 250f;
 
-    public const float BLADE_WIDTH = 34f;
+    public const float BLADE_LENGTH = 70f;
+
+    /// <summary>
+    /// 刃の先から、敵の機体に当たったとみなす幅（px）
+    /// </summary>
+    private const float BLADE_MARGIN = 8f;
+
+    /// <summary>
+    /// 船の中心から、刃輪が届く一番遠い所まで（px）
+    /// </summary>
+    public const float BLADE_REACH = BLADE_ORBIT + BLADE_LENGTH + BLADE_MARGIN;
+
+    /// <summary>
+    /// 船の中心から見た回転刃の位置
+    /// </summary>
+    /// <param name="index">何番目の回転刃か</param>
+    /// <param name="orbit">船を回った角度（ラジアン）</param>
+    public static Vector2 RotorAt(int index, float orbit) =>
+        Vector2.FromAngle(orbit + (index * MathF.Tau / BLADE_ROTORS)) * BLADE_ORBIT;
+
+    /// <summary>
+    /// どれかの回転刃が届いているか
+    /// </summary>
+    /// <param name="offset">船の中心から見た敵の位置</param>
+    /// <param name="orbit">船を回った角度（ラジアン）</param>
+    public static bool TouchesRotor(Vector2 offset, float orbit)
+    {
+        // 回転刃は等間隔に並ぶので、一番近い1つだけを見ればよい
+        int nearest = (int)MathF.Round((offset.Angle() - orbit) / (MathF.Tau / BLADE_ROTORS));
+        return offset.DistanceTo(RotorAt(nearest, orbit)) <= BLADE_LENGTH + BLADE_MARGIN;
+    }
 
     /// <summary>
     /// 光線がこのフレームで敵を通り過ぎたか（回る向きに、前の角度の後から今の角度までに敵がいるか）

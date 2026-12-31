@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://src/support/slow_field/SlowFieldAssist.cs" id="1_slow"]
 [ext_resource type="Script" path="res://src/support/companion/blade_ring/BladeRing.cs" id="2_blade"]
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://src/support/wingmen/WingmenAssist.cs" id="7_wingmen"]
 [ext_resource type="Script" path="res://src/support/sentry/SentryAssist.cs" id="8_sentry"]
 [ext_resource type="Script" path="res://src/support/retaliate/RetaliateAssist.cs" id="9_retaliate"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/rotor.png" id="10_rotor"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="11_add"]
 
 [node name="ShipSupport" type="Node2D"]
 
@@ -18,6 +20,8 @@ script = ExtResource("1_slow")
 
 [node name="BladeRing" type="Node2D" parent="."]
 script = ExtResource("2_blade")
+RotorTexture = ExtResource("10_rotor")
+RotorMaterial = ExtResource("11_add")
 
 [node name="Escort" type="Node2D" parent="."]
 script = ExtResource("3_escort")
