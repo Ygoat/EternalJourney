@@ -5,6 +5,7 @@ using Chickensoft.GoDotTest;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
 using Shouldly;
@@ -52,7 +53,7 @@ public class BattleEffectsLogicTest : TestClass
         logic.Set<IAppRepo>(appRepo);
         logic.Start<BattleEffectsState.Active>();
 
-        repo.NotifyBossWarning();
+        repo.NotifyBossWarning(BossKind.Flagship);
         appRepo.Bgm.Value.ShouldBe(BgmTrack.Boss);
         repo.NotifyBossDefeated();
         appRepo.Bgm.Value.ShouldBe(BgmTrack.Battle);

@@ -97,28 +97,23 @@ public static class EquipmentInfo
     };
 
     /// <summary>
-    /// 武器1つ分の説明
-    /// </summary>
-    public static InfoEntry Weapon(WeaponDefinition def, string caption) =>
-        new(caption, def.Name, def.Trait, string.Join("\n", new[] { def.Description, WeaponReactions.PartnerText(def.Type) }.Where(s => s.Length > 0)),
-            Array.Empty<InfoStat>(), def.IconPath);
-
-    /// <summary>
-    /// 武器1つ分の説明（今の強化レベルでの性能つき）
+    /// 武器1つ分の性能（今の強化レベルでの威力・効果・射撃方法・リロード方式。文章は出さず、一目で比べられるようにする）
     /// </summary>
     public static InfoEntry Weapon(WeaponDefinition def, string caption, int level)
     {
         WeaponSpec spec = def.Spec;
         float damage = spec.Damage * WeaponCatalog.MountMultiplier(def, level);
-        return Weapon(def, caption) with
-        {
-            Stats = new[]
+        return new InfoEntry($"{caption} / LV {level}", def.Name, WeaponCatalog.KindName(def.Kind), "",
+            new[]
             {
-                new InfoStat("LV", $"{level}"),
                 new InfoStat("威力", spec.Pellets > 1 ? $"{damage:0.00} x{spec.Pellets}" : $"{damage:0.00}"),
                 new InfoStat(spec.IsCharge ? "溜め" : "間隔", $"{spec.Interval:0.##}秒"),
+                new InfoStat("射撃", def.Shot),
+                new InfoStat("効果", def.EffectText),
+                new InfoStat("リロード", def.ReloadText),
             },
-        };
+            def.IconPath,
+            Layout: StatLayout.Table);
     }
 
     /// <summary>
@@ -158,7 +153,7 @@ public static class EquipmentInfo
             $"{stage.Description}\nよく出る敵: {stage.FeaturedText}",
             new[]
             {
-                new InfoStat("ボス", stage.BossName),
+                new InfoStat("ボス", stage.BossNames),
                 new InfoStat("敵の強さ", $"x{stage.HpMultiplier:0.0}"),
                 new InfoStat("コア", $"x{stage.CoreMultiplier:0.0}"),
             });

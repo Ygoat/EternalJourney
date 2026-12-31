@@ -93,7 +93,7 @@ public class BriefingLogicTest : TestClass
 
         logic.Input(new BriefingLogic.Input.ItemSelected(2));
         _info!.Title.ShouldBe("拡散弾");
-        _info.Stats.ShouldContain(new InfoStat("LV", "5"));
+        _info.Caption.ShouldEndWith("LV 5");
         WeaponDefinition scatter = WeaponCatalog.Get(WeaponType.Scatter);
         float damage = scatter.Spec.Damage * WeaponCatalog.MountMultiplier(scatter, 5);
         _info.Stats.ShouldContain(new InfoStat("威力", $"{damage:0.00} x{scatter.Spec.Pellets}"));

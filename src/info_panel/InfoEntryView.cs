@@ -1,5 +1,6 @@
 namespace EternalJourney.InfoPanel;
 
+using System.Collections.Generic;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -43,19 +44,28 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
     public ILabel InlineCaption { get; set; } = default!;
 
     [Node]
+    public IControl Spacer { get; set; } = default!;
+
+    [Node]
     public IPanelContainer Tag { get; set; } = default!;
 
     [Node]
     public ILabel TagLabel { get; set; } = default!;
 
     [Node]
-    public Label Body { get; set; } = default!;
+    public RichTextLabel Body { get; set; } = default!;
 
     [Node]
     public IHFlowContainer Stats { get; set; } = default!;
 
     [Node]
     public PanelContainer StatTemplate { get; set; } = default!;
+
+    /// <summary>
+    /// 決まった大きさの枠に並べる数値欄
+    /// </summary>
+    [Node]
+    public IVBoxContainer Table { get; set; } = default!;
     #endregion Nodes
 
     #region Exports
@@ -77,6 +87,26 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
     [Export]
     public float CompactIconSize { get; set; } = 48f;
     #endregion Exports
+
+    /// <summary>
+    /// 決まった大きさの枠に並べるときの、段ごとの枠の幅の比（欄がこれより多ければ、最後の段をくり返す）
+    /// </summary>
+    private static readonly float[][] TableRows = { new[] { 180f, 156f, 247f }, new[] { 270f, 313f } };
+
+    /// <summary>
+    /// 枠の間（px）
+    /// </summary>
+    private const int TABLE_GAP = 8;
+
+    /// <summary>
+    /// 決まった大きさの枠に並べるときの値の文字サイズ
+    /// </summary>
+    private const int TABLE_VALUE_SIZE = 26;
+
+    /// <summary>
+    /// 今出している数値欄
+    /// </summary>
+    private readonly List<PanelContainer> _chips = new();
 
     /// <summary>
     /// ツリー追加前に渡された内容（OnReady で反映する）
@@ -110,6 +140,8 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
         Caption.Visible = hasCaption && !compact;
         InlineCaption.Text = entry.Caption;
         InlineCaption.Visible = hasCaption && compact;
+        // 詰めた表示では分類が余った幅を受け持つ（長くても見出しの行を枠より広げない）
+        Spacer.Visible = !InlineCaption.Visible;
         Icon.Texture = entry.IconPath.Length > 0 ? GD.Load<Texture2D>(entry.IconPath) : null;
         Icon.Visible = Icon.Texture != null;
         // 効果の系統の色は、アイコンとタグでそろえる
@@ -120,7 +152,7 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
             // 共有の LabelSettings を書き換えないよう複製してから小さくする
             Title.LabelSettings = (LabelSettings)Title.LabelSettings.Duplicate();
             Title.LabelSettings.FontSize = CompactTitleSize;
-            Body.AddThemeFontSizeOverride("font_size", CompactBodySize);
+            Body.AddThemeFontSizeOverride("normal_font_size", CompactBodySize);
             AddThemeConstantOverride("separation", 2);
         }
         Title.Text = entry.Title;
@@ -136,26 +168,75 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
             frame.BorderColor = color;
             Tag.AddThemeStyleboxOverride("panel", frame);
         }
-        Body.Text = entry.Body;
+        Body.Text = StatusText.Colorize(entry.Body);
         Body.Visible = entry.Body.Length > 0;
 
-        foreach (Node child in Stats.GetChildren())
+        foreach (PanelContainer chip in _chips)
         {
-            if (child != StatTemplate)
-            {
-                Stats.RemoveChild(child);
-                child.QueueFree();
-            }
+            chip.GetParent().RemoveChild(chip);
+            chip.QueueFree();
+        }
+        _chips.Clear();
+        foreach (Node row in Table.GetChildren())
+        {
+            Table.RemoveChild(row);
+            row.QueueFree();
         }
         foreach (InfoStat stat in entry.Stats)
         {
-            var chip = (PanelContainer)StatTemplate.Duplicate();
-            chip.Visible = true;
-            chip.GetNode<Label>("HBox/StatLabel").Text = stat.Label;
-            chip.GetNode<Label>("HBox/StatValue").Text = stat.Value;
-            Stats.AddChild(chip);
+            _chips.Add(CreateChip(stat));
         }
-        Stats.Visible = entry.Stats.Count > 0;
+        bool table = entry.Layout == StatLayout.Table;
+        if (table)
+        {
+            FillTable();
+        }
+        else
+        {
+            _chips.ForEach(chip => Stats.AddChild(chip));
+        }
+        Stats.Visible = !table && _chips.Count > 0;
+        Table.Visible = table && _chips.Count > 0;
+    }
+
+    private PanelContainer CreateChip(InfoStat stat)
+    {
+        var chip = (PanelContainer)StatTemplate.Duplicate();
+        chip.Visible = true;
+        Label label = chip.GetNode<Label>("HBox/StatLabel");
+        label.Text = stat.Label;
+        if (StatusText.ColorOf(stat.Label) is Color color)
+        {
+            label.AddThemeColorOverride("font_color", color);
+        }
+        chip.GetNode<RichTextLabel>("HBox/StatValue").Text = StatusText.Colorize(stat.Value);
+        return chip;
+    }
+
+    /// <summary>
+    /// 数値欄を、決まった大きさの枠に並べる
+    /// </summary>
+    private void FillTable()
+    {
+        int next = 0;
+        for (int i = 0; next < _chips.Count; i++)
+        {
+            var row = new HBoxContainer();
+            row.AddThemeConstantOverride("separation", TABLE_GAP);
+            foreach (float width in TableRows[Mathf.Min(i, TableRows.Length - 1)])
+            {
+                if (next == _chips.Count)
+                {
+                    break;
+                }
+                PanelContainer chip = _chips[next++];
+                chip.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                chip.SizeFlagsStretchRatio = width;
+                chip.GetNode<RichTextLabel>("HBox/StatValue").AddThemeFontSizeOverride("normal_font_size", TABLE_VALUE_SIZE);
+                row.AddChild(chip);
+            }
+            Table.AddChild(row);
+        }
     }
 
     /// <summary>
@@ -184,17 +265,13 @@ public partial class InfoEntryView : VBoxContainer, IInfoEntryView
         // 本文: 折り返しが動かないよう、組み終えた文字を順に見せる
         Body.VisibleCharactersBehavior = TextServer.VisibleCharactersBehavior.CharsAfterShaping;
         Body.VisibleRatio = 0f;
-        float typeTime = Mathf.Clamp(Body.Text.Length * SECONDS_PER_CHAR, 0.15f, 0.6f);
+        float typeTime = Mathf.Clamp(Body.GetTotalCharacterCount() * SECONDS_PER_CHAR, 0.15f, 0.6f);
         tween.TweenProperty(Body, "visible_ratio", 1f, typeTime).SetDelay(delay + 0.08f);
 
         // 数値: 左から順に弾んで出る
         int index = 0;
-        foreach (Node child in Stats.GetChildren())
+        foreach (PanelContainer chip in _chips)
         {
-            if (child == StatTemplate || child is not Control chip)
-            {
-                continue;
-            }
             float chipDelay = delay + 0.15f + index * 0.06f;
             chip.Scale = new Vector2(0.6f, 0.6f);
             chip.Modulate = new Color(1.6f, 1.6f, 1.6f, 0f);

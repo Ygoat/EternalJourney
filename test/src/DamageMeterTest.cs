@@ -50,6 +50,27 @@ public class DamageMeterTest : TestClass
     }
 
     /// <summary>
+    /// 最大値は、1分が過ぎても、攻撃が弱まっても残る。途中の1分間も数える
+    /// </summary>
+    [Test]
+    public void KeepsTheBestMinuteAndTheBestDps()
+    {
+        var meter = new DamageMeter();
+        Fight(meter, 100f, 10f);
+        meter.MaxTotal.ShouldBe(1000f, 1f);
+        Fight(meter, 0f, 51f);
+        meter.Total.ShouldBe(0f);
+        meter.MaxTotal.ShouldBe(1000f, 1f);
+        meter.MaxDps.ShouldBe(100f, 5f);
+
+        Fight(meter, 60f, 10f);
+        meter.MaxTotal.ShouldBe(1000f, 1f);
+        Fight(meter, 60f, 10f);
+        meter.MaxTotal.ShouldBe(1200f, 2f);
+        meter.MaxDps.ShouldBe(100f, 5f);
+    }
+
+    /// <summary>
     /// 毎フレーム同じだけ与えながら時間を進める
     /// </summary>
     private static void Fight(DamageMeter meter, float dps, float seconds)

@@ -11,7 +11,7 @@
 
 [sub_resource type="Resource" id="Resource_swenm_move"]
 script = ExtResource("3_swmov")
-Amplitude = 50.0
+Amplitude = 110.0
 Frequency = 2.0
 
 [sub_resource type="Resource" id="Resource_swenm_status"]
@@ -20,7 +20,7 @@ script = ExtResource("2_swsts")
 MaxDur = 22.0
 CurrentDur = 22.0
 Atk = 2.0
-Spd = 0.1
+Spd = 0.9
 Def = 10.0
 Size = 1.2
 

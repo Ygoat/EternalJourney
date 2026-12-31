@@ -36,6 +36,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
 size_flags_vertical = 3
+CompactThreshold = 1
 
 [node name="ConfirmButton" type="Button" parent="."]
 theme_type_variation = &"PrimaryButton"

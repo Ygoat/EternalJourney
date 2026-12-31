@@ -293,13 +293,18 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     }
 
     /// <summary>
-    /// 狙う敵の位置（追尾しない弾は null）。画面に入っている近い敵を狙い、倒れるか画面を出たら選び直す
+    /// 狙う敵の位置（追尾しない弾は null）。画面に入っている近い敵を狙い、倒れるか画面を出たら選び直す。
+    /// 敵の撃った弾は船を狙う
     /// </summary>
     private Vector2? FindTarget()
     {
-        if (!MovementStrategy.NeedsTarget || !IsPlayerOwned)
+        if (!MovementStrategy.NeedsTarget)
         {
             return null;
+        }
+        if (!IsPlayerOwned)
+        {
+            return CollisionLayer == CollisionEntity.EnemyBullet ? BattleRepo.ShipPosition : null;
         }
         Rect2 screen = GetViewportRect();
         // 倒れた敵はプールへ戻ってツリーから外れる

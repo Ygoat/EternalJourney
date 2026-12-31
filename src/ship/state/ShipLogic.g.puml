@@ -19,5 +19,6 @@ EternalJourney_Ship_State_ShipState_Alive : OnEnter → SkinChanged
 EternalJourney_Ship_State_ShipState_Alive : OnResearchChanged() → HpChanged
 EternalJourney_Ship_State_ShipState_Alive : OnShieldStruck() → ShieldHit
 EternalJourney_Ship_State_ShipState_Alive : SetShell() → ShellChanged
+EternalJourney_Ship_State_ShipState_Alive : ShowRepair() → Repaired
 EternalJourney_Ship_State_ShipState_Sinking : OnEnter → Sink
 @enduml

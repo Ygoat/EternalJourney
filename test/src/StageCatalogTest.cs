@@ -18,7 +18,10 @@ public class StageCatalogTest : TestClass
     public void StagesAreInOrderAndEachHasItsOwnBossAndSong()
     {
         StageCatalog.All.Select(stage => stage.Id).ShouldBe(Enum.GetValues<StageId>());
-        StageCatalog.All.Select(stage => stage.Boss).Distinct().Count().ShouldBe(StageCatalog.All.Count);
+        // ボスは各ステージに3体ずつ、すべて違う機体
+        StageCatalog.All.ShouldAllBe(stage => stage.Bosses.Count == 3);
+        StageCatalog.All.SelectMany(stage => stage.Bosses).ShouldBe(Enum.GetValues<BossKind>(), ignoreOrder: true);
+        EnemyCatalog.Bosses.Select(boss => boss.Name).Distinct().Count().ShouldBe(EnemyCatalog.Bosses.Count);
         StageCatalog.All.Select(stage => stage.Track).Distinct().Count().ShouldBe(StageCatalog.All.Count);
         for (int i = 1; i < StageCatalog.All.Count; i++)
         {

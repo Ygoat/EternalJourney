@@ -57,6 +57,19 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     [Node]
     public IButton Slot3 { get; set; } = default!;
 
+    // 銃座の武器が与える状態異常のアイコン
+    [Node]
+    public ITextureRect SlotStatus0 { get; set; } = default!;
+
+    [Node]
+    public ITextureRect SlotStatus1 { get; set; } = default!;
+
+    [Node]
+    public ITextureRect SlotStatus2 { get; set; } = default!;
+
+    [Node]
+    public ITextureRect SlotStatus3 { get; set; } = default!;
+
     /// <summary>
     /// 起こせる掛け合わせの札
     /// </summary>
@@ -97,6 +110,11 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
     /// </summary>
     private IButton[] SlotButtons => new[] { Slot0, Slot1, Slot2, Slot3 };
 
+    /// <summary>
+    /// 銃座ごとの、状態異常のアイコン（銃座 0〜3 の順）
+    /// </summary>
+    private ITextureRect[] SlotStatuses => new[] { SlotStatus0, SlotStatus1, SlotStatus2, SlotStatus3 };
+
     public void Setup()
     {
         Logic = new SelectWeaponUILogic();
@@ -124,11 +142,14 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             .OnOutput((in SelectWeaponUILogic.Output.SelectionChanged output) =>
             {
                 WeaponTabs.SetSelected(output.Equipped);
+                WeaponTabs.SetNotes(output.Notes);
                 IButton[] slots = SlotButtons;
+                ITextureRect[] statuses = SlotStatuses;
                 for (int i = 0; i < slots.Length && i < output.Slots.Count; i++)
                 {
                     slots[i].Text = output.Slots[i].Label;
-                    slots[i].Icon = output.Slots[i].IconPath.Length > 0 ? GD.Load<Texture2D>(output.Slots[i].IconPath) : null!;
+                    slots[i].Icon = LoadIcon(output.Slots[i].IconPath);
+                    statuses[i].Texture = LoadIcon(output.Slots[i].StatusPath);
                     slots[i].SetPressedNoSignal(i == output.ActiveSlot);
                 }
                 ConfirmButton.Disabled = !output.CanConfirm;
@@ -152,6 +173,11 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
         ConfirmButton.Pressed += OnConfirmPressed;
         Logic.Start<SelectWeaponUIState.Idle>();
     }
+
+    /// <summary>
+    /// アイコンを読む（空なら何も出さない）
+    /// </summary>
+    private static Texture2D LoadIcon(string path) => path.Length > 0 ? GD.Load<Texture2D>(path) : null!;
 
     private void OnTabPressed(int tab) => Logic.Input(new SelectWeaponUILogic.Input.TabPressed(tab));
 

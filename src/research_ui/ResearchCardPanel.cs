@@ -5,6 +5,7 @@ using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.Common.Effects;
 using EternalJourney.ResearchUI.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -129,7 +130,7 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
     public ILabel ValueLabel { get; set; } = default!;
 
     [Node]
-    public ILabel EffectLabel { get; set; } = default!;
+    public IRichTextLabel EffectLabel { get; set; } = default!;
 
     [Node]
     public ILabel HintLabel { get; set; } = default!;
@@ -194,7 +195,7 @@ public partial class ResearchCardPanel : Button, IResearchCardPanel
         NameLabel.Text = view.Name;
         ValueLabel.Text = view.Value;
         ValueLabel.Visible = view.Value.Length > 0;
-        EffectLabel.Text = view.Effect;
+        EffectLabel.Text = StatusText.Colorize(view.Effect);
         HintLabel.Text = view.Hint;
         HintLabel.Visible = view.Hint.Length > 0;
         RarityLabel.Text = view.RarityText;

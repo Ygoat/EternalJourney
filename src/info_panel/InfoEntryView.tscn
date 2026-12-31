@@ -78,11 +78,15 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.35, 0.8, 1, 1)
+size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 22
 text = "CAPTION"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="Spacer" type="Control" parent="Header"]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
@@ -100,14 +104,17 @@ theme_override_colors/font_color = Color(0.55, 0.88, 1, 1)
 theme_override_font_sizes/font_size = 24
 text = "TAG"
 
-[node name="Body" type="Label" parent="."]
+[node name="Body" type="RichTextLabel" parent="."]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.89, 0.97, 1)
-theme_override_constants/line_spacing = 4
-theme_override_font_sizes/font_size = 26
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.84, 0.89, 0.97, 1)
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 26
+bbcode_enabled = true
 text = "BODY"
-autowrap_mode = 3
+fit_content = true
+scroll_active = false
 
 [node name="Stats" type="HFlowContainer" parent="."]
 unique_name_in_owner = true
@@ -132,8 +139,20 @@ theme_override_colors/font_color = Color(0.6, 0.68, 0.82, 1)
 theme_override_font_sizes/font_size = 22
 text = "CT"
 
-[node name="StatValue" type="Label" parent="Stats/StatTemplate/HBox"]
+[node name="StatValue" type="RichTextLabel" parent="Stats/StatTemplate/HBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_colors/default_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/normal_font_size = 28
+bbcode_enabled = true
 text = "15s"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Table" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8

@@ -15,9 +15,12 @@ using EternalJourney.Cores.Models.Stages;
 /// <param name="Findings">会ったもの・起こしたことの回数（図鑑の名前ごと。省くと記録なし）</param>
 /// <param name="Sunk">船を撃墜されて終わった（途中で切り上げた時は false）</param>
 /// <param name="Damage">与えたダメージの内訳（省くと出さない）</param>
+/// <param name="MaxDamage">1分間に与えた最大のダメージ</param>
+/// <param name="MaxDps">最大の DPS（1秒あたりのダメージ）</param>
 public readonly record struct BattleResult(
     int Score, float TimeSeconds, int Kills, int Bosses, int ThreatLevel, StageId Stage = StageId.Asteroid,
-    IReadOnlyDictionary<string, int>? Findings = null, bool Sunk = false, DamageReport? Damage = null);
+    IReadOnlyDictionary<string, int>? Findings = null, bool Sunk = false, DamageReport? Damage = null,
+    float MaxDamage = 0f, float MaxDps = 0f);
 
 /// <summary>
 /// 結果を記録した後の比較（リザルト画面に出す）

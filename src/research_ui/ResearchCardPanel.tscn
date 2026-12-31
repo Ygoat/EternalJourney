@@ -175,12 +175,16 @@ text = "+20%"
 label_settings = SubResource("LabelSettings_value")
 horizontal_alignment = 1
 
-[node name="EffectLabel" type="Label" parent="Body/Texts"]
+[node name="EffectLabel" type="RichTextLabel" parent="Body/Texts"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/line_spacing = -10
-theme_override_font_sizes/font_size = 22
+mouse_filter = 2
+theme_override_constants/line_separation = -10
+theme_override_font_sizes/normal_font_size = 22
+bbcode_enabled = true
 text = "レーザー・放射の射程"
+fit_content = true
+scroll_active = false
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3

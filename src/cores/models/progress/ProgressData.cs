@@ -90,15 +90,16 @@ public sealed record ProgressData
         StageCatalog.Previous(stage) is not StageDefinition previous || ClearedStages.Contains(previous.Id);
 
     /// <summary>
-    /// ステージのボスを倒した後の進み具合（図鑑ができる前に倒したボスも、図鑑に載せる）
+    /// ステージのボスを倒した後の進み具合（図鑑ができる前に倒したステージは、最初からいたボスを図鑑に載せる）
     /// </summary>
     public ProgressData Clear(StageId stage)
     {
         ProgressData cleared = ClearedStages.Contains(stage)
             ? this
             : this with { ClearedStages = ClearedStages.Append(stage).ToArray() };
-        string boss = CodexCatalog.IdOf(StageCatalog.Get(stage).Boss);
-        return Codex.ContainsKey(boss) ? cleared : cleared with { Codex = new Dictionary<string, int>(Codex) { [boss] = 1 } };
+        string[] bosses = StageCatalog.Get(stage).Bosses.Select(CodexCatalog.IdOf).ToArray();
+        string boss = bosses[0];
+        return bosses.Any(Codex.ContainsKey) ? cleared : cleared with { Codex = new Dictionary<string, int>(Codex) { [boss] = 1 } };
     }
 
     public int LevelOf(string id) => Levels.GetValueOrDefault(id);

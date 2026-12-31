@@ -12,6 +12,7 @@ using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Game.Domain;
+using EternalJourney.InfoPanel;
 using EternalJourney.SkillButton;
 using EternalJourney.Skills;
 using EternalJourney.UiFx;
@@ -61,7 +62,7 @@ public partial class BattleUI : Control, IBattleUI
     /// 取得した研究カードの説明の吹き出し
     /// </summary>
     [Node]
-    public IAcquiredDetail AcquiredDetail { get; set; } = default!;
+    public IInfoPopup AcquiredDetail { get; set; } = default!;
 
     [Node]
     public HoverFade IconsFade { get; set; } = default!;

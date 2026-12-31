@@ -72,6 +72,21 @@ public class DamageMeter
     public float Dps { get; private set; }
 
     /// <summary>
+    /// 終わった1分間のうち、いちばん多かったダメージ
+    /// </summary>
+    private float _best;
+
+    /// <summary>
+    /// 1分間に与えた最大のダメージ（途中の1分間も数える）
+    /// </summary>
+    public float MaxTotal => Math.Max(_best, Total);
+
+    /// <summary>
+    /// 最大の DPS
+    /// </summary>
+    public float MaxDps { get; private set; }
+
+    /// <summary>
     /// 与えたダメージを積み上げる
     /// </summary>
     public void Add(float damage)
@@ -95,6 +110,7 @@ public class DamageMeter
         }
         _minutes = minutes;
         float damage = Total;
+        _best = MaxTotal;
         _total = 0;
         return new DamageBonus(damage, BonusOf(damage));
     }
@@ -111,6 +127,7 @@ public class DamageMeter
         _next = (_next + 1) % SLICES;
         _slice = 0f;
         Dps = _slices.Sum() / DPS_WINDOW;
+        MaxDps = Math.Max(MaxDps, Dps);
     }
 
     /// <summary>

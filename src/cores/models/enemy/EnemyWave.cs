@@ -87,7 +87,7 @@ public enum EnemyKind
 }
 
 /// <summary>
-/// ボスの種類
+/// ボスの種類（図鑑の記録に名前で残すので、名前を変えないこと）
 /// </summary>
 public enum BossKind
 {
@@ -110,6 +110,46 @@ public enum BossKind
     /// 部位破壊型（左右の砲台を壊すまで本体にほとんど効かない）
     /// </summary>
     Citadel,
+
+    /// <summary>
+    /// 焼却型（近くに寄って火炎を浴びせる）
+    /// </summary>
+    Burner,
+
+    /// <summary>
+    /// 機雷敷設型（機雷とクラスター弾をばらまく）
+    /// </summary>
+    Miner,
+
+    /// <summary>
+    /// 光刃型（2本のレーザーで薙ぎ払う）
+    /// </summary>
+    Prism,
+
+    /// <summary>
+    /// 雷雲型（船のまわりを回りながら、雷撃とプラズマ球を撃つ）
+    /// </summary>
+    Storm,
+
+    /// <summary>
+    /// 強襲型（一気に回り込んで、刃と狙撃で攻める。耐久は低い）
+    /// </summary>
+    Reaper,
+
+    /// <summary>
+    /// 疫病型（毒霧と追尾ミサイル）
+    /// </summary>
+    Plague,
+
+    /// <summary>
+    /// 主砲型（長く溜めて、極太のレーザーを放つ）
+    /// </summary>
+    Cannon,
+
+    /// <summary>
+    /// 皇帝機（火炎・レーザー・ミサイルをすべて積む）
+    /// </summary>
+    Emperor,
 }
 
 /// <summary>
@@ -529,6 +569,18 @@ public static class EnemyWave
     /// </summary>
     public static EnemyBuff RollBuff(int level, Random random, StageDefinition? stage = null) =>
         new(HpMultiplier(level) * (stage?.HpMultiplier ?? 1f), SpdMultiplier(level), random.NextDouble() < TwinGunChance(level) ? 2 : 1);
+
+    /// <summary>
+    /// ステージのボスの順番を混ぜる
+    /// </summary>
+    /// <param name="bosses">ステージのボス</param>
+    /// <param name="last">直前に出たボス（続けて出さないよう、先頭にしない。いなければ null）</param>
+    /// <param name="random">乱数</param>
+    public static IReadOnlyList<BossKind> ShuffleBosses(IReadOnlyList<BossKind> bosses, BossKind? last, Random random)
+    {
+        BossKind[] order = bosses.OrderBy(_ => random.Next()).ToArray();
+        return order.Length > 1 && order[0] == last ? order.Skip(1).Append(order[0]).ToArray() : order;
+    }
 
     /// <summary>
     /// ボスの強化（倒すたびに耐久が上がる。武器はすべて使う）

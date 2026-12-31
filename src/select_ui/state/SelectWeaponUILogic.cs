@@ -8,6 +8,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Utils;
@@ -62,14 +63,15 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     /// </summary>
     public static readonly InfoEntry Guide = InfoEntry.Guide(
         "武器を装備せよ",
-        "武器を選ぶと左上→右上→左下→右下の順にセットされる。銃座を選んでから武器を選ぶと、その銃座に付け替えられる。");
+        "武器を選ぶと左上→右上→左下→右下の順に入る。銃座を選んでから武器を選ぶと付け替えられる。");
 
     /// <summary>
     /// 銃座1つ分の表示
     /// </summary>
     /// <param name="Label">ボタンの文字（武器名。場所は船の絵の四隅に置いて示す）</param>
     /// <param name="IconPath">武器のアイコン（空なら出さない）</param>
-    public readonly record struct SlotView(string Label, string IconPath);
+    /// <param name="StatusPath">武器が与える状態異常のアイコン（空なら出さない）</param>
+    public readonly record struct SlotView(string Label, string IconPath, string StatusPath);
 
     /// <summary>
     /// 入力定義
@@ -132,20 +134,22 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         /// <summary>
         /// 掛け合わせの表示の変化
         /// </summary>
-        /// <param name="Marks">武器ごとの印（積んだ武器と掛け合わせを起こす武器を目立たせる）</param>
+        /// <param name="Marks">武器ごとの印（積んだ武器と掛け合わせを起こす武器に★を付ける）</param>
         /// <param name="Synergies">積んだ武器で起こせる掛け合わせの札</param>
-        public readonly record struct SynergyChanged(IReadOnlyList<TileMark> Marks, IReadOnlyList<TileMark> Synergies);
+        public readonly record struct SynergyChanged(IReadOnlyList<TileMark> Marks, IReadOnlyList<SynergyTag> Synergies);
 
         /// <summary>
         /// 選択状態の変化
         /// </summary>
         /// <param name="Equipped">武器ごとに、どこかの銃座にセットされているか</param>
+        /// <param name="Notes">武器ごとの、装備している銃座の文（装備していなければ空）</param>
         /// <param name="Slots">銃座ごとの表示（銃座 0〜3 の順）</param>
         /// <param name="ActiveSlot">選択中の銃座（なければ NO_SLOT）</param>
         /// <param name="Info">説明パネルの表示内容</param>
         /// <param name="CanConfirm">すべての銃座が埋まっているか</param>
         public readonly record struct SelectionChanged(
             IReadOnlyList<bool> Equipped,
+            IReadOnlyList<string> Notes,
             IReadOnlyList<SlotView> Slots,
             int ActiveSlot,
             IReadOnlyList<InfoEntry> Info,
@@ -156,8 +160,31 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
     /// 銃座のボタン表示
     /// </summary>
     public static SlotView ToSlotView(int weapon) => weapon == EMPTY
-        ? new SlotView(EMPTY_LABEL, "")
-        : new SlotView(WeaponCatalog.All[weapon].Name, WeaponCatalog.All[weapon].IconPath);
+        ? new SlotView(EMPTY_LABEL, "", "")
+        : new SlotView(WeaponCatalog.All[weapon].Name, WeaponCatalog.All[weapon].IconPath, StatusPathOf(WeaponCatalog.All[weapon]));
+
+    /// <summary>
+    /// 武器が与える状態異常のアイコン（なければ空）
+    /// </summary>
+    public static string StatusPathOf(WeaponDefinition weapon) =>
+        weapon.Element is StatusElement element ? StatusElements.IconPathOf(element) : "";
+
+    /// <summary>
+    /// 装備している銃座の文（例: 左上右上装備済み。装備していなければ空）
+    /// </summary>
+    /// <param name="slots">銃座ごとの武器（銃座 0〜3 の順）</param>
+    /// <param name="weapon">武器</param>
+    public static string EquippedNote(IReadOnlyList<int> slots, int weapon)
+    {
+        string[] names = FillOrder.Where(slot => slots[slot] == weapon).Select(WeaponCatalog.SlotName).ToArray();
+        return names.Length switch
+        {
+            0 => "",
+            // 4つ並べるとタイルに収まらないので、まとめて言う
+            WeaponCatalog.SLOT_COUNT => "全銃座に装備済み",
+            _ => $"{string.Concat(names)}装備済み",
+        };
+    }
 }
 
 /// <summary>
@@ -209,7 +236,8 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 _place = default;
                 _sheet = TileSheet.Create(
                     WeaponCatalog.All, WeaponCatalog.Kinds, weapon => weapon.Kind, WeaponCatalog.KindName,
-                    weapon => new TileView(TileSheet.BreakName(weapon.Name, SelectWeaponUILogic.TILE_NAME_CHARS), weapon.IconPath, Locked: !CanUse(weapon)));
+                    weapon => new TileView(TileSheet.BreakName(weapon.Name, SelectWeaponUILogic.TILE_NAME_CHARS), weapon.IconPath, Locked: !CanUse(weapon),
+                        BadgePath: SelectWeaponUILogic.StatusPathOf(weapon)));
                 Output(new SelectWeaponUILogic.Output.Initialized(_sheet, Get<IProgressRepo>().Ship.IconPath));
                 NotifySelection();
             });
@@ -248,13 +276,13 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             if (slot == SelectWeaponUILogic.NO_SLOT)
             {
                 // 空きがなければセットせず、付け替え方を案内する
-                _info = new[] { EquipmentInfo.Weapon(def, "FULL / 付け替える銃座を選択") };
+                _info = new[] { Describe(def, "銃座を選択") };
             }
             else
             {
                 _slots[slot] = input.Index;
                 _active = SelectWeaponUILogic.NO_SLOT;
-                _info = new[] { EquipmentInfo.Weapon(def, $"SET / {WeaponCatalog.SlotName(slot)}") };
+                _info = new[] { Describe(def, $"SET / {WeaponCatalog.SlotName(slot)}") };
             }
             NotifySelection();
             return ToSelf();
@@ -284,7 +312,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
                 {
                     weapon == SelectWeaponUILogic.EMPTY
                         ? InfoEntry.Guide($"{slotName}を選択中", "武器を選ぶとこの銃座にセットされる。もう一度押すと外す。")
-                        : EquipmentInfo.Weapon(WeaponCatalog.All[weapon], $"SELECTED / {slotName}（もう一度押すと外す）"),
+                        : Describe(WeaponCatalog.All[weapon], $"SLOT / {slotName}"),
                 };
             }
             NotifySelection();
@@ -301,7 +329,7 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
             }
             _active = SelectWeaponUILogic.NO_SLOT;
             _info = SelectWeaponUILogic.FillOrder
-                .Select(slot => EquipmentInfo.Weapon(
+                .Select(slot => Describe(
                     WeaponCatalog.All[_slots[slot]], $"SLOT / {WeaponCatalog.SlotName(slot)}"))
                 .ToArray();
             NotifySelection();
@@ -328,17 +356,26 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
 
         private bool CanUse(WeaponDefinition def) => Get<IProgressRepo>().CanUse(ProgressCatalog.IdOf(def.Type));
 
+        /// <summary>
+        /// 今の強化レベルでの武器の性能
+        /// </summary>
+        private InfoEntry Describe(WeaponDefinition def, string caption) =>
+            EquipmentInfo.Weapon(def, caption, Get<IProgressRepo>().Progress.Value.LevelOf(ProgressCatalog.IdOf(def.Type)));
+
         private bool CanConfirm => _slots.All(i => i != SelectWeaponUILogic.EMPTY);
 
         private void NotifySelection()
         {
             bool[] equipped = Enumerable.Range(0, WeaponCatalog.All.Count).Select(i => _slots.Contains(i)).ToArray();
+            string[] notes = equipped.Select((_, i) => SelectWeaponUILogic.EquippedNote(_slots, i)).ToArray();
             SelectWeaponUILogic.SlotView[] slots = _slots.Select(SelectWeaponUILogic.ToSlotView).ToArray();
             WeaponType[] mounted = _slots.Where(i => i != SelectWeaponUILogic.EMPTY).Select(i => WeaponCatalog.All[i].Type).ToArray();
-            TileMark[] marks = WeaponCatalog.All.Select((weapon, i) => equipped[i] || !CanUse(weapon) ? default : TileMark.OfPartner(mounted, weapon)).ToArray();
-            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_place, i => _slots.Count(weapon => weapon == i), marks)));
-            Output(new SelectWeaponUILogic.Output.SynergyChanged(marks, TileMark.ReactionTags(mounted)));
-            Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, slots, _active, _info, CanConfirm));
+            TileMark[] marks = WeaponCatalog.All.Select(weapon => CanUse(weapon) ? TileMark.OfPartner(mounted, weapon) : default).ToArray();
+            // タブには、これから装備できる相手がいるときだけ印を付ける
+            TileMark[] candidates = marks.Select((mark, i) => equipped[i] ? default : mark).ToArray();
+            Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_place, i => _slots.Count(weapon => weapon == i), candidates)));
+            Output(new SelectWeaponUILogic.Output.SynergyChanged(marks, SynergyTag.ListOf(mounted)));
+            Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, notes, slots, _active, _info, CanConfirm));
         }
     }
 }

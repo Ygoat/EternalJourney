@@ -12,6 +12,11 @@ public static class TileLock
     private const string BADGE_NAME = "LockBadge";
 
     /// <summary>
+    /// タイルの角との間（px）
+    /// </summary>
+    private const int MARGIN = 10;
+
+    /// <summary>
     /// 開いている区画と、戸の閉まった区画のテーマ
     /// </summary>
     private const string OPEN_STYLE = "BayButton";
@@ -30,7 +35,10 @@ public static class TileLock
     /// <summary>
     /// 鍵を付ける／外す
     /// </summary>
-    public static void Apply(Button button, bool locked)
+    /// <param name="button">タイル</param>
+    /// <param name="locked">まだ解放していないか</param>
+    /// <param name="right">鍵を右上に置くか（左上にほかのアイコンを出す画面で使う）</param>
+    public static void Apply(Button button, bool locked, bool right = false)
     {
         Node? badge = button.GetNodeOrNull(BADGE_NAME);
         if (!locked)
@@ -57,8 +65,8 @@ public static class TileLock
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         button.AddChild(icon);
-        // 左上に置く（右上には選択中の灯が点く）
-        icon.Position = new Vector2(10f, 10f);
+        icon.SetAnchorsAndOffsetsPreset(
+            right ? Control.LayoutPreset.TopRight : Control.LayoutPreset.TopLeft, Control.LayoutPresetMode.Minsize, MARGIN);
     }
 
     private static void SetDim(Button button, bool dim)

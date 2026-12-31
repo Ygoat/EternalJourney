@@ -16,9 +16,9 @@ public static class WeaponReactions
     public const string INFECTION = "伝染";
 
     /// <summary>
-    /// 伝染の短い説明
+    /// 伝染のくわしい説明
     /// </summary>
-    public const string INFECTION_EFFECT = "敵どうしの攻撃でうつる";
+    public const string INFECTION_DETAIL = "混乱した敵の弾がほかの敵に当たると、持っている状態異常がうつる。混乱した敵を倒したときも、まわりの敵へうつる。ボスは混乱しない。";
 
     /// <summary>
     /// 積んだ武器の属性（同じものは1つにまとめる）

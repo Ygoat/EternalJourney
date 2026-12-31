@@ -1,0 +1,14 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/enemy_arm/beam/BeamArm.cs" id="1_arm"]
+[ext_resource type="Script" path="res://src/enemy/lancer/LancerBeam.cs" id="2_beam"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="3_glow"]
+
+[node name="BeamArm" type="Node2D"]
+script = ExtResource("1_arm")
+
+[node name="Beam" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 20
+material = ExtResource("3_glow")
+script = ExtResource("2_beam")

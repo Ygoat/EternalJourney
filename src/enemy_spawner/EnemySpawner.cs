@@ -93,6 +93,30 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
 
     [Node]
     public IEnemyFactory CitadelBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory BurnerBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory MinerBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory PrismBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory StormBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory ReaperBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory PlagueBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory CannonBossFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory EmperorBossFactory { get; set; } = default!;
     #endregion  Nodes
 
     #region State
@@ -188,6 +212,14 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         BossKind.Barrage => BarrageBossFactory,
         BossKind.Summoner => SummonerBossFactory,
         BossKind.Citadel => CitadelBossFactory,
+        BossKind.Burner => BurnerBossFactory,
+        BossKind.Miner => MinerBossFactory,
+        BossKind.Prism => PrismBossFactory,
+        BossKind.Storm => StormBossFactory,
+        BossKind.Reaper => ReaperBossFactory,
+        BossKind.Plague => PlagueBossFactory,
+        BossKind.Cannon => CannonBossFactory,
+        BossKind.Emperor => EmperorBossFactory,
         _ => BossEnemyFactory,
     };
 

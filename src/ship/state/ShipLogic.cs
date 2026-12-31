@@ -108,6 +108,12 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         /// 追加HPの変化
         /// </summary>
         public readonly record struct ShellChanged(float Amount);
+
+        /// <summary>
+        /// HPが回復した
+        /// </summary>
+        /// <param name="Motes">湧かせる回復の粒の数</param>
+        public readonly record struct Repaired(int Motes);
     }
 
 }
@@ -157,6 +163,21 @@ public abstract partial record ShipState : LogicBlockState
         private float _shellLeft;
 
         /// <summary>
+        /// 回復の粒1つ分のHP
+        /// </summary>
+        public const float HP_PER_MOTE = 8f;
+
+        /// <summary>
+        /// 一度に湧かせる粒の数の上限
+        /// </summary>
+        public const int MAX_MOTES = 16;
+
+        /// <summary>
+        /// まだ粒にしていない回復量（少しずつの回復をためる。OnEnterで初期化する）
+        /// </summary>
+        private float _healed;
+
+        /// <summary>
         /// 適用済みの研究による最大HP加算値（OnEnterで初期化する）
         /// </summary>
         private float _appliedMaxHpBonus;
@@ -176,6 +197,7 @@ public abstract partial record ShipState : LogicBlockState
                 _researchDef = 0f;
                 _shell = 0f;
                 _shellLeft = 0f;
+                _healed = 0f;
                 ShipDefinition definition = Get<IProgressRepo>().Ship;
                 ship.AreaEntered += OnAreaEntered;
                 battleRepo.BattleStarted += OnBattleStarted;
@@ -342,8 +364,24 @@ public abstract partial record ShipState : LogicBlockState
         private void ApplyHeal(float amount)
         {
             IShip ship = Get<IShip>();
-            ship.Status.CurrentDur = Math.Min(ship.Status.MaxDur, ship.Status.CurrentDur + amount);
+            float before = ship.Status.CurrentDur;
+            ship.Status.CurrentDur = Math.Min(ship.Status.MaxDur, before + amount);
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
+            ShowRepair(ship.Status.CurrentDur - before);
+        }
+
+        /// <summary>
+        /// 実際に増えたHPを粒にする（満タンのときは何も出ない）
+        /// </summary>
+        private void ShowRepair(float healed)
+        {
+            _healed += healed;
+            int motes = (int)(_healed / HP_PER_MOTE);
+            if (motes > 0)
+            {
+                _healed %= HP_PER_MOTE;
+                Output(new ShipLogic.Output.Repaired(Math.Min(MAX_MOTES, motes)));
+            }
         }
     }
 

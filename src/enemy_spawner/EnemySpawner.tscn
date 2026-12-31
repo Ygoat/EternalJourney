@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3 uid="uid://gn6847olc4gf"]
+[gd_scene load_steps=31 format=3 uid="uid://gn6847olc4gf"]
 
 [ext_resource type="Script" path="res://src/enemy_spawner/EnemySpawner.cs" id="1_pjyhy"]
 [ext_resource type="PackedScene" uid="uid://jdok4gype0dg" path="res://src/enemy_factory/EnemyFactory.tscn" id="2_1ihsb"]
@@ -21,6 +21,14 @@
 [ext_resource type="PackedScene" path="res://src/enemy/17_FragmentEnemy.tscn" id="23_fragment"]
 [ext_resource type="PackedScene" path="res://src/enemy/18_LancerEnemy.tscn" id="24_lancer"]
 [ext_resource type="PackedScene" path="res://src/enemy/19_LeechEnemy.tscn" id="25_leech"]
+[ext_resource type="PackedScene" path="res://src/enemy/20_BurnerBoss.tscn" id="30_burner"]
+[ext_resource type="PackedScene" path="res://src/enemy/21_MinerBoss.tscn" id="31_miner"]
+[ext_resource type="PackedScene" path="res://src/enemy/22_PrismBoss.tscn" id="32_prism"]
+[ext_resource type="PackedScene" path="res://src/enemy/23_StormBoss.tscn" id="33_storm"]
+[ext_resource type="PackedScene" path="res://src/enemy/24_ReaperBoss.tscn" id="34_reaper"]
+[ext_resource type="PackedScene" path="res://src/enemy/25_PlagueBoss.tscn" id="35_plague"]
+[ext_resource type="PackedScene" path="res://src/enemy/26_CannonBoss.tscn" id="36_cannon"]
+[ext_resource type="PackedScene" path="res://src/enemy/27_EmperorBoss.tscn" id="37_emperor"]
 
 [sub_resource type="Curve2D" id="Curve2D_na73r"]
 _data = {
@@ -136,4 +144,60 @@ unique_name_in_owner = true
 position = Vector2(360, -130)
 rotation = 1.5708
 EnemyScene = ExtResource("15_citadel")
+PoolCount = 2
+
+[node name="BurnerBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("30_burner")
+PoolCount = 2
+
+[node name="MinerBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("31_miner")
+PoolCount = 2
+
+[node name="PrismBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("32_prism")
+PoolCount = 2
+
+[node name="StormBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("33_storm")
+PoolCount = 2
+
+[node name="ReaperBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("34_reaper")
+PoolCount = 2
+
+[node name="PlagueBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("35_plague")
+PoolCount = 2
+
+[node name="CannonBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("36_cannon")
+PoolCount = 2
+
+[node name="EmperorBossFactory" parent="." instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+position = Vector2(360, -130)
+rotation = 1.5708
+EnemyScene = ExtResource("37_emperor")
 PoolCount = 2

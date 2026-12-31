@@ -1,0 +1,125 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://src/enemy/boss/BossEnemy.cs" id="2_script"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/BossMovementStrategyResource.cs" id="4_move"]
+[ext_resource type="Script" path="res://src/enemy/boss/DashTrail.cs" id="5_trail"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="6_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_prism.tres" id="7_hull"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_prism_g.png" id="8_hullg"]
+[ext_resource type="PackedScene" path="res://src/weapon/13_WaveWeapon.tscn" id="w_wave"]
+[ext_resource type="PackedScene" path="res://src/enemy_arm/beam/BeamArm.tscn" id="a_beam"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("4_move")
+Maneuvers = Array[int]([1, 2, 3, 0])
+SideDistance = 262.0
+FrontDistance = 350.0
+RearDistance = 306.0
+HoldDuration = 2.8
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("3_status")
+MaxDur = 262.0
+CurrentDur = 262.0
+Atk = 3.0
+Spd = 1.45
+Def = 60.0
+Size = 3.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(116, 120)
+
+[sub_resource type="Resource" id="Resource_fire0"]
+script = ExtResource("3_status")
+Spd = 0.42
+
+[node name="22_PrismBoss" instance=ExtResource("1_boss")]
+script = ExtResource("2_script")
+ExplosionRadius = 230.0
+ExplosionDamage = 60.0
+BodyRadius = 76.0
+BodyTurnRate = 0.08
+ScoreValue = 500
+MovementStrategyResource = SubResource("Resource_move")
+IsBoss = true
+ArrangeGuns = false
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+texture = ExtResource("7_hull")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.7, 0.7)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -32)
+scale = Vector2(0.88, 0.74)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("6_glowmat")
+texture = ExtResource("8_hullg")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="DashTrail" type="Node2D" parent="." node_paths=PackedStringArray("Source")]
+z_index = -1
+script = ExtResource("5_trail")
+Color = Color(0.8, 0.5, 1, 0.5)
+Source = NodePath("../Sprite2D")
+
+[node name="LeftWave" parent="." instance=ExtResource("w_wave")]
+position = Vector2(30, -22)
+MountAtkMultiplier = 1.6
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="LeftWave"]
+visible = false
+
+[node name="RightWave" parent="." instance=ExtResource("w_wave")]
+position = Vector2(30, 22)
+MountAtkMultiplier = 1.6
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="RightWave"]
+visible = false
+
+[node name="LeftBeam" parent="." instance=ExtResource("a_beam")]
+position = Vector2(4, -42)
+FirstDelay = 2.0
+ChargeDuration = 1.3
+FireDuration = 1.9
+CoolDuration = 4.0
+Atk = 52.0
+SweepDeg = 40.0
+
+[node name="Beam" parent="LeftBeam"]
+position = Vector2(26, 0)
+Color = Color(1, 0.35, 0.75, 1)
+Thickness = 20.0
+
+[node name="RightBeam" parent="." instance=ExtResource("a_beam")]
+position = Vector2(4, 42)
+FirstDelay = 5.0
+ChargeDuration = 1.3
+FireDuration = 1.9
+CoolDuration = 4.0
+Atk = 52.0
+SweepDeg = 40.0
+
+[node name="Beam" parent="RightBeam"]
+position = Vector2(26, 0)
+Color = Color(1, 0.35, 0.75, 1)
+Thickness = 20.0
+
+[editable path="LeftWave"]
+[editable path="RightWave"]
+[editable path="LeftBeam"]
+[editable path="RightBeam"]

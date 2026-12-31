@@ -470,7 +470,7 @@ public abstract partial record BattleUIState : LogicBlockState
 
         private void OnBossWarning() =>
             Output(new BattleUILogic.Output.BossWarning(
-                BattleUILogic.WARNING_TITLE, BattleUILogic.WARNING_SUBTITLE, Get<IBattleRepo>().Stage.BossName));
+                BattleUILogic.WARNING_TITLE, BattleUILogic.WARNING_SUBTITLE, EnemyCatalog.Get(Get<IBattleRepo>().CurrentBoss).Name));
 
         private void OnBossHpChanged(float current, float max) =>
             Output(new BattleUILogic.Output.BossHpChanged(max > 0f ? Math.Clamp(current / max, 0f, 1f) : 0f));
@@ -526,7 +526,9 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.Stage.Id,
                 battleRepo.Findings,
                 battleRepo.ShipSunk.Value,
-                battleRepo.DamageReport));
+                battleRepo.DamageReport,
+                battleRepo.MaxMinuteDamage,
+                battleRepo.MaxDps));
             Get<IGameRepo>().NotifyGameOver();
             Output(new BattleUILogic.Output.GameOver());
         }
@@ -644,7 +646,7 @@ public abstract partial record BattleUIState : LogicBlockState
         private void OnDamageBonusEarned(DamageBonus bonus)
         {
             Output(new BattleUILogic.Output.DamageBonusShown(
-                $"DAMAGE {BattleUILogic.DamageText((int)bonus.Damage)}",
+                $"DMG {BattleUILogic.DamageText((int)bonus.Damage)}",
                 $"SCORE +{BattleUILogic.DamageText(bonus.Score)}",
                 DamageLevel.Of(bonus.Damage)));
             ResetDamage();

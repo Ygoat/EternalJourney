@@ -37,10 +37,17 @@ public readonly record struct ShipHull(Vector2 Center, float Rotation, Vector2 H
     /// <summary>
     /// 外から狙って撃ったとき、最初に船体の縁へ当たる位置（当たらなければ狙った位置）
     /// </summary>
-    public Vector2 EntryPoint(Vector2 from, Vector2 aim)
+    public Vector2 EntryPoint(Vector2 from, Vector2 aim) =>
+        RayHit(from, from.DirectionTo(aim), from.DistanceTo(aim)) ?? aim;
+
+    /// <summary>
+    /// まっすぐ撃ったとき、最初に船体の縁へ当たる位置（当たらなければ null）
+    /// </summary>
+    /// <param name="from">撃つ位置</param>
+    /// <param name="dir">向き（長さ1）</param>
+    /// <param name="length">届く距離（px）</param>
+    public Vector2? RayHit(Vector2 from, Vector2 dir, float length)
     {
-        Vector2 dir = from.DirectionTo(aim);
-        float length = from.DistanceTo(aim);
         float at = 0f;
         for (int i = 0; i < ENTRY_STEPS && at < length; i++)
         {
@@ -52,7 +59,7 @@ public readonly record struct ShipHull(Vector2 Center, float Rotation, Vector2 H
             // 縁までの距離だけ進んでも、縁を飛び越えることはない
             at += gap;
         }
-        return aim;
+        return null;
     }
 
     /// <summary>

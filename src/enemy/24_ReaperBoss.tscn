@@ -1,0 +1,117 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://src/enemy/boss/BossEnemy.cs" id="2_script"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/BossMovementStrategyResource.cs" id="4_move"]
+[ext_resource type="Script" path="res://src/enemy/boss/DashTrail.cs" id="5_trail"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="6_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_reaper.tres" id="7_hull"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_reaper_g.png" id="8_hullg"]
+[ext_resource type="PackedScene" path="res://src/weapon/12_BoomerangWeapon.tscn" id="w_boomerang"]
+[ext_resource type="PackedScene" path="res://src/weapon/02_PenetrateWeapon.tscn" id="w_pierce"]
+[ext_resource type="PackedScene" path="res://src/weapon/10_SniperWeapon.tscn" id="w_sniper"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("4_move")
+Maneuvers = Array[int]([3, 1, 2, 4])
+SideDistance = 262.0
+FrontDistance = 350.0
+RearDistance = 306.0
+HoldDuration = 1.9
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("3_status")
+MaxDur = 228.0
+CurrentDur = 228.0
+Atk = 3.0
+Spd = 1.95
+Def = 60.0
+Size = 3.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(110, 110)
+
+[sub_resource type="Resource" id="Resource_fire0"]
+script = ExtResource("3_status")
+Spd = 1.0
+
+[node name="24_ReaperBoss" instance=ExtResource("1_boss")]
+script = ExtResource("2_script")
+ExplosionRadius = 230.0
+ExplosionDamage = 60.0
+BodyRadius = 70.0
+BodyTurnRate = 0.12
+ScoreValue = 500
+MovementStrategyResource = SubResource("Resource_move")
+IsBoss = true
+ArrangeGuns = false
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+texture = ExtResource("7_hull")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.7, 0.7)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -34)
+scale = Vector2(0.88, 0.74)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("6_glowmat")
+texture = ExtResource("8_hullg")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="DashTrail" type="Node2D" parent="." node_paths=PackedStringArray("Source")]
+z_index = -1
+script = ExtResource("5_trail")
+Color = Color(1, 0.3, 0.35, 0.5)
+Source = NodePath("../Sprite2D")
+
+[node name="LeftScythe" parent="." instance=ExtResource("w_boomerang")]
+position = Vector2(-10, -52)
+MountAtkMultiplier = 2.2
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="LeftScythe"]
+visible = false
+
+[node name="RightScythe" parent="." instance=ExtResource("w_boomerang")]
+position = Vector2(-10, 52)
+MountAtkMultiplier = 2.2
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="RightScythe"]
+visible = false
+
+[node name="Volley" parent="." instance=ExtResource("w_pierce")]
+position = Vector2(30, 0)
+MountAtkMultiplier = 3.0
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+PelletCount = 3
+PelletSpreadDeg = 7.0
+
+[node name="Sprite2D" parent="Volley"]
+visible = false
+
+[node name="Sniper" parent="." instance=ExtResource("w_sniper")]
+position = Vector2(52, 0)
+MountAtkMultiplier = 0.8
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Sniper"]
+visible = false
+
+[editable path="LeftScythe"]
+[editable path="RightScythe"]
+[editable path="Volley"]
+[editable path="Sniper"]

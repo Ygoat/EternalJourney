@@ -1,36 +1,48 @@
-namespace EternalJourney.BattleUI;
+namespace EternalJourney.InfoPanel;
 
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.Cores.Models.Ui;
-using EternalJourney.InfoPanel;
 using Godot;
 
 /// <summary>
-/// 取得した研究カードの説明の吹き出しインターフェース
+/// 吹き出しを出す側
 /// </summary>
-public interface IAcquiredDetail : IPanelContainer
+public enum PopupSide
 {
-    /// <summary>
-    /// アイコンの右に説明を出す
-    /// </summary>
-    /// <param name="entry">説明</param>
-    /// <param name="icon">アイコンの範囲</param>
-    void ShowFor(InfoEntry entry, Rect2 icon);
+    /// <summary>対象の右（上端をそろえる）</summary>
+    Right,
+
+    /// <summary>対象の上（中央をそろえる）</summary>
+    Above,
 }
 
 /// <summary>
-/// 取得した研究カードの説明の吹き出し（アイコンにマウスを乗せている間だけ出す）
+/// 説明の吹き出しインターフェース
+/// </summary>
+public interface IInfoPopup : IPanelContainer
+{
+    /// <summary>
+    /// 対象の横か上に説明を出す
+    /// </summary>
+    /// <param name="entry">説明</param>
+    /// <param name="target">対象の範囲</param>
+    /// <param name="side">対象のどちら側に出すか</param>
+    void ShowFor(InfoEntry entry, Rect2 target, PopupSide side = PopupSide.Right);
+}
+
+/// <summary>
+/// 説明の吹き出し（研究のアイコンや掛け合わせの札に、マウスを乗せている間だけ出す）
 /// </summary>
 [Meta(typeof(IAutoNode))]
-public partial class AcquiredDetail : PanelContainer, IAcquiredDetail
+public partial class InfoPopup : PanelContainer, IInfoPopup
 {
     public override void _Notification(int what) => this.Notify(what);
 
     #region Exports
     /// <summary>
-    /// アイコンとの間（px）
+    /// 対象との間（px）
     /// </summary>
     [Export]
     public float Gap { get; set; } = 12f;
@@ -47,7 +59,9 @@ public partial class AcquiredDetail : PanelContainer, IAcquiredDetail
     public IInfoEntryView Entry { get; set; } = default!;
     #endregion Nodes
 
-    private Rect2 _icon;
+    private Rect2 _target;
+
+    private PopupSide _side;
 
     public void OnReady()
     {
@@ -56,9 +70,10 @@ public partial class AcquiredDetail : PanelContainer, IAcquiredDetail
     }
 
     /// <inheritdoc/>
-    public void ShowFor(InfoEntry entry, Rect2 icon)
+    public void ShowFor(InfoEntry entry, Rect2 target, PopupSide side = PopupSide.Right)
     {
-        _icon = icon;
+        _target = target;
+        _side = side;
         Entry.Apply(entry, compact: true);
         Show();
         Fit();
@@ -71,14 +86,15 @@ public partial class AcquiredDetail : PanelContainer, IAcquiredDetail
     private void Fit() => ResetSize();
 
     /// <summary>
-    /// アイコンの右に、画面からはみ出さないように置く
+    /// 対象の横か上に、画面からはみ出さないように置く
     /// </summary>
     private void Place()
     {
         Vector2 limit = GetViewportRect().Size - Size - new Vector2(Edge, Edge);
-        GlobalPosition = new Vector2(
-            Mathf.Min(_icon.End.X + Gap, limit.X),
-            Mathf.Clamp(_icon.Position.Y, Edge, Mathf.Max(Edge, limit.Y)));
+        Vector2 place = _side == PopupSide.Right
+            ? new Vector2(_target.End.X + Gap, _target.Position.Y)
+            : new Vector2(_target.GetCenter().X - (Size.X / 2f), _target.Position.Y - Gap - Size.Y);
+        GlobalPosition = place.Clamp(new Vector2(Edge, Edge), limit.Max(new Vector2(Edge, Edge)));
     }
 
     public void OnExitTree()

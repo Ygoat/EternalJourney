@@ -3,6 +3,7 @@ namespace EternalJourney.SelectUI.State;
 using System;
 using System.Linq;
 using Chickensoft.GoDotTest;
+using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Ui;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.App.Domain;
@@ -139,7 +140,7 @@ public class SelectWeaponUILogicTest : TestClass
     }
 
     /// <summary>
-    /// 1つ積むと、相手になる武器に色の枠が付き、組が成立したら札が出る
+    /// 1つ積むと、相手になる武器に★が付き、組が成立したら名前だけの札が出る
     /// </summary>
     [Test]
     public void PartnersAreMarkedAndFormedReactionsAreListed()
@@ -153,16 +154,71 @@ public class SelectWeaponUILogicTest : TestClass
             .OnOutput((in SelectWeaponUILogic.Output.TabChanged o) => tabs = o.View);
 
         logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
-        shown.Marks[Index(WeaponType.Flame)].ShouldBe(new TileMark(MarkTone.Detonation, "熱衝撃"));
-        shown.Marks[Index(WeaponType.Virus)].ShouldBe(new TileMark(MarkTone.Infection, "伝染"));
+        shown.Marks[Index(WeaponType.Flame)].ShouldBe(new TileMark(MarkTone.Detonation, TileMark.STAR, MarkPlace.Corner));
+        shown.Marks[Index(WeaponType.Virus)].ShouldBe(new TileMark(MarkTone.Infection, TileMark.STAR, MarkPlace.Corner));
         shown.Marks[Index(WeaponType.Gatling)].Stands.ShouldBeFalse();
         shown.Marks[Index(WeaponType.Cold)].Stands.ShouldBeFalse();
         tabs!.Marks.ShouldContain(MarkTone.Detonation);
-        shown.Synergies.ShouldAllBe(tag => !tag.Stands);
+        shown.Synergies.ShouldBeEmpty();
 
         logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Flame)));
-        shown.Synergies.ShouldHaveSingleItem().Tone.ShouldBe(MarkTone.Detonation);
-        shown.Synergies[0].Text.ShouldStartWith("熱衝撃 ");
+        SynergyTag formed = shown.Synergies.ShouldHaveSingleItem();
+        formed.Tone.ShouldBe(MarkTone.Detonation);
+        formed.Name.ShouldBe("熱衝撃");
+        formed.Detail.Body.ShouldContain("30倍");
+        formed.Detail.Stats.ShouldHaveSingleItem().Value.ShouldBe("燃焼 Lv3 ＋ 凍結 Lv3");
+
+        // 装備した武器どうしで起きるときも★を付ける
+        shown.Marks[Index(WeaponType.Flame)].ShouldBe(new TileMark(MarkTone.Detonation, TileMark.STAR, MarkPlace.Corner));
+        shown.Marks[Index(WeaponType.Cold)].Stands.ShouldBeTrue();
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 装備している銃座を、セットする順（左上 → 右上 → 左下 → 右下）に並べて出す
+    /// </summary>
+    [Test]
+    public void EquippedWeaponsShowTheirSlots()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out var last);
+        int normal = Index(WeaponType.Normal);
+        last().Notes.ShouldAllBe(note => note.Length == 0);
+
+        string[] expected = { "左上装備済み", "左上右上装備済み", "左上右上左下装備済み", "全銃座に装備済み" };
+        foreach (string note in expected)
+        {
+            logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(normal));
+            last().Notes[normal].ShouldBe(note);
+        }
+
+        // 左上だけを付け替える
+        logic.Input(new SelectWeaponUILogic.Input.SlotPressed(0));
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
+        last().Notes[Index(WeaponType.Cold)].ShouldBe("左上装備済み");
+        last().Notes[normal].ShouldBe("右上左下右下装備済み");
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 状態異常を持つ武器だけに、タイルと銃座の両方でそのアイコンが付く
+    /// </summary>
+    [Test]
+    public void StatusIconsFollowTheWeapon()
+    {
+        using var repo = new GameRepo();
+        var logic = Create(repo, out var last);
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Flame)));
+        logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Laser)));
+        last().Slots[0].StatusPath.ShouldBe(StatusElements.IconPathOf(StatusElement.Burn));
+        last().Slots[2].StatusPath.ShouldBeEmpty();
+        last().Slots[1].StatusPath.ShouldBeEmpty();
+        foreach (WeaponDefinition weapon in WeaponCatalog.All)
+        {
+            string path = SelectWeaponUILogic.StatusPathOf(weapon);
+            (path.Length > 0).ShouldBe(weapon.Element is not null, weapon.Name);
+            (path.Length == 0 || ResourceLoader.Exists(path)).ShouldBeTrue(weapon.Name);
+        }
         logic.Dispose();
     }
 

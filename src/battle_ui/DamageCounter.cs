@@ -154,6 +154,11 @@ public partial class DamageCounter : Control, IDamageCounter
 
     private float _dpsKick;
 
+    /// <summary>
+    /// 見出しと数字の間隔（px）
+    /// </summary>
+    private const float CAPTION_GAP = 10f;
+
     private Tween? _notice;
 
     private Vector2 _bonusPosition;
@@ -163,6 +168,7 @@ public partial class DamageCounter : Control, IDamageCounter
         _bonusPosition = Bonus.Position;
         Bonus.Hide();
         Apply(0);
+        PlaceCaption();
         SetProcess(true);
     }
 
@@ -172,6 +178,7 @@ public partial class DamageCounter : Control, IDamageCounter
         Number.Text = text;
         Glow.Text = text;
         Apply(level);
+        PlaceCaption();
         if (raised)
         {
             _kick = RaiseKick;
@@ -232,7 +239,7 @@ public partial class DamageCounter : Control, IDamageCounter
         _kick *= damping;
         _dpsKick *= damping;
         Kick(Number, new Vector2(Number.Size.X / 2f, Number.Size.Y), _kick);
-        Kick(DpsLabel, new Vector2(0f, DpsLabel.Size.Y / 2f), _dpsKick);
+        Kick(DpsLabel, DpsLabel.Size / 2f, _dpsKick);
         if (_style.SparkInterval <= 0f)
         {
             return;
@@ -259,6 +266,21 @@ public partial class DamageCounter : Control, IDamageCounter
         Caption.AddThemeColorOverride("font_color", style.Color);
         Fade.IdleAlpha = style.IdleAlpha;
     }
+
+    /// <summary>
+    /// 見出しを数字のすぐ左に、文字の下端をそろえて置く。見出しと数字を合わせて中央に見えるよう、数字は右へずらす
+    /// </summary>
+    private void PlaceCaption()
+    {
+        float shift = (Caption.Size.X + CAPTION_GAP) / 2f;
+        Number.Position = Number.Position with { X = shift };
+        float textLeft = shift + ((Number.Size.X - Number.GetMinimumSize().X) / 2f);
+        float bottom = Number.Position.Y + Number.Size.Y - Descent(Number) + Descent(Caption);
+        Caption.Position = new Vector2(textLeft - CAPTION_GAP - Caption.Size.X, bottom - Caption.Size.Y);
+    }
+
+    private static float Descent(Label label) =>
+        label.GetThemeFont("font").GetDescent(label.GetThemeFontSize("font_size"));
 
     private static void Kick(Label label, Vector2 pivot, float amount)
     {

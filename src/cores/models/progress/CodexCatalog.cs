@@ -75,8 +75,8 @@ public static class CodexCatalog
         entries.AddRange(EnemyCatalog.All.Select(enemy => new CodexEntry(
             IdOf(enemy.Kind), CodexKind.Enemy, enemy.Name, enemy.Trait, enemy.Description, enemy.IconPath,
             $"脅威 LV {EnemyWave.AppearLevel(enemy.Kind) + 1} ごろから現れる。倒すと載る")));
-        entries.AddRange(StageCatalog.All.Select(stage => (Stage: stage, Boss: EnemyCatalog.Get(stage.Boss))).Select(pair => new CodexEntry(
-            IdOf(pair.Boss.Kind), CodexKind.Boss, pair.Stage.BossName, pair.Boss.Trait,
+        entries.AddRange(StageCatalog.All.SelectMany(stage => stage.Bosses, (stage, boss) => (Stage: stage, Boss: EnemyCatalog.Get(boss))).Select(pair => new CodexEntry(
+            IdOf(pair.Boss.Kind), CodexKind.Boss, pair.Boss.Name, pair.Boss.Trait,
             $"{pair.Stage.Name}のボス。{pair.Boss.Description}", pair.Boss.IconPath,
             $"「{pair.Stage.Name}」で待ち構えている")));
         entries.AddRange(WeaponCatalog.All.Select(weapon => new CodexEntry(

@@ -1,0 +1,140 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://src/enemy/boss/BossEnemy.cs" id="2_script"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/BossMovementStrategyResource.cs" id="4_move"]
+[ext_resource type="Script" path="res://src/enemy/boss/DashTrail.cs" id="5_trail"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="6_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_miner.tres" id="7_hull"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_miner_g.png" id="8_hullg"]
+[ext_resource type="PackedScene" path="res://src/weapon/20_MineWeapon.tscn" id="w_mine"]
+[ext_resource type="PackedScene" path="res://src/weapon/21_ClusterWeapon.tscn" id="w_cluster"]
+[ext_resource type="PackedScene" path="res://src/weapon/08_ScatterWeapon.tscn" id="w_scatter"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("4_move")
+Maneuvers = Array[int]([1, 2, 4, 3])
+SideDistance = 262.0
+FrontDistance = 350.0
+RearDistance = 306.0
+HoldDuration = 1.7
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("3_status")
+MaxDur = 280.0
+CurrentDur = 280.0
+Atk = 3.0
+Spd = 1.2
+Def = 60.0
+Size = 3.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(112, 140)
+
+[sub_resource type="Resource" id="Resource_fire0"]
+script = ExtResource("3_status")
+Spd = 1.7
+
+[sub_resource type="Resource" id="Resource_fire1"]
+script = ExtResource("3_status")
+Spd = 2.1
+
+[sub_resource type="Resource" id="Resource_fire2"]
+script = ExtResource("3_status")
+Spd = 1.9
+
+[sub_resource type="Resource" id="Resource_fire3"]
+script = ExtResource("3_status")
+Spd = 0.9
+
+[node name="21_MinerBoss" instance=ExtResource("1_boss")]
+script = ExtResource("2_script")
+ExplosionRadius = 230.0
+ExplosionDamage = 60.0
+BodyRadius = 74.0
+BodyTurnRate = 0.08
+ScoreValue = 500
+MovementStrategyResource = SubResource("Resource_move")
+IsBoss = true
+ArrangeGuns = false
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+texture = ExtResource("7_hull")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.7, 0.7)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -36)
+scale = Vector2(0.88, 0.74)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("6_glowmat")
+texture = ExtResource("8_hullg")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="DashTrail" type="Node2D" parent="." node_paths=PackedStringArray("Source")]
+z_index = -1
+script = ExtResource("5_trail")
+Color = Color(1, 0.6, 0.3, 0.5)
+Source = NodePath("../Sprite2D")
+
+[node name="LeftMines" parent="." instance=ExtResource("w_mine")]
+position = Vector2(24, -50)
+MountAtkMultiplier = 2.8
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+SpreadDeg = 110.0
+
+[node name="Sprite2D" parent="LeftMines"]
+visible = false
+
+[node name="RightMines" parent="." instance=ExtResource("w_mine")]
+position = Vector2(24, 50)
+MountAtkMultiplier = 2.8
+Status = SubResource("Resource_fire1")
+BulletScale = 1.4
+SpreadDeg = 110.0
+
+[node name="Sprite2D" parent="RightMines"]
+visible = false
+
+[node name="Cluster" parent="." instance=ExtResource("w_cluster")]
+position = Vector2(52, 0)
+MountAtkMultiplier = 4.0
+Status = SubResource("Resource_fire2")
+BulletScale = 1.4
+
+[node name="Sprite2D" parent="Cluster"]
+visible = false
+
+[node name="LeftGun" parent="." instance=ExtResource("w_scatter")]
+position = Vector2(34, -28)
+MountAtkMultiplier = 1.8
+Status = SubResource("Resource_fire3")
+BulletScale = 1.1
+
+[node name="Sprite2D" parent="LeftGun"]
+visible = false
+
+[node name="RightGun" parent="." instance=ExtResource("w_scatter")]
+position = Vector2(34, 28)
+MountAtkMultiplier = 1.8
+Status = SubResource("Resource_fire3")
+BulletScale = 1.1
+
+[node name="Sprite2D" parent="RightGun"]
+visible = false
+
+[editable path="LeftMines"]
+[editable path="RightMines"]
+[editable path="Cluster"]
+[editable path="LeftGun"]
+[editable path="RightGun"]
