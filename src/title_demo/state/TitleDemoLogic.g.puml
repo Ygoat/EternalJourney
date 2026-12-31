@@ -3,6 +3,9 @@ state "TitleDemoState" as EternalJourney_TitleDemo_State_TitleDemoState {
   state "Idle" as EternalJourney_TitleDemo_State_TitleDemoState_Idle
   state "Running" as EternalJourney_TitleDemo_State_TitleDemoState_Running {
     state "Battling" as EternalJourney_TitleDemo_State_TitleDemoState_Battling
+    state "Blasting" as EternalJourney_TitleDemo_State_TitleDemoState_Blasting
+    state "Charging" as EternalJourney_TitleDemo_State_TitleDemoState_Charging
+    state "Leaving" as EternalJourney_TitleDemo_State_TitleDemoState_Leaving
     state "ShipEntering" as EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering
   }
 }
@@ -11,14 +14,26 @@ EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleD
 EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : EnemyHit
 EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : EnemyLeft
 EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : Tick
+EternalJourney_TitleDemo_State_TitleDemoState_Battling --> EternalJourney_TitleDemo_State_TitleDemoState_Charging : Depart
+EternalJourney_TitleDemo_State_TitleDemoState_Blasting --> EternalJourney_TitleDemo_State_TitleDemoState_Blasting : Tick
+EternalJourney_TitleDemo_State_TitleDemoState_Blasting --> EternalJourney_TitleDemo_State_TitleDemoState_Leaving : Tick
+EternalJourney_TitleDemo_State_TitleDemoState_Charging --> EternalJourney_TitleDemo_State_TitleDemoState_Blasting : Tick
+EternalJourney_TitleDemo_State_TitleDemoState_Charging --> EternalJourney_TitleDemo_State_TitleDemoState_Charging : Tick
+EternalJourney_TitleDemo_State_TitleDemoState_Idle --> EternalJourney_TitleDemo_State_TitleDemoState_Leaving : Depart
 EternalJourney_TitleDemo_State_TitleDemoState_Idle --> EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering : Begin
+EternalJourney_TitleDemo_State_TitleDemoState_Leaving --> EternalJourney_TitleDemo_State_TitleDemoState_Leaving : ShipGone
 EternalJourney_TitleDemo_State_TitleDemoState_Running --> EternalJourney_TitleDemo_State_TitleDemoState_Idle : Stop
 EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering --> EternalJourney_TitleDemo_State_TitleDemoState_Battling : ShipArrived
+EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering --> EternalJourney_TitleDemo_State_TitleDemoState_Leaving : Depart
 
 EternalJourney_TitleDemo_State_TitleDemoState_Battling : Advance() → Retreat
 EternalJourney_TitleDemo_State_TitleDemoState_Battling : OnEnemyHit → DestroyEnemy
 EternalJourney_TitleDemo_State_TitleDemoState_Battling : OnTick → EnemyFire, ShipFire
 EternalJourney_TitleDemo_State_TitleDemoState_Battling : Spawn() → FlyBy, SpawnEnemy
+EternalJourney_TitleDemo_State_TitleDemoState_Blasting : OnEnter → Blast
+EternalJourney_TitleDemo_State_TitleDemoState_Idle : OnDepart → PlaceShip
 EternalJourney_TitleDemo_State_TitleDemoState_Idle : OnEnter → Cleared
+EternalJourney_TitleDemo_State_TitleDemoState_Leaving : OnEnter → ShipLeave
+EternalJourney_TitleDemo_State_TitleDemoState_Leaving : OnShipGone → Departed
 EternalJourney_TitleDemo_State_TitleDemoState_ShipEntering : OnEnter → ShipEnter
 @enduml

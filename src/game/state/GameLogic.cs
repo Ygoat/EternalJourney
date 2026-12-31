@@ -5,6 +5,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Save;
 using EternalJourney.Cores.Models.Stages;
@@ -171,6 +172,11 @@ public abstract partial record GameState : LogicBlockState
     protected BgmTrack StageTrack => StageCatalog.Get(Get<IGameRepo>().SelectedStage).Track;
 
     /// <summary>
+    /// 格納庫の扉を閉め、隠れている間に次の画面へ進む（選択画面どうしの行き来に挟む）
+    /// </summary>
+    protected void Cross(Action next) => Get<IAppRepo>().PlayTransition(ScreenCover.Door, next);
+
+    /// <summary>
     /// 開始前。始め方（選択画面から／前回の構成ですぐ出撃）で行き先を分ける
     /// </summary>
     public record Booting : GameState, IGet<GameLogic.Input.Begin>
@@ -205,7 +211,7 @@ public abstract partial record GameState : LogicBlockState
             this.OnExit(() => Get<IGameRepo>().StageSelected -= OnStageSelected);
         }
 
-        private void OnStageSelected() => Input(new GameLogic.Input.StageSelected());
+        private void OnStageSelected() => Cross(() => Input(new GameLogic.Input.StageSelected()));
 
         public Type On(in GameLogic.Input.StageSelected input) => To<SelectWeaponPhase>();
 
@@ -235,11 +241,11 @@ public abstract partial record GameState : LogicBlockState
             this.OnExit(() => Get<IGameRepo>().WeaponSelected -= OnWeaponSelected);
         }
 
-        private void OnWeaponSelected() => Input(new GameLogic.Input.WeaponSelected());
+        private void OnWeaponSelected() => Cross(() => Input(new GameLogic.Input.WeaponSelected()));
 
         public Type On(in GameLogic.Input.WeaponSelected input) => To<SelectSkillPhase>();
 
-        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+        private void OnBackRequested() => Cross(() => Input(new GameLogic.Input.Back()));
 
         /// <summary>
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
@@ -261,11 +267,11 @@ public abstract partial record GameState : LogicBlockState
             this.OnExit(() => Get<IGameRepo>().SkillSelected -= OnSkillSelected);
         }
 
-        private void OnSkillSelected() => Input(new GameLogic.Input.SkillSelected());
+        private void OnSkillSelected() => Cross(() => Input(new GameLogic.Input.SkillSelected()));
 
         public Type On(in GameLogic.Input.SkillSelected input) => To<SelectSpSkillPhase>();
 
-        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+        private void OnBackRequested() => Cross(() => Input(new GameLogic.Input.Back()));
 
         /// <summary>
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
@@ -287,11 +293,11 @@ public abstract partial record GameState : LogicBlockState
             this.OnExit(() => Get<IGameRepo>().SpSkillSelected -= OnSpSkillSelected);
         }
 
-        private void OnSpSkillSelected() => Input(new GameLogic.Input.SpSkillSelected());
+        private void OnSpSkillSelected() => Cross(() => Input(new GameLogic.Input.SpSkillSelected()));
 
         public Type On(in GameLogic.Input.SpSkillSelected input) => To<SelectCrewPhase>();
 
-        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+        private void OnBackRequested() => Cross(() => Input(new GameLogic.Input.Back()));
 
         /// <summary>
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）
@@ -313,7 +319,7 @@ public abstract partial record GameState : LogicBlockState
             this.OnExit(() => Get<IGameRepo>().CrewSelected -= OnCrewSelected);
         }
 
-        private void OnCrewSelected() => Input(new GameLogic.Input.CrewSelected());
+        private void OnCrewSelected() => Cross(() => Input(new GameLogic.Input.CrewSelected()));
 
         /// <summary>
         /// 選び終わったら、次から1ボタンで出撃できるよう構成を保存する
@@ -333,7 +339,7 @@ public abstract partial record GameState : LogicBlockState
             return To<BattleInitPhase>();
         }
 
-        private void OnBackRequested() => Input(new GameLogic.Input.Back());
+        private void OnBackRequested() => Cross(() => Input(new GameLogic.Input.Back()));
 
         /// <summary>
         /// 前の選択画面へ戻る（選択内容はそれぞれの画面に残る）

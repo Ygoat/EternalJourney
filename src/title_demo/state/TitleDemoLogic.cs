@@ -40,7 +40,8 @@ public interface ITitleDemoLogic : ILogicBlock;
 
 /// <summary>
 /// タイトル画面の背景で流すデモ戦闘のロジック。
-/// 自機の登場 → 敵の出現・射撃・撃破のタイミングを決める（効果音は鳴らさない。自機は倒れない）
+/// 自機の登場 → 敵の出現・射撃・撃破のタイミングを決める（出発の一掃のほかは効果音を鳴らさない。自機は倒れない）。
+/// 出発を求められたら、敵を一掃 → 上へ飛び去る、の順に進める
 /// </summary>
 [Meta]
 public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
@@ -51,6 +52,9 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         Set(new TitleDemoState.Idle());
         Set(new TitleDemoState.ShipEntering());
         Set(new TitleDemoState.Battling());
+        Set(new TitleDemoState.Charging());
+        Set(new TitleDemoState.Blasting());
+        Set(new TitleDemoState.Leaving());
     }
 
     /// <summary>
@@ -72,6 +76,8 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
     /// <param name="RaidStay">少しだけ撃ち合う敵が留まる時間（秒）</param>
     /// <param name="PassDuration">通り過ぎる敵が横切る時間（秒）</param>
     /// <param name="StrafeDuration">撃ちながら通る敵が横切る時間（秒）</param>
+    /// <param name="BlastDelay">出発を求められてから敵を一掃するまでの時間（秒）</param>
+    /// <param name="LeaveDelay">一掃してから飛び去り始めるまでの時間（秒）</param>
     /// <param name="Turrets">自機の砲台の位置（自機の定位置からの相対位置）。空なら砲台 0 番だけで撃つ</param>
     public sealed record Settings(
         Vector2 ScreenSize,
@@ -90,6 +96,8 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         float RaidStay = 2.4f,
         float PassDuration = 2.2f,
         float StrafeDuration = 3.8f,
+        float BlastDelay = 0.3f,
+        float LeaveDelay = 0.5f,
         IReadOnlyList<Vector2>? Turrets = null);
 
     /// <summary>
@@ -126,6 +134,16 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         /// デモ停止
         /// </summary>
         public readonly record struct Stop;
+
+        /// <summary>
+        /// 出発する
+        /// </summary>
+        public readonly record struct Depart;
+
+        /// <summary>
+        /// 自機が画面の外へ飛び去った
+        /// </summary>
+        public readonly record struct ShipGone;
 
         /// <summary>
         /// 自機が定位置に着いた
@@ -200,6 +218,26 @@ public partial class TitleDemoLogic : LogicBlock, ITitleDemoLogic
         /// 敵を撃破する
         /// </summary>
         public readonly record struct DestroyEnemy(int Id);
+
+        /// <summary>
+        /// 自機を置く（登場の前に出発するとき、画面の下から飛ばすため）
+        /// </summary>
+        public readonly record struct PlaceShip(Vector2 At);
+
+        /// <summary>
+        /// 自機の衝撃波で、画面の敵と弾を一掃する
+        /// </summary>
+        public readonly record struct Blast;
+
+        /// <summary>
+        /// 自機が今の位置から加速して飛び去る
+        /// </summary>
+        public readonly record struct ShipLeave(Vector2 To);
+
+        /// <summary>
+        /// 自機が飛び去った
+        /// </summary>
+        public readonly record struct Departed;
     }
 }
 
@@ -212,7 +250,7 @@ public abstract partial record TitleDemoState : LogicBlockState
     /// <summary>
     /// 停止中
     /// </summary>
-    public record Idle : TitleDemoState, IGet<TitleDemoLogic.Input.Begin>
+    public record Idle : TitleDemoState, IGet<TitleDemoLogic.Input.Begin>, IGet<TitleDemoLogic.Input.Depart>
     {
         public Idle()
         {
@@ -220,6 +258,15 @@ public abstract partial record TitleDemoState : LogicBlockState
         }
 
         public Type On(in TitleDemoLogic.Input.Begin input) => To<ShipEntering>();
+
+        /// <summary>
+        /// まだ自機が出ていないので、画面の下から一気に飛び抜ける
+        /// </summary>
+        public Type On(in TitleDemoLogic.Input.Depart input)
+        {
+            Output(new TitleDemoLogic.Output.PlaceShip(Get<TitleDemoLogic.Settings>().ShipFrom));
+            return To<Leaving>();
+        }
     }
 
     /// <summary>
@@ -233,7 +280,7 @@ public abstract partial record TitleDemoState : LogicBlockState
     /// <summary>
     /// 自機が画面下から登場中
     /// </summary>
-    public record ShipEntering : Running, IGet<TitleDemoLogic.Input.ShipArrived>
+    public record ShipEntering : Running, IGet<TitleDemoLogic.Input.ShipArrived>, IGet<TitleDemoLogic.Input.Depart>
     {
         public ShipEntering()
         {
@@ -245,6 +292,11 @@ public abstract partial record TitleDemoState : LogicBlockState
         }
 
         public Type On(in TitleDemoLogic.Input.ShipArrived input) => To<Battling>();
+
+        /// <summary>
+        /// まだ敵がいないので、そのまま加速して飛び去る
+        /// </summary>
+        public Type On(in TitleDemoLogic.Input.Depart input) => To<Leaving>();
     }
 
     /// <summary>
@@ -254,7 +306,8 @@ public abstract partial record TitleDemoState : LogicBlockState
         IGet<TitleDemoLogic.Input.Tick>,
         IGet<TitleDemoLogic.Input.EnemyArrived>,
         IGet<TitleDemoLogic.Input.EnemyLeft>,
-        IGet<TitleDemoLogic.Input.EnemyHit>
+        IGet<TitleDemoLogic.Input.EnemyHit>,
+        IGet<TitleDemoLogic.Input.Depart>
     {
         /// <summary>
         /// 出ている敵1体分の状態
@@ -362,6 +415,8 @@ public abstract partial record TitleDemoState : LogicBlockState
             }
             return ToSelf();
         }
+
+        public Type On(in TitleDemoLogic.Input.Depart input) => To<Charging>();
 
         public Type On(in TitleDemoLogic.Input.EnemyArrived input)
         {
@@ -477,5 +532,72 @@ public abstract partial record TitleDemoState : LogicBlockState
 
         private static float NextFireInterval(TitleDemoLogic.Settings settings, Random rng) =>
             settings.EnemyFireMin + (float)rng.NextDouble() * (settings.EnemyFireMax - settings.EnemyFireMin);
+    }
+
+    /// <summary>
+    /// 出発の前の一拍（撃ち合いをやめ、ロゴとボタンが消えるのを待つ）
+    /// </summary>
+    public record Charging : Running, IGet<TitleDemoLogic.Input.Tick>
+    {
+        // 可変フィールドは OnEnter で初期化する
+        private float _elapsed;
+
+        public Charging()
+        {
+            this.OnEnter(() => _elapsed = 0f);
+        }
+
+        public Type On(in TitleDemoLogic.Input.Tick input)
+        {
+            _elapsed += input.Delta;
+            return _elapsed >= Get<TitleDemoLogic.Settings>().BlastDelay ? To<Blasting>() : ToSelf();
+        }
+    }
+
+    /// <summary>
+    /// 衝撃波で敵を一掃している
+    /// </summary>
+    public record Blasting : Running, IGet<TitleDemoLogic.Input.Tick>
+    {
+        // 可変フィールドは OnEnter で初期化する
+        private float _elapsed;
+
+        public Blasting()
+        {
+            this.OnEnter(() =>
+            {
+                _elapsed = 0f;
+                Output(new TitleDemoLogic.Output.Blast());
+            });
+        }
+
+        public Type On(in TitleDemoLogic.Input.Tick input)
+        {
+            _elapsed += input.Delta;
+            return _elapsed >= Get<TitleDemoLogic.Settings>().LeaveDelay ? To<Leaving>() : ToSelf();
+        }
+    }
+
+    /// <summary>
+    /// 自機が上へ加速して飛び去っている（飛び去った後は、止められるまでこのまま待つ）
+    /// </summary>
+    public record Leaving : Running, IGet<TitleDemoLogic.Input.ShipGone>
+    {
+        public Leaving()
+        {
+            this.OnEnter(() =>
+            {
+                TitleDemoLogic.Settings settings = Get<TitleDemoLogic.Settings>();
+                // 登場する位置の、画面をはさんだ反対側へ抜ける
+                Output(new TitleDemoLogic.Output.ShipLeave(
+                    new Vector2(settings.ShipHome.X, settings.ScreenSize.Y - settings.ShipFrom.Y)));
+            });
+        }
+
+        public Type On(in TitleDemoLogic.Input.ShipGone input)
+        {
+            Output(new TitleDemoLogic.Output.Departed());
+            return ToSelf();
+        }
     }
 }

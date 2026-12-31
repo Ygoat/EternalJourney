@@ -15,10 +15,6 @@ using Godot;
 /// </summary>
 public interface IMenu : IControl
 {
-    /// <summary>
-    /// デバッグモードでゲームスタートするイベント
-    /// </summary>
-    public event Menu.StartDebugGameEventHandler StartDebugGame;
 }
 
 /// <summary>
@@ -28,14 +24,6 @@ public interface IMenu : IControl
 public partial class Menu : Control, IMenu
 {
     public override void _Notification(int what) => this.Notify(what);
-
-    #region Signals
-    /// <summary>
-    /// デバッグモードゲームスタートシグナル
-    /// </summary>
-    [Signal]
-    public delegate void StartDebugGameEventHandler();
-    #endregion Signals
 
     #region State
     public IMenuLogic Logic { get; set; } = default!;
@@ -55,6 +43,12 @@ public partial class Menu : Control, IMenu
     /// </summary>
     [Export]
     public float ButtonsFadeDuration { get; set; } = 0.6f;
+
+    /// <summary>
+    /// 出発するときの、ロゴとボタンのフェードアウト時間（秒）
+    /// </summary>
+    [Export]
+    public float DepartFadeDuration { get; set; } = 0.3f;
 
     /// <summary>
     /// フェードインしながら動かす距離（px）
@@ -190,6 +184,7 @@ public partial class Menu : Control, IMenu
         Logic.Set(SaveRepo);
         Logic.Set(AppRepo);
         Logic.Set(ProgressRepo);
+        TitleDemo.Departed += OnShipDeparted;
         Binding
             .OnOutput((in MenuLogic.Output.ShowLastPlay output) => RecordLabel.Text = output.RecordText)
             .OnOutput((in MenuLogic.Output.CoresChanged output) => CoresLabel.Text = output.Text)
@@ -210,6 +205,7 @@ public partial class Menu : Control, IMenu
             {
                 Buttons.Visible = true;
                 DebugButton.Visible = true;
+                DebugButton.Modulate = Colors.White;
                 FadeIn(Buttons, _buttonsHome, SlideDistance, ButtonsFadeDuration,
                     () => Logic.Input(new MenuLogic.Input.ButtonsShown()));
             })
@@ -220,10 +216,16 @@ public partial class Menu : Control, IMenu
                 Logo.Modulate = Colors.White;
                 Buttons.Visible = true;
                 DebugButton.Visible = true;
+                DebugButton.Modulate = Colors.White;
                 Buttons.Position = _buttonsHome;
                 Buttons.Modulate = Colors.White;
             })
-            .OnOutput((in MenuLogic.Output.StartDemo _) => TitleDemo.Begin());
+            .OnOutput((in MenuLogic.Output.StartDemo _) => TitleDemo.Begin())
+            .OnOutput((in MenuLogic.Output.Depart _) =>
+            {
+                FadeOutAll();
+                TitleDemo.Depart();
+            });
 
         Logic.Start<MenuState.Inactive>();
         // 表示・非表示の切り替えで演出を始める／止める（Start より前に Input しないよう、ここで購読する）
@@ -250,6 +252,26 @@ public partial class Menu : Control, IMenu
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
         _tween.Chain().TweenCallback(Callable.From(finished));
     }
+
+    /// <summary>
+    /// ロゴとボタンを今の濃さからフェードアウトする
+    /// </summary>
+    private void FadeOutAll()
+    {
+        _tween?.Kill();
+        _tween = CreateTween().SetParallel();
+        foreach (Control target in new[] { Logo, Buttons, DebugButton })
+        {
+            _tween.TweenProperty(target, "modulate:a", 0f, DepartFadeDuration);
+        }
+        _tween.Chain().TweenCallback(Callable.From(() =>
+        {
+            Buttons.Visible = false;
+            DebugButton.Visible = false;
+        }));
+    }
+
+    private void OnShipDeparted() => Logic.Input(new MenuLogic.Input.ShipDeparted());
 
     private void OnVisibilityChanged()
     {
@@ -294,14 +316,12 @@ public partial class Menu : Control, IMenu
     /// <summary>
     /// デバッグボタン押下イベントファンクション
     /// </summary>
-    public void OnDebugButtonPressed()
-    {
-        EmitSignal(SignalName.StartDebugGame);
-    }
+    public void OnDebugButtonPressed() => Press(MenuChoice.Debug);
 
     public void OnExitTree()
     {
         VisibilityChanged -= OnVisibilityChanged;
+        TitleDemo.Departed -= OnShipDeparted;
         StartGameButton.Pressed -= OnStartGamePressed;
         QuickStartButton.Pressed -= OnQuickStartPressed;
         HangarButton.Pressed -= OnHangarPressed;

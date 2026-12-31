@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://src/title_demo/TitleDemo.cs" id="1_demo"]
 [ext_resource type="PackedScene" path="res://src/ship/ThrusterFlame.tscn" id="3_thruster"]
@@ -25,6 +25,8 @@
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/fire.png" id="px_fire"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="px_star"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/flash.png" id="px_flash"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/ring.png" id="px_ring"]
+[ext_resource type="AudioStream" path="res://assets/sounds/sets/sp_activated.tres" id="28_blast"]
 
 [node name="TitleDemo" type="Node2D"]
 script = ExtResource("1_demo")
@@ -34,6 +36,7 @@ FireTexture = ExtResource("px_fire")
 SparkTexture = ExtResource("px_star")
 FlashTexture = ExtResource("px_flash")
 HitTexture = ExtResource("px_star")
+RingTexture = ExtResource("px_ring")
 
 [node name="Ship" type="Node2D" parent="."]
 unique_name_in_owner = true
@@ -206,3 +209,17 @@ texture = ExtResource("px_bullet_enemy")
 
 [node name="Actors" type="Node2D" parent="."]
 unique_name_in_owner = true
+
+[node name="BlastFlash" type="ColorRect" parent="."]
+unique_name_in_owner = true
+visible = false
+offset_right = 720.0
+offset_bottom = 1280.0
+mouse_filter = 2
+color = Color(0.75, 0.95, 1, 0.55)
+
+[node name="BlastSound" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("28_blast")
+volume_db = -8.0
+bus = &"SE"

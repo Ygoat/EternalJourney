@@ -18,6 +18,8 @@ public class MenuLogicTest : TestClass
 
     private static readonly string[] Destinations = { "Quick", nameof(GameEntry.SelectLoadout), "Quit" };
 
+    private static readonly string[] DepartedEarly = { "Reset", "Logo", "Buttons", "Depart" };
+
     private static readonly string[] Replayed = { "Logo" };
 
     private static MenuLogic Create(List<string> outputs, IAppRepo? appRepo = null, IProgressRepo? progress = null, ISaveRepo? saveRepo = null)
@@ -32,7 +34,8 @@ public class MenuLogicTest : TestClass
             .OnOutput((in MenuLogic.Output.FadeInLogo _) => outputs.Add("Logo"))
             .OnOutput((in MenuLogic.Output.FadeInButtons _) => outputs.Add("Buttons"))
             .OnOutput((in MenuLogic.Output.ShowAllNow _) => outputs.Add("All"))
-            .OnOutput((in MenuLogic.Output.StartDemo _) => outputs.Add("Demo"));
+            .OnOutput((in MenuLogic.Output.StartDemo _) => outputs.Add("Demo"))
+            .OnOutput((in MenuLogic.Output.Depart _) => outputs.Add("Depart"));
         logic.Start<MenuState.Inactive>();
         return logic;
     }
@@ -125,7 +128,7 @@ public class MenuLogicTest : TestClass
     }
 
     /// <summary>
-    /// スタートは選択画面から、クイックスタートはビルド選びから始める。終了はそのまま閉じる
+    /// クイックスタートはビルド選びから、デバッグは選択画面から始める。終了はそのまま閉じる
     /// </summary>
     [Test]
     public void EachStartHasItsOwnDestinationAndQuitCloses()
@@ -142,9 +145,40 @@ public class MenuLogicTest : TestClass
         logic.Input(new MenuLogic.Input.LogoShown());
 
         logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.QuickStart));
-        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Start));
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Debug));
+        appRepo.IsDebugMode.ShouldBeTrue();
         logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Quit));
         opened.ShouldBe(Destinations);
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// スタートを押したら、自機が飛び去るのを待ってから選択画面へ移る。その間はほかのボタンを受け付けない
+    /// </summary>
+    [Test]
+    public void StartWaitsForTheShipToDepart()
+    {
+        using var appRepo = new AppRepo();
+        var launched = new List<GameEntry>();
+        int options = 0;
+        appRepo.LaunchRequested += launched.Add;
+        appRepo.OptionsRequested += () => options++;
+        var outputs = new List<string>();
+        MenuLogic logic = Create(outputs, appRepo);
+        logic.Input(new MenuLogic.Input.Shown());
+        logic.Input(new MenuLogic.Input.LogoShown());
+
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Start));
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Start));
+        logic.Input(new MenuLogic.Input.ButtonPressed(MenuChoice.Options));
+        outputs.ShouldBe(DepartedEarly);
+        options.ShouldBe(0);
+        launched.ShouldBeEmpty();
+
+        logic.Input(new MenuLogic.Input.ShipDeparted());
+        launched.ShouldBe(new[] { GameEntry.SelectLoadout });
+        logic.Input(new MenuLogic.Input.Hidden());
+        logic.State.ShouldBeOfType<MenuState.Inactive>();
         logic.Dispose();
     }
 
