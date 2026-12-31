@@ -1,0 +1,42 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="PackedScene" uid="uid://2s531ojpmkia" path="res://src/bullet/standard/StandardBullet.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/bullet/blast/BlastBullet.cs" id="2_blast"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_status"]
+[ext_resource type="Script" path="res://src/common/effects/SpriteFlicker.cs" id="4_flicker"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_mix.tres" id="5_mix"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/blast.png" id="6_blast"]
+
+[sub_resource type="Resource" id="Resource_status"]
+script = ExtResource("3_status")
+
+[sub_resource type="CircleShape2D" id="Circle_blast"]
+radius = 90.0
+
+[node name="BlastBullet" instance=ExtResource("1_base")]
+script = ExtResource("2_blast")
+Status = SubResource("Resource_status")
+
+[node name="BlastCollisionShape2D" type="CollisionShape2D" parent="."]
+unique_name_in_owner = true
+visible = false
+shape = SubResource("Circle_blast")
+disabled = true
+
+[node name="BlastSprite2D" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+material = ExtResource("5_mix")
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("6_blast")
+
+[node name="Flicker" type="Node" parent="BlastSprite2D"]
+script = ExtResource("4_flicker")
+Speed = 16.0
+BrightnessMin = 0.8
+BrightnessMax = 1.4
+ScaleJitter = 0.12
+RotationSpeed = 4.0
+
+[node name="BlastTimer" type="Timer" parent="."]
+unique_name_in_owner = true

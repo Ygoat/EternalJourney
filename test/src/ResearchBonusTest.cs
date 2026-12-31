@@ -19,13 +19,13 @@ public class ResearchBonusTest : TestClass
     }
 
     [Test]
-    public void MultiShotAndPierceAreIntegers()
+    public void MultiShotCountsCardsAndPierceAddsUp()
     {
         ResearchBonus bonus = new ResearchBonus()
             .Apply(new ResearchCard(ResearchCardType.MultiShot, ResearchRarity.Legendary))
             .Apply(new ResearchCard(ResearchCardType.PierceUp, ResearchRarity.Rare));
 
-        bonus.ExtraShots.ShouldBe(2);
+        bonus.LineCards.ShouldBe(1);
         bonus.PierceBonus.ShouldBe(2);
     }
 
@@ -58,7 +58,7 @@ public class ResearchBonusTest : TestClass
         bonus.FireIntervalMultiplier.ShouldBe(1f);
         bonus.CooldownMultiplier.ShouldBe(1f);
         bonus.ReachMultiplier.ShouldBe(1f);
-        bonus.ExtraShots.ShouldBe(0);
+        ShotLines.For(bonus, 1).ShouldBe(ShotLines.None);
     }
 
     [Test]

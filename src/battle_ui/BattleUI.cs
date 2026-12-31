@@ -71,6 +71,12 @@ public partial class BattleUI : Control, IBattleUI
     [Node]
     public HoverFade BossFade { get; set; } = default!;
 
+    [Node]
+    public HoverFade ScoreFade { get; set; } = default!;
+
+    [Node]
+    public HoverFade MenuFade { get; set; } = default!;
+
     /// <summary>スキルボタン1</summary>
     [Node]
     public ISkillButton SkillButton1 { get; set; } = default!;
@@ -331,7 +337,7 @@ public partial class BattleUI : Control, IBattleUI
             })
             .OnOutput((in BattleUILogic.Output.HudFadeChanged output) =>
             {
-                foreach (HoverFade fade in new[] { IconsFade, SkillsFade, GaugesFade, BossFade })
+                foreach (HoverFade fade in new[] { IconsFade, SkillsFade, GaugesFade, BossFade, ScoreFade, MenuFade })
                 {
                     fade.SetActive(output.Faded);
                 }

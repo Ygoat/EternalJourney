@@ -7,9 +7,3 @@
 BulletScene = ExtResource("2_iyvcl")
 BulletScale = 1.0
 MultiShotSpreadDeg = 8.0
-
-[node name="ColorRect" parent="Control" index="0"]
-visible = false
-
-[node name="ColorRect2" parent="Control" index="1"]
-visible = false

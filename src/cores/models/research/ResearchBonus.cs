@@ -28,8 +28,14 @@ public readonly record struct ResearchBonus
     /// <summary>射撃・照射間隔の短縮率（累計）</summary>
     public float FireIntervalReduction { get; init; }
 
-    /// <summary>同時に撃つ追加弾数</summary>
-    public int ExtraShots { get; init; }
+    /// <summary>「多連射」を取った枚数（射線の数は ShotLines が決める）</summary>
+    public int LineCards { get; init; }
+
+    /// <summary>増えた射線の威力（本線に対する割合。取った中で一番高いもの）</summary>
+    public float LineSideRate { get; init; }
+
+    /// <summary>本数を増やせなくなったときに上がる威力の合計</summary>
+    public float LinePower { get; init; }
 
     /// <summary>弾の追加貫通数</summary>
     public int PierceBonus { get; init; }
@@ -172,7 +178,9 @@ public readonly record struct ResearchBonus
     {
         AtkRate = a.AtkRate + b.AtkRate,
         FireIntervalReduction = a.FireIntervalReduction + b.FireIntervalReduction,
-        ExtraShots = a.ExtraShots + b.ExtraShots,
+        LineCards = a.LineCards + b.LineCards,
+        LineSideRate = Math.Max(a.LineSideRate, b.LineSideRate),
+        LinePower = a.LinePower + b.LinePower,
         PierceBonus = a.PierceBonus + b.PierceBonus,
         ReachRate = a.ReachRate + b.ReachRate,
         ShipDef = a.ShipDef + b.ShipDef,
@@ -217,7 +225,12 @@ public readonly record struct ResearchBonus
         {
             ResearchCardType.AtkUp => this with { AtkRate = AtkRate + pct },
             ResearchCardType.FireRateUp => this with { FireIntervalReduction = FireIntervalReduction + pct },
-            ResearchCardType.MultiShot => this with { ExtraShots = ExtraShots + (int)v },
+            ResearchCardType.MultiShot => this with
+            {
+                LineCards = LineCards + 1,
+                LineSideRate = Math.Max(LineSideRate, pct),
+                LinePower = LinePower + ShotLines.PowerOf(card.Rarity),
+            },
             ResearchCardType.PierceUp => this with { PierceBonus = PierceBonus + (int)v },
             ResearchCardType.ReachUp => this with { ReachRate = ReachRate + pct },
             ResearchCardType.ShipDefUp => this with { ShipDef = ShipDef + v },

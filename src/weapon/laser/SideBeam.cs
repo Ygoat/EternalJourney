@@ -9,7 +9,7 @@ using EternalJourney.Enemy.Base;
 using Godot;
 
 /// <summary>
-/// 進化「全方位射撃」で増えたレーザーの射線1本。本線と同じ太さの判定を持ち、見た目は威力に合わせて細くする。
+/// 研究の「多連射」で増えたレーザーの射線1本。本線と同じ太さの判定を持ち、見た目は威力に合わせて細くする。
 /// 長さと当たる敵は、親のレーザー武器から指示されたときに調べる
 /// </summary>
 public partial class SideBeam : Node2D
@@ -41,24 +41,36 @@ public partial class SideBeam : Node2D
     private Area2D? _blocker;
 
     /// <summary>
-    /// 見た目と判定を設定する（ツリーに入れる前に呼ぶ）
+    /// 色と、敵を貫くかを設定する（ツリーに入れる前に呼ぶ）
     /// </summary>
-    public void Configure(Color color, float thickness, bool piercing)
+    public void Configure(Color color, bool piercing)
     {
         _piercing = piercing;
-        _thickness = thickness;
-        foreach ((Line2D line, float width, Color tint) in new[]
+        foreach ((Line2D line, Color tint) in new[]
         {
-            (_glow, thickness * 2.4f, new Color(color, 0.3f)),
-            (_beam, thickness * 0.7f, color.Lerp(Colors.White, 0.4f)),
+            (_glow, new Color(color, 0.3f)),
+            (_beam, color.Lerp(Colors.White, 0.4f)),
         })
         {
-            line.Width = width * WIDTH_RATE;
             line.DefaultColor = tint;
             line.Material = PixelFx.Add;
             line.Points = new[] { Vector2.Zero, Vector2.Zero };
             AddChild(line);
         }
+    }
+
+    /// <summary>
+    /// 見た目と判定の太さを、本線に合わせる
+    /// </summary>
+    public void SetThickness(float thickness)
+    {
+        if (thickness == _thickness)
+        {
+            return;
+        }
+        _thickness = thickness;
+        _glow.Width = thickness * 2.4f * WIDTH_RATE;
+        _beam.Width = thickness * 0.7f * WIDTH_RATE;
     }
 
     /// <summary>

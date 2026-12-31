@@ -16,25 +16,34 @@ public static class PixelIcons
     public static Texture2D Load(string path, int scale, int height = 0)
     {
         Texture2D texture = GD.Load<Texture2D>(path);
-        if (scale <= 1 || texture.GetImage() is not Image image || image.IsEmpty())
+        if (scale <= 1 || texture.GetImage() is not Image original || original.IsEmpty())
         {
             return texture;
         }
+        // GetImage が返す絵は、元の絵と共有されていることがある。直接大きくすると、呼ぶたびに元の絵まで大きくなるので、必ず写しを使う
+        using var image = (Image)original.Duplicate();
         if (image.IsCompressed())
         {
             image.Decompress();
         }
-        if (height > 0)
+        if (height <= 0)
         {
-            image = image.GetRegion(image.GetUsedRect());
+            return Enlarge(image, scale);
         }
+        using Image trimmed = image.GetRegion(image.GetUsedRect());
+        if (height <= trimmed.GetHeight() * scale)
+        {
+            return Enlarge(trimmed, scale);
+        }
+        trimmed.Resize(trimmed.GetWidth() * scale, trimmed.GetHeight() * scale, Image.Interpolation.Nearest);
+        using var canvas = Image.CreateEmpty(trimmed.GetWidth(), height, false, trimmed.GetFormat());
+        canvas.BlitRect(trimmed, new Rect2I(Vector2I.Zero, trimmed.GetSize()), new Vector2I(0, (height - trimmed.GetHeight()) / 2));
+        return ImageTexture.CreateFromImage(canvas);
+    }
+
+    private static ImageTexture Enlarge(Image image, int scale)
+    {
         image.Resize(image.GetWidth() * scale, image.GetHeight() * scale, Image.Interpolation.Nearest);
-        if (height > image.GetHeight())
-        {
-            var canvas = Image.CreateEmpty(image.GetWidth(), height, false, image.GetFormat());
-            canvas.BlitRect(image, new Rect2I(Vector2I.Zero, image.GetSize()), new Vector2I(0, (height - image.GetHeight()) / 2));
-            image = canvas;
-        }
         return ImageTexture.CreateFromImage(image);
     }
 }

@@ -29,6 +29,3 @@ PlayerTexture = ExtResource("22_bullet_player")
 MovementStrategyResource = SubResource("Resource_nmmov")
 CollisionStrategyResource = SubResource("Resource_nmcol")
 Status = SubResource("Resource_nheul")
-
-[node name="BlastCollisionShape2D" parent="." index="3"]
-position = Vector2(0, 1)

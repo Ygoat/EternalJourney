@@ -131,10 +131,13 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
             bool works = ResearchCardScorer.Score(card, context) > 0f;
             // 進化のカードは、これから上がる段階の名前と働きを見せる
             int stage = EvolutionCatalog.Find(card.Type) is EvolutionDefinition evolution ? EvolutionCatalog.StageOf(evolution, acquired) + 1 : 0;
+            (string value, string subject) = card.Type == ResearchCardType.MultiShot
+                ? ShotLines.DescribeNext(context.Bonus, card.Rarity, context.Weapons)
+                : (def.DescribeValue(card.Rarity), stage > 0 ? def.DescribeStage(stage) : def.DescribeSubject());
             views[i] = new CardView(
                 card.Rarity, def.Target, ResearchCardCatalog.TargetLabel(def.Target),
                 stage > 0 ? def.NameAt(stage) : TitleOf(def, card.Weapon),
-                def.DescribeValue(card.Rarity), stage > 0 ? def.DescribeStage(stage) : def.DescribeSubject(), card.Rarity.ToString().ToUpperInvariant(),
+                value, subject, card.Rarity.ToString().ToUpperInvariant(),
                 works ? EvolutionCatalog.HintFor(card.Type, acquired, context.Weapons) : USELESS_HINT, works,
                 ResearchCardCatalog.IconOf(card.Type, card.Weapon));
         }

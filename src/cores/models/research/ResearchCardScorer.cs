@@ -89,7 +89,7 @@ public static class ResearchCardScorer
             ResearchCardType.AtkUp => Percent((1f + next.AtkRate) / (1f + now.AtkRate)),
             ResearchCardType.FireRateUp =>
                 Percent(now.FireIntervalMultiplier / next.FireIntervalMultiplier) * Fit(context, FireRateFit),
-            ResearchCardType.MultiShot => (next.ExtraShots - now.ExtraShots) * 80f * Fit(context, MultiShotFit),
+            ResearchCardType.MultiShot => Fit(context, weapon => LineGain(weapon, now, next)),
             ResearchCardType.PierceUp => (next.PierceBonus - now.PierceBonus) * 14f * Fit(context, PierceFit),
             ResearchCardType.BulletSizeUp => Percent(1f + next.BulletSizeRate - now.BulletSizeRate) * 0.35f * Fit(context, UsesBullets),
             ResearchCardType.ReachUp => Percent(next.ReachMultiplier / now.ReachMultiplier) * 0.7f * Fit(context, ReachFit),
@@ -201,9 +201,14 @@ public static class ResearchCardScorer
     private static float FireRateFit(WeaponDefinition weapon) => weapon.TraitType == WeaponTraitType.Charge ? 0.1f : 0.8f;
 
     /// <summary>
-    /// もともと何発も撃つ武器は、1発増えても伸びが小さい
+    /// 射線が増えるか強くなった分の、火力の伸び（％）
     /// </summary>
-    private static float MultiShotFit(WeaponDefinition weapon) => weapon.Spec.Pellets > 1 ? 0.25f : UsesBullets(weapon);
+    private static float LineGain(WeaponDefinition weapon, ResearchBonus now, ResearchBonus next)
+    {
+        int native = weapon.Spec.Pellets;
+        return ShotLines.Affects(weapon)
+            ? Percent(ShotLines.For(next, native).DamageScale(native) / ShotLines.For(now, native).DamageScale(native)) : 0f;
+    }
 
     /// <summary>
     /// もともと貫く弾と、最初の敵で爆発しなくなる爆発弾は、どちらも得が小さい

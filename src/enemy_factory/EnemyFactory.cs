@@ -14,6 +14,11 @@ using Godot;
 public interface IEnemyFactory
 {
     /// <summary>
+    /// 今出ている数
+    /// </summary>
+    int ActiveCount { get; }
+
+    /// <summary>
     /// 強化を掛けた敵を1体出す
     /// </summary>
     void SpawnEnemy(EnemyBuff buff);

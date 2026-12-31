@@ -42,13 +42,62 @@ public class EnemySpawnerLogicTest : TestClass
         return logic;
     }
 
-    private static void Run(EnemySpawnerLogic logic, float seconds, float step = 0.1f)
+    private static void Run(EnemySpawnerLogic logic, float seconds, float step = 0.1f, int alive = 0)
     {
         int frames = (int)MathF.Round(seconds / step);
         for (int i = 0; i < frames; i++)
         {
-            logic.Input(new EnemySpawnerLogic.Input.PhysicsProcess(step));
+            logic.Input(new EnemySpawnerLogic.Input.PhysicsProcess(step, alive));
         }
+    }
+
+    /// <summary>
+    /// 上限まで敵がいる間は出さずに待ち、空きができたらすぐ出す。隊は全員が入るまで待つ
+    /// </summary>
+    [Test]
+    public void SpawnsWaitForRoomWhenTheFieldIsFull()
+    {
+        using var repo = new BattleRepo();
+        var rec = new Recorder();
+        var logic = Create(repo, rec);
+        Run(logic, 20f, alive: EnemyWave.MAX_ALIVE);
+        rec.Spawned.ShouldBeEmpty();
+        Run(logic, 0.1f, alive: EnemyWave.MAX_ALIVE - 1);
+        rec.Spawned.Count.ShouldBe(1);
+
+        // 空きが1つのままでは、2体以上の隊は出ない（代わりに小さい隊を選び直さず、その隊を待つ）
+        EnemySpawnerLogic.Clock clock = logic.Get<EnemySpawnerLogic.Clock>();
+        clock.Next = EnemyKind.Swarm;
+        rec.Spawned.Clear();
+        Run(logic, 5f, alive: EnemyWave.MAX_ALIVE - 1);
+        rec.Spawned.ShouldBeEmpty();
+        Run(logic, 0.1f);
+        rec.Spawned.ShouldHaveSingleItem().Kind.ShouldBe(EnemyKind.Swarm);
+        rec.Spawned[0].Offsets.Count.ShouldBe(EnemyWave.GroupSize(EnemyKind.Swarm));
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 上限まで敵がいても、ボスと、倒した敵の分裂体は出る。増援は空きの数だけ来る
+    /// </summary>
+    [Test]
+    public void BossAndFragmentsIgnoreTheLimitAndReinforcementsFillTheRoom()
+    {
+        using var repo = new BattleRepo();
+        var rec = new Recorder();
+        var logic = Create(repo, rec);
+        Run(logic, EnemyWave.FIRST_BOSS_TIME + EnemyWave.WARNING_DURATION + 0.5f, alive: EnemyWave.MAX_ALIVE);
+        rec.Bosses.Count.ShouldBe(1);
+        logic.Input(new EnemySpawnerLogic.Input.Split(EnemyKind.Fragment, EnemyWave.SPLIT_COUNT, Vector2.Zero));
+        rec.Splits.ShouldHaveSingleItem().Offsets.Count.ShouldBe(EnemyWave.SPLIT_COUNT);
+
+        logic.Input(new EnemySpawnerLogic.Input.Reinforce(EnemyKind.Kamikaze));
+        rec.Spawned.ShouldBeEmpty();
+        Run(logic, 0.1f, alive: EnemyWave.MAX_ALIVE - 2);
+        rec.Spawned.Clear();
+        logic.Input(new EnemySpawnerLogic.Input.Reinforce(EnemyKind.Kamikaze));
+        rec.Spawned.ShouldHaveSingleItem().Offsets.Count.ShouldBe(2);
+        logic.Dispose();
     }
 
     [Test]
@@ -80,16 +129,15 @@ public class EnemySpawnerLogicTest : TestClass
         int early = rec.Spawned.Count;
         repo.ThreatLevel.Value.ShouldBe(0);
 
-        // 40〜80秒（レベル1）は、最初の40秒より多く・種類も増える
+        // レベル1で新しい種類が混ざる
         rec.Spawned.Clear();
-        Run(logic, EnemyWave.LEVEL_DURATION + 1f);
-        rec.Spawned.Count.ShouldBeGreaterThan(early);
+        Run(logic, EnemyWave.FIRST_BOSS_TIME - EnemyWave.LEVEL_DURATION);
+        repo.ThreatLevel.Value.ShouldBe(1);
         rec.Spawned.Select(s => s.Kind).Distinct().Count().ShouldBeGreaterThan(1);
-
-        // 120秒を過ぎるとレベル3。敵の攻撃力も上がる
-        Run(logic, EnemyWave.LEVEL_DURATION + 1f);
-        repo.ThreatLevel.Value.ShouldBe(3);
-        repo.EnemyThreatAtkMultiplier.ShouldBe(EnemyWave.AtkMultiplier(3), 0.0001f);
+        // 出る数は、時間あたりで比べて少しずつ増える
+        (rec.Spawned.Count / (EnemyWave.FIRST_BOSS_TIME - EnemyWave.LEVEL_DURATION)).ShouldBeGreaterThan(early / EnemyWave.LEVEL_DURATION);
+        // 敵の攻撃力も上がる
+        repo.EnemyThreatAtkMultiplier.ShouldBe(EnemyWave.AtkMultiplier(1), 0.0001f);
         logic.Dispose();
     }
 

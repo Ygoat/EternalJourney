@@ -118,7 +118,7 @@ public class CodexCatalogTest : TestClass
 
         ProgressData broken = new ProgressData
         {
-            Codex = new Dictionary<string, int> { ["Enemy.Normal"] = -5, ["Nope"] = 1 },
+            Codex = new Dictionary<string, int> { ["Enemy.Normal"] = -5, ["Nope"] = 1, ["Card.OmniShot"] = 2 },
             Claimed = new[] { "Kills100", "Kills100", "Nope" },
         }.Sanitize();
         broken.Codex.ShouldBe(new Dictionary<string, int> { ["Enemy.Normal"] = 0 });

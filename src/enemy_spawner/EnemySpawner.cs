@@ -146,7 +146,22 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
     {
         // Path2D経路上の進行度を更新（出現位置を画面の周りで動かす）
         PathFollow2D.ProgressRatio += (float)delta;
-        Logic.Input(new EnemySpawnerLogic.Input.PhysicsProcess((float)delta * ThreatTimeScale));
+        Logic.Input(new EnemySpawnerLogic.Input.PhysicsProcess((float)delta * ThreatTimeScale, CountAlive()));
+    }
+
+    private static readonly EnemyKind[] _kinds = Enum.GetValues<EnemyKind>();
+
+    /// <summary>
+    /// 今いる雑魚の数
+    /// </summary>
+    private int CountAlive()
+    {
+        int count = 0;
+        foreach (EnemyKind kind in _kinds)
+        {
+            count += FactoryOf(kind).ActiveCount;
+        }
+        return count;
     }
 
     private IEnemyFactory FactoryOf(EnemyKind kind) => kind switch

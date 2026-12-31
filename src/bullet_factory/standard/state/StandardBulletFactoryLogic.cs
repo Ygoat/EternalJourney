@@ -5,6 +5,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.StatusEffect.Domain;
+using EternalJourney.Cores.Models.Research;
 
 /// <summary>
 /// スタンダード弾丸ファクトリロジックインターフェース
@@ -23,6 +24,18 @@ public partial class StandardBulletFactoryLogic : LogicBlock, IStandardBulletFac
         // ステートを事前確保
         Set(new StandardBulletFactoryState.Ready());
         Set(new StandardBulletFactoryState.CoolDown());
+        Set(new ShotCounter());
+    }
+
+    /// <summary>
+    /// 状態をまたいで数える、撃った回数
+    /// </summary>
+    public sealed class ShotCounter
+    {
+        /// <summary>
+        /// これまでに撃った回数
+        /// </summary>
+        public int Count { get; set; }
     }
 
     public static class Input
@@ -45,7 +58,8 @@ public partial class StandardBulletFactoryLogic : LogicBlock, IStandardBulletFac
         /// 発射
         /// </summary>
         /// <param name="Shot">状態異常を受けた敵の射撃（船の武器は null）</param>
-        public readonly record struct Fire(StatusShot? Shot);
+        /// <param name="WithSides">研究で増えた射線も撃つ回か</param>
+        public readonly record struct Fire(StatusShot? Shot, bool WithSides);
 
         /// <summary>
         /// クールダウン開始
@@ -73,7 +87,8 @@ public abstract partial record StandardBulletFactoryState : LogicBlockState
             {
                 return ToSelf();
             }
-            Output(new StandardBulletFactoryLogic.Output.Fire(shot));
+            StandardBulletFactoryLogic.ShotCounter counter = Get<StandardBulletFactoryLogic.ShotCounter>();
+            Output(new StandardBulletFactoryLogic.Output.Fire(shot, ShotLines.FiresSides(counter.Count++)));
             CoolDown coolDown = Get<CoolDown>();
             coolDown.IntervalScale = 1f;
             if (input.Owner is IStatusTarget shooter)

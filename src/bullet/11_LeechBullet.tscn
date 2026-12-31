@@ -39,5 +39,5 @@ CollisionStrategyResource = SubResource("Resource_hit")
 PerkConfig = SubResource("Resource_perks")
 Status = SubResource("Resource_status")
 
-[node name="BulletCollisionShape2D" parent="." index="0"]
+[node name="BulletCollisionShape2D" parent="."]
 shape = SubResource("Circle_body")

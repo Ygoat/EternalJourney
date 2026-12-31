@@ -5,7 +5,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/ui/menu.tres" id="13_menu"]
 [ext_resource type="AudioStream" uid="uid://u11janq0p4u8" path="res://assets/sounds/digital/lowThreeTone.ogg" id="15_alarm"]
 [ext_resource type="Script" uid="uid://bfq6jx6oh4vid" path="res://src/common/effects/ShineFx.cs" id="16_shine"]
-[ext_resource type="Script" uid="uid://ct1qbfa4rueq2" path="res://src/battle_ui/AcquiredIcons.cs" id="17_acquired"]
+[ext_resource type="PackedScene" path="res://src/battle_ui/AcquiredIcons.tscn" id="17_acquired"]
 [ext_resource type="Texture2D" uid="uid://b7c1vksjp1in3" path="res://assets/pixel/ui/bar_back.png" id="px_bar_back"]
 [ext_resource type="Texture2D" uid="uid://dhlh7jjr8rcrq" path="res://assets/pixel/ui/bar_green.png" id="px_bar_green"]
 [ext_resource type="Texture2D" uid="uid://bea2wy36vov8h" path="res://assets/pixel/ui/bar_red.png" id="px_bar_red"]
@@ -77,6 +77,10 @@ size_flags_horizontal = 8
 theme_override_font_sizes/font_size = 32
 text = "AUTO"
 
+[node name="MenuFade" type="Node" parent="MarginContainer2/HBoxContainer/HBoxContainer2/VBoxContainer"]
+unique_name_in_owner = true
+script = ExtResource("18_fade")
+
 [node name="HBoxContainer2" type="HBoxContainer" parent="MarginContainer2" unique_id=1261841491]
 layout_mode = 2
 mouse_filter = 2
@@ -111,17 +115,16 @@ theme_override_colors/font_color = Color(1, 0.55, 0.35, 1)
 theme_override_font_sizes/font_size = 28
 text = "THREAT LV 1"
 
-[node name="AcquiredIcons" type="VFlowContainer" parent="." unique_id=1495555256]
+[node name="ScoreFade" type="Node" parent="MarginContainer2/HBoxContainer2/VBoxContainer"]
+unique_name_in_owner = true
+script = ExtResource("18_fade")
+
+[node name="AcquiredIcons" parent="." unique_id=1495555256 instance=ExtResource("17_acquired")]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 20.0
 offset_top = 224.0
-offset_right = 200.0
+offset_right = 96.0
 offset_bottom = 850.0
-mouse_filter = 2
-theme_override_constants/h_separation = 6
-theme_override_constants/v_separation = 6
-script = ExtResource("17_acquired")
 
 [node name="IconsFade" type="Node" parent="AcquiredIcons"]
 unique_name_in_owner = true

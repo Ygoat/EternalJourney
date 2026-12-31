@@ -17,6 +17,7 @@ public class EnemyWaveTest : TestClass
         EnemyWave.LevelAt(EnemyWave.LEVEL_DURATION - 0.1f).ShouldBe(0);
         EnemyWave.LevelAt(EnemyWave.LEVEL_DURATION).ShouldBe(1);
         EnemyWave.LevelAt(99999f).ShouldBe(EnemyWave.MAX_LEVEL);
+        EnemyWave.SpGainMultiplier(0).ShouldBe(1f);
     }
 
     [Test]
@@ -44,6 +45,8 @@ public class EnemyWaveTest : TestClass
             }
             EnemyWave.HpMultiplier(level).ShouldBeGreaterThan(EnemyWave.HpMultiplier(level - 1));
             EnemyWave.AtkMultiplier(level).ShouldBeGreaterThan(EnemyWave.AtkMultiplier(level - 1));
+            // 敵が増えるぶん、SP は溜まりにくくなる
+            EnemyWave.SpGainMultiplier(level).ShouldBeLessThan(EnemyWave.SpGainMultiplier(level - 1));
         }
     }
 
@@ -52,7 +55,7 @@ public class EnemyWaveTest : TestClass
     {
         var random = new Random(3);
         Enumerable.Range(0, 200).Select(_ => EnemyWave.RollBuff(2, random).GunCount).ShouldAllBe(c => c == 1);
-        int twins = Enumerable.Range(0, 400).Count(_ => EnemyWave.RollBuff(6, random).GunCount == 2);
+        int twins = Enumerable.Range(0, 400).Count(_ => EnemyWave.RollBuff(12, random).GunCount == 2);
         twins.ShouldBeGreaterThan(200);
         twins.ShouldBeLessThan(400);
     }

@@ -1,0 +1,44 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://ct1qbfa4rueq2" path="res://src/battle_ui/AcquiredIcons.cs" id="1_icons"]
+
+[node name="AcquiredIcons" type="VBoxContainer"]
+offset_right = 96.0
+offset_bottom = 626.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("1_icons")
+
+[node name="UpButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "▲"
+
+[node name="Window" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="List" type="VBoxContainer" parent="Window"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 6
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="DownButton" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(64, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 24
+text = "▼"

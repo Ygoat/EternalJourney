@@ -1136,7 +1136,8 @@ public class BattleRepo : IBattleRepo
     /// </summary>
     public void AddEnergy(float amount)
     {
-        _spPercent = Math.Min(100f, _spPercent + (amount * (1f + _research.Value.SpGainRate)));
+        float gained = amount * (1f + _research.Value.SpGainRate) * EnemyWave.SpGainMultiplier(ThreatLevel.Value);
+        _spPercent = Math.Min(100f, _spPercent + gained);
         SpPercentChanged?.Invoke(_spPercent);
     }
 

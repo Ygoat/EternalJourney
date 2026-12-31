@@ -30,14 +30,14 @@ public class ResearchCardPickerTest : TestClass
     }
 
     [Test]
-    public void MultiShotAppearsOnlyAtEpicOrAbove()
+    public void MultiShotAppearsOnlyAtRareOrAbove()
     {
         var rng = new Random(3);
         for (int i = 0; i < 2000; i++)
         {
             foreach (ResearchCard card in ResearchCardPicker.Draw(rng, 5).Where(c => c.Type == ResearchCardType.MultiShot))
             {
-                ((int)card.Rarity).ShouldBeGreaterThanOrEqualTo((int)ResearchRarity.Epic);
+                ((int)card.Rarity).ShouldBeGreaterThanOrEqualTo((int)ResearchRarity.Rare);
             }
         }
     }
@@ -54,7 +54,9 @@ public class ResearchCardPickerTest : TestClass
             ResearchCardScorer.Score(new ResearchCard(type, ResearchRarity.Legendary), context);
 
         Score(ResearchCardType.ReachUp, Context(WeaponType.Normal)).ShouldBe(0f);
-        Score(ResearchCardType.MultiShot, Context(WeaponType.Laser)).ShouldBe(0f);
+        Score(ResearchCardType.MultiShot, Context(WeaponType.Flame)).ShouldBe(0f);
+        // 射線はレーザーにも増える
+        Score(ResearchCardType.MultiShot, Context(WeaponType.Laser)).ShouldBeGreaterThan(0f);
         Score(ResearchCardType.PierceUp, Context(WeaponType.Flame)).ShouldBe(0f);
         Score(ResearchCardType.BulletSizeUp, Context(WeaponType.Cold)).ShouldBe(0f);
         Score(ResearchCardType.ReloadUp, Context(WeaponType.Penetrate)).ShouldBe(0f);

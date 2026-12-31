@@ -132,10 +132,9 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         base.OnResolved();
 
         // 見た目: 白に近い明るい芯と、ビームの色の太いにじみを重ねる
-        Beam.Width = Thickness * 0.7f;
+        ApplyWidth();
         Beam.DefaultColor = BeamColor.Lerp(Colors.White, 0.55f);
         Beam.Visible = false;
-        BeamGlow.Width = Mathf.Min(Thickness * 3.2f, Thickness + MAX_GLOW_SPREAD);
         BeamGlow.DefaultColor = new Color(BeamColor, 0.4f);
         BeamGlow.Visible = false;
         foreach (CpuParticles2D particles in new[] { BeamParticles, SparkleParticles, ImpactParticles })
@@ -161,6 +160,33 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         Ray.Enabled = !Piercing;
     }
 
+    /// <summary>
+    /// 研究の「多連射」で増えた射線
+    /// </summary>
+    private ShotLines Lines => IsPlayerOwned ? ShotLines.For(BattleRepo.Research.Value, 1) : ShotLines.None;
+
+    protected override float LinePower => Lines.Power;
+
+    /// <summary>
+    /// 研究で太くなった分を含む、ビームの太さ（px）
+    /// </summary>
+    private float _width;
+
+    /// <summary>
+    /// ビームの太さを、今の研究に合わせる
+    /// </summary>
+    private void ApplyWidth()
+    {
+        float width = Thickness * Lines.Size;
+        if (width == _width)
+        {
+            return;
+        }
+        _width = width;
+        Beam.Width = width * 0.7f;
+        BeamGlow.Width = Mathf.Min(width * 3.2f, width + MAX_GLOW_SPREAD);
+    }
+
     protected override float GetObstructionDistance()
     {
         if (Piercing)
@@ -184,12 +210,13 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
 
     protected override void OnReachChanged(float reach)
     {
+        ApplyWidth();
         Beam.Visible = true;
         Beam.SetPointPosition(1, new Vector2(reach, 0f));
         BeamGlow.Visible = true;
         BeamGlow.SetPointPosition(1, new Vector2(reach, 0f));
 
-        ((RectangleShape2D)BeamShape.Shape).Size = new Vector2(reach, Thickness);
+        ((RectangleShape2D)BeamShape.Shape).Size = new Vector2(reach, _width);
         BeamShape.Position = new Vector2(reach / 2f, 0f);
 
         // 光の粒はビームの長さ全体から湧き出させる
@@ -222,7 +249,7 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     }
 
     /// <summary>
-    /// 進化「全方位射撃」で増えた射線
+    /// 研究の「多連射」で増えた射線の見た目と当たり判定
     /// </summary>
     private readonly List<SideBeam> _sideBeams = new();
 
@@ -232,32 +259,41 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     private const float NATIVE_BRANCH_RATE = 0.5f;
 
     /// <summary>
-    /// 進化の段階に合わせて射線を増やし、それぞれを伸ばす
+    /// 研究に合わせて射線を増やし、それぞれを伸ばす
     /// </summary>
     private void UpdateSideBeams()
     {
-        int count = StepOf(Evolution.OmniShot).Amount;
-        while (_sideBeams.Count < count)
+        ShotLines lines = Lines;
+        while (_sideBeams.Count < lines.Sides)
         {
-            var beam = new SideBeam { Position = Beam.Position, Rotation = EvolutionCatalog.SideAngle(_sideBeams.Count) };
-            beam.Configure(BeamColor, Thickness, Piercing);
+            var beam = new SideBeam { Position = Beam.Position, Rotation = ShotLines.SideAngle(_sideBeams.Count) };
+            beam.Configure(BeamColor, Piercing);
             AddChild(beam);
             _sideBeams.Add(beam);
         }
         float step = ExtendSpeed * (float)GetPhysicsProcessDeltaTime();
         foreach (SideBeam beam in _sideBeams)
         {
+            beam.SetThickness(_width);
             beam.Extend(step, CurrentMaxReach);
         }
     }
 
+    /// <summary>
+    /// 射線が増えてから、ダメージを与えた回数（増えた射線は、本線より間隔をあけてダメージを与える）
+    /// </summary>
+    private int _ticks;
+
     protected override void OnDamageDealt(IReadOnlyList<Area2D> hits, float multiplier)
     {
         float atk = Atk * multiplier;
-        float sideRate = StepOf(Evolution.OmniShot).Rate;
-        foreach (IBaseEnemy enemy in _sideBeams.SelectMany(beam => beam.Hits()).ToArray())
+        if (_sideBeams.Count > 0 && ShotLines.FiresSides(_ticks++))
         {
-            enemy.TakeDamage(atk * sideRate, DamageKind.Laser, this.Source()?.Scaled(sideRate));
+            float sideRate = Lines.SideRate;
+            foreach (IBaseEnemy enemy in _sideBeams.SelectMany(beam => beam.Hits()).ToArray())
+            {
+                enemy.TakeDamage(atk * sideRate, DamageKind.Laser, this.Source()?.Scaled(sideRate));
+            }
         }
         if (hits.Count > 0)
         {

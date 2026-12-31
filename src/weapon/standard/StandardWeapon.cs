@@ -117,6 +117,12 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     public float EnemyTraitCapacityScale { get; set; } = 0.5f;
 
     /// <summary>
+    /// 敵が使うとき、弾が船に当たったときの威力の割合（群れで撃つ敵は小さくする）
+    /// </summary>
+    [Export]
+    public float ShipDamageRate { get; set; } = 1f;
+
+    /// <summary>
     /// 銃座番号（船の武器は 0〜3。-1 はクルー不要＝敵の武器など）
     /// </summary>
     [Export]
@@ -241,6 +247,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         base.OnResolved();
         // 弾丸サイズを弾丸ファクトリへ橋渡し
         StandardBulletFactory.BulletScale = BulletScale;
+        StandardBulletFactory.ShipDamageRate = ShipDamageRate;
         // 撃った機体を弾に覚えさせる（敵の武器なら持ち主の敵）
         StandardBulletFactory.Shooter = GetParent();
         StandardBulletFactory.Source = this.Source();

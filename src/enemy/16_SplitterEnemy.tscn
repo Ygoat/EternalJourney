@@ -69,7 +69,4 @@ scale = Vector2(2, 2)
 offset = Vector2(0, 2)
 texture = ExtResource("px_gun")
 
-[node name="StandardBulletFactory" parent="01_NormalWeapon"]
-PoolSize = 2
-
 [editable path="01_NormalWeapon"]
