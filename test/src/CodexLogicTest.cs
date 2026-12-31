@@ -147,7 +147,7 @@ public class CodexLogicTest : TestClass
             WorkerIds = new[] { 11, 12, 14, 15 },
         });
         saveRepo.RecordBattle(new BattleResult(25000, 754f, 300, 2, 9, Sunk: true, Damage: new DamageReport(
-            new[] { new DamageShare("レーザー", "", 750f, true), new DamageShare("燃焼", "", 250f, false) }, 7, 100f)));
+            new[] { new DamageShare("レーザー", "", 750f, true), new DamageShare("燃焼", "", 250f, false) }, 7, 100f), MaxDamage: 4200f, MaxDps: 96.6f));
         saveRepo.RecordBattle(new BattleResult(800, 65f, 12, 0, 2, StageId.Nebula));
         using var appRepo = new AppRepo();
         using var progress = new ProgressRepo(saveRepo, appRepo);
@@ -169,11 +169,15 @@ public class CodexLogicTest : TestClass
         view.Selection.Infos.Count.ShouldBe(2);
         view.Selection.Infos[0].Tag.ShouldBe("撃墜");
         view.Selection.Infos[0].Body.ShouldContain("武器: ");
+        view.Selection.Infos[0].Stats.ShouldContain(new InfoStat("最大DMG", "4,200/分"));
+        view.Selection.Infos[0].Stats.ShouldContain(new InfoStat("最大DPS", "97"));
         view.Selection.Infos[1].Stats.ShouldBe(new[] { new InfoStat("レーザー", "75%"), new InfoStat("燃焼", "25%") });
         // 与ダメージがなければ、内訳は出さない
         logic.Input(new CodexLogic.Input.ItemPressed(0));
         view.Selection.Infos.Count.ShouldBe(1);
         view.Selection.Infos[0].Tag.ShouldBe("帰還");
+        // 最大値を測る前の古い記録では、最大値を出さない
+        view.Selection.Infos[0].Stats.ShouldNotContain(stat => stat.Label.StartsWith("最大"));
         logic.Input(new CodexLogic.Input.ItemPressed(2));
         view.Selection.Selected.ShouldBe(0);
 

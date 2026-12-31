@@ -28,7 +28,7 @@ size = Vector2(24, 24)
 [node name="07_SwarmEnemy" instance=ExtResource("1_base")]
 Kind = 5
 ExplosionRadius = 48.0
-ExplosionDamage = 5.0
+ExplosionDamage = 2.0
 BodyRadius = 16.0
 ScoreValue = 5
 MovementStrategyResource = SubResource("Resource_move")

@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://bea2wy36vov8h" path="res://assets/pixel/ui/bar_red.png" id="px_bar_red"]
 [ext_resource type="Texture2D" uid="uid://txqjubucijbe" path="res://assets/pixel/ui/bar_yellow.png" id="px_bar_yellow"]
 [ext_resource type="Script" path="res://src/common/effects/HoverFade.cs" id="18_fade"]
-[ext_resource type="PackedScene" path="res://src/battle_ui/AcquiredDetail.tscn" id="19_detail"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPopup.tscn" id="19_detail"]
 [ext_resource type="PackedScene" path="res://src/battle_ui/DamageCounter.tscn" id="20_damage"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_warning"]

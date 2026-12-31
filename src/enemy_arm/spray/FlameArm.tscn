@@ -1,0 +1,89 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/enemy_arm/spray/SprayArm.cs" id="1_arm"]
+[ext_resource type="Material" path="res://assets/pixel/fx/fx_add.tres" id="2_add"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/flame.png" id="3_flame"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/light.png" id="4_light"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/star.png" id="5_star"]
+
+[sub_resource type="Gradient" id="Gradient_cone"]
+offsets = PackedFloat32Array(0, 0.06, 0.3, 0.65, 1)
+colors = PackedColorArray(1, 1, 0.7, 0, 1, 0.88, 0.3, 1, 1, 0.45, 0.04, 1, 0.9, 0.12, 0.02, 0.8, 0.35, 0.03, 0.02, 0)
+
+[sub_resource type="Gradient" id="Gradient_core"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(1, 1, 0.9, 0, 1, 1, 0.75, 1, 1, 0.75, 0.2, 0.9, 1, 0.4, 0.05, 0)
+
+[sub_resource type="Curve" id="Curve_grow"]
+_data = [Vector2(0, 0.35), 0.0, 1.2, 0, 0, Vector2(1, 1), 0.3, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="Curve" id="Curve_shrink"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.2), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="FlameArm" type="Node2D"]
+script = ExtResource("1_arm")
+ConeRamp = SubResource("Gradient_cone")
+CoreRamp = SubResource("Gradient_core")
+FirstDelay = 1.5
+ChargeDuration = 0.9
+FireDuration = 2.2
+CoolDuration = 2.6
+Atk = 30.0
+
+[node name="Muzzle" type="Marker2D" parent="."]
+unique_name_in_owner = true
+
+[node name="ConeParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+z_index = 20
+material = ExtResource("2_add")
+emitting = false
+amount = 120
+lifetime = 0.5
+texture = ExtResource("3_flame")
+direction = Vector2(1, 0)
+gravity = Vector2(0, 0)
+angle_min = -180.0
+angle_max = 180.0
+angular_velocity_min = -240.0
+angular_velocity_max = 240.0
+scale_amount_min = 0.2
+scale_amount_max = 0.4
+scale_amount_curve = SubResource("Curve_grow")
+
+[node name="CoreParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+z_index = 20
+material = ExtResource("2_add")
+emitting = false
+amount = 30
+lifetime = 0.32
+texture = ExtResource("4_light")
+direction = Vector2(1, 0)
+gravity = Vector2(0, 0)
+angle_min = -180.0
+angle_max = 180.0
+angular_velocity_min = -240.0
+angular_velocity_max = 240.0
+scale_amount_min = 0.07
+scale_amount_max = 0.13
+scale_amount_curve = SubResource("Curve_shrink")
+
+[node name="EmberParticles" type="CPUParticles2D" parent="."]
+unique_name_in_owner = true
+z_index = 20
+material = ExtResource("2_add")
+emitting = false
+amount = 46
+lifetime = 0.6
+texture = ExtResource("5_star")
+direction = Vector2(1, 0)
+gravity = Vector2(0, 0)
+angle_min = -180.0
+angle_max = 180.0
+angular_velocity_min = -240.0
+angular_velocity_max = 240.0
+scale_amount_min = 0.035
+scale_amount_max = 0.07

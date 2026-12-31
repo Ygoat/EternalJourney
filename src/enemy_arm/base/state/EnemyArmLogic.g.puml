@@ -1,0 +1,28 @@
+@startuml EnemyArmState
+state "EnemyArmState" as EternalJourney_EnemyArm_Base_State_EnemyArmState {
+  state "Active" as EternalJourney_EnemyArm_Base_State_EnemyArmState_Active {
+    state "Arming" as EternalJourney_EnemyArm_Base_State_EnemyArmState_Arming
+    state "Charging" as EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging
+    state "Cooling" as EternalJourney_EnemyArm_Base_State_EnemyArmState_Cooling
+    state "Firing" as EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing
+  }
+  state "Idle" as EternalJourney_EnemyArm_Base_State_EnemyArmState_Idle
+}
+
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Active --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Idle : Removed
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Arming --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Arming : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Arming --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Cooling --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Cooling --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Cooling : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Cooling : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing : PhysicsProcess
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Idle --> EternalJourney_EnemyArm_Base_State_EnemyArmState_Arming : Spawned
+
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging : OnExit → Charge
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Charging : OnPhysicsProcess → Charge
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing : OnEnter → Firing
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing : OnExit → Firing, Progress
+EternalJourney_EnemyArm_Base_State_EnemyArmState_Firing : OnPhysicsProcess → Progress
+@enduml

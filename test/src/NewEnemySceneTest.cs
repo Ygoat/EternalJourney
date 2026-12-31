@@ -80,6 +80,33 @@ public class NewEnemySceneTest : TestClass
         }
     }
 
+    /// <summary>
+    /// 蛇行機は左右に揺れながら、通常機とほぼ同じ速さで船に近づく
+    /// </summary>
+    [Test]
+    public async Task WeaverClosesInAlmostAsFastAsTheNormalEnemy()
+    {
+        var start = new Vector2(360f, 0f);
+        var progress = new List<float>();
+        foreach (string scene in new List<string> { "01_NormalEnemy", "02_SineWaveEnemy" })
+        {
+            StandardEnemy enemy = await Spawn<StandardEnemy>(scene, start);
+            // 移動戦略はプールから出るときに作られる
+            enemy.OnAcquired();
+            enemy.Spawn(start, 0f);
+            float widest = 0f;
+            for (int i = 0; i < 240; i++)
+            {
+                enemy.OnPhysicsProcess(1f / 60f);
+                widest = Mathf.Max(widest, Mathf.Abs(enemy.GlobalPosition.X - start.X));
+            }
+            progress.Add(enemy.GlobalPosition.Y - start.Y);
+            (widest > 40f).ShouldBe(scene == "02_SineWaveEnemy", scene);
+            enemy.RemoveSelf();
+        }
+        progress[1].ShouldBeInRange(progress[0] * 0.8f, progress[0]);
+    }
+
     [Test]
     public async Task GuardianDrawsFireUntilItsShieldBreaks()
     {

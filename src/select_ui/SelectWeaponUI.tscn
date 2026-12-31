@@ -1,11 +1,12 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/select_ui/SelectWeaponUI.cs" id="1_weaponui"]
 [ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="90_info"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="91_back"]
 [ext_resource type="Script" path="res://src/ui_fx/TileTabs.cs" id="92_tabs"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/ship.png" id="px_ship"]
-[ext_resource type="Script" path="res://src/ui_fx/SynergyTags.cs" id="93_synergy"]
+[ext_resource type="Script" path="res://src/info_panel/SynergyTags.cs" id="93_synergy"]
+[ext_resource type="PackedScene" path="res://src/info_panel/InfoPopup.tscn" id="94_popup"]
 
 [node name="SelectWeaponUI" type="Control"]
 layout_mode = 3
@@ -28,24 +29,27 @@ theme_override_constants/margin_bottom = 100
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Rack" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_type_variation = &"BayPager"
+theme_type_variation = &"BayRack"
 
 [node name="WeaponTabs" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Rack"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 12
 script = ExtResource("92_tabs")
-TileSize = Vector2(182, 170)
+TileSize = Vector2(182, 152)
 SingleLine = true
-IconHeight = 92
+IconScale = 1.5
+IconHeight = 66
+NoteRise = 28.0
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 160)
+CompactThreshold = 1
+custom_minimum_size = Vector2(0, 178)
 layout_mode = 2
 size_flags_vertical = 3
 
@@ -59,12 +63,13 @@ theme_override_constants/separation = 10
 
 [node name="SynergyTags" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Deck/DeckRows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 32)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 1
 script = ExtResource("93_synergy")
 FontSize = 22
+PopupScene = ExtResource("94_popup")
 
 [node name="SlotArea" type="HBoxContainer" parent="MarginContainer/VBoxContainer/Deck/DeckRows"]
 layout_mode = 2
@@ -76,30 +81,66 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Slot0" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/LeftSlots"]
-theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(238, 62)
+custom_minimum_size = Vector2(244, 60)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
 toggle_mode = true
 text = "Slot0"
 icon_alignment = 0
+alignment = 0
+expand_icon = true
+
+[node name="SlotStatus0" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/LeftSlots/Slot0"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -19.0
+offset_right = -16.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
 
 [node name="Slot1" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/LeftSlots"]
-theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(238, 62)
+custom_minimum_size = Vector2(244, 60)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
 toggle_mode = true
 text = "Slot1"
 icon_alignment = 0
+alignment = 0
+expand_icon = true
+
+[node name="SlotStatus1" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/LeftSlots/Slot1"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -19.0
+offset_right = -16.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
 
 [node name="ShipImage" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 134)
+custom_minimum_size = Vector2(100, 108)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -112,26 +153,62 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Slot2" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/RightSlots"]
-theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(238, 62)
+custom_minimum_size = Vector2(244, 60)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
 toggle_mode = true
 text = "Slot2"
 icon_alignment = 0
+alignment = 0
+expand_icon = true
+
+[node name="SlotStatus2" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/RightSlots/Slot2"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -19.0
+offset_right = -16.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
 
 [node name="Slot3" type="Button" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/RightSlots"]
-theme_type_variation = &"BayTab"
 unique_name_in_owner = true
-custom_minimum_size = Vector2(238, 62)
+custom_minimum_size = Vector2(244, 60)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
 toggle_mode = true
 text = "Slot3"
 icon_alignment = 0
+alignment = 0
+expand_icon = true
+
+[node name="SlotStatus3" type="TextureRect" parent="MarginContainer/VBoxContainer/Deck/DeckRows/SlotArea/RightSlots/Slot3"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -48.0
+offset_top = -19.0
+offset_right = -16.0
+offset_bottom = 13.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
 
 [node name="Buttons" type="HBoxContainer" parent="."]
 layout_mode = 1

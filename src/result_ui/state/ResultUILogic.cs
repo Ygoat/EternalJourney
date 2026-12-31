@@ -254,7 +254,8 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
     public static Output.UpdateDisplay ToDisplay(BattleResult result, RecordOutcome outcome) => new(
         $"Score: {result.Score}",
         $"Time: {TimeText.Format(result.TimeSeconds)}",
-        $"Threat LV {result.ThreatLevel}   Kills {result.Kills}   Boss {result.Bosses}",
+        $"Threat LV {result.ThreatLevel}   Kills {result.Kills}   Boss {result.Bosses}\n"
+            + $"Max DMG {CompactNumber.Of((int)result.MaxDamage)}/min   Max DPS {CompactNumber.Of((int)MathF.Round(result.MaxDps))}",
         $"Best: {outcome.Records.BestScore}   {TimeText.Format(outcome.Records.BestTimeSeconds)}",
         outcome.IsBestScore || outcome.IsBestTime);
 

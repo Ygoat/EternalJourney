@@ -269,17 +269,24 @@ public partial class CodexLogic : LogicBlock, ICodexLogic
     public static IReadOnlyList<InfoEntry> Describe(BattleRecord record)
     {
         string stage = StageCatalog.Get(record.Stage).Name;
+        var stats = new List<InfoStat>
+        {
+            new("スコア", ProgressText.Cores(record.Score)),
+            new("時間", TimeText.Format(record.TimeSeconds)),
+            new("脅威", $"LV {record.ThreatLevel}"),
+            new("撃破", ProgressText.Cores(record.Kills)),
+            new("ボス", $"{record.Bosses}"),
+        };
+        // 最大値を測る前の古い記録には、値がない
+        if (record.MaxDamage > 0f)
+        {
+            stats.Add(new("最大DMG", $"{ProgressText.Cores((int)record.MaxDamage)}/分"));
+            stats.Add(new("最大DPS", ProgressText.Cores((int)MathF.Round(record.MaxDps))));
+        }
         var result = new InfoEntry(
             DateOf(record), stage, record.Sunk ? "撃墜" : "帰還",
             record.Loadout is Loadout loadout ? BuildInfo.BodyOf(loadout) : "",
-            new[]
-            {
-                new InfoStat("スコア", ProgressText.Cores(record.Score)),
-                new InfoStat("時間", TimeText.Format(record.TimeSeconds)),
-                new InfoStat("脅威", $"LV {record.ThreatLevel}"),
-                new InfoStat("撃破", ProgressText.Cores(record.Kills)),
-                new InfoStat("ボス", $"{record.Bosses}"),
-            });
+            stats);
         InfoStat[] shares = DamageStats(record.Damage);
         return shares.Length == 0
             ? new[] { result }

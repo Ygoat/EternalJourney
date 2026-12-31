@@ -5,6 +5,7 @@ using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
 using EternalJourney.ResultUI.State;
+using EternalJourney.UiFx;
 using Godot;
 
 /// <summary>
@@ -112,9 +113,10 @@ public partial class DamageList : VBoxContainer, IDamageList
             SizeFlagsVertical = SizeFlags.ShrinkCenter,
         };
         label.AddThemeFontSizeOverride("font_size", FontSize);
-        if (best)
+        // 状態異常の名前は、その状態異常の色にする
+        if ((StatusText.ColorOf(text) ?? (best ? BestColor : (Color?)null)) is Color color)
         {
-            label.AddThemeColorOverride("font_color", BestColor);
+            label.AddThemeColorOverride("font_color", color);
         }
         return label;
     }

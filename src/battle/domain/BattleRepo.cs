@@ -169,7 +169,13 @@ public interface IBattleRepo : IDisposable
     /// <summary>
     /// ボス接近を警告する
     /// </summary>
-    public void NotifyBossWarning();
+    /// <param name="boss">来るボス</param>
+    public void NotifyBossWarning(BossKind boss);
+
+    /// <summary>
+    /// 今のボス（警告が出たときに決まる）
+    /// </summary>
+    public BossKind CurrentBoss { get; }
 
     /// <summary>
     /// ボスの耐久の変化イベント（現在値・最大値）
@@ -444,6 +450,16 @@ public interface IBattleRepo : IDisposable
     /// 今の DPS（敵に与えた、1秒あたりのダメージ）
     /// </summary>
     public float Dps { get; }
+
+    /// <summary>
+    /// 1分間に与えた最大のダメージ
+    /// </summary>
+    public float MaxMinuteDamage { get; }
+
+    /// <summary>
+    /// 最大の DPS
+    /// </summary>
+    public float MaxDps { get; }
 
     /// <summary>
     /// ダメージを積み上げる時間を進める。戦闘時間の1分ごとに、積み上げたダメージに応じたスコアを加算し、0 に戻す
@@ -911,9 +927,15 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void NotifyBossWarning()
+    public BossKind CurrentBoss { get; private set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyBossWarning(BossKind boss)
     {
-        _tally.BossMet(Stage.Boss);
+        CurrentBoss = boss;
+        _tally.BossMet(boss);
         BossWarning?.Invoke();
     }
 
@@ -938,7 +960,7 @@ public class BattleRepo : IBattleRepo
     public void NotifyBossDefeated()
     {
         BossDefeatedCount++;
-        _tally.BossDefeated(Stage.Boss);
+        _tally.BossDefeated(CurrentBoss);
         BossDefeated?.Invoke();
     }
 
@@ -1137,6 +1159,16 @@ public class BattleRepo : IBattleRepo
     /// <inheritdoc/>
     /// </summary>
     public float Dps => _damageMeter.Dps;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float MaxMinuteDamage => _damageMeter.MaxTotal;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float MaxDps => _damageMeter.MaxDps;
 
     /// <summary>
     /// <inheritdoc/>

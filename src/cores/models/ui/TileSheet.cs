@@ -12,7 +12,9 @@ using EternalJourney.Cores.Models.Skill;
 /// <param name="IconPath">アイコン</param>
 /// <param name="Locked">まだ解放していないか</param>
 /// <param name="Tone">効果の系統（アイコンの色）</param>
-public readonly record struct TileView(string Name, string IconPath, bool Locked = false, EffectTone Tone = EffectTone.None);
+/// <param name="BadgePath">左上に添える小さなアイコン（武器の状態異常。空なら出さない）</param>
+public readonly record struct TileView(
+    string Name, string IconPath, bool Locked = false, EffectTone Tone = EffectTone.None, string BadgePath = "");
 
 /// <summary>
 /// 開いている場所（どのタブの、何ページ目か）

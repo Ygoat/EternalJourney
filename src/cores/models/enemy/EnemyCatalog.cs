@@ -14,13 +14,14 @@ using System.Linq;
 public sealed record EnemyInfo(EnemyKind Kind, string Name, string Trait, string Description, string IconPath);
 
 /// <summary>
-/// ボス1種類の紹介（図鑑に載せる。名前と居場所は StageCatalog が持つ）
+/// ボス1種類の紹介（図鑑に載せる。居場所は StageCatalog が持つ）
 /// </summary>
 /// <param name="Kind">種類</param>
+/// <param name="Name">名前</param>
 /// <param name="Trait">戦い方を表す短い言葉</param>
 /// <param name="Description">説明文</param>
 /// <param name="IconPath">絵</param>
-public sealed record BossInfo(BossKind Kind, string Trait, string Description, string IconPath);
+public sealed record BossInfo(BossKind Kind, string Name, string Trait, string Description, string IconPath);
 
 /// <summary>
 /// 敵の紹介のマスタ（強さや出現のルールは EnemyWave が持つ）
@@ -50,14 +51,22 @@ public static class EnemyCatalog
     };
 
     /// <summary>
-    /// すべてのボス（ステージの順）
+    /// すべてのボス
     /// </summary>
     public static readonly IReadOnlyList<BossInfo> Bosses = new BossInfo[]
     {
-        new(BossKind.Flagship, "砲撃", "4門の砲で撃ち続ける", IconOf("boss")),
-        new(BossKind.Barrage, "弾幕", "回りながら輪状に弾をばらまく。撃ち終えた後に隙ができる", IconOf("barrage")),
-        new(BossKind.Summoner, "召喚", "味方を次々に呼び寄せる。呼んでいる間は無防備になる", IconOf("summoner")),
-        new(BossKind.Citadel, "部位破壊", "左右の砲台を壊すまで、本体にはほとんど攻撃が通らない", IconOf("citadel")),
+        new(BossKind.Flagship, "旗艦", "砲撃", "4門の砲で撃ち続ける", IconOf("boss")),
+        new(BossKind.Barrage, "弾幕機", "弾幕", "回りながら輪状に弾をばらまく。撃ち終えた後に隙ができる", IconOf("barrage")),
+        new(BossKind.Summoner, "母艦", "召喚", "味方を次々に呼び寄せる。呼んでいる間は無防備になる", IconOf("summoner")),
+        new(BossKind.Citadel, "要塞砲台", "部位破壊", "左右の砲台を壊すまで、本体にはほとんど攻撃が通らない", IconOf("citadel")),
+        new(BossKind.Burner, "焼却艦", "火炎放射", "船のそばまで寄り、2門の火炎放射器で焼く。ナパーム弾も撃つ", IconOf("burner")),
+        new(BossKind.Miner, "機雷敷設艦", "機雷", "機雷とクラスター弾をまきながら、船のまわりを移っていく", IconOf("miner")),
+        new(BossKind.Prism, "光刃機", "薙ぎ払い", "2本のレーザーを交差させて薙ぎ払う。溜めの予告線が合図", IconOf("prism")),
+        new(BossKind.Storm, "雷雲機", "雷撃", "船のまわりを回りながら、雷撃弾とプラズマ球を浴びせる", IconOf("storm")),
+        new(BossKind.Reaper, "死神", "強襲", "残像を残して一気に背後へ回り、刃と狙撃弾で攻める。装甲は薄い", IconOf("reaper")),
+        new(BossKind.Plague, "疫病艦", "毒霧", "広い毒霧と、追いかけてくるミサイルを使い分ける", IconOf("plague")),
+        new(BossKind.Cannon, "主砲艦", "極太レーザー", "長く力を溜めて、極太のレーザーを放つ。溜めている間に畳みかけたい", IconOf("cannon")),
+        new(BossKind.Emperor, "皇帝機", "全兵装", "火炎・レーザー・ミサイルをすべて積み、自在に動き回る最強の機体", IconOf("emperor")),
     };
 
     public static BossInfo Get(BossKind kind) => Bosses.First(boss => boss.Kind == kind);

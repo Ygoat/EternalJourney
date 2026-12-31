@@ -233,6 +233,32 @@ public class EnemySpawnerLogicTest : TestClass
     }
 
     [Test]
+    public void BossesOfTheStageTakeTurns()
+    {
+        using var repo = new BattleRepo();
+        repo.SetStage(StageCatalog.Get(StageId.Nebula));
+        var rec = new Recorder();
+        var logic = Create(repo, rec);
+        Run(logic, EnemyWave.FIRST_BOSS_TIME + EnemyWave.WARNING_DURATION + 0.5f);
+        for (int i = 0; i < 8; i++)
+        {
+            // 警告に出した名前と、出てくるボスは同じ
+            rec.Bosses[^1].Kind.ShouldBe(repo.CurrentBoss);
+            logic.Input(new EnemySpawnerLogic.Input.BossDefeated());
+            Run(logic, EnemyWave.BOSS_INTERVAL + EnemyWave.WARNING_DURATION + 0.5f);
+        }
+        BossKind[] kinds = rec.Bosses.Select(boss => boss.Kind).ToArray();
+        kinds.Length.ShouldBe(9);
+        foreach (BossKind[] round in kinds.Chunk(3))
+        {
+            // 3体が1回ずつ出そろってから、次の順番に入る
+            round.ShouldBe(repo.Stage.Bosses, ignoreOrder: true);
+        }
+        kinds.Zip(kinds.Skip(1)).ShouldAllBe(pair => pair.First != pair.Second);
+        logic.Dispose();
+    }
+
+    [Test]
     public void BossOfTheStageCallsReinforcements()
     {
         using var repo = new BattleRepo();
@@ -244,7 +270,7 @@ public class EnemySpawnerLogicTest : TestClass
         rec.Spawned.ShouldBeEmpty();
 
         Run(logic, EnemyWave.FIRST_BOSS_TIME + EnemyWave.WARNING_DURATION + 0.3f);
-        rec.Bosses.ShouldHaveSingleItem().Kind.ShouldBe(BossKind.Summoner);
+        repo.Stage.Bosses.ShouldContain(rec.Bosses.ShouldHaveSingleItem().Kind);
         rec.Spawned.Clear();
         repo.RequestReinforcement(EnemyKind.Kamikaze);
         rec.Spawned.ShouldNotBeEmpty();

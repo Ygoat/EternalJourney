@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Cores.Models.Enemy;
 using EternalJourney.Cores.Models.Navigators;
 using EternalJourney.Cores.Models.Research;
 using Godot;
@@ -71,7 +72,7 @@ public class NavigatorTalkLogicTest : TestClass
         int finished = 0;
         NavigatorTalkLogic logic = Create(battleRepo, spoken, () => finished++);
 
-        battleRepo.NotifyBossWarning();
+        battleRepo.NotifyBossWarning(BossKind.Flagship);
         spoken.Count.ShouldBe(1);
         Wait(logic, NavigatorTalkLogic.SHOW_TIME);
         finished.ShouldBe(1);

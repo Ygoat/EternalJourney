@@ -46,6 +46,16 @@ public sealed record BattleRecord
     public DamageReport? Damage { get; init; }
 
     /// <summary>
+    /// 1分間に与えた最大のダメージ（古い記録では 0）
+    /// </summary>
+    public float MaxDamage { get; init; }
+
+    /// <summary>
+    /// 最大の DPS（古い記録では 0）
+    /// </summary>
+    public float MaxDps { get; init; }
+
+    /// <summary>
     /// バトルの結果から作る
     /// </summary>
     public static BattleRecord Of(BattleResult result, Loadout? loadout, DateTimeOffset endedAt) => new()
@@ -60,6 +70,8 @@ public sealed record BattleRecord
         Sunk = result.Sunk,
         Loadout = loadout,
         Damage = result.Damage,
+        MaxDamage = result.MaxDamage,
+        MaxDps = result.MaxDps,
     };
 }
 

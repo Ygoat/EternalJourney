@@ -65,22 +65,12 @@ vertical_alignment = 2
 
 [node name="Caption" type="Label" parent="Gauge"]
 unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -26.0
-offset_right = -12.0
-grow_horizontal = 2
-grow_vertical = 0
+layout_mode = 0
 theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.1, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
-text = "DAMAGE"
-horizontal_alignment = 2
+text = "DMG"
+horizontal_alignment = 0
 vertical_alignment = 1
 
 [node name="DpsLabel" type="Label" parent="Gauge"]
@@ -91,7 +81,7 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = 10.0
+offset_left = -150.0
 offset_top = -26.0
 offset_right = 150.0
 grow_horizontal = 2
@@ -100,7 +90,7 @@ theme_override_colors/font_outline_color = Color(0.02, 0.03, 0.1, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
 text = "DPS 0"
-horizontal_alignment = 0
+horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Fade" type="Node" parent="Gauge"]
@@ -123,7 +113,7 @@ theme_override_colors/font_color = Color(1, 0.95, 0.75, 1)
 theme_override_colors/font_outline_color = Color(0.15, 0.07, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
-text = "DAMAGE 0"
+text = "DMG 0"
 horizontal_alignment = 1
 
 [node name="BonusScore" type="Label" parent="Bonus"]

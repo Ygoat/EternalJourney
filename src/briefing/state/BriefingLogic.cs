@@ -116,7 +116,7 @@ public partial class BriefingLogic : LogicBlock, IBriefingLogic
         /// <param name="Name">ビルドの名前</param>
         /// <param name="Items">装備</param>
         /// <param name="Synergies">積んだ武器で起こせる掛け合わせの札</param>
-        public readonly record struct ItemsChanged(string Name, IReadOnlyList<EquipmentSlot> Items, IReadOnlyList<TileMark> Synergies);
+        public readonly record struct ItemsChanged(string Name, IReadOnlyList<EquipmentSlot> Items, IReadOnlyList<SynergyTag> Synergies);
 
         /// <summary>
         /// 説明を出している項目が変わった
@@ -251,7 +251,7 @@ public abstract partial record BriefingState : LogicBlockState
                 }
                 _items = EquipmentInfo.Slots(Build, Get<IProgressRepo>().Progress.Value);
                 Output(new BriefingLogic.Output.PageChanged(false));
-                Output(new BriefingLogic.Output.ItemsChanged(Name, _items, TileMark.ReactionTags(Build.Weapons)));
+                Output(new BriefingLogic.Output.ItemsChanged(Name, _items, SynergyTag.ListOf(Build.Weapons)));
                 Select(BriefingLogic.FIRST_ITEM);
             });
         }

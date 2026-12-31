@@ -30,7 +30,7 @@ theme_override_constants/separation = 20
 
 [node name="Rack" type="PanelContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_type_variation = &"BayPager"
+theme_type_variation = &"BayRack"
 
 [node name="SpSkillTabs" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Rack"]
 unique_name_in_owner = true

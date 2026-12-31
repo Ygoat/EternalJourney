@@ -1,5 +1,6 @@
 [gd_scene load_steps=22 format=3 uid="uid://brbkk7msm1p13"]
 
+[ext_resource type="Script" path="res://src/ship/RepairMotes.cs" id="20_motes"]
 [ext_resource type="Script" path="res://src/ship/Ship.cs" id="1_78rl6"]
 [ext_resource type="PackedScene" uid="uid://hce48dum5bam" path="res://src/common/base_entity/BaseEntity.tscn" id="1_y0q76"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_lsy2c"]
@@ -152,6 +153,11 @@ Speed = 10.0
 BrightnessMin = 0.8
 BrightnessMax = 1.3
 ScaleJitter = 0.02
+
+[node name="RepairMotes" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 6
+script = ExtResource("20_motes")
 
 [node name="SpaceDrift" type="Node" parent="."]
 unique_name_in_owner = true

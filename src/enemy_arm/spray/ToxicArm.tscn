@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" path="res://src/enemy_arm/spray/FlameArm.tscn" id="1_base"]
+
+[sub_resource type="Gradient" id="Gradient_cone"]
+offsets = PackedFloat32Array(0, 0.08, 0.4, 0.75, 1)
+colors = PackedColorArray(0.9, 1, 0.7, 0, 0.6, 1, 0.35, 0.8, 0.3, 0.8, 0.2, 0.7, 0.2, 0.55, 0.25, 0.4, 0.1, 0.3, 0.15, 0)
+
+[sub_resource type="Gradient" id="Gradient_core"]
+offsets = PackedFloat32Array(0, 0.15, 0.6, 1)
+colors = PackedColorArray(0.95, 1, 0.8, 0, 0.7, 1, 0.4, 0.8, 0.4, 0.8, 0.2, 0.6, 0.2, 0.5, 0.1, 0)
+
+[node name="ToxicArm" instance=ExtResource("1_base")]
+SpreadDeg = 84.0
+Reach = 250.0
+Color = Color(0.45, 1, 0.35, 1)
+ConeRamp = SubResource("Gradient_cone")
+CoreRamp = SubResource("Gradient_core")

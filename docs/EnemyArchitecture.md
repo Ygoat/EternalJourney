@@ -130,6 +130,14 @@ class CitadelEnemy {
     部位破壊型ボス
 }
 
+class BossEnemy {
+    特別な兵装を積んだボス
+}
+
+class EnemyArm {
+    兵装（レーザー・火炎・毒霧）
+}
+
 class CitadelPart {
     部位破壊型ボスの砲台
 }
@@ -155,6 +163,8 @@ StandardEnemy <|-- LeechEnemy
 StandardEnemy <|-- BarrageEnemy
 StandardEnemy <|-- SummonerEnemy
 StandardEnemy <|-- CitadelEnemy
+StandardEnemy <|-- BossEnemy
+BossEnemy "1" *-- "0..3" EnemyArm
 BaseEnemy <|-- CitadelPart
 CitadelEnemy "1" *-- "2" CitadelPart
 
@@ -232,6 +242,12 @@ class StopAndGoMovementStrategy {
     移動と停止を繰り返し
 }
 
+class BossMovementStrategy {
+    ボスの移動
+    --
+    船のまわりの道を緩急をつけて移る
+}
+
 class MovementStrategyFactory {
     {static} + Create(type) : IMovementStrategy
 }
@@ -240,6 +256,7 @@ IMovementStrategy <|.. LinearMovementStrategy
 IMovementStrategy <|.. SineWaveMovementStrategy
 IMovementStrategy <|.. HomingMovementStrategy
 IMovementStrategy <|.. StopAndGoMovementStrategy
+IMovementStrategy <|.. BossMovementStrategy
 
 MovementStrategyFactory ..> IMovementStrategy : 生成
 @enduml
@@ -260,7 +277,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 周回・隊列型 | もともと船体の外（半径 300px 以上）を回るので、よける処理はない |
 
 - 機体の大きさはシーンの `BodyRadius` で決める。新しい敵を足すときは、絵の半径に合わせて設定する
-- ボスの `HoverDistance` は、止まった位置で `BodyRadius` が船体に触れない値にする（触れると手前で押し戻される）
+- ボスの道（`BossMovementStrategyResource` の `SideDistance`・`FrontDistance`・`RearDistance`）は、`BodyRadius` が船体に触れない距離にする（触れると手前で押し戻される）
 
 ## 敵が落とすもの
 
@@ -325,9 +342,48 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | ステージ | ボス | シーン | 決まり |
 | --- | --- | --- | --- |
 | 小惑星帯 | 旗艦 | `06_BossEnemy.tscn` | 撃ち続ける（`StandardEnemy` のまま） |
+| 小惑星帯 | 焼却艦 | `20_BurnerBoss.tscn` | 船のそばまで寄り、2門の火炎放射器で焼く。ナパーム弾も撃つ |
+| 小惑星帯 | 機雷敷設艦 | `21_MinerBoss.tscn` | 船のまわりを移りながら、機雷とクラスター弾をまく。拡散弾も撃つ |
 | 星雲 | 弾幕機 | `11_BarrageBoss.tscn` | 溜め → 輪状の弾を回しながら撃つ、を繰り返す。耐久が半分を切ると、逆回りの輪が1つ増える |
+| 星雲 | 光刃機 | `22_PrismBoss.tscn` | 溜めの予告線のあと、2本のレーザーを交差させて薙ぎ払う |
+| 星雲 | 雷雲機 | `23_StormBoss.tscn` | 止まらずに回りながら、雷撃弾とプラズマ球を浴びせる |
 | 廃船の墓場 | 母艦 | `12_SummonerBoss.tscn` | 盾を張って撃つ（ダメージ半減）→ 盾を下ろして増援を呼ぶ（ダメージ増）、を繰り返す |
+| 廃船の墓場 | 死神 | `24_ReaperBoss.tscn` | 何度も後ろへ回り込み、往復する刃と狙撃弾で攻める |
+| 廃船の墓場 | 疫病艦 | `25_PlagueBoss.tscn` | 広い毒霧と、追尾するミサイルを使い分ける |
 | 敵要塞 | 要塞砲台 | `13_CitadelBoss.tscn` | 左右の砲台が残っている間、本体にはほとんど効かない。すべて壊すと炉心がむき出しになり、本体の砲が撃ち始める |
+
+| 敵要塞 | 主砲艦 | `26_CannonBoss.tscn` | 長く溜めてから、極太のレーザーを撃つ。ミサイルも撃つ |
+| 敵要塞 | 皇帝機 | `27_EmperorBoss.tscn` | 火炎・2門のレーザー・ミサイルをすべて積む |
+
+1つのステージにボスは3体いる（`StageDefinition.Bosses`）。戦闘のたびに順番を混ぜ、3体と戦い終えるまで同じボスは出ない（`EnemyWave.ShuffleBosses`）。次に来るボスは警告のときに決まり、`IBattleRepo.CurrentBoss` で分かる。
+
+### ボスの動き
+
+`BossMovementStrategy` が、船を囲む道（`BossCourse`。角の丸い輪）の上で「構える → 移る」を繰り返す。移り方は `BossManeuver` から選び、同じものは続けない。
+
+| 身のこなし | 動き |
+| --- | --- |
+| `Front` | 正面へ戻る |
+| `Corner` | 四隅のどれかへ移る |
+| `Flank` | 真横に付ける |
+| `Behind` | 少し引いて身構えてから、一気に後ろへ回り込む。後ろにいれば正面へ突き抜ける |
+| `Circle` | 船のまわりを1周する |
+
+- `Front`・`Corner`・`Flank` は、ゆっくり移るときと素早く移るときがある
+- どれを使うかはシーンの `Maneuvers`、構える長さは `HoldDuration`、全体の速さは `Status.Spd`（1.3 で等倍）で決める
+- 速く動いている間は `DashTrail` が残像を出す
+
+### ボスの兵装
+
+ふつうの砲（`StandardWeapon`）のほかに、`src/enemy_arm/` の兵装を子ノードに置ける。`BossEnemy` が拾って動かす。
+
+| 兵装 | シーン | 決まり |
+| --- | --- | --- |
+| レーザー | `beam/BeamArm.tscn` | 溜めの予告線のあと照射する。`SweepDeg` を入れるとなぎ払う |
+| 火炎・毒霧 | `spray/FlameArm.tscn`・`spray/ToxicArm.tscn` | 扇形に届く範囲だけ傷つける。絵は船体の縁で止める |
+
+- 時間割は `EnemyArmLogic`（出現 → 溜め → 照射 → 休み）で共通。長さと威力（1秒あたり）はシーンで決める
+- 船体に当たっている間だけ傷つける。向きを変えれば外れるので、機体の向きの速さ（`BodyTurnRate`）も効く
 
 ### 作りの決まり
 
@@ -340,7 +396,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 ### ステージを足す手順
 
 1. `StageId` と `StageCatalog.All` に1行足す（`StageId` は名前でセーブされる。後から名前を変えない）
-2. ボスを足すなら、`BossKind`・シーン・`EnemySpawner` の工場を足す
+2. ボスを足すなら、`BossKind`・`EnemyCatalog.Bosses`・シーン・`EnemySpawner` の工場を足し、`StageCatalog` の `Bosses` に並べる
 3. `BgmTrack` と `BgmPlayer` に曲を、`SpaceBackdrop.tscn` の `Themes` に背景を足す（`StageId` と同じ順）
 4. 選択画面の絵を `tools/art/stage_thumbs.py` で作る
 
@@ -368,8 +424,8 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 
 | 条件 | 目安 |
 | --- | --- |
-| 小惑星帯・強化なし | 18〜22 分（4構成） |
-| 小惑星帯・強化レベル5 | 21〜27 分（3構成） |
+| 小惑星帯・強化なし | 4〜19 分、中央値 8 分（2構成 × 6試合） |
+| 小惑星帯・強化レベル5 | 18〜20 分（4構成） |
 | 墓場（強化レベル6）・敵要塞（9） | 構成の向き不向きが大きく、3〜21 分 |
 
 - 脅威レベルは60秒ごとに上がる。LV 16 まではゆるやかで、その先は1レベルごとに耐久と攻撃力が 1.2 倍になり、20分前後で終わりが来る（`EnemyWave.ENDLESS_LEVEL`・`ENDLESS_GROWTH`）
@@ -429,6 +485,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | `SineWaveMovementStrategy.cs` | `src/enemy/strategies/movement/` | サインウェーブ移動 |
 | `HomingMovementStrategy.cs` | `src/enemy/strategies/movement/` | ホーミング移動 |
 | `StopAndGoMovementStrategy.cs` | `src/enemy/strategies/movement/` | 停止/移動繰り返し |
+| `BossMovementStrategy.cs`・`BossCourse.cs` | `src/enemy/strategies/movement/` | ボスの移動と、船を囲む道 |
 
 ### ファクトリ
 | ファイル | パス | 説明 |

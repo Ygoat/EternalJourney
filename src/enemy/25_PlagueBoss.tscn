@@ -1,0 +1,133 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
+[ext_resource type="Script" path="res://src/enemy/boss/BossEnemy.cs" id="2_script"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="3_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/BossMovementStrategyResource.cs" id="4_move"]
+[ext_resource type="Script" path="res://src/enemy/boss/DashTrail.cs" id="5_trail"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="6_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_plague.tres" id="7_hull"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_plague_g.png" id="8_hullg"]
+[ext_resource type="PackedScene" path="res://src/weapon/19_SwarmMissileWeapon.tscn" id="w_swarm"]
+[ext_resource type="PackedScene" path="res://src/weapon/15_VirusWeapon.tscn" id="w_virus"]
+[ext_resource type="PackedScene" path="res://src/enemy_arm/spray/ToxicArm.tscn" id="a_toxic"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("4_move")
+Maneuvers = Array[int]([1, 2, 3, 0])
+SideDistance = 250.0
+FrontDistance = 325.0
+RearDistance = 292.0
+HoldDuration = 2.8
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("3_status")
+MaxDur = 285.0
+CurrentDur = 285.0
+Atk = 3.0
+Spd = 1.2
+Def = 60.0
+Size = 3.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(116, 132)
+
+[sub_resource type="Resource" id="Resource_fire0"]
+script = ExtResource("3_status")
+Spd = 2.4
+
+[sub_resource type="Resource" id="Resource_fire1"]
+script = ExtResource("3_status")
+Spd = 0.5
+
+[node name="25_PlagueBoss" instance=ExtResource("1_boss")]
+script = ExtResource("2_script")
+ExplosionRadius = 230.0
+ExplosionDamage = 60.0
+BodyRadius = 74.0
+BodyTurnRate = 0.08
+ScoreValue = 500
+MovementStrategyResource = SubResource("Resource_move")
+IsBoss = true
+ArrangeGuns = false
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+texture = ExtResource("7_hull")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.7, 0.7)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -36)
+scale = Vector2(0.88, 0.74)
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("6_glowmat")
+texture = ExtResource("8_hullg")
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="DashTrail" type="Node2D" parent="." node_paths=PackedStringArray("Source")]
+z_index = -1
+script = ExtResource("5_trail")
+Color = Color(0.5, 1, 0.4, 0.5)
+Source = NodePath("../Sprite2D")
+
+[node name="Swarm" parent="." instance=ExtResource("w_swarm")]
+position = Vector2(-6, 0)
+MountAtkMultiplier = 2.4
+Status = SubResource("Resource_fire0")
+BulletScale = 1.4
+PelletSpreadDeg = 34.0
+
+[node name="Sprite2D" parent="Swarm"]
+visible = false
+
+[node name="LeftVirus" parent="." instance=ExtResource("w_virus")]
+position = Vector2(24, -40)
+MountAtkMultiplier = 1.6
+Status = SubResource("Resource_fire1")
+BulletScale = 1.4
+EnemyTraitCapacityScale = 0.3
+
+[node name="Sprite2D" parent="LeftVirus"]
+visible = false
+
+[node name="RightVirus" parent="." instance=ExtResource("w_virus")]
+position = Vector2(24, 40)
+MountAtkMultiplier = 1.6
+Status = SubResource("Resource_fire1")
+BulletScale = 1.4
+EnemyTraitCapacityScale = 0.3
+
+[node name="Sprite2D" parent="RightVirus"]
+visible = false
+
+[node name="Mist" parent="." instance=ExtResource("a_toxic")]
+position = Vector2(38, 0)
+FirstDelay = 1.8
+FireDuration = 2.6
+CoolDuration = 2.4
+Atk = 42.0
+
+[node name="Muzzle" parent="Mist"]
+position = Vector2(12, 0)
+
+[node name="ConeParticles" parent="Mist"]
+position = Vector2(12, 0)
+
+[node name="CoreParticles" parent="Mist"]
+position = Vector2(12, 0)
+
+[node name="EmberParticles" parent="Mist"]
+position = Vector2(12, 0)
+
+[editable path="Swarm"]
+[editable path="LeftVirus"]
+[editable path="RightVirus"]
+[editable path="Mist"]

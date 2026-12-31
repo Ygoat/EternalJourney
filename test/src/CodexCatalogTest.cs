@@ -76,7 +76,7 @@ public class CodexCatalogTest : TestClass
         repo.Findings.ShouldBeEmpty();
         repo.SetStage(StageCatalog.Get(StageId.Nebula));
 
-        repo.NotifyBossWarning();
+        repo.NotifyBossWarning(BossKind.Barrage);
         repo.Findings["Boss.Barrage"].ShouldBe(0);
         repo.NotifyBossDefeated();
         repo.Findings["Boss.Barrage"].ShouldBe(1);

@@ -88,7 +88,11 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
     /// </summary>
     private float _elapsedTime;
 
-    private const float BodyRotationSpeed = 0.03f;
+    /// <summary>
+    /// 船へ向き直る速さ（1フレームで縮める角度の割合）
+    /// </summary>
+    [Export]
+    public float BodyTurnRate { get; set; } = 0.03f;
 
     /// <summary>
     /// スコア値
@@ -282,7 +286,7 @@ public partial class StandardEnemy : BaseEnemy, IStandardEnemy
         if (ship != null)
         {
             Vector2 dir = GlobalPosition.DirectionTo(ship.AimPointFrom(GlobalPosition));
-            GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BodyRotationSpeed * moveScale);
+            GlobalRotation = Mathf.LerpAngle(GlobalRotation, dir.Angle(), BodyTurnRate * moveScale);
         }
 
         // PhysicsProcess入力（移動戦略を使用）

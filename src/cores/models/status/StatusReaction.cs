@@ -48,9 +48,9 @@ public enum StatusReaction
 /// <param name="Second">組になる属性</param>
 /// <param name="Detonates">起爆型（両方が Lv3 になった瞬間に1回起きる）か。false なら継続型</param>
 /// <param name="Name">表示名</param>
-/// <param name="Effect">短い説明</param>
+/// <param name="Detail">くわしい説明（数値は data/masters/StatusConfig.json と合わせる。ずれるとテストが失敗する）</param>
 public sealed record StatusReactionDefinition(
-    StatusReaction Reaction, StatusElement First, StatusElement Second, bool Detonates, string Name, string Effect)
+    StatusReaction Reaction, StatusElement First, StatusElement Second, bool Detonates, string Name, string Detail)
 {
     /// <summary>
     /// その属性が組に入っているか
@@ -78,16 +78,26 @@ public static class StatusReactions
     /// </summary>
     public static readonly IReadOnlyList<StatusReactionDefinition> All = new StatusReactionDefinition[]
     {
-        new(StatusReaction.ThermalShock, StatusElement.Burn, StatusElement.Freeze, true, "熱衝撃", "大ダメージ"),
-        new(StatusReaction.Deflagration, StatusElement.Corrosion, StatusElement.Burn, true, "爆燃", "まわりごと爆発"),
-        new(StatusReaction.Shatter, StatusElement.Freeze, StatusElement.ArmorBreak, true, "粉砕", "次の破甲弾が強くなる"),
-        new(StatusReaction.Halt, StatusElement.Freeze, StatusElement.Shock, true, "停止", "動きと射撃を止める"),
-        new(StatusReaction.Misfire, StatusElement.Burn, StatusElement.Shock, false, "暴発", "燃焼の自損が増える"),
-        new(StatusReaction.Spreadfire, StatusElement.Burn, StatusElement.ArmorBreak, false, "延焼", "燃焼が防御を無視する"),
-        new(StatusReaction.Permeation, StatusElement.Corrosion, StatusElement.Freeze, false, "浸透", "腐食が減らなくなる"),
-        new(StatusReaction.Electrolysis, StatusElement.Corrosion, StatusElement.Shock, false, "電解", "腐食が速く回る"),
-        new(StatusReaction.Collapse, StatusElement.Corrosion, StatusElement.ArmorBreak, false, "崩壊", "防御が下がり続ける"),
-        new(StatusReaction.Leakage, StatusElement.Shock, StatusElement.ArmorBreak, false, "漏電", "当てるたびに放電する"),
+        new(StatusReaction.ThermalShock, StatusElement.Burn, StatusElement.Freeze, true, "熱衝撃",
+            "両方がそろった瞬間に、状態異常の威力の30倍のダメージを与える。"),
+        new(StatusReaction.Deflagration, StatusElement.Corrosion, StatusElement.Burn, true, "爆燃",
+            "両方がそろった瞬間に爆発し、まわりの敵ごと状態異常の威力の15倍のダメージを与える。"),
+        new(StatusReaction.Shatter, StatusElement.Freeze, StatusElement.ArmorBreak, true, "粉砕",
+            "3秒以内に当てた次の破甲の弾が、4.5倍のダメージになる。"),
+        new(StatusReaction.Halt, StatusElement.Freeze, StatusElement.Shock, true, "停止",
+            "3秒間、移動も射撃もできなくする。ボスは射撃だけが止まる。"),
+        new(StatusReaction.Misfire, StatusElement.Burn, StatusElement.Shock, false, "暴発",
+            "敵が撃つたびに受ける燃焼の自損が3倍になる。両方が Lv3 なら4.5倍。"),
+        new(StatusReaction.Spreadfire, StatusElement.Burn, StatusElement.ArmorBreak, false, "延焼",
+            "燃焼の自損が防御を無視する。両方が Lv3 なら、ダメージも1.5倍。"),
+        new(StatusReaction.Permeation, StatusElement.Corrosion, StatusElement.Freeze, false, "浸透",
+            "腐食のゲージが減らなくなる。両方が Lv3 なら、腐食のダメージも1.5倍。"),
+        new(StatusReaction.Electrolysis, StatusElement.Corrosion, StatusElement.Shock, false, "電解",
+            "腐食のダメージを受ける間隔が2分の1になる。両方が Lv3 なら3分の1。"),
+        new(StatusReaction.Collapse, StatusElement.Corrosion, StatusElement.ArmorBreak, false, "崩壊",
+            "3秒ごとに防御が5%ずつ下がり、元に戻らない（最大20%、ボスは10%）。両方が Lv3 なら7.5%ずつ。"),
+        new(StatusReaction.Leakage, StatusElement.Shock, StatusElement.ArmorBreak, false, "漏電",
+            "攻撃を当てるたびに、まわりの敵3体まで放電する。両方が Lv3 なら、放電の威力が1.5倍。"),
     };
 
     /// <summary>

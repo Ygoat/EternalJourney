@@ -156,6 +156,12 @@ public partial class Ship : BaseEntity, IShip
     [Node]
     public ShellAura Shell { get; set; } = default!;
 
+    /// <summary>
+    /// HPが回復したときに湧く、緑の十字の粒
+    /// </summary>
+    [Node]
+    public RepairMotes RepairMotes { get; set; } = default!;
+
     [Node]
     public Node2D ThrusterLeft { get; set; } = default!;
 
@@ -228,6 +234,7 @@ public partial class Ship : BaseEntity, IShip
                 Shield.Texture = Sprite.Texture;
                 Shell.Texture = Sprite.Texture;
             })
+            .OnOutput((in ShipLogic.Output.Repaired o) => RepairMotes.Emit(o.Motes))
             .OnOutput((in ShipLogic.Output.ShieldHit o) => Shield.Strike(o.Position))
             .OnOutput((in ShipLogic.Output.ShieldChanged o) =>
             {

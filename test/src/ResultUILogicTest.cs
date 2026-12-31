@@ -345,6 +345,16 @@ public class ResultUILogicTest : TestClass
         display.NewRecord.ShouldBeFalse();
     }
 
+    [Test]
+    public void DisplayShowsTheBestDamageAndDps()
+    {
+        ResultUILogic.Output.UpdateDisplay display = ResultUILogic.ToDisplay(
+            new BattleResult(500, 125.4f, 30, 1, 4, MaxDamage: 12500f, MaxDps: 310.4f),
+            new RecordOutcome(false, false, new PlayRecords()));
+
+        display.Detail.ShouldEndWith("\nMax DMG 12.5K/min   Max DPS 310");
+    }
+
     /// <summary>
     /// 与ダメージの内訳は多い順に並べ、一番働いた武器を目立たせる
     /// </summary>

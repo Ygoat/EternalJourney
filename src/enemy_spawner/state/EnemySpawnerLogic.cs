@@ -76,6 +76,11 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// これまでに出したボスの数
         /// </summary>
         public int BossCount { get; set; }
+
+        /// <summary>
+        /// これから出すボスの順番（空になったら混ぜ直す）
+        /// </summary>
+        public Queue<BossKind> Bosses { get; } = new();
     }
 
     /// <summary>
@@ -259,7 +264,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
             this.OnEnter(() =>
             {
                 _elapsed = 0f;
-                Get<IBattleRepo>().NotifyBossWarning();
+                Get<IBattleRepo>().NotifyBossWarning(NextBoss());
             });
         }
 
@@ -273,11 +278,29 @@ public abstract partial record EnemySpawnerState : LogicBlockState
             }
             EnemySpawnerLogic.Clock clock = Get<EnemySpawnerLogic.Clock>();
             StageDefinition stage = Get<IBattleRepo>().Stage;
-            Output(new EnemySpawnerLogic.Output.SpawnBoss(stage.Boss, EnemyWave.BossBuff(clock.BossCount, clock.Level, stage)));
+            Output(new EnemySpawnerLogic.Output.SpawnBoss(Get<IBattleRepo>().CurrentBoss, EnemyWave.BossBuff(clock.BossCount, clock.Level, stage)));
             clock.BossCount++;
             // 耐久ゲージを満タンで出す
             Get<IBattleRepo>().NotifyBossHpChanged(1f, 1f);
             return To<BossFight>();
+        }
+
+        /// <summary>
+        /// 次に出すボス。ステージの3体を、順番を混ぜて1回ずつ出す（混ぜ直した直後も、同じボスは続けない）
+        /// </summary>
+        private BossKind NextBoss()
+        {
+            Queue<BossKind> bosses = Get<EnemySpawnerLogic.Clock>().Bosses;
+            if (bosses.Count == 0)
+            {
+                IBattleRepo battleRepo = Get<IBattleRepo>();
+                bool again = battleRepo.BossDefeatedCount > 0;
+                foreach (BossKind boss in EnemyWave.ShuffleBosses(battleRepo.Stage.Bosses, again ? battleRepo.CurrentBoss : null, Get<Random>()))
+                {
+                    bosses.Enqueue(boss);
+                }
+            }
+            return bosses.Dequeue();
         }
     }
 

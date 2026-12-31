@@ -107,19 +107,6 @@ texture_margin_bottom = 28.0
 axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 
-[sub_resource type="StyleBoxTexture" id="StyleBox_bay_pager"]
-content_margin_left = 2.0
-content_margin_top = 28.0
-content_margin_right = 2.0
-content_margin_bottom = 28.0
-texture = ExtResource("bay_rack")
-texture_margin_left = 28.0
-texture_margin_top = 28.0
-texture_margin_right = 28.0
-texture_margin_bottom = 28.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
-
 [sub_resource type="StyleBoxTexture" id="StyleBox_bay_rack"]
 content_margin_left = 28.0
 content_margin_top = 28.0
@@ -571,6 +558,78 @@ axis_stretch_vertical = 1
 fallbacks = Array[Font]([ExtResource("2_font_ja")])
 base_font = ExtResource("1_font")
 
+[sub_resource type="StyleBoxFlat" id="StyleBox_scroll_bg"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.03, 0.05, 0.14, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.16, 0.26, 0.5, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_scroll_grab"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.13, 0.4, 0.85, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.85, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_scroll_hover"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.2, 0.52, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.8, 0.95, 1, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_scroll_press"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.9, 0.62, 0.15, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.9, 0.5, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+corner_detail = 1
+anti_aliasing = false
+
 [resource]
 default_font = SubResource("Font_main")
 default_font_size = 28
@@ -582,8 +641,6 @@ BayButton/styles/normal = SubResource("StyleBox_bay_normal")
 BayButton/styles/pressed = SubResource("StyleBox_bay_pressed")
 BayDeck/base_type = &"PanelContainer"
 BayDeck/styles/panel = SubResource("StyleBox_bay_deck")
-BayPager/base_type = &"PanelContainer"
-BayPager/styles/panel = SubResource("StyleBox_bay_pager")
 BayRack/base_type = &"PanelContainer"
 BayRack/styles/panel = SubResource("StyleBox_bay_rack")
 BayShutter/base_type = &"Button"
@@ -634,6 +691,8 @@ HSlider/icons/grabber_disabled = ExtResource("knob")
 HSlider/icons/grabber_highlight = ExtResource("knob")
 Label/colors/font_outline_color = Color(0.04, 0.06, 0.19, 1)
 Label/constants/outline_size = 4
+RichTextLabel/colors/font_outline_color = Color(0.04, 0.06, 0.19, 1)
+RichTextLabel/constants/outline_size = 4
 Panel/styles/panel = SubResource("StyleBox_panel")
 PanelContainer/styles/panel = SubResource("StyleBox_panel")
 PrimaryButton/base_type = &"Button"
@@ -656,6 +715,11 @@ TileButton/styles/hover = SubResource("StyleBox_tile_hover")
 TileButton/styles/hover_pressed = SubResource("StyleBox_tile_pressed")
 TileButton/styles/normal = SubResource("StyleBox_tile_normal")
 TileButton/styles/pressed = SubResource("StyleBox_tile_pressed")
+VScrollBar/styles/grabber = SubResource("StyleBox_scroll_grab")
+VScrollBar/styles/grabber_highlight = SubResource("StyleBox_scroll_hover")
+VScrollBar/styles/grabber_pressed = SubResource("StyleBox_scroll_press")
+VScrollBar/styles/scroll = SubResource("StyleBox_scroll_bg")
+VScrollBar/styles/scroll_focus = SubResource("StyleBox_scroll_bg")
 WideButton/base_type = &"Button"
 WideButton/styles/disabled = SubResource("StyleBox_wide_disabled")
 WideButton/styles/hover = SubResource("StyleBox_wide_hover")

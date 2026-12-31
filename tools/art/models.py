@@ -4,6 +4,7 @@ from kit import poly, box, ring, cyl, tube, ball, rod, circle, mx, both
 from card_models import card_body, emblem_weapon, emblem_skill, emblem_sp
 import arsenal
 import canopy
+import bosses
 
 def ship(accent="blue"):
     """accent は船の種類を表す差し色。部屋・砲座の位置はどの種類でも同じにする"""
@@ -639,6 +640,7 @@ def orb(r, bands, shell="orb", light="ggold"):
 
 MODELS = {
     **arsenal.MODELS,
+    **bosses.MODELS,
     "ship": (168, 200, ship, 0.9),
     "enemy_normal": (24, 24, enemy_normal, 0.6),
     "enemy_boss": (70, 64, enemy_boss, 0.6),

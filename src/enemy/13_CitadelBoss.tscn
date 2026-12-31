@@ -1,8 +1,9 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_boss"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
-[ext_resource type="Script" path="res://src/enemy/strategies/movement/HoverMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="Script" path="res://src/enemy/boss/DashTrail.cs" id="94_trail"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/BossMovementStrategyResource.cs" id="3_move"]
 [ext_resource type="Script" path="res://src/enemy/citadel/CitadelEnemy.cs" id="4_script"]
 [ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="5_glowmat"]
 [ext_resource type="Texture2D" path="res://assets/pixel/enemy_citadel.tres" id="6_hull"]
@@ -17,9 +18,11 @@
 
 [sub_resource type="Resource" id="Resource_move"]
 script = ExtResource("3_move")
-HoverDistance = 170.0
-SwaySpeed = 1.4
-SwayFrequency = 0.7
+Maneuvers = Array[int]([1, 0, 3, 2])
+SideDistance = 262.0
+FrontDistance = 352.0
+RearDistance = 306.0
+HoldDuration = 3.6
 
 [sub_resource type="Resource" id="Resource_status"]
 resource_local_to_scene = true
@@ -27,7 +30,7 @@ script = ExtResource("2_status")
 MaxDur = 188.0
 CurrentDur = 188.0
 Atk = 3.0
-Spd = 1.3
+Spd = 1.0
 Def = 60.0
 Size = 3.0
 
@@ -51,6 +54,7 @@ script = ExtResource("4_script")
 ExplosionRadius = 230.0
 ExplosionDamage = 60.0
 BodyRadius = 76.0
+BodyTurnRate = 0.05
 ScoreValue = 500
 MovementStrategyResource = SubResource("Resource_move")
 IsBoss = true
@@ -75,6 +79,12 @@ texture = ExtResource("7_hullg")
 [node name="CollisionShape2D" parent="." index="2"]
 position = Vector2(0, 0)
 shape = SubResource("Shape_body")
+
+[node name="DashTrail" type="Node2D" parent="." node_paths=PackedStringArray("Source")]
+z_index = -1
+script = ExtResource("94_trail")
+Color = Color(1, 0.45, 0.4, 0.5)
+Source = NodePath("../Sprite2D")
 
 [node name="Gun0" parent="." instance=ExtResource("8_normal")]
 position = Vector2(50, -20)
