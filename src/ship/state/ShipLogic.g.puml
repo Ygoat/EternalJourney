@@ -7,6 +7,8 @@ state "ShipState" as EternalJourney_Ship_State_ShipState {
 EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Arrived
 EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Damaged
 EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Healed
+EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Process
+EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Alive : Shelled
 EternalJourney_Ship_State_ShipState_Alive --> EternalJourney_Ship_State_ShipState_Sinking : HullBroken
 
 EternalJourney_Ship_State_ShipState_Alive : ApplyDamage() → HpChanged
@@ -16,5 +18,6 @@ EternalJourney_Ship_State_ShipState_Alive : OnBattleStarted() → Enter
 EternalJourney_Ship_State_ShipState_Alive : OnEnter → SkinChanged
 EternalJourney_Ship_State_ShipState_Alive : OnResearchChanged() → HpChanged
 EternalJourney_Ship_State_ShipState_Alive : OnShieldStruck() → ShieldHit
+EternalJourney_Ship_State_ShipState_Alive : SetShell() → ShellChanged
 EternalJourney_Ship_State_ShipState_Sinking : OnEnter → Sink
 @enduml

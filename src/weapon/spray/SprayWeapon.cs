@@ -111,14 +111,14 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     {
         base.OnResolved();
 
-        foreach ((CpuParticles2D layer, _, float spreadRatio) in Layers)
+        foreach ((CpuParticles2D layer, _, _) in Layers)
         {
-            layer.Spread = SpreadAngle * spreadRatio;
             layer.Emitting = false;
         }
+        SetAngle(SpreadAngle);
+        DamageArea.ShareOf = ShareOf;
         ConeParticles.Lifetime = ParticleLifetime;
         MuzzleGlow.Visible = false;
-        ConeGlow.Color = GlowColor;
         ConeGlow.Visible = false;
     }
 
@@ -138,40 +138,81 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     private const float RING_FLAME_ALPHA = 0.8f;
 
     /// <summary>
-    /// 全周に広がるときの円弧の分割数
+    /// 円弧の分割数の上限
     /// </summary>
-    private const int RING_SEGMENTS = 24;
+    private const int MAX_SEGMENTS = 24;
 
     /// <summary>
-    /// 全周に広がっているか
+    /// もともと広い放射も、進化の最初の段階から広がるようにする倍率
     /// </summary>
-    private bool _ring;
+    private const float MIN_WIDEN_RATE = 1.5f;
 
     /// <summary>
-    /// 粒の層ごとの元の量（全周に広がるときに増やすので、戻すために覚える）
+    /// もとの扇に入っているかを調べるときの、敵の大きさの半分の目安（px）
+    /// </summary>
+    private const float TARGET_HALF_SIZE = 20f;
+
+    /// <summary>
+    /// 今の扇の開き角度（度。進化で広がる）
+    /// </summary>
+    private float _angle;
+
+    /// <summary>
+    /// 粒の層ごとの元の量（広がるときに増やすので、元に戻すために覚える）
     /// </summary>
     private int[]? _amounts;
 
     /// <summary>
-    /// 進化「全周放射」: 粒を全方向に散らし、範囲の光を円に合わせる。スキルで一時的に得た進化は、切れたら扇に戻す
+    /// 進化「全周放射」を反映した、扇の開き角度
     /// </summary>
-    private void SetRing(bool ring)
+    private float CurrentAngle()
     {
-        _ring = ring;
+        int widened = StepOf(Evolution.RingSpray).Amount;
+        return widened == 0 ? SpreadAngle : Mathf.Min(ConeGeometry.FULL_CIRCLE, Mathf.Max(widened, SpreadAngle * MIN_WIDEN_RATE));
+    }
+
+    /// <summary>
+    /// 扇の広がりに粒と光を合わせる
+    /// </summary>
+    private void SetAngle(float angle)
+    {
+        _angle = angle;
+        // 元の扇で 0、全周で 1
+        float wide = Mathf.InverseLerp(SpreadAngle, ConeGeometry.FULL_CIRCLE, angle);
         _amounts ??= Layers.Select(l => l.Layer.Amount).ToArray();
         for (int i = 0; i < Layers.Length; i++)
         {
             (CpuParticles2D layer, _, float spreadRatio) = Layers[i];
-            layer.Spread = ring ? 180f : SpreadAngle * spreadRatio;
-            layer.Amount = (int)(_amounts[i] * (ring ? RING_PARTICLE_RATE : 1f));
+            layer.Spread = Mathf.Lerp(SpreadAngle * spreadRatio, 180f, wide);
+            layer.Amount = (int)(_amounts[i] * Mathf.Lerp(1f, RING_PARTICLE_RATE, wide));
         }
         // 船の上にも重なるので、船内が見えるよう光を弱める
-        ConeGlow.Color = ring ? new Color(GlowColor, GlowColor.A * RING_GLOW_RATE) : GlowColor;
-        CoreParticles.Modulate = new Color(1f, 1f, 1f, ring ? RING_GLOW_RATE : 1f);
-        ConeParticles.Modulate = new Color(1f, 1f, 1f, ring ? RING_FLAME_ALPHA : 1f);
-        // 光の絵は右半分の扇用なので、左半分は折り返して使う
-        ConeGlow.TextureRepeat = ring ? TextureRepeatEnum.Mirror : TextureRepeatEnum.ParentNode;
+        ConeGlow.Color = new Color(GlowColor, GlowColor.A * Mathf.Lerp(1f, RING_GLOW_RATE, wide));
+        CoreParticles.Modulate = new Color(1f, 1f, 1f, Mathf.Lerp(1f, RING_GLOW_RATE, wide));
+        ConeParticles.Modulate = new Color(1f, 1f, 1f, Mathf.Lerp(1f, RING_FLAME_ALPHA, wide));
+        // 光の絵は右半分の扇用なので、後ろまで回る分は折り返して使う
+        ConeGlow.TextureRepeat = angle > 180f ? TextureRepeatEnum.Mirror : TextureRepeatEnum.ParentNode;
     }
+
+    /// <summary>
+    /// 敵ごとの威力の割合（元の扇の中はそのまま、進化で広がった所は抑える）
+    /// </summary>
+    private float ShareOf(Area2D area)
+    {
+        if (_angle <= SpreadAngle)
+        {
+            return 1f;
+        }
+        Vector2 to = area.GlobalPosition - GlobalPosition;
+        float off = Mathf.Abs(Mathf.AngleDifference(GlobalRotation, to.Angle()));
+        float margin = Mathf.Atan2(TARGET_HALF_SIZE, to.Length());
+        return off <= (Mathf.DegToRad(SpreadAngle) / 2f) + margin ? 1f : StepOf(Evolution.RingSpray).Rate;
+    }
+
+    /// <summary>
+    /// 今の角度に合わせた、円弧の分割数
+    /// </summary>
+    private int Segments => Mathf.Clamp(Mathf.CeilToInt(ArcSegments * _angle / SpreadAngle), ArcSegments, Mathf.Max(ArcSegments, MAX_SEGMENTS));
 
     protected override void OnReachChanged(float reach)
     {
@@ -179,20 +220,13 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
         {
             return;
         }
-        bool ring = HasEvolution(Evolution.RingSpray);
-        if (ring != _ring)
+        float angle = CurrentAngle();
+        if (angle != _angle)
         {
-            SetRing(ring);
-        }
-        if (_ring)
-        {
-            reach *= EvolutionCatalog.RING_REACH_RATE;
+            SetAngle(angle);
         }
 
-        Vector2[] points = _ring
-            ? ConeGeometry.Build(reach, ConeGeometry.FULL_CIRCLE, RING_SEGMENTS)
-            : ConeGeometry.Build(reach, SpreadAngle, ArcSegments);
-        ConeShape.Polygon = points;
+        ConeShape.Polygon = ConeGeometry.Build(reach, _angle, Segments);
         UpdateGlow(reach);
         // 粒が層ごとの到達距離まで届く初速にする
         foreach ((CpuParticles2D layer, float reachRatio, _) in Layers)
@@ -221,9 +255,7 @@ public partial class SprayWeapon : ContinuousWeapon, ISprayWeapon
     private void UpdateGlow(float reach)
     {
         float glowReach = reach * 1.1f;
-        Vector2[] points = _ring
-            ? ConeGeometry.Build(glowReach, ConeGeometry.FULL_CIRCLE, RING_SEGMENTS)
-            : ConeGeometry.Build(glowReach, SpreadAngle * 1.15f, ArcSegments);
+        Vector2[] points = ConeGeometry.Build(glowReach, _angle * 1.15f, Segments);
         // 根元（扇の頂点）を中心とする放射状のグラデーションを貼る（距離が遠いほど薄い）
         Vector2 textureSize = ConeGlow.Texture?.GetSize() ?? Vector2.One;
         var uv = new Vector2[points.Length];

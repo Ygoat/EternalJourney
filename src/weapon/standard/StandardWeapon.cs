@@ -25,7 +25,7 @@ using Godot;
 /// <summary>
 /// スタンダード武器インターフェース
 /// </summary>
-public interface IStandardWeapon : IBaseWeapon
+public interface IStandardWeapon : IBaseWeapon, IStationWeapon
 {
     /// <summary>
     /// レーダーの検知対象コリジョンマスクを設定する
@@ -36,11 +36,6 @@ public interface IStandardWeapon : IBaseWeapon
     /// プレイヤー所有フラグを設定する
     /// </summary>
     void SetPlayerOwned(bool isPlayer);
-
-    /// <summary>
-    /// 攻撃の有効・無効を切り替える（無効の間は索敵せず、射撃しない）
-    /// </summary>
-    void SetActive(bool active);
 
     /// <summary>
     /// 混乱の有無を切り替える（敵の武器がほかの敵を探すようになる）
@@ -137,6 +132,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// <inheritdoc/>
     /// </summary>
     public WeaponType MountedType { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public AuxiliaryWeapon? Auxiliary { get; set; }
 
     /// <summary>
     /// 武器の種類（クルーのパッシブの対象判定に使う）
@@ -249,7 +249,6 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         StandardBulletFactory.SpreadDeg = SpreadDeg;
         StandardBulletFactory.PelletCount = PelletCount;
         StandardBulletFactory.MultiShotSpreadDeg = PelletSpreadDeg;
-        StandardBulletFactory.CanOmniShot = Kind == WeaponKind.Bullet;
         WeaponBind
             // Idling出力時
             .OnOutput((in StandardWeaponLogic.Output.Idling _) =>
@@ -271,11 +270,11 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         // 武器ロジック初期状態開始
         StandardWeaponLogic.Start<StandardWeaponState.Idle>();
 
-        BattleRepo.BuffChanged += UpdateWaitTime;
+        BattleRepo.BuffChanged += OnBuffChanged;
         BattleRepo.ResearchChanged += UpdateWaitTime;
         BattleRepo.ResearchChanged += ApplyLockTimeScale;
         _resolved = true;
-        UpdateWaitTime();
+        OnBuffChanged();
 
         // 武器特性: 捕捉中かどうかを渡し、実際に撃ったら通知する（敵味方とも同じ特性が働く）
         WeaponTrait.EngagedProvider = () => StandardWeaponLogic.State is StandardWeaponState.Attack;
@@ -296,7 +295,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// </summary>
     private void OnBulletFired()
     {
-        if (IsPlayerOwned)
+        if (IsPlayerOwned && Auxiliary is not { BySkill: true })
         {
             BattleRepo.NotifyPlayerWeaponFired(MountedType);
         }
@@ -413,17 +412,9 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     }
 
     /// <summary>
-    /// 攻撃の有効・無効を切り替える
-    /// </summary>
-    public void SetActive(bool active)
-    {
-        Radar.SetActive(active);
-    }
-
-    /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void StandDown() => Radar.SetActive(false);
+    public void SetActive(bool active) => Radar.SetActive(active);
 
     /// <summary>
     /// <inheritdoc/>
@@ -447,7 +438,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     /// </summary>
     private void ConfigureTrait()
     {
-        WeaponTrait.GaugeVisible = IsPlayerOwned;
+        WeaponTrait.GaugeVisible = IsPlayerOwned && Auxiliary == null;
         WeaponTrait.Configure(TraitConfig, IsPlayerOwned ? 1f : EnemyTraitCapacityScale);
     }
 
@@ -460,7 +451,16 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     {
         StandardBulletFactory.WaitTime = IsPlayerOwned
             ? _baseFireInterval / (1f + BattleRepo.Buff.FireRate) * BattleRepo.Research.Value.FireIntervalMultiplier * _crewBonus.FireIntervalMultiplier
-            : _baseFireInterval * BattleRepo.Buff.EnemyFireIntervalMultiplier;
+            : _baseFireInterval;
+    }
+
+    /// <summary>
+    /// スキルの効果の変化（発射間隔と、味方の砲台の射程）
+    /// </summary>
+    private void OnBuffChanged()
+    {
+        UpdateWaitTime();
+        Radar.SetRangeScale(IsPlayerOwned ? 1f + BattleRepo.Buff.Range : 1f);
     }
 
     // 注意: プール運用される敵の子として、返却のたびにツリーから外れるため、OnExitTree では Dispose / 購読解除をしない。

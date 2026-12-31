@@ -18,7 +18,7 @@ public class ResearchUILogicAutoTest : TestClass
 
     private static readonly WeaponType[] Weapons = { WeaponType.Normal, WeaponType.Laser, WeaponType.Explosion, WeaponType.Flame };
 
-    private static readonly SkillType[] Skills = { SkillType.Heal, SkillType.WeaponAtkUp };
+    private static readonly SkillType[] Skills = { SkillType.Regenerate, SkillType.PowerShot };
 
     private static ResearchUILogic Create(BattleRepo repo, ResearchPolicy policy = ResearchPolicy.Balanced)
     {

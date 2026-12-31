@@ -35,7 +35,7 @@ public partial class SelectSpSkillUILogic : LogicBlock, ISelectSpSkillUILogic
     /// </summary>
     public static readonly InfoEntry Guide = InfoEntry.Guide(
         "切り札を1つ選べ",
-        "SPゲージが満タンになると発動できる。攻撃・妨害・強化から1つだけ持っていける。");
+        "SPゲージが満タンになると発動できる。攻撃・状態異常・守りから1つだけ持っていける。");
 
     /// <summary>
     /// 未選択を表すインデックス

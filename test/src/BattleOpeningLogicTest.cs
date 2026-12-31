@@ -25,7 +25,7 @@ public class BattleOpeningLogicTest : TestClass
         logic.Input(new BattleOpeningLogic.Input.Process(10f));
         titles.ShouldBeEmpty();
 
-        repo.NotifyShipArrived();
+        repo.NotifyShipArrived(Vector2.Zero);
         titles.Count.ShouldBe(1);
         titles[0].Text.ShouldBe("Start A Journey");
         titles[0].Duration.ShouldBe(1.5f);

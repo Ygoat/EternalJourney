@@ -10,7 +10,7 @@ using EternalJourney.Skills.State;
 using Godot;
 
 /// <summary>
-/// スキル1つ分のノード。効果の内容は SkillCatalog、重ね掛けと時間切れは SkillLogic が決める
+/// スキル1つ分のノード。効果の内容は SkillCatalog、続けての発動と時間切れは SkillLogic が決める
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class SkillNode : Node, ISkillNode

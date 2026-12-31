@@ -206,6 +206,11 @@ public static class WeaponCatalog
     public const int SLOT_COUNT = 4;
 
     /// <summary>
+    /// 研究で増やせる追加砲塔の数（銃座のとなりに1つずつ）
+    /// </summary>
+    public const int MAX_EXTRA_TURRETS = SLOT_COUNT;
+
+    /// <summary>
     /// 船の武器全体の威力（敵も同じ武器シーンを使うので、船に積んだときだけ掛ける）。
     /// 武器を並べるだけでは押し切れず、状態異常の掛け合わせで差が付くよう低めにしている
     /// </summary>

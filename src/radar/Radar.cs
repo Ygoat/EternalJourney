@@ -46,6 +46,11 @@ public interface IRadar : IArea2D
     /// 索敵の有効・無効を切り替える（無効の間は敵を検知しない）
     /// </summary>
     public void SetActive(bool active);
+
+    /// <summary>
+    /// 索敵の範囲を元の何倍にするか
+    /// </summary>
+    public void SetRangeScale(float scale);
 };
 
 /// <summary>
@@ -168,6 +173,20 @@ public partial class Radar : Area2D, IRadar
     {
         // 物理クエリ中に呼ばれる可能性があるため遅延設定する
         SetDeferred(Area2D.PropertyName.Monitoring, active);
+    }
+
+    /// <summary>
+    /// 元の拡大率（最初に範囲を変えるときに覚える）
+    /// </summary>
+    private Vector2? _baseScale;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void SetRangeScale(float scale)
+    {
+        _baseScale ??= Scale;
+        Scale = _baseScale.Value * scale;
     }
 
     /// <summary>

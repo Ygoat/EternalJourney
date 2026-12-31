@@ -79,6 +79,9 @@ public sealed class StatusField
     /// <summary>伝染した（うつした敵・うつされた敵・属性）</summary>
     public event Action<IStatusTarget, IStatusTarget, StatusElement>? StatusInfected;
 
+    /// <summary>まわりの敵へ蓄積量をまき散らした（元の敵・半径）</summary>
+    public event Action<IStatusTarget, float>? Scattered;
+
     /// <summary>漏電の放電が飛んだ（放電の元の位置・当たった敵）</summary>
     public event Action<Vector2, IStatusTarget>? Discharged;
 
@@ -133,6 +136,11 @@ public sealed class StatusField
     }
 
     /// <summary>
+    /// どの敵のゲージも減らない間か（スキルの「固着」）
+    /// </summary>
+    public bool Held { get; set; }
+
+    /// <summary>
     /// 設定値
     /// </summary>
     public StatusConfig Config => _config;
@@ -174,7 +182,7 @@ public sealed class StatusField
         // 途中で敵が増減しても、このフレームの対象は変えない
         Discharge();
         IStatusTarget[] targets = _targets.ToArray();
-        ForEach(targets, holder => holder.Tick(delta));
+        ForEach(targets, holder => holder.Tick(delta, Held));
         ForEach(targets, holder => holder.Promote());
         ForEach(targets, holder => holder.Expire());
         ForEach(targets, holder => holder.Sustain(delta));
@@ -230,7 +238,8 @@ public sealed class StatusField
     /// </summary>
     public float ControlDamageScale(IStatusTarget target)
     {
-        if (Of(target)?.IsConfused != true)
+        // 支配で全員が混乱している間まで弱めると、撃つ相手がいなくなる
+        if (Of(target) is not { IsConfused: true, IsDominated: false })
         {
             return 1f;
         }
@@ -277,23 +286,55 @@ public sealed class StatusField
     }
 
     /// <summary>
-    /// 武器を通さずに状態異常を与える（SP スキル）
+    /// 溜まり方によらず Lv3 にする（SP スキル）。掌握なら混乱させ、数の上限に含めない
     /// </summary>
     /// <param name="target">敵</param>
     /// <param name="element">属性</param>
     /// <param name="powerScale">状態異常威力の倍率</param>
-    public void Infect(IStatusTarget target, StatusElement element, float powerScale)
+    public void ForceLv3(IStatusTarget target, StatusElement element, float powerScale)
     {
         if (!target.IsDefeated)
         {
-            Of(target)?.Infect(element, _config.Special.InfectValue, _config.Special.Power * powerScale);
+            Of(target)?.ForceLv3(element, _config.Special.Power * powerScale);
+        }
+    }
+
+    /// <summary>
+    /// 起爆させる（スキル）。掛かっている状態異常を Lv3 に引き上げ、すでに Lv3 なら強制的に起爆する
+    /// </summary>
+    /// <returns>何か起きたか</returns>
+    public bool Ignite(IStatusTarget target) => !target.IsDefeated && Of(target)?.Ignite(_roll()) == true;
+
+    /// <summary>
+    /// 命中で溜まった量の一部を、まわりの敵にもまき散らす（スキルの「拡散」）
+    /// </summary>
+    /// <param name="target">命中した敵</param>
+    /// <param name="hit">命中の状態異常</param>
+    /// <param name="rate">まき散らす割合</param>
+    public void Scatter(IStatusTarget target, StatusHit hit, float rate)
+    {
+        StatusScatterConfig config = _config.Scatter;
+        StatusHit shared = hit with { BaseGain = hit.BaseGain * rate };
+        int count = 0;
+        foreach (IStatusTarget other in Others(target, config.Radius).Take(config.MaxTargets).ToArray())
+        {
+            Of(other)?.Hit(shared);
+            count++;
+        }
+        if (count > 0)
+        {
+            Scattered?.Invoke(target, config.Radius);
         }
     }
 
     /// <summary>
     /// 倒れた敵の状態異常を、まわりの敵へうつす（進化「腐食の連鎖」）
     /// </summary>
-    public void Spread(IStatusTarget source, StatusElement element, float radius)
+    /// <param name="source">倒れた敵</param>
+    /// <param name="element">属性</param>
+    /// <param name="radius">範囲の半径</param>
+    /// <param name="rate">うつる量（Lv3 に必要な量に対する割合）</param>
+    public void Spread(IStatusTarget source, StatusElement element, float radius, float rate)
     {
         if (Of(source) is not StatusHolder holder || holder.LevelOf(element) == 0)
         {
@@ -302,21 +343,9 @@ public sealed class StatusField
         StatusPayload[] payload = { new(element, holder.MaxPowerOf(element)) };
         foreach (IStatusTarget other in Others(source, radius).ToArray())
         {
-            Infect(source, other, payload, _config.Infection.DeathValue);
+            Infect(source, other, payload, _config.Gauge.Lv3Threshold * rate);
         }
     }
-
-    /// <summary>
-    /// 停止させる（SP スキル。ボスは射撃だけが止まる）
-    /// </summary>
-    public void Stop(IStatusTarget target, float duration) => Of(target)?.Stop(duration);
-
-    /// <summary>
-    /// 混乱させる（SP スキル）。同時に混乱する数の上限に達していれば、先に混乱した敵を残して何もしない
-    /// </summary>
-    /// <returns>混乱したか</returns>
-    public bool Confuse(IStatusTarget target, float duration) =>
-        _confused.Count < _config.Control.MaxControlledEnemies && !target.IsDefeated && Of(target)?.StartControl(duration) == true;
 
     /// <summary>
     /// 敵の弾がほかの敵に当たり、状態異常がうつる
@@ -486,10 +515,12 @@ public sealed class StatusField
     {
         _confused.Add(target);
         ControlStarted?.Invoke(target);
-        if (_confused.Count > _config.Control.MaxControlledEnemies)
+        // 支配による混乱は、上限に含めない
+        IStatusTarget[] controlled = _confused.Where(other => Of(other)?.IsDominated == false).ToArray();
+        if (controlled.Length > _config.Control.MaxControlledEnemies)
         {
             // 最も早く混乱した敵を解除する
-            Of(_confused[0])?.EndControl();
+            Of(controlled[0])?.EndControl();
         }
     }
 
@@ -500,10 +531,11 @@ public sealed class StatusField
     }
 
     /// <summary>
-    /// 混乱中の敵が狙う相手（最も近い、混乱していない敵）
+    /// 混乱中の敵が狙う相手（最も近い、混乱していない敵。支配されている敵は、いなければ混乱した敵とも撃ち合う）
     /// </summary>
     private IStatusTarget? NearestEnemy(IStatusTarget target) =>
-        Others(target).FirstOrDefault(other => Of(other)?.IsConfused == false);
+        Others(target).FirstOrDefault(other => Of(other)?.IsConfused == false)
+            ?? (Of(target)?.IsDominated == true ? Others(target).FirstOrDefault() : null);
 
     /// <summary>
     /// 生きているほかの敵（近い順）

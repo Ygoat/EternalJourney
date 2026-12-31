@@ -11,7 +11,7 @@ using EternalJourney.Cores.Models.Weapon;
 /// <summary>
 /// カードの良し悪しを決める状況（今の装備と、これまでの研究）
 /// </summary>
-/// <param name="Weapons">積んでいる武器</param>
+/// <param name="Weapons">積んでいる武器（追加砲塔を含む）</param>
 /// <param name="Skills">選んだスキル</param>
 /// <param name="SpSkill">選んだSPスキル</param>
 /// <param name="Bonus">これまでの研究の累計</param>
@@ -23,7 +23,19 @@ public sealed record ResearchContext(
     SpSkillType SpSkill,
     ResearchBonus Bonus,
     ResearchPolicy Policy = ResearchPolicy.Balanced,
-    IReadOnlyList<AcquiredCard>? Acquired = null);
+    IReadOnlyList<AcquiredCard>? Acquired = null)
+{
+    /// <summary>
+    /// 研究で増やした追加砲塔の武器（取った順）
+    /// </summary>
+    public static IReadOnlyList<WeaponType> ExtraWeapons(IReadOnlyList<AcquiredCard> acquired) =>
+        acquired.Where(card => card.Weapon != null).SelectMany(card => Enumerable.Repeat(card.Weapon!.Value, card.Count)).ToArray();
+
+    /// <summary>
+    /// 追加砲塔を置く場所が残っているか
+    /// </summary>
+    public bool HasTurretSpace => Acquired == null || ExtraWeapons(Acquired).Count < WeaponCatalog.MAX_EXTRA_TURRETS;
+}
 
 /// <summary>
 /// 研究カードの点数付け。点数は「今の装備で、どれだけ強くなるか」のおおよその％で、効かないカードは 0 になる
@@ -106,9 +118,28 @@ public static class ResearchCardScorer
             ResearchCardType.ChainBlastUp => Percent(1f + next.ChainBlastRate - now.ChainBlastRate) * 0.12f,
             ResearchCardType.KillHealUp => (next.RepairDropRate - now.RepairDropRate) * 200f,
             ResearchCardType.LastStand => Percent(1f + next.LastStandRate - now.LastStandRate) * 0.3f,
+            // 4門のうえに1門増えたときの伸び。属性が違えば掛け合わせが起きやすくなるので、少し高く見る
+            ResearchCardType.ExtraTurret => context.HasTurretSpace
+                ? ResearchCardCatalog.Get(card.Type).ValueOf(card.Rarity) * 0.4f * (AddsElement(card.Weapon, context) ? 1.3f : 1f) : 0f,
+            ResearchCardType.Escort => (next.EscortAtk - now.EscortAtk) * 6f,
+            ResearchCardType.BladeRing => (next.BladeAtk - now.BladeAtk) * 11f,
+            ResearchCardType.GrowingShot => Percent(1f + next.ShotGrowthRate - now.ShotGrowthRate) * 0.5f * Fit(context, UsesBullets),
+            ResearchCardType.CloneShot => Percent(1f + next.ShotCloneRate - now.ShotCloneRate) * 0.6f * Fit(context, CloneFit),
             _ => 0f,
         };
     }
+
+    /// <summary>
+    /// まだ積んでいない属性の武器か
+    /// </summary>
+    private static bool AddsElement(WeaponType? weapon, ResearchContext context) =>
+        weapon is WeaponType type && WeaponCatalog.Get(type).Element is StatusElement element
+            && context.Weapons.All(other => WeaponCatalog.Get(other).Element != element);
+
+    /// <summary>
+    /// 何体も貫く弾は、そのたびに分身が生まれる
+    /// </summary>
+    private static float CloneFit(WeaponDefinition weapon) => UsesBullets(weapon) * (weapon.Has(WeaponEffect.Pierce) ? 1.4f : 1f);
 
     /// <summary>
     /// 状態異常のダメージが効く度合い（腐食と燃焼はそれ自体がダメージになり、ほかは掛け合わせで効く）
@@ -132,7 +163,9 @@ public static class ResearchCardScorer
             or ResearchCardType.PierceUp or ResearchCardType.BulletSizeUp or ResearchCardType.ReachUp
             or ResearchCardType.ReloadUp or ResearchCardType.SpDamageUp or ResearchCardType.CritUp
             or ResearchCardType.BossDamageUp or ResearchCardType.BlastRadiusUp or ResearchCardType.PoisonUp
-            or ResearchCardType.ChainBlastUp or ResearchCardType.LastStand;
+            or ResearchCardType.ChainBlastUp or ResearchCardType.LastStand
+            or ResearchCardType.ExtraTurret or ResearchCardType.Escort or ResearchCardType.BladeRing
+            or ResearchCardType.GrowingShot or ResearchCardType.CloneShot;
         bool defense = type is ResearchCardType.ShipDefUp or ResearchCardType.ShipMaxHpUp or ResearchCardType.HealUp
             or ResearchCardType.KillHealUp;
         if (!attack && !defense)

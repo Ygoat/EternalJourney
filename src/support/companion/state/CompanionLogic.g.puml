@@ -1,0 +1,14 @@
+@startuml CompanionState
+state "CompanionState" as EternalJourney_Support_Companion_State_CompanionState {
+  state "Absent" as EternalJourney_Support_Companion_State_CompanionState_Absent
+  state "Following" as EternalJourney_Support_Companion_State_CompanionState_Following
+}
+
+EternalJourney_Support_Companion_State_CompanionState_Absent --> EternalJourney_Support_Companion_State_CompanionState_Following : Joined
+EternalJourney_Support_Companion_State_CompanionState_Following --> EternalJourney_Support_Companion_State_CompanionState_Absent : ShipSunk
+EternalJourney_Support_Companion_State_CompanionState_Following --> EternalJourney_Support_Companion_State_CompanionState_Following : Process
+
+EternalJourney_Support_Companion_State_CompanionState_Absent : OnEnter → PresenceChanged
+EternalJourney_Support_Companion_State_CompanionState_Following : OnEnter → PresenceChanged
+EternalJourney_Support_Companion_State_CompanionState_Following : OnProcess → Attacked
+@enduml

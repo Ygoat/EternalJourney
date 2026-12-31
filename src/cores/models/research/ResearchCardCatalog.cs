@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
 /// 研究カードの定義
@@ -14,13 +15,15 @@ using System.Text.RegularExpressions;
 /// <param name="DescriptionFormat">効果説明の書式（{0} に効果量が入る）</param>
 /// <param name="Values">レアリティ別の効果量（Common, Rare, Epic, Legendary の順。進化カードは空）</param>
 /// <param name="MinRarity">出現する最低レアリティ</param>
+/// <param name="Stages">段階ごとの説明（進化カードだけ。ほかは null）</param>
 public sealed partial record ResearchCardDefinition(
     ResearchCardType Type,
     ResearchTarget Target,
     string Name,
     string DescriptionFormat,
     float[] Values,
-    ResearchRarity MinRarity = ResearchRarity.Common
+    ResearchRarity MinRarity = ResearchRarity.Common,
+    IReadOnlyList<string>? Stages = null
 )
 {
     /// <summary>
@@ -40,6 +43,16 @@ public sealed partial record ResearchCardDefinition(
         Values.Length == 0 ? DescriptionFormat : string.Format(DescriptionFormat, ValueOf(rarity));
 
     /// <summary>
+    /// 段階つきの表示名（段階のないカードはそのまま）
+    /// </summary>
+    public string NameAt(int stage) => Stages == null ? Name : $"{Name} {ResearchCardCatalog.StageLabel(stage)}";
+
+    /// <summary>
+    /// その段階の説明文
+    /// </summary>
+    public string DescribeStage(int stage) => Stages == null ? DescriptionFormat : Stages[Math.Clamp(stage, 1, Stages.Count) - 1];
+
+    /// <summary>
     /// 効果量だけの表記（"+20%" など。カードに大きく出す。数値のない進化カードは空）
     /// </summary>
     public string DescribeValue(ResearchRarity rarity) =>
@@ -53,7 +66,7 @@ public sealed partial record ResearchCardDefinition(
     /// <summary>
     /// 書式の中の、符号・数値・単位
     /// </summary>
-    [GeneratedRegex(@"\s*([+-]\{0\}[%秒]?)")]
+    [GeneratedRegex(@"\s*([+-]?\{0\}[%秒]?)")]
     private static partial Regex ValuePattern();
 }
 
@@ -120,6 +133,17 @@ public static class ResearchCardCatalog
             "リペアコアが出る確率 +{0}%", new[] { 3f, 6f, 10f, 16f }),
         new ResearchCardDefinition(ResearchCardType.ScrapGainUp, ResearchTarget.Ship, "精錬効率",
             "スクラップの量 +{0}%", new[] { 10f, 20f, 35f, 60f }),
+        // コモンの値は使わない（出るのはレアから）
+        new ResearchCardDefinition(ResearchCardType.ExtraTurret, ResearchTarget.Weapon, "追加砲塔",
+            "追加砲塔をランダムな位置に置く 元の武器との威力比 {0}%", new[] { 50f, 50f, 60f, 75f }, ResearchRarity.Rare),
+        new ResearchCardDefinition(ResearchCardType.Escort, ResearchTarget.Ship, "護衛機",
+            "味方機が近づく敵を撃つ 機体の威力 +{0}", new[] { 2f, 3f, 5f, 8f }),
+        new ResearchCardDefinition(ResearchCardType.BladeRing, ResearchTarget.Ship, "刃輪",
+            "船を囲む刃が敵を削る 刃の威力 +{0}", new[] { 1f, 1.5f, 2.5f, 4f }),
+        new ResearchCardDefinition(ResearchCardType.GrowingShot, ResearchTarget.Weapon, "成長弾",
+            "弾が飛ぶほど大きく強くなる 最大 +{0}%", new[] { 20f, 35f, 60f, 100f }),
+        new ResearchCardDefinition(ResearchCardType.CloneShot, ResearchTarget.Weapon, "分身弾",
+            "命中で同じ弾がもう1発生まれる 分身の威力 +{0}%", new[] { 15f, 25f, 40f, 60f }),
     };
 
     /// <summary>
@@ -127,18 +151,35 @@ public static class ResearchCardCatalog
     /// </summary>
     public static readonly IReadOnlyList<ResearchCardDefinition> Evolutions = new[]
     {
-        new ResearchCardDefinition(ResearchCardType.OmniShot, ResearchTarget.Weapon, "全方位射撃",
-            $"弾が{EvolutionCatalog.OMNI_SHOT_EVERY}回に1回 全方位にも飛ぶ", Array.Empty<float>(), ResearchRarity.Evolution),
-        new ResearchCardDefinition(ResearchCardType.SplitBlast, ResearchTarget.Weapon, "分裂爆発",
-            $"爆発弾が小さな爆発{EvolutionCatalog.SPLIT_COUNT}つに分かれる", Array.Empty<float>(), ResearchRarity.Evolution),
-        new ResearchCardDefinition(ResearchCardType.BranchBeam, ResearchTarget.Weapon, "分岐レーザー",
-            $"レーザーが近くの敵{EvolutionCatalog.BRANCH_COUNT}体へ枝分かれ", Array.Empty<float>(), ResearchRarity.Evolution),
-        new ResearchCardDefinition(ResearchCardType.RingSpray, ResearchTarget.Weapon, "全周放射",
-            "放射が全方向に広がる", Array.Empty<float>(), ResearchRarity.Evolution),
-        new ResearchCardDefinition(ResearchCardType.ChainLightning, ResearchTarget.Weapon, "連鎖電撃",
-            $"弾が当たると ときどき{EvolutionCatalog.CHAIN_COUNT}体へ稲妻が走る", Array.Empty<float>(), ResearchRarity.Evolution),
-        new ResearchCardDefinition(ResearchCardType.Plague, ResearchTarget.Weapon, "腐食の連鎖",
-            "腐食した敵を倒すと まわりへ腐食が広がる", Array.Empty<float>(), ResearchRarity.Evolution),
+        Evolved(ResearchCardType.OmniShot, "全方位射撃", "弾とレーザーの射線が増えていく",
+            step => $"射線が{step.Amount + 1}本に増える 増えた分の威力 {Percent(step.Rate)}%"),
+        Evolved(ResearchCardType.SplitBlast, "分裂爆発", "爆発弾が小さな爆発に分裂していく",
+            step => $"爆発が{step.Amount}つに分裂する 分かれた分の威力 {Percent(step.Rate)}%"),
+        Evolved(ResearchCardType.BranchBeam, "分岐レーザー", "レーザーが近くの敵へ枝分かれしていく",
+            step => $"近くの敵{step.Amount}体へ枝分かれ 枝の威力 {Percent(step.Rate)}%"),
+        Evolved(ResearchCardType.RingSpray, "全周放射", "放射の角度が全周まで広がっていく",
+            step => $"放射が{step.Amount}度に広がる 広がった分の威力 {Percent(step.Rate)}%"),
+        Evolved(ResearchCardType.ChainLightning, "連鎖電撃", "弾が当たると ときどき稲妻が走る",
+            step => $"命中時 {Percent(step.Chance)}%で{step.Amount}体へ稲妻 稲妻の威力 {Percent(step.Rate)}%"),
+        Evolved(ResearchCardType.Plague, "腐食の連鎖", "腐食した敵を倒すと まわりへ腐食が広がる",
+            step => $"腐食した敵を倒すと 半径{step.Amount}へ腐食が広がる 広がる量 {Percent(step.Rate)}%"),
+    };
+
+    private static ResearchCardDefinition Evolved(ResearchCardType type, string name, string description, Func<EvolutionStep, string> describe) =>
+        new(type, ResearchTarget.Weapon, name, description, Array.Empty<float>(), ResearchRarity.Evolution,
+            EvolutionCatalog.Find(type)!.Steps.Select(describe).ToArray());
+
+    private static int Percent(float rate) => (int)MathF.Round(rate * 100f);
+
+    /// <summary>
+    /// 段階の表記
+    /// </summary>
+    public static string StageLabel(int stage) => stage switch
+    {
+        1 => "Ⅰ",
+        2 => "Ⅱ",
+        3 => "Ⅲ",
+        _ => "",
     };
 
     private static readonly Dictionary<ResearchCardType, ResearchCardDefinition> _byType =
@@ -194,6 +235,11 @@ public static class ResearchCardCatalog
         [ResearchCardType.LastStand] = "skill_last_stand",
         [ResearchCardType.KillHealUp] = "skill_emergency",
         [ResearchCardType.ScrapGainUp] = "skill_scrap",
+        [ResearchCardType.ExtraTurret] = "skill_turret",
+        [ResearchCardType.Escort] = "skill_escort",
+        [ResearchCardType.BladeRing] = "skill_blade",
+        [ResearchCardType.GrowingShot] = "skill_growth",
+        [ResearchCardType.CloneShot] = "skill_clone",
         [ResearchCardType.OmniShot] = "skill_evolve_shot",
         [ResearchCardType.SplitBlast] = "sp_carpet",
         [ResearchCardType.BranchBeam] = "skill_evolve_beam",
@@ -201,6 +247,18 @@ public static class ResearchCardCatalog
         [ResearchCardType.ChainLightning] = "sp_thunder",
         [ResearchCardType.Plague] = "sp_plague",
     };
+
+    /// <summary>
+    /// カードの表示名（追加砲塔は、武器の名前も付ける）
+    /// </summary>
+    public static string NameOf(ResearchCardType type, WeaponType? weapon) =>
+        weapon is WeaponType added ? $"{Get(type).Name}: {WeaponCatalog.Get(added).Name}" : Get(type).Name;
+
+    /// <summary>
+    /// カードの絵（追加砲塔は、その武器の絵）
+    /// </summary>
+    public static string IconOf(ResearchCardType type, WeaponType? weapon) =>
+        weapon is WeaponType added ? WeaponCatalog.Get(added).IconPath : IconOf(type);
 
     /// <summary>
     /// 種類ごとの絵（テクスチャのパス）

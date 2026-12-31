@@ -324,13 +324,6 @@ public partial class BattleUI : Control, IBattleUI
                     button.SetCooldownMultiplier(output.Multiplier);
                 }
             })
-            .OnOutput((in BattleUILogic.Output.SkillsRefreshed _) =>
-            {
-                foreach (ISkillButton button in new[] { SkillButton1, SkillButton2, SkillButton3, SkillButton4 })
-                {
-                    button.Refresh();
-                }
-            })
             .OnOutput((in BattleUILogic.Output.AcquiredCardsChanged output) =>
             {
                 _acquiredDetails = output.Details;

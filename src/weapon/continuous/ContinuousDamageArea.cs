@@ -1,5 +1,6 @@
 namespace EternalJourney.Weapon.Continuous;
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Chickensoft.AutoInject;
@@ -35,6 +36,11 @@ public partial class ContinuousDamageArea : Area2D
     /// 照射している船の武器（ダメージの内訳と、状態異常の蓄積に使う）
     /// </summary>
     public WeaponSource? Source { get; set; }
+
+    /// <summary>
+    /// 敵ごとの威力の割合（決めなければ、どの敵にも等しく当たる）
+    /// </summary>
+    public Func<Area2D, float>? ShareOf { get; set; }
 
     /// <summary>
     /// 1回で効果を与える最大の敵数（0以下は制限なし＝貫通）。近い敵から優先する
@@ -80,7 +86,8 @@ public partial class ContinuousDamageArea : Area2D
             }
 
             hits.Add(area);
-            enemy.TakeDamage(Atk * multiplier, Kind, Source);
+            float share = ShareOf?.Invoke(area) ?? 1f;
+            enemy.TakeDamage(Atk * multiplier * share, Kind, Source?.Scaled(share));
         }
         return hits;
     }

@@ -23,7 +23,7 @@ public class ProgressDataTest : TestClass
 
     private static readonly int[] WorkerIds = { 11, 13, 15, 17 };
 
-    private static readonly string[] MigratedIds = { "Weapon.Cold", "SpSkill.Hack", "Crew.13", "Crew.17", "Crew.3" };
+    private static readonly string[] MigratedIds = { "Weapon.Cold", "SpSkill.Dominate", "Crew.13", "Crew.17", "Crew.3" };
 
     [Test]
     public void FirstPurchaseUnlocksThenLevelsUp()
@@ -96,7 +96,7 @@ public class ProgressDataTest : TestClass
         var loadout = new Loadout
         {
             Weapons = new[] { WeaponType.Cold, WeaponType.Normal, WeaponType.Cold, WeaponType.Flame },
-            SpSkill = SpSkillType.Hack,
+            SpSkill = SpSkillType.Dominate,
             CommanderId = 3,
             WorkerIds = WorkerIds,
         };

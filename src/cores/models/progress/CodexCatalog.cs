@@ -87,7 +87,7 @@ public static class CodexCatalog
             card.IconPath,
             EvolutionCatalog.Find(card.Type) is null
                 ? "研究で選ぶと載る"
-                : $"同じ系統の研究カードを{EvolutionCatalog.REQUIRED_CARDS}枚集めると現れる進化")));
+                : $"同じ系統の研究カードを{EvolutionCatalog.FIRST_CARDS}枚集めると現れる進化")));
         return entries.ToArray();
     }
 
@@ -100,7 +100,7 @@ public static class CodexCatalog
     /// <summary>
     /// 効果の幅（いちばん低いレアリティからレジェンドまで）
     /// </summary>
-    private static string DescribeCard(ResearchCardDefinition card) => card.Values.Length == 0
-        ? card.Describe(ResearchRarity.Evolution)
+    private static string DescribeCard(ResearchCardDefinition card) => card.Stages != null
+        ? $"{card.DescriptionFormat}\n最高段階: {card.DescribeStage(EvolutionCatalog.MAX_STAGE)}"
         : $"{card.Describe(card.MinRarity)}\nレジェンド: {card.Describe(ResearchRarity.Legendary)}";
 }

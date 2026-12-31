@@ -39,4 +39,14 @@ public enum DamageKind
     /// SPスキル
     /// </summary>
     Sp,
+
+    /// <summary>
+    /// スキルの援護（斉射・爆撃・僚機など）
+    /// </summary>
+    Skill,
+
+    /// <summary>
+    /// 研究で付いた味方（護衛機・刃輪）
+    /// </summary>
+    Escort,
 }

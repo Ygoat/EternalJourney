@@ -45,10 +45,11 @@ public class StatusFieldTest : TestClass
         var enemy = new FakeEnemy();
         _field.Invites(enemy, StatusElement.Burn).ShouldBeFalse();
         _field.Register(enemy, isBoss: false);
-        _field.Infect(enemy, StatusElement.Freeze, 1f);
+        Hit(enemy, 0, StatusElement.Freeze, 10f);
         _field.Invites(enemy, StatusElement.Freeze).ShouldBeFalse();
         _field.Invites(enemy, StatusElement.Burn).ShouldBeTrue();
-        _field.Confuse(enemy, 5f);
+        _field.ForceLv3(enemy, StatusElement.Control, 1f);
+        _field.Advance(FRAME);
         _field.Invites(enemy, StatusElement.Burn).ShouldBeFalse();
     }
 
@@ -343,19 +344,94 @@ public class StatusFieldTest : TestClass
     #endregion ダメージ
 
     #region 武器を通さない状態異常
+    /// <summary>
+    /// SPスキルは、溜まり方によらず Lv3 にする。決まった長さだけ続き、ボスは半分になる
+    /// </summary>
     [Test]
-    public void SpecialAttacksInfectStopAndConfuse()
+    public void ForcedLv3LastsForItsOwnDuration()
     {
-        FakeEnemy[] enemies = { Add(), Add(100f), Add(200f) };
+        FakeEnemy enemy = Add();
         FakeEnemy boss = Add(300f, isBoss: true);
-        _field.Infect(enemies[0], StatusElement.Burn, 2f);
-        _field.Of(enemies[0])!.LevelOf(StatusElement.Burn).ShouldBe(2);
-        _field.Of(enemies[0])!.BurnPerShot.Amount.ShouldBe(6f);
-        _field.Stop(enemies[0], 2f);
-        _field.PlanShot(enemies[0]).CanShoot.ShouldBeFalse();
-        // 先に混乱した2体を残し、3体目は混乱しない
-        string.Join(",", enemies.Select(enemy => _field.Confuse(enemy, 5f))).ShouldBe("True,True,False");
-        _field.Confuse(boss, 5f).ShouldBeFalse();
+        StatusProfile normal = _field.Config.Profiles.Normal;
+        _field.ForceLv3(enemy, StatusElement.Freeze, 1f);
+        _field.ForceLv3(boss, StatusElement.Freeze, 1f);
+        Run(_field.Config.Profiles.Boss.ForcedLv3Duration - 0.2f);
+        _field.Of(boss)!.LevelOf(StatusElement.Freeze).ShouldBe(3);
+        Run(0.4f);
+        _field.Of(boss)!.LevelOf(StatusElement.Freeze).ShouldBeLessThan(3);
+        _field.Of(enemy)!.LevelOf(StatusElement.Freeze).ShouldBe(3);
+        Run(normal.ForcedLv3Duration - _field.Config.Profiles.Boss.ForcedLv3Duration);
+        _field.Of(enemy)!.LevelOf(StatusElement.Freeze).ShouldBeLessThan(3);
+    }
+
+    /// <summary>
+    /// 支配は数の上限を超えて混乱させ、ボスにも効く
+    /// </summary>
+    [Test]
+    public void DominateConfusesEveryoneIncludingBosses()
+    {
+        FakeEnemy[] enemies = { Add(), Add(100f), Add(200f), Add(300f, isBoss: true) };
+        foreach (FakeEnemy enemy in enemies)
+        {
+            _field.ForceLv3(enemy, StatusElement.Control, 1f);
+        }
+        _field.Advance(FRAME);
+        enemies.ShouldAllBe(enemy => _field.Of(enemy)!.IsConfused);
+        Run(_field.Config.Profiles.Boss.DominateDuration);
+        _field.Of(enemies[3])!.IsConfused.ShouldBeFalse();
+        _field.Of(enemies[0])!.IsConfused.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// 起爆は、掛かっている状態異常を Lv3 に引き上げ、すでに Lv3 の敵には掛け合わせを起こす
+    /// </summary>
+    [Test]
+    public void IgniteRaisesThenDetonates()
+    {
+        FakeEnemy enemy = Add();
+        _field.Ignite(enemy).ShouldBeFalse();
+        Hit(enemy, 0, StatusElement.Burn, 10f);
+        _field.Ignite(enemy).ShouldBeTrue();
+        _field.Of(enemy)!.LevelOf(StatusElement.Burn).ShouldBe(3);
+        _field.Of(enemy)!.LevelOf(StatusElement.Freeze).ShouldBe(0);
+        enemy.Damages.ShouldBeEmpty();
+
+        var triggered = new List<StatusReaction>();
+        _field.ReactionTriggered += (_, reaction, _) => triggered.Add(reaction);
+        _field.Ignite(enemy).ShouldBeTrue();
+        _field.Advance(FRAME);
+        triggered.Count.ShouldBe(1);
+    }
+
+    /// <summary>
+    /// 拡散は、まわりの敵にも決めた割合だけ溜める
+    /// </summary>
+    [Test]
+    public void ScatterSharesPartOfTheGain()
+    {
+        FakeEnemy target = Add();
+        FakeEnemy near = Add(60f);
+        FakeEnemy far = Add(900f);
+        _field.Scatter(target, new StatusHit(0, StatusElement.Burn, 20f, 1f, 10f), 0.5f);
+        _field.Of(near)!.Slots[0].Value.ShouldBe(10f, 0.01f);
+        _field.Of(far)!.Slots[0].Value.ShouldBe(0f);
+        _field.Of(target)!.Slots[0].Value.ShouldBe(0f);
+    }
+
+    /// <summary>
+    /// 固着している間は、ゲージが減らない
+    /// </summary>
+    [Test]
+    public void HeldGaugesDoNotDecay()
+    {
+        FakeEnemy enemy = Add();
+        Hit(enemy, 0, StatusElement.Burn, 40f);
+        _field.Held = true;
+        Run(8f);
+        _field.Of(enemy)!.Slots[0].Value.ShouldBe(40f, 0.01f);
+        _field.Held = false;
+        Run(8f);
+        _field.Of(enemy)!.Slots[0].Value.ShouldBeLessThan(40f);
     }
 
     /// <summary>
@@ -367,10 +443,10 @@ public class StatusFieldTest : TestClass
         FakeEnemy source = Add();
         FakeEnemy near = Add(100f);
         FakeEnemy far = Add(200f);
-        _field.Spread(source, StatusElement.Corrosion, 130f);
+        _field.Spread(source, StatusElement.Corrosion, 130f, 0.6f);
         _field.Of(near)!.LevelOf(StatusElement.Corrosion).ShouldBe(0);
         Hit(source, 0, StatusElement.Corrosion, 10f);
-        _field.Spread(source, StatusElement.Corrosion, 130f);
+        _field.Spread(source, StatusElement.Corrosion, 130f, 0.6f);
         _field.Of(near)!.LevelOf(StatusElement.Corrosion).ShouldBe(2);
         _field.Of(far)!.LevelOf(StatusElement.Corrosion).ShouldBe(0);
     }

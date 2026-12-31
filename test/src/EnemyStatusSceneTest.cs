@@ -114,11 +114,11 @@ public class EnemyStatusSceneTest : TestClass
     {
         BaseEnemyLogic.DebugTextOf(Status).ShouldBe("");
         Raise(StatusElement.Freeze, 1);
-        _repo.Status.Infect(_enemy, StatusElement.Shock, 1f);
-        _repo.Status.Stop(_enemy, 2f);
+        _repo.Status.InfectByBullet(_enemy, _enemy, new[] { new StatusPayload(StatusElement.Shock, 1f) });
+        Status.Stop(2f);
         string text = BaseEnemyLogic.DebugTextOf(Status);
         text.ShouldContain("枠2:凍結");
-        text.ShouldContain("伝染:感電 60 Lv2");
+        text.ShouldContain("伝染:感電");
         text.ShouldContain("停止 2.0s");
     }
 
@@ -136,7 +136,7 @@ public class EnemyStatusSceneTest : TestClass
     public async Task StoppedEnemyDoesNotMove()
     {
         _enemy.ApplyBuff(new EnemyBuff(100f, 1f, 1));
-        _repo.Status.Stop(_enemy, 0.5f);
+        Status.Stop(0.5f);
         await Frames(2);
         Vector2 at = _enemy.GlobalPosition;
         await Frames(5);
@@ -210,7 +210,7 @@ public class EnemyStatusSceneTest : TestClass
         StatusHolder near = _repo.Status.Of(SpawnOther())!;
         Raise(StatusElement.Corrosion, 0);
 
-        _repo.SetBuff("test", new BattleBuff { Bonus = new ResearchBonus { Evolutions = Evolution.Plague } });
+        _repo.SetBuff("test", new BattleBuff { Bonus = new ResearchBonus { Evolutions = default(EvolutionStages).Up(Evolution.Plague) } });
         _enemy.TakeDamage(1e6f, DamageKind.Laser);
         await Frames(2);
         near.LevelOf(StatusElement.Corrosion).ShouldBeGreaterThan(0);

@@ -1,6 +1,7 @@
 namespace EternalJourney.Weapon.Laser;
 
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.Introspection;
 using EternalJourney.Common.Effects;
@@ -167,8 +168,8 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
             return float.PositiveInfinity;
         }
 
-        // 研究の射程延長を反映した長さで探す
-        Ray.TargetPosition = new Vector2(MaxReach * BattleRepo.Research.Value.ReachMultiplier, 0f);
+        // 研究とスキルの射程延長を反映した長さで探す
+        Ray.TargetPosition = new Vector2(CurrentMaxReach, 0f);
         Ray.ForceRaycastUpdate();
         if (!Ray.IsColliding())
         {
@@ -201,6 +202,7 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
             particles.Emitting = true;
         }
         MuzzleGlow.Visible = true;
+        UpdateSideBeams();
 
         // 敵に届いているときだけ、当たっている所に火花と閃光を出す
         bool hitting = !Piercing && reach >= _obstruction - 2f;
@@ -220,20 +222,66 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
     }
 
     /// <summary>
-    /// 当たった敵から、近くの敵へ枝を伸ばす（もともと枝分かれする武器と、進化「分岐レーザー」）
+    /// 進化「全方位射撃」で増えた射線
     /// </summary>
+    private readonly List<SideBeam> _sideBeams = new();
+
+    /// <summary>
+    /// もともと枝分かれする武器の、枝の威力の割合
+    /// </summary>
+    private const float NATIVE_BRANCH_RATE = 0.5f;
+
+    /// <summary>
+    /// 進化の段階に合わせて射線を増やし、それぞれを伸ばす
+    /// </summary>
+    private void UpdateSideBeams()
+    {
+        int count = StepOf(Evolution.OmniShot).Amount;
+        while (_sideBeams.Count < count)
+        {
+            var beam = new SideBeam { Position = Beam.Position, Rotation = EvolutionCatalog.SideAngle(_sideBeams.Count) };
+            beam.Configure(BeamColor, Thickness, Piercing);
+            AddChild(beam);
+            _sideBeams.Add(beam);
+        }
+        float step = ExtendSpeed * (float)GetPhysicsProcessDeltaTime();
+        foreach (SideBeam beam in _sideBeams)
+        {
+            beam.Extend(step, CurrentMaxReach);
+        }
+    }
+
     protected override void OnDamageDealt(IReadOnlyList<Area2D> hits, float multiplier)
     {
-        int count = BranchCount + (HasEvolution(Evolution.BranchBeam) ? EvolutionCatalog.BRANCH_COUNT : 0);
-        if (hits.Count == 0 || count == 0)
+        float atk = Atk * multiplier;
+        float sideRate = StepOf(Evolution.OmniShot).Rate;
+        foreach (IBaseEnemy enemy in _sideBeams.SelectMany(beam => beam.Hits()).ToArray())
+        {
+            enemy.TakeDamage(atk * sideRate, DamageKind.Laser, this.Source()?.Scaled(sideRate));
+        }
+        if (hits.Count > 0)
+        {
+            DealBranches(hits, atk);
+        }
+    }
+
+    /// <summary>
+    /// 当たった敵から、近くの敵へ枝を伸ばす（もともと枝分かれする武器と、進化「分岐レーザー」）
+    /// </summary>
+    private void DealBranches(IReadOnlyList<Area2D> hits, float atk)
+    {
+        EvolutionStep step = StepOf(Evolution.BranchBeam);
+        int count = BranchCount + step.Amount;
+        if (count == 0)
         {
             return;
         }
+        float rate = Mathf.Max(step.Rate, BranchCount > 0 ? NATIVE_BRANCH_RATE : 0f);
         Vector2 origin = hits[0].GlobalPosition;
         foreach (Area2D area in EnemyQuery.Near(GetWorld2D(), origin, EvolutionCatalog.BRANCH_RANGE, count, hits))
         {
             Vector2 to = area.GlobalPosition;
-            ((IBaseEnemy)area).TakeDamage(Atk * multiplier * EvolutionCatalog.BRANCH_DAMAGE_RATE, DamageKind.Laser, this.Source());
+            ((IBaseEnemy)area).TakeDamage(atk * rate, DamageKind.Laser, this.Source()?.Scaled(rate));
             LightningArc.Draw(this, origin, to, BeamColor, Thickness, DamageInterval * 1.4f);
         }
     }
@@ -247,5 +295,9 @@ public partial class LaserWeapon : ContinuousWeapon, ILaserWeapon
         ImpactParticles.Emitting = false;
         ImpactGlow.Visible = false;
         MuzzleGlow.Visible = false;
+        foreach (SideBeam beam in _sideBeams)
+        {
+            beam.Retract();
+        }
     }
 }

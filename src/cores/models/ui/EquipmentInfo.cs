@@ -74,21 +74,13 @@ public static class EquipmentInfo
     public static InfoEntry SpSkill(SpSkillDefinition def, Fit fit = Fit.Neutral)
     {
         var stats = new List<InfoStat>();
-        if (def.Burst is { Damage: > 0f } burst)
+        if (def.Damage > 0f)
         {
-            stats.Add(new InfoStat("DMG", burst.Waves > 1 ? $"{burst.Damage:0} x{burst.Waves}" : $"{burst.Damage:0}"));
+            stats.Add(new InfoStat("DMG", $"{def.Damage:0}"));
         }
-        if (def.Barrage is SpBarrage barrage)
+        if (def.BuffDuration > 0f)
         {
-            stats.Add(new InfoStat("爆発", $"{barrage.Damage:0} x{barrage.Count}"));
-        }
-        if (def.Heal > 0f)
-        {
-            stats.Add(new InfoStat("回復", $"{def.Heal:0}"));
-        }
-        if (def.DisplayDuration > 0f)
-        {
-            stats.Add(new InfoStat("TIME", $"{def.DisplayDuration:0}秒"));
+            stats.Add(new InfoStat("TIME", $"{def.BuffDuration:0}秒"));
         }
         stats.AddRange(FitStats(fit));
         return new InfoEntry("SP SKILL", def.Name, EffectTones.NameOf(def.Tone), def.Description, stats, def.IconPath, def.Tone);

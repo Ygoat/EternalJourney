@@ -23,7 +23,7 @@ public class SaveRepoTest : TestClass
 
     private static string RealPath => ProjectSettings.GlobalizePath(PATH);
 
-    private static readonly SkillType[] Skills = { SkillType.Regen, SkillType.ShipAtkUp };
+    private static readonly SkillType[] Skills = { SkillType.Regenerate, SkillType.PowerShot };
 
     private static readonly WeaponType[] Weapons = { WeaponType.Flame, WeaponType.Cold, WeaponType.Flame, WeaponType.Normal };
 
@@ -34,7 +34,7 @@ public class SaveRepoTest : TestClass
     private static Loadout ValidLoadout() => new()
     {
         Skills = Skills,
-        SpSkill = SpSkillType.Hack,
+        SpSkill = SpSkillType.Dominate,
         Weapons = Weapons,
         CommanderId = 3,
         WorkerIds = Workers,
@@ -70,7 +70,7 @@ public class SaveRepoTest : TestClass
         loaded.Settings.AutoQuickUpgrade.ShouldBeTrue();
         Loadout loadout = loaded.Loadout.ShouldNotBeNull();
         loadout.Skills.ShouldBe(Skills);
-        loadout.SpSkill.ShouldBe(SpSkillType.Hack);
+        loadout.SpSkill.ShouldBe(SpSkillType.Dominate);
         loadout.Weapons.ShouldBe(Weapons);
         loadout.CommanderId.ShouldBe(3);
         loadout.WorkerIds.ShouldBe(Workers);
@@ -90,7 +90,7 @@ public class SaveRepoTest : TestClass
         int changed = 0;
         repo.BuildsChanged += () => changed++;
         repo.SetBuild(0, ValidLoadout());
-        repo.SetBuild(9, ValidLoadout() with { SpSkill = SpSkillType.Stun });
+        repo.SetBuild(9, ValidLoadout() with { SpSkill = SpSkillType.Annihilate });
         repo.SetBuild(4, ValidLoadout() with { WorkerIds = DuplicatedWorkers });
         changed.ShouldBe(3);
 
@@ -98,7 +98,7 @@ public class SaveRepoTest : TestClass
         loaded.Settings.WindowSize.ShouldBe(WindowSize.Large);
         loaded.Builds.Count.ShouldBe(BuildSlots.COUNT);
         loaded.Builds.Find(ValidLoadout()).ShouldBe(0);
-        loaded.Builds.Find(ValidLoadout() with { SpSkill = SpSkillType.Stun }).ShouldBe(9);
+        loaded.Builds.Find(ValidLoadout() with { SpSkill = SpSkillType.Annihilate }).ShouldBe(9);
         loaded.Builds.Find(ValidLoadout() with { CommanderId = 1 }).ShouldBe(-1);
         loaded.Builds[4].ShouldBeNull();
         BuildSlots.Sanitize(null).Count.ShouldBe(BuildSlots.COUNT);
@@ -108,6 +108,50 @@ public class SaveRepoTest : TestClass
         loaded.Erase();
         loaded.Builds.ShouldAllBe(build => build == null);
         loaded.Settings.WindowSize.ShouldBe(WindowSize.Large);
+    }
+
+    /// <summary>
+    /// 版2のセーブにある前のスキルは、近いものに読み替える。重なった枠は別のスキルで埋め、SPスキルに払ったコアの差額は返す
+    /// </summary>
+    [Test]
+    public void OldSkillNamesAreMigrated()
+    {
+        File.WriteAllText(RealPath, """
+            {
+              "Version": 2,
+              "Loadout": {
+                "Stage": "Asteroid", "Skills": ["ShipAtkUp", "WeaponAtkUp", "Vampire", "Heal"], "SpSkill": "SolarFlare",
+                "Weapons": ["Normal", "Laser", "Flame", "Normal"], "CommanderId": 3, "WorkerIds": [11, 13, 15, 18]
+              },
+              "Records": { "BestScore": 700 },
+              "Progress": {
+                "Cores": 1000,
+                "Unlocked": ["Weapon.Cold", "SpSkill.SolarFlare", "SpSkill.Hack", "SpSkill.VirusStorm", "SpSkill.MeteorRain", "SpSkill.AbsoluteZero"]
+              }
+            }
+            """);
+        var repo = new SaveRepo(new SaveStore(PATH));
+        Loadout loadout = repo.Loadout.ShouldNotBeNull();
+        loadout.SpSkill.ShouldBe(SpSkillType.Hellfire);
+        loadout.Skills.Count.ShouldBe(4);
+        loadout.Skills.ShouldBeUnique();
+        loadout.Skills.ShouldContain(SkillType.PowerShot);
+        loadout.Skills.ShouldContain(SkillType.Drain);
+        loadout.Skills.ShouldContain(SkillType.Regenerate);
+        repo.Records.BestScore.ShouldBe(700);
+
+        ProgressData progress = repo.Progress;
+        progress.IsUnlocked("Weapon.Cold").ShouldBeTrue();
+        progress.IsUnlocked("SpSkill.Hellfire").ShouldBeTrue();
+        progress.IsUnlocked("SpSkill.Dominate").ShouldBeTrue();
+        progress.IsUnlocked("SpSkill.AbsoluteZero").ShouldBeTrue();
+        progress.Unlocked.Count.ShouldBe(4);
+        // 流星雨は丸ごと、重なったウイルスの嵐も丸ごと、絶対零度は値下がりした分だけ戻る
+        progress.Cores.ShouldBe(1000 + 250 + 360 + (280 - 160));
+
+        // 書き直した後のセーブで、もう一度返すことはない
+        repo.SetLoadout(loadout);
+        new SaveRepo(new SaveStore(PATH)).Progress.Cores.ShouldBe(progress.Cores);
     }
 
     [Test]
@@ -150,7 +194,9 @@ public class SaveRepoTest : TestClass
         repo.Progress.IsOpen(StageId.Graveyard).ShouldBeFalse();
         repo.Progress.Cores.ShouldBe(150);
         repo.Progress.IsUnlocked("Weapon.Cold").ShouldBeTrue();
-        repo.Progress.IsUnlocked("SpSkill.Barrier").ShouldBeTrue();
+        // 前の「バリア」は、今の「要塞」になる
+        repo.Loadout.ShouldNotBeNull().SpSkill.ShouldBe(SpSkillType.Fortress);
+        repo.Progress.IsUnlocked("SpSkill.Fortress").ShouldBeTrue();
         repo.Progress.IsUnlocked("Crew.18").ShouldBeTrue();
         repo.Progress.IsUnlocked("Weapon.Explosion").ShouldBeFalse();
 

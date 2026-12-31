@@ -22,7 +22,7 @@ public class ResearchUILogicCardViewTest : TestClass
 
         views.Count.ShouldBe(2);
         views[0].ShouldBe(new ResearchUILogic.CardView(
-            ResearchRarity.Rare, ResearchTarget.Weapon, "WEAPON", "攻撃力増強", "+20%", "全ダメージ", "RARE", "進化 分裂爆発 1/3", Works: true, ResearchCardCatalog.IconOf(ResearchCardType.AtkUp)));
+            ResearchRarity.Rare, ResearchTarget.Weapon, "WEAPON", "攻撃力増強", "+20%", "全ダメージ", "RARE", "進化 分裂爆発 Ⅰ 1/2", Works: true, ResearchCardCatalog.IconOf(ResearchCardType.AtkUp)));
         views[1].TargetText.ShouldBe("SHIP");
         views[1].Rarity.ShouldBe(ResearchRarity.Legendary);
         views[1].Hint.ShouldBe("");
@@ -39,7 +39,7 @@ public class ResearchUILogicCardViewTest : TestClass
             new ResearchCard(ResearchCardType.ReachUp, ResearchRarity.Rare),
             new ResearchCard(ResearchCardType.HealUp, ResearchRarity.Rare),
             new ResearchCard(ResearchCardType.AtkUp, ResearchRarity.Common),
-        }, new ResearchContext(new[] { WeaponType.Normal }, new[] { SkillType.ShipAtkUp }, SpSkillType.Stun, default));
+        }, new ResearchContext(new[] { WeaponType.Normal }, new[] { SkillType.PowerShot }, SpSkillType.Annihilate, default));
 
         views[0].Works.ShouldBeFalse();
         views[0].Hint.ShouldBe("今の装備では効かない");

@@ -1,9 +1,11 @@
 namespace EternalJourney.Skills.State;
 
 using System;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Skill;
 
 /// <summary>
@@ -13,7 +15,7 @@ public interface ISkillLogic : ILogicBlock;
 
 /// <summary>
 /// スキルロジック（どのスキルも同じ仕組みで動く）。
-/// 発動すると瞬間の効果を起こし、時間で切れる効果があれば掛ける。効果が続く間にもう一度発動すると重なり、時間が来ると1回分ずつ減る
+/// 発動すると瞬間の効果を起こし、時間で切れる効果があれば掛ける。効果が続く間にもう一度発動すると、終わってから続けて発動する
 /// </summary>
 [Meta]
 public partial class SkillLogic : LogicBlock, ISkillLogic
@@ -34,6 +36,11 @@ public partial class SkillLogic : LogicBlock, ISkillLogic
         /// 発動
         /// </summary>
         public readonly record struct Activate;
+
+        /// <summary>
+        /// SPスキルの「総動員」で、続けて発動する（Repo から通知）
+        /// </summary>
+        public readonly record struct Mobilized(int Runs);
 
         /// <summary>
         /// フレーム処理（一時停止中は来ない）
@@ -57,28 +64,32 @@ public partial class SkillLogic : LogicBlock, ISkillLogic
 /// スキル状態定義
 /// </summary>
 [StateDiagram]
-public abstract partial record SkillState : LogicBlockState
+public abstract partial record SkillState : LogicBlockState, IGet<SkillLogic.Input.Mobilized>
 {
-    /// <summary>
-    /// 瞬間の効果を起こす
-    /// </summary>
-    private void ApplyInstant()
+    public SkillState()
     {
-        IBattleRepo battleRepo = Get<IBattleRepo>();
-        SkillInstant instant = Get<SkillDefinition>().Instant;
-        float heal = instant.Heal + (battleRepo.ShipMissingHp * instant.MissingHeal);
-        if (heal > 0f)
+        this.OnEnter(() => Get<IBattleRepo>().SkillsMobilized += OnMobilized);
+        this.OnExit(() => Get<IBattleRepo>().SkillsMobilized -= OnMobilized);
+    }
+
+    private void OnMobilized(int runs) => Input(new SkillLogic.Input.Mobilized(runs));
+
+    /// <summary>
+    /// 待ち時間に関係なく、続けて発動する
+    /// </summary>
+    public Type On(in SkillLogic.Input.Mobilized input)
+    {
+        if (this is Active current)
         {
-            battleRepo.RequestShipHeal(heal);
+            current.Reserve(input.Runs);
+            return ToSelf();
         }
-        if (instant.Sp > 0f)
-        {
-            battleRepo.AddEnergy(instant.Sp);
-        }
+        Get<Active>().FirstReserve = input.Runs - 1;
+        return To<Active>();
     }
 
     /// <summary>
-    /// 掛かっていない
+    /// 発動していない
     /// </summary>
     public record Inactive : SkillState, IGet<SkillLogic.Input.Activate>
     {
@@ -87,15 +98,11 @@ public abstract partial record SkillState : LogicBlockState
             this.OnEnter(() => Output(new SkillLogic.Output.ProcessingChanged(false)));
         }
 
-        public Type On(in SkillLogic.Input.Activate input)
-        {
-            ApplyInstant();
-            return Get<SkillDefinition>().Duration > 0f ? To<Active>() : ToSelf();
-        }
+        public Type On(in SkillLogic.Input.Activate input) => To<Active>();
     }
 
     /// <summary>
-    /// 掛かっている
+    /// 発動している
     /// </summary>
     public record Active : SkillState, IGet<SkillLogic.Input.Activate>, IGet<SkillLogic.Input.Process>
     {
@@ -104,8 +111,23 @@ public abstract partial record SkillState : LogicBlockState
         /// </summary>
         private const float REGEN_INTERVAL = 1f;
 
+        /// <summary>
+        /// 瞬間の効果だけのスキルを、続けて発動するときの間（秒）
+        /// </summary>
+        private const float INSTANT_DURATION = 0.6f;
+
+        /// <summary>
+        /// 続けて発動する予約の上限
+        /// </summary>
+        private const int MAX_RESERVE = 2;
+
+        /// <summary>
+        /// 発動した時点で、続けて発動する回数（遷移する前に設定する。進入時に使い切る）
+        /// </summary>
+        public int FirstReserve { get; set; }
+
         // 可変の値は OnEnter で初期化する
-        private int _stacks;
+        private int _reserved;
         private float _remaining;
         private float _regenElapsed;
 
@@ -113,9 +135,10 @@ public abstract partial record SkillState : LogicBlockState
         {
             this.OnEnter(() =>
             {
-                _stacks = 1;
-                _regenElapsed = 0f;
-                Restart();
+                _reserved = 0;
+                Reserve(FirstReserve);
+                FirstReserve = 0;
+                Begin();
                 Output(new SkillLogic.Output.ProcessingChanged(true));
             });
             this.OnExit(() => Get<IBattleRepo>().SetBuff(Source, default));
@@ -124,22 +147,42 @@ public abstract partial record SkillState : LogicBlockState
         private string Source => Get<SkillDefinition>().Type.ToString();
 
         /// <summary>
-        /// 今の重なりで掛け直し、残り時間を戻す
+        /// 今の発動が終わった後の、続けての発動を予約する
         /// </summary>
-        private void Restart()
+        public void Reserve(int runs) => _reserved = Math.Min(MAX_RESERVE, _reserved + runs);
+
+        /// <summary>
+        /// 1回分の発動
+        /// </summary>
+        private void Begin()
         {
             SkillDefinition def = Get<SkillDefinition>();
             IBattleRepo battleRepo = Get<IBattleRepo>();
-            battleRepo.SetBuff(Source, def.Buff.Stacked(_stacks));
             // 研究の効果延長は、発動した時点のものを使う
-            _remaining = def.Duration + (def.CanExtend ? battleRepo.Research.Value.BuffDuration : 0f);
+            _remaining = def.Duration > 0f ? def.Duration + (def.CanExtend ? battleRepo.Research.Value.BuffDuration : 0f) : INSTANT_DURATION;
+            _regenElapsed = 0f;
+            battleRepo.SetBuff(Source, def.Buff);
+            if (def.Shell > 0f)
+            {
+                battleRepo.RequestShipShell(def.Shell);
+            }
+            if (def.Ignites)
+            {
+                // 起爆で敵が倒れると一覧が変わるので、写してから回す
+                foreach (IStatusTarget target in battleRepo.Status.Targets.ToArray())
+                {
+                    battleRepo.Status.Ignite(target);
+                }
+            }
+            if (def.Assists)
+            {
+                battleRepo.StartAssist(def.Type, _remaining);
+            }
         }
 
         public Type On(in SkillLogic.Input.Activate input)
         {
-            ApplyInstant();
-            _stacks = Math.Min(_stacks + 1, Get<SkillDefinition>().MaxStacks);
-            Restart();
+            Reserve(1);
             return ToSelf();
         }
 
@@ -151,18 +194,18 @@ public abstract partial record SkillState : LogicBlockState
             {
                 return ToSelf();
             }
-            if (_stacks <= 1)
+            if (_reserved <= 0)
             {
                 return To<Inactive>();
             }
-            _stacks--;
-            Restart();
+            _reserved--;
+            Begin();
             return ToSelf();
         }
 
         private void Regenerate(float delta)
         {
-            float amount = Get<SkillDefinition>().Buff.Regen * _stacks;
+            float amount = Get<SkillDefinition>().Buff.Regen;
             if (amount <= 0f)
             {
                 return;
@@ -171,7 +214,8 @@ public abstract partial record SkillState : LogicBlockState
             if (_regenElapsed >= REGEN_INTERVAL)
             {
                 _regenElapsed -= REGEN_INTERVAL;
-                Get<IBattleRepo>().RequestShipHeal(amount);
+                // 満タンのときの余りは、追加HPになる
+                Get<IBattleRepo>().RequestShipHeal(amount, overflowToShell: true);
             }
         }
     }

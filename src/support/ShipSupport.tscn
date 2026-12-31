@@ -1,0 +1,41 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/support/slow_field/SlowFieldAssist.cs" id="1_slow"]
+[ext_resource type="Script" path="res://src/support/companion/blade_ring/BladeRing.cs" id="2_blade"]
+[ext_resource type="Script" path="res://src/support/companion/escort/Escort.cs" id="3_escort"]
+[ext_resource type="Script" path="res://src/support/salvo/SalvoAssist.cs" id="4_salvo"]
+[ext_resource type="Script" path="res://src/support/bombard/BombardAssist.cs" id="5_bombard"]
+[ext_resource type="Script" path="res://src/support/sweep/SweepAssist.cs" id="6_sweep"]
+[ext_resource type="Script" path="res://src/support/wingmen/WingmenAssist.cs" id="7_wingmen"]
+[ext_resource type="Script" path="res://src/support/sentry/SentryAssist.cs" id="8_sentry"]
+[ext_resource type="Script" path="res://src/support/retaliate/RetaliateAssist.cs" id="9_retaliate"]
+
+[node name="ShipSupport" type="Node2D"]
+
+[node name="SlowField" type="Node2D" parent="."]
+z_index = -1
+script = ExtResource("1_slow")
+
+[node name="BladeRing" type="Node2D" parent="."]
+script = ExtResource("2_blade")
+
+[node name="Escort" type="Node2D" parent="."]
+script = ExtResource("3_escort")
+
+[node name="Salvo" type="Node2D" parent="."]
+script = ExtResource("4_salvo")
+
+[node name="Bombard" type="Node2D" parent="."]
+script = ExtResource("5_bombard")
+
+[node name="Sweep" type="Node2D" parent="."]
+script = ExtResource("6_sweep")
+
+[node name="Wingmen" type="Node2D" parent="."]
+script = ExtResource("7_wingmen")
+
+[node name="Sentry" type="Node2D" parent="."]
+script = ExtResource("8_sentry")
+
+[node name="Retaliate" type="Node2D" parent="."]
+script = ExtResource("9_retaliate")

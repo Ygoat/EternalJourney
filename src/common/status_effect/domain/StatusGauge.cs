@@ -165,6 +165,17 @@ public sealed class StatusGauge
     }
 
     /// <summary>
+    /// 溜まり方によらず Lv3 にする（SP スキル）。Lv3 中なら、残り時間と威力の大きいほうを残す
+    /// </summary>
+    public void ForceLv3(float duration, float statusPower)
+    {
+        StatusPower = Level > 0 ? Math.Max(StatusPower, statusPower) : statusPower;
+        Lv3Remaining = IsLv3 ? Math.Max(Lv3Remaining, duration) : duration;
+        IsLv3 = true;
+        SinceHit = 0f;
+    }
+
+    /// <summary>
     /// Lv1 に戻す
     /// </summary>
     /// <param name="halfGainDuration">この後、蓄積量が半分になる秒数</param>

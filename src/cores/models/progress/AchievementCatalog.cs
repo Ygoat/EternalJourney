@@ -74,7 +74,7 @@ public static class AchievementCatalog
         new("AllShips", "船団長", "船をすべて手に入れる", 200, _shipIds.Length, (_, data) => Owned(data, _shipIds)),
         new("Upgrades50", "たゆまぬ整備", "強化のレベルを合計50にする", 150, 50, (_, data) => data.Levels.Values.Sum(level => (long)level)),
         new("Evolution1", "進化の兆し", "武器を1種類進化させる", 40, 1, (_, data) => Recorded(data, _evolutionIds)),
-        new("EvolutionAll", "進化の極み", "武器を4種類すべて進化させる", 150, _evolutionIds.Length, (_, data) => Recorded(data, _evolutionIds)),
+        new("EvolutionAll", "進化の極み", "進化を6種類すべて起こす", 150, _evolutionIds.Length, (_, data) => Recorded(data, _evolutionIds)),
         new("SynergyAll", "息の合った砲撃", "状態異常の掛け合わせを10種類すべて起こす", 100, _reactionIds.Length, (_, data) => Recorded(data, _reactionIds)),
         new("AllEnemies", "敵を知る者", "雑魚の図鑑を埋める", 100, _enemyIds.Length, (_, data) => Recorded(data, _enemyIds)),
     };

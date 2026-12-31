@@ -9,6 +9,7 @@ using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Ships;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Ship;
 using Godot;
@@ -46,6 +47,16 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         /// HP回復
         /// </summary>
         public readonly record struct Healed(float Amount);
+
+        /// <summary>
+        /// 追加HPを得た
+        /// </summary>
+        public readonly record struct Shelled(float Amount);
+
+        /// <summary>
+        /// フレーム処理（追加HPがある間だけ来る）
+        /// </summary>
+        public readonly record struct Process(float Delta);
 
         /// <summary>
         /// 画面の中央に着いた
@@ -89,9 +100,14 @@ public partial class ShipLogic : LogicBlock, IShipLogic
         public readonly record struct ShieldHit(Vector2 Position);
 
         /// <summary>
-        /// バリアの表示を切り替える
+        /// 盾の表示を切り替える
         /// </summary>
-        public readonly record struct BarrierChanged(bool Active);
+        public readonly record struct ShieldChanged(ShieldForm Form);
+
+        /// <summary>
+        /// 追加HPの変化
+        /// </summary>
+        public readonly record struct ShellChanged(float Amount);
     }
 
 }
@@ -106,7 +122,7 @@ public abstract partial record ShipState : LogicBlockState
     /// 生存状態
     /// </summary>
     public record Alive : ShipState, IGet<ShipLogic.Input.Damaged>, IGet<ShipLogic.Input.Healed>,
-        IGet<ShipLogic.Input.Arrived>, IGet<ShipLogic.Input.HullBroken>
+        IGet<ShipLogic.Input.Arrived>, IGet<ShipLogic.Input.HullBroken>, IGet<ShipLogic.Input.Shelled>, IGet<ShipLogic.Input.Process>
     {
         /// <summary>
         /// 研究効果の購読用バインディング
@@ -114,14 +130,31 @@ public abstract partial record ShipState : LogicBlockState
         private AutoValue<ResearchBonus>.Binding? _researchBinding;
 
         /// <summary>
-        /// バリアの購読用バインディング
+        /// 盾の購読用バインディング
         /// </summary>
-        private AutoValue<bool>.Binding? _barrierBinding;
+        private AutoValue<ShieldForm>.Binding? _shieldBinding;
 
         /// <summary>
-        /// 防御の下限（守りを捨てるスキルでも、受けるダメージは2倍まで）
+        /// 防御の下限（守りの弱い船でも、受けるダメージは2倍まで）
         /// </summary>
         private const float MIN_DEF = -50f;
+
+        /// <summary>
+        /// 追加HPが消えるまでの時間（秒。最後に得てから）
+        /// </summary>
+        private const float SHELL_DURATION = 8f;
+
+        /// <summary>
+        /// 追加HPの上限（最大HPに対する割合）
+        /// </summary>
+        private const float MAX_SHELL_RATE = 0.5f;
+
+        /// <summary>
+        /// 追加HP（OnEnterで初期化する）
+        /// </summary>
+        private float _shell;
+
+        private float _shellLeft;
 
         /// <summary>
         /// 適用済みの研究による最大HP加算値（OnEnterで初期化する）
@@ -141,14 +174,17 @@ public abstract partial record ShipState : LogicBlockState
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 _appliedMaxHpBonus = 0f;
                 _researchDef = 0f;
+                _shell = 0f;
+                _shellLeft = 0f;
                 ShipDefinition definition = Get<IProgressRepo>().Ship;
                 ship.AreaEntered += OnAreaEntered;
                 battleRepo.BattleStarted += OnBattleStarted;
                 battleRepo.ShipHealRequested += OnHealRequested;
+                battleRepo.ShipShellRequested += OnShellRequested;
                 battleRepo.ShipDamageRequested += OnDamageRequested;
                 battleRepo.ShieldStruck += OnShieldStruck;
-                _barrierBinding = battleRepo.ShipBarrier.Bind();
-                _barrierBinding.OnValue(active => Output(new ShipLogic.Output.BarrierChanged(active)));
+                _shieldBinding = battleRepo.ShipShield.Bind();
+                _shieldBinding.OnValue(form => Output(new ShipLogic.Output.ShieldChanged(form)));
                 // 購読登録時に現在値が即時通知される
                 _researchBinding = battleRepo.Research.Bind();
                 _researchBinding.OnValue(OnResearchChanged);
@@ -161,10 +197,11 @@ public abstract partial record ShipState : LogicBlockState
                 ship.AreaEntered -= OnAreaEntered;
                 battleRepo.BattleStarted -= OnBattleStarted;
                 battleRepo.ShipHealRequested -= OnHealRequested;
+                battleRepo.ShipShellRequested -= OnShellRequested;
                 battleRepo.ShipDamageRequested -= OnDamageRequested;
                 battleRepo.ShieldStruck -= OnShieldStruck;
-                _barrierBinding?.Dispose();
-                _barrierBinding = null;
+                _shieldBinding?.Dispose();
+                _shieldBinding = null;
                 _researchBinding?.Dispose();
                 _researchBinding = null;
             });
@@ -197,7 +234,7 @@ public abstract partial record ShipState : LogicBlockState
         {
             IShip ship = Get<IShip>();
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
-            Get<IBattleRepo>().NotifyShipArrived();
+            Get<IBattleRepo>().NotifyShipArrived(ship.GlobalPosition);
             return ToSelf();
         }
 
@@ -207,6 +244,34 @@ public abstract partial record ShipState : LogicBlockState
         {
             ApplyDamage(input.Damage);
             return ToSelf();
+        }
+
+        /// <summary>
+        /// 追加HPを足し、消えるまでの時間を戻す
+        /// </summary>
+        public Type On(in ShipLogic.Input.Shelled input)
+        {
+            _shellLeft = SHELL_DURATION;
+            SetShell(Math.Min(Get<IShip>().Status.MaxDur * MAX_SHELL_RATE, _shell + input.Amount));
+            return ToSelf();
+        }
+
+        public Type On(in ShipLogic.Input.Process input)
+        {
+            _shellLeft -= input.Delta;
+            if (_shellLeft <= 0f)
+            {
+                SetShell(0f);
+            }
+            return ToSelf();
+        }
+
+        private void OnShellRequested(float amount) => Input(new ShipLogic.Input.Shelled(amount));
+
+        private void SetShell(float amount)
+        {
+            _shell = amount;
+            Output(new ShipLogic.Output.ShellChanged(amount));
         }
 
         public Type On(in ShipLogic.Input.Healed input)
@@ -234,15 +299,15 @@ public abstract partial record ShipState : LogicBlockState
         private void OnDamageRequested(float enemyAtk) => ApplyDamage(DamageFromEnemy(enemyAtk));
 
         /// <summary>
-        /// 敵の攻撃力から、デバフ・脅威レベル・船の防御を反映した被ダメージを求める
+        /// 敵の攻撃力から、脅威レベル・船の防御・軽減の効果を反映した被ダメージを求める
         /// </summary>
         private float DamageFromEnemy(float enemyAtk)
         {
             IBattleRepo battleRepo = Get<IBattleRepo>();
             IShip ship = Get<IShip>();
-            float shipDef = ship.Status.Def + battleRepo.Buff.ShipDef + _researchDef;
+            float shipDef = ship.Status.Def + _researchDef;
             // 時間経過の脅威レベルで敵の攻撃は強くなる
-            return enemyAtk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.Buff.EnemyAtkMultiplier
+            return enemyAtk * BattleRepo.ENEMY_BASE_ATK_MULTIPLIER * battleRepo.Buff.DamageTakenMultiplier
                 * battleRepo.EnemyThreatAtkMultiplier * (100f / (100f + Math.Max(MIN_DEF, shipDef)));
         }
 
@@ -254,12 +319,19 @@ public abstract partial record ShipState : LogicBlockState
         private void ApplyDamage(float damage)
         {
             IShip ship = Get<IShip>();
-            // バリア中と、HP がなくなった後は被弾しない
-            if (Get<IBattleRepo>().ShipBarrier.Value || ship.Status.CurrentDur <= 0f)
+            // HP がなくなった後は被弾しない
+            if (ship.Status.CurrentDur <= 0f)
             {
                 return;
             }
-            ship.Status.CurrentDur = Math.Max(0f, ship.Status.CurrentDur - damage);
+            // 追加HPが先に受ける
+            float absorbed = Math.Min(_shell, damage);
+            if (absorbed > 0f)
+            {
+                SetShell(_shell - absorbed);
+            }
+            ship.Status.CurrentDur = Math.Max(0f, ship.Status.CurrentDur - (damage - absorbed));
+            Get<IBattleRepo>().NotifyShipStruck();
             Output(new ShipLogic.Output.HpChanged(ship.Status.CurrentDur, ship.Status.MaxDur));
             if (ship.Status.CurrentDur <= 0f)
             {

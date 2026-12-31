@@ -5,7 +5,6 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Common.StatusEffect.Domain;
-using EternalJourney.Cores.Models.Research;
 
 /// <summary>
 /// スタンダード弾丸ファクトリロジックインターフェース
@@ -24,26 +23,15 @@ public partial class StandardBulletFactoryLogic : LogicBlock, IStandardBulletFac
         // ステートを事前確保
         Set(new StandardBulletFactoryState.Ready());
         Set(new StandardBulletFactoryState.CoolDown());
-        Set(new ShotCounter());
     }
-
-    /// <summary>
-    /// 撃った回数（全方位射撃の間隔を数える）
-    /// </summary>
-    public sealed class ShotCounter
-    {
-        public int Count { get; set; }
-    }
-
 
     public static class Input
     {
         /// <summary>
         /// 発射リクエスト
         /// </summary>
-        /// <param name="CanOmniShot">全方位射撃の対象の武器か</param>
         /// <param name="Owner">撃つ敵の状態異常の持ち主（船の武器は null）</param>
-        public readonly record struct FireRequested(bool CanOmniShot = false, IStatusTarget? Owner = null);
+        public readonly record struct FireRequested(IStatusTarget? Owner = null);
 
         /// <summary>
         /// クールダウン完了
@@ -56,9 +44,8 @@ public partial class StandardBulletFactoryLogic : LogicBlock, IStandardBulletFac
         /// <summary>
         /// 発射
         /// </summary>
-        /// <param name="OmniShot">全方位にも撃つか</param>
         /// <param name="Shot">状態異常を受けた敵の射撃（船の武器は null）</param>
-        public readonly record struct Fire(bool OmniShot, StatusShot? Shot);
+        public readonly record struct Fire(StatusShot? Shot);
 
         /// <summary>
         /// クールダウン開始
@@ -86,7 +73,7 @@ public abstract partial record StandardBulletFactoryState : LogicBlockState
             {
                 return ToSelf();
             }
-            Output(new StandardBulletFactoryLogic.Output.Fire(input.CanOmniShot && CountOmniShot(), shot));
+            Output(new StandardBulletFactoryLogic.Output.Fire(shot));
             CoolDown coolDown = Get<CoolDown>();
             coolDown.IntervalScale = 1f;
             if (input.Owner is IStatusTarget shooter)
@@ -95,20 +82,6 @@ public abstract partial record StandardBulletFactoryState : LogicBlockState
                 status.BurnOnShot(shooter);
             }
             return To<CoolDown>();
-        }
-
-        /// <summary>
-        /// 進化「全方位射撃」を得ていれば回数を数え、決まった回数ごとに true を返す
-        /// </summary>
-        private bool CountOmniShot()
-        {
-            if (!Get<IBattleRepo>().Research.Value.Has(Evolution.OmniShot))
-            {
-                return false;
-            }
-            StandardBulletFactoryLogic.ShotCounter counter = Get<StandardBulletFactoryLogic.ShotCounter>();
-            counter.Count = (counter.Count + 1) % EvolutionCatalog.OMNI_SHOT_EVERY;
-            return counter.Count == 0;
         }
     }
 

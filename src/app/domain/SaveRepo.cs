@@ -2,6 +2,7 @@ namespace EternalJourney.App.Domain;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
 using EternalJourney.Cores.Models.Progress;
@@ -206,10 +207,17 @@ public class SaveRepo : ISaveRepo
         }
         PlaySettings settings = data.Settings ?? new PlaySettings();
         PlayRecords records = data.Records ?? new PlayRecords();
-        Loadout? loadout = data.Loadout?.IsValid() == true ? data.Loadout : null;
+        bool oldSkills = data.Version < SaveData.SKILL_VERSION;
+        Loadout? loadout = oldSkills ? LegacySkills.Refill(data.Loadout) : data.Loadout;
+        loadout = loadout?.IsValid() == true ? loadout : null;
+        IReadOnlyList<Loadout?>? builds = oldSkills ? data.Builds?.Select(LegacySkills.Refill).ToArray() : data.Builds;
         ProgressData progress = data.Version < SaveData.PROGRESS_VERSION
             ? ProgressData.FromOldSave(records, loadout)
             : data.Progress ?? new ProgressData();
+        if (oldSkills && data.Version >= SaveData.PROGRESS_VERSION)
+        {
+            progress = LegacySkills.MigrateUnlocks(progress);
+        }
         progress = progress.Sanitize();
         if (records.TotalBosses > 0)
         {
@@ -229,7 +237,7 @@ public class SaveRepo : ISaveRepo
             },
             Records = records,
             Loadout = loadout,
-            Builds = BuildSlots.Sanitize(data.Builds),
+            Builds = BuildSlots.Sanitize(builds),
             CrashSite = data.CrashSite is CrashSite site && Enum.IsDefined(site) ? site : null,
             Progress = progress,
         };

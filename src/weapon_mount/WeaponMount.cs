@@ -8,6 +8,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Battle.Domain;
+using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Utils;
 using EternalJourney.Game.Domain;
@@ -41,6 +42,18 @@ public partial class WeaponMount : Node2D, IWeaponMount
     /// </summary>
     [Export]
     public Vector2 WeaponScale { get; set; } = new(2f, 2f);
+
+    /// <summary>
+    /// 追加砲塔の拡大率（銃座の武器と見分けが付くよう、少し小さくする）
+    /// </summary>
+    [Export]
+    public Vector2 ExtraScale { get; set; } = new(2f, 2f);
+
+    /// <summary>
+    /// 追加砲塔の、銃座からのずれ（x は船の外側、y は船の中央の向き）
+    /// </summary>
+    [Export]
+    public Vector2 ExtraOffset { get; set; } = new(34f, 46f);
     #endregion Exports
 
     #region Nodes
@@ -83,11 +96,12 @@ public partial class WeaponMount : Node2D, IWeaponMount
         Logic.Set(GameRepo);
         Logic.Set(ProgressRepo);
         Binding.OnOutput((in WeaponMountLogic.Output.Mount output) => Mount(output.Slot, output.Type, output.ScenePath, output.AtkMultiplier))
+            .OnOutput((in WeaponMountLogic.Output.MountExtra output) => MountExtra(output))
             .OnOutput((in WeaponMountLogic.Output.StandDown _) =>
             {
                 foreach (IStationWeapon weapon in GetChildren().OfType<IStationWeapon>())
                 {
-                    weapon.StandDown();
+                    weapon.SetActive(false);
                 }
             });
         Logic.Start<WeaponMountState.Waiting>();
@@ -109,6 +123,26 @@ public partial class WeaponMount : Node2D, IWeaponMount
             station.MountAtkMultiplier = atkMultiplier;
         }
         AddChild(weapon);
+    }
+
+    /// <summary>
+    /// 銃座のとなりに追加砲塔を置く
+    /// </summary>
+    private void MountExtra(WeaponMountLogic.Output.MountExtra extra)
+    {
+        Node2D weapon = new Instantiator(GetTree()).LoadAndInstantiate<Node2D>(extra.ScenePath);
+        Vector2 station = SlotPosition(extra.Place);
+        weapon.Name = $"Extra{extra.Place}";
+        weapon.Position = station + new Vector2(Mathf.Sign(station.X) * ExtraOffset.X, -Mathf.Sign(station.Y) * ExtraOffset.Y);
+        weapon.Scale = ExtraScale;
+        if (weapon is IStationWeapon mounted)
+        {
+            mounted.Auxiliary = extra.Auxiliary;
+            mounted.MountedType = extra.Type;
+            mounted.MountAtkMultiplier = extra.AtkMultiplier;
+        }
+        AddChild(weapon);
+        FlashLights.Flash(this, weapon.GlobalPosition, new Color(0.6f, 0.9f, 1f), 90f, 1.4f, 0.4f);
     }
 
     private Vector2 SlotPosition(int slot) => slot switch

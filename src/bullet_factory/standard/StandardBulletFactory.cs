@@ -7,6 +7,7 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Standard;
+using EternalJourney.Bullet.Standard.State;
 using EternalJourney.BulletFactory.Standard.State;
 using EternalJourney.Common.BaseFactory;
 using EternalJourney.Common.StatusEffect.Domain;
@@ -76,11 +77,6 @@ public interface IStandardBulletFactory
     public float MultiShotSpreadDeg { get; set; }
 
     /// <summary>
-    /// 進化「全方位射撃」の対象になる武器か
-    /// </summary>
-    public bool CanOmniShot { get; set; }
-
-    /// <summary>
     /// 弾丸を射出し終えたときのイベント（多連射でも1回）
     /// </summary>
     public event Action? Fired;
@@ -116,11 +112,6 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// 集弾のばらつき（度）。1発ごとに ±この値の半分だけ角度がずれる
     /// </summary>
     public float SpreadDeg { get; set; }
-
-    /// <summary>
-    /// <inheritdoc/>
-    /// </summary>
-    public bool CanOmniShot { get; set; }
 
     /// <summary>
     /// <inheritdoc/>
@@ -206,6 +197,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     {
         // Removedイベントをプールへの返却処理に接続
         obj.Removed += OnRemoved;
+        obj.CloneRequested += OnCloneRequested;
     }
 
     /// <summary>
@@ -230,9 +222,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         BulletFactoryBind
             .OnOutput((in StandardBulletFactoryLogic.Output.Fire output) =>
             {
-                bool omniShot = output.OmniShot;
                 StatusShot? shot = output.Shot;
-                Callable.From(() => BulletEmit(omniShot, shot)).CallDeferred();
+                Callable.From(() => BulletEmit(shot)).CallDeferred();
             })
             .OnOutput((in StandardBulletFactoryLogic.Output.StartCoolDown output) =>
             {
@@ -258,7 +249,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// </summary>
     public void GenerateBullet()
     {
-        BulletFactoryLogic.Input(new StandardBulletFactoryLogic.Input.FireRequested(IsPlayerBullet && CanOmniShot, StatusOwner));
+        BulletFactoryLogic.Input(new StandardBulletFactoryLogic.Input.FireRequested(StatusOwner));
     }
 
     /// <summary>
@@ -273,9 +264,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// 弾丸射出
     /// プールから弾丸を取得してシーンツリーに追加し、射出処理を実行
     /// </summary>
-    /// <param name="omniShot">全方位にも撃つか</param>
     /// <param name="shot">状態異常を受けた敵の射撃（船の武器は null）</param>
-    private void BulletEmit(bool omniShot, StatusShot? shot)
+    private void BulletEmit(StatusShot? shot)
     {
         // 遅延実行の間に持ち主（敵）がプールへ返却されていたら射出しない
         // （ツリー外に弾を追加すると Setup() が走らず、弾のロジックが未初期化になる）
@@ -302,9 +292,11 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
             }
             emitted = true;
         }
-        for (int i = 0; omniShot && i < EvolutionCatalog.OMNI_SHOT_COUNT; i++)
+        // 進化「全方位射撃」: 本線の扇の外側に、威力を抑えた射線を左右同じ数だけ足す
+        EvolutionStep omni = IsPlayerBullet ? BattleRepo.Research.Value.StepOf(Evolution.OmniShot) : default;
+        for (int i = 0; i < omni.Amount; i++)
         {
-            EmitOne(aim + (i + 0.5f) * Mathf.Tau / EvolutionCatalog.OMNI_SHOT_COUNT, shot);
+            EmitOne(aim + EvolutionCatalog.SideAngle(i, (shots - 1) / 2f * spread), shot, omni.Rate);
         }
         if (emitted)
         {
@@ -317,8 +309,9 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// </summary>
     /// <param name="globalRotation">射出角度</param>
     /// <param name="shot">状態異常を受けた敵の射撃（船の武器は null）</param>
+    /// <param name="rate">本線に対する威力の割合</param>
     /// <returns>プールから取得できたか</returns>
-    private bool EmitOne(float globalRotation, StatusShot? shot)
+    private bool EmitOne(float globalRotation, StatusShot? shot, float rate = 1f)
     {
         // プールから弾丸を取得
         StandardBullet? bullet = AcquireFromPool();
@@ -329,7 +322,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         bool atEnemy = shot?.Aim != null;
         bullet.CollisionLayer = IsPlayerBullet || atEnemy ? CollisionEntity.PlayerBullet : CollisionEntity.EnemyBullet;
         bullet.Shooter = Shooter;
-        bullet.Source = Source;
+        bullet.Source = Source?.Scaled(rate);
+        bullet.IsClone = false;
         bullet.Payload = shot?.Payload ?? Array.Empty<StatusPayload>();
         // 武器所有者に応じたコリジョンマスクを適用
         bullet.CollisionMask = atEnemy ? CollisionEntity.Enemy : BulletCollisionMask;
@@ -339,7 +333,7 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         float sizeMultiplier = IsPlayerBullet ? BattleRepo.Research.Value.BulletSizeMultiplier : 1f;
         bullet.Scale = Vector2.One * BulletScale * sizeMultiplier;
         // 威力倍率を適用（チャージ等）
-        bullet.DamageMultiplier = DamageMultiplier;
+        bullet.DamageMultiplier = DamageMultiplier * rate;
 
         // シーンツリーに追加（エネミー撃破後も弾丸が残るよう、IBattleRepoを提供する祖先ノードに追加）
         GetBulletContainer().AddChild(bullet);
@@ -347,6 +341,38 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         // 弾丸射出
         bullet.Emit(GlobalPosition, globalRotation);
         return true;
+    }
+
+    /// <summary>
+    /// 分身の弾を生む。当たり判定の通知の最中なので、元の弾の値を写しておき、フレームの終わりに撃つ
+    /// </summary>
+    private void OnCloneRequested(StandardBullet origin, BulletLogic.Output.Clone clone)
+    {
+        Vector2 position = origin.GlobalPosition;
+        Vector2 scale = origin.Scale;
+        float damage = origin.DamageMultiplier * clone.Rate;
+        WeaponSource? source = origin.Source?.Scaled(clone.Rate);
+        uint layer = origin.CollisionLayer;
+        uint mask = origin.CollisionMask;
+        Callable.From(() =>
+        {
+            if (!IsInstanceValid(this) || !IsInsideTree() || AcquireFromPool() is not StandardBullet bullet)
+            {
+                return;
+            }
+            bullet.CollisionLayer = layer;
+            bullet.CollisionMask = mask;
+            // 当たったばかりの敵には、続けて当たらない
+            bullet.Shooter = clone.From as Node;
+            bullet.Source = source;
+            bullet.IsClone = true;
+            bullet.Payload = Array.Empty<StatusPayload>();
+            bullet.IsPlayerOwned = IsPlayerBullet;
+            bullet.Scale = scale;
+            bullet.DamageMultiplier = damage;
+            GetBulletContainer().AddChild(bullet);
+            bullet.Emit(position, clone.Angle);
+        }).CallDeferred();
     }
 
     /// <summary>

@@ -17,9 +17,9 @@ public class BattleTallyTest : TestClass
     public void DamageIsCountedPerWeaponWithoutOverkill()
     {
         var tally = new BattleTally();
-        tally.Damaged(DamageKind.Laser, WeaponType.Laser, remaining: 100f, damage: 30f, shatter: 1f);
+        tally.Damaged(DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0), remaining: 100f, damage: 30f, shatter: 1f);
         // 倒しきった後の余りは数えない
-        tally.Damaged(DamageKind.Laser, WeaponType.Laser, remaining: 20f, damage: 500f, shatter: 1f);
+        tally.Damaged(DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0), remaining: 20f, damage: 500f, shatter: 1f);
         tally.Damaged(new StatusDamage(5f, Element: StatusElement.Corrosion), remaining: 100f, damage: 5f);
 
         DamageReport report = tally.Report();
@@ -40,12 +40,12 @@ public class BattleTallyTest : TestClass
     {
         var tally = new BattleTally();
         tally.ReactionTriggered(StatusReaction.Shatter);
-        tally.Damaged(DamageKind.Explosion, WeaponType.Explosion, remaining: 100f, damage: 60f, shatter: 3f);
+        tally.Damaged(DamageKind.Explosion, new WeaponSource(WeaponType.Explosion, 0), remaining: 100f, damage: 60f, shatter: 3f);
         tally.Report().ReactionDamage.ShouldBe(40f, 0.001f);
         tally.Report().ReactionCount.ShouldBe(1);
 
         // 粉砕がなくても倒せていたなら、上乗せは 0
-        tally.Damaged(DamageKind.Explosion, WeaponType.Explosion, remaining: 10f, damage: 60f, shatter: 3f);
+        tally.Damaged(DamageKind.Explosion, new WeaponSource(WeaponType.Explosion, 0), remaining: 10f, damage: 60f, shatter: 3f);
         tally.Report().ReactionDamage.ShouldBe(40f, 0.001f);
     }
 

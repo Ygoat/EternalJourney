@@ -64,6 +64,8 @@
   "profiles": {
     "normal": {
       "lv3Duration": 5.0,
+      "forcedLv3Duration": 8.0,
+      "dominateDuration": 5.0,
       "lv3ThresholdMax": null,
       "halfGainDuration": 0,
       "sameReactionInterval": 3.0,
@@ -78,6 +80,8 @@
     },
     "boss": {
       "lv3Duration": 5.0,
+      "forcedLv3Duration": 4.0,
+      "dominateDuration": 2.5,
       "lv3ThresholdMax": 200,
       "halfGainDuration": 5.0,
       "sameReactionInterval": 6.0,
@@ -108,7 +112,11 @@
     "Sniper":         { "gain": 40, "power": 1.8 },
     "Virus":          { "gain": 12, "power": 1.0 }
   },
-  "special": { "infectValue": 60, "power": 1.5 },
+  "special": { "power": 6 },
+
+  "amplify": { "controlGainPerSecond": 50, "controlPower": 1.0 },
+
+  "scatter": { "radius": 130, "maxTargets": 4 },
   "gainScales": {
     "default": 2.0,
     "boss": 0.25,

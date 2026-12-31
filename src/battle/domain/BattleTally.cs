@@ -50,6 +50,10 @@ public class BattleTally
 
     private const string BLAST_ICON = "res://assets/icons/ui/skill_chain.tres";
 
+    private const string SKILL_ICON = "res://assets/icons/ui/skill_wingmen.tres";
+
+    private const string ESCORT_ICON = "res://assets/icons/ui/skill_escort.tres";
+
     private const string SP_ICON = "res://assets/icons/ui/sp_big_damage.tres";
 
     /// <summary>
@@ -80,19 +84,20 @@ public class BattleTally
     /// 与えたダメージを数える（倒しきった後の余りは数えない）
     /// </summary>
     /// <param name="kind">ダメージの種類</param>
-    /// <param name="weapon">当てた武器（なければ種類ごとに数える）</param>
+    /// <param name="weapon">当てた武器（なければ種類ごとに数える。僚機の武器はスキルに数える）</param>
     /// <param name="remaining">当たる前の敵の耐久</param>
     /// <param name="damage">計算上のダメージ</param>
     /// <param name="shatter">粉砕の倍率（起きていなければ 1）</param>
-    public void Damaged(DamageKind kind, WeaponType? weapon, float remaining, float damage, float shatter)
+    public void Damaged(DamageKind kind, WeaponSource? weapon, float remaining, float damage, float shatter)
     {
         float dealt = Dealt(remaining, damage);
-        if (weapon is WeaponType type)
+        if (weapon is { BySkill: false } source)
         {
-            _byWeapon[type] = _byWeapon.GetValueOrDefault(type) + dealt;
+            _byWeapon[source.Type] = _byWeapon.GetValueOrDefault(source.Type) + dealt;
         }
         else
         {
+            kind = weapon == null ? kind : DamageKind.Skill;
             _byKind[kind] = _byKind.GetValueOrDefault(kind) + dealt;
         }
         // 粉砕がなくても与えられていた分を除いて、掛け合わせによるダメージに数える
@@ -130,6 +135,8 @@ public class BattleTally
             .Concat(_byElement.Select(pair => new DamageShare(StatusElements.NameOf(pair.Key), StatusElements.IconPathOf(pair.Key), pair.Value, IsWeapon: false)))
             .Concat(_byReaction.Select(pair => new DamageShare(StatusReactions.Get(pair.Key).Name, REACTION_ICON, pair.Value, IsWeapon: false)))
             .Append(new DamageShare("敵の誘爆", BLAST_ICON, _byKind.GetValueOrDefault(DamageKind.ChainBlast), IsWeapon: false))
+            .Append(new DamageShare("スキルの援護", SKILL_ICON, _byKind.GetValueOrDefault(DamageKind.Skill), IsWeapon: false))
+            .Append(new DamageShare("護衛機・刃輪", ESCORT_ICON, _byKind.GetValueOrDefault(DamageKind.Escort), IsWeapon: false))
             .Append(new DamageShare("SP スキル", SP_ICON, sp, IsWeapon: false));
         return new DamageReport(
             shares.Where(share => share.Damage > 0f).OrderByDescending(share => share.Damage).ToArray(), _reactionCount, _reactionDamage);

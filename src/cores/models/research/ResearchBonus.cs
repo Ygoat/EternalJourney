@@ -17,6 +17,11 @@ public readonly record struct ResearchBonus
     /// </summary>
     public const float MAX_DODGE = 0.6f;
 
+    /// <summary>
+    /// 分身の弾の威力の上限（元の弾に対する割合）
+    /// </summary>
+    public const float MAX_CLONE_RATE = 0.8f;
+
     /// <summary>全ダメージ増加率（0.1 = +10%）</summary>
     public float AtkRate { get; init; }
 
@@ -98,15 +103,27 @@ public readonly record struct ResearchBonus
     /// <summary>敵の攻撃をかわす確率</summary>
     public float DodgeRate { get; init; }
 
-    /// <summary>
-    /// 得た進化
-    /// </summary>
-    public Evolution Evolutions { get; init; }
+    /// <summary>護衛機の1発の威力（0 なら、いない）</summary>
+    public float EscortAtk { get; init; }
+
+    /// <summary>刃輪が1回に削る威力（0 なら、ない）</summary>
+    public float BladeAtk { get; init; }
+
+    /// <summary>弾が飛びきったときの、威力の増加率（大きさも一緒に育つ）</summary>
+    public float ShotGrowthRate { get; init; }
+
+    /// <summary>命中で生まれる分身の弾の、元の弾に対する威力（0 なら生まれない）</summary>
+    public float ShotCloneRate { get; init; }
 
     /// <summary>
-    /// 進化を得ているか
+    /// 進化ごとの段階
     /// </summary>
-    public bool Has(Evolution evolution) => (Evolutions & evolution) != 0;
+    public EvolutionStages Evolutions { get; init; }
+
+    /// <summary>
+    /// 進化の今の段階の強さ（まだ進化していなければ、数も威力も 0）
+    /// </summary>
+    public EvolutionStep StepOf(Evolution evolution) => EvolutionCatalog.StepOf(evolution, Evolutions.Of(evolution));
 
     /// <summary>
     /// 弾のサイズの倍率
@@ -149,39 +166,6 @@ public readonly record struct ResearchBonus
     public float BlastRadiusMultiplier => 1f + BlastRadiusRate;
 
     /// <summary>
-    /// 重ね掛けした強化値
-    /// </summary>
-    public ResearchBonus Stacked(int count) => new()
-    {
-        AtkRate = AtkRate * count,
-        FireIntervalReduction = FireIntervalReduction * count,
-        ExtraShots = ExtraShots * count,
-        PierceBonus = PierceBonus * count,
-        ReachRate = ReachRate * count,
-        ShipDef = ShipDef * count,
-        ShipMaxHp = ShipMaxHp * count,
-        CooldownReduction = CooldownReduction * count,
-        BuffDuration = BuffDuration * count,
-        HealRate = HealRate * count,
-        SpGainRate = SpGainRate * count,
-        SpDamageRate = SpDamageRate * count,
-        BulletSizeRate = BulletSizeRate * count,
-        LockTimeReduction = LockTimeReduction * count,
-        ScrapRangeRate = ScrapRangeRate * count,
-        CritRate = CritRate * count,
-        StatusPowerRate = StatusPowerRate * count,
-        StatusGainRate = StatusGainRate * count,
-        BlastRadiusRate = BlastRadiusRate * count,
-        ChainBlastRate = ChainBlastRate * count,
-        BossDamageRate = BossDamageRate * count,
-        RepairDropRate = RepairDropRate * count,
-        ScrapGainRate = ScrapGainRate * count,
-        LastStandRate = LastStandRate * count,
-        DodgeRate = DodgeRate * count,
-        Evolutions = Evolutions,
-    };
-
-    /// <summary>
     /// 2つの強化値を足す
     /// </summary>
     public static ResearchBonus operator +(ResearchBonus a, ResearchBonus b) => new()
@@ -211,7 +195,11 @@ public readonly record struct ResearchBonus
         ScrapGainRate = a.ScrapGainRate + b.ScrapGainRate,
         LastStandRate = a.LastStandRate + b.LastStandRate,
         DodgeRate = a.DodgeRate + b.DodgeRate,
-        Evolutions = a.Evolutions | b.Evolutions,
+        EscortAtk = a.EscortAtk + b.EscortAtk,
+        BladeAtk = a.BladeAtk + b.BladeAtk,
+        ShotGrowthRate = a.ShotGrowthRate + b.ShotGrowthRate,
+        ShotCloneRate = Math.Min(MAX_CLONE_RATE, a.ShotCloneRate + b.ShotCloneRate),
+        Evolutions = EvolutionStages.Max(a.Evolutions, b.Evolutions),
     };
 
     /// <summary>
@@ -221,7 +209,7 @@ public readonly record struct ResearchBonus
     {
         if (EvolutionCatalog.Find(card.Type) is EvolutionDefinition evolution)
         {
-            return this with { Evolutions = Evolutions | evolution.Effect };
+            return this with { Evolutions = Evolutions.Up(evolution.Effect) };
         }
         float v = ResearchCardCatalog.Get(card.Type).ValueOf(card.Rarity);
         float pct = v / 100f;
@@ -248,9 +236,14 @@ public readonly record struct ResearchBonus
             ResearchCardType.BlastRadiusUp => this with { BlastRadiusRate = BlastRadiusRate + pct },
             ResearchCardType.ChainBlastUp => this with { ChainBlastRate = ChainBlastRate + pct },
             ResearchCardType.BossDamageUp => this with { BossDamageRate = BossDamageRate + pct },
-            ResearchCardType.KillHealUp => this with { RepairDropRate = RepairDropRate + v / 100f },
+            ResearchCardType.KillHealUp => this with { RepairDropRate = RepairDropRate + pct },
             ResearchCardType.ScrapGainUp => this with { ScrapGainRate = ScrapGainRate + pct },
             ResearchCardType.LastStand => this with { LastStandRate = LastStandRate + pct },
+            ResearchCardType.Escort => this with { EscortAtk = EscortAtk + v },
+            ResearchCardType.BladeRing => this with { BladeAtk = BladeAtk + v },
+            ResearchCardType.GrowingShot => this with { ShotGrowthRate = ShotGrowthRate + pct },
+            ResearchCardType.CloneShot => this with { ShotCloneRate = Math.Min(MAX_CLONE_RATE, ShotCloneRate + pct) },
+            // 追加砲塔は、カードの武器を WeaponMount が積む
             _ => this,
         };
     }

@@ -22,7 +22,7 @@ public class BriefingLogicTest : TestClass
 
     private static readonly WeaponType[] Weapons = { WeaponType.Scatter, WeaponType.Explosion, WeaponType.Laser, WeaponType.Flame };
 
-    private static readonly SkillType[] Skills = { SkillType.Heal, SkillType.Regen };
+    private static readonly SkillType[] Skills = { SkillType.PowerShot, SkillType.Regenerate };
 
     private static readonly string[] Owned = { "Ship.Heavy", "Weapon.Scatter" };
 
@@ -138,7 +138,7 @@ public class BriefingLogicTest : TestClass
     {
         using var appRepo = new AppRepo();
         BriefingLogic logic = Create(appRepo);
-        Loadout saved = new EternalJourney.Game.Domain.GameRepo().ToLoadout() with { SpSkill = SpSkillType.BigDamage };
+        Loadout saved = new EternalJourney.Game.Domain.GameRepo().ToLoadout() with { SpSkill = SpSkillType.Fortress };
         _saveRepo.SetBuild(2, saved);
         appRepo.RequestBriefing();
 
@@ -153,12 +153,12 @@ public class BriefingLogicTest : TestClass
         _choice.Info.Title.ShouldBe("ビルド 3");
 
         logic.Input(new BriefingLogic.Input.BuildConfirmed());
-        _items.ShouldContain(item => item.Label == SpSkillCatalog.Get(SpSkillType.BigDamage).Name);
+        _items.ShouldContain(item => item.Label == SpSkillCatalog.Get(SpSkillType.Fortress).Name);
         // 見比べて戻っても、選んだ所が残っている
         logic.Input(new BriefingLogic.Input.BackPressed());
         _choice.Selected.ShouldBe(3);
         logic.Input(new BriefingLogic.Input.BuildConfirmed());
-        _saveRepo.Loadout!.SpSkill.ShouldNotBe(SpSkillType.BigDamage);
+        _saveRepo.Loadout!.SpSkill.ShouldNotBe(SpSkillType.Fortress);
         logic.Input(new BriefingLogic.Input.StartPressed());
         _saveRepo.Loadout!.SameAs(saved).ShouldBeTrue();
         logic.Dispose();

@@ -83,16 +83,16 @@ public class SelectSpSkillUILogicTest : TestClass
     {
         using ProgressRepo progress = TestProgress.Fresh();
         var (logic, _) = Create(out var last, progress);
-        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(Index(SpSkillType.Stun), true));
+        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(Index(SpSkillType.Annihilate), true));
 
-        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(Index(SpSkillType.Hack), true));
-        Selected(last()).ShouldBe(Index(SpSkillType.Stun));
+        logic.Input(new SelectSpSkillUILogic.Input.SpSkillToggled(Index(SpSkillType.Dominate), true));
+        Selected(last()).ShouldBe(Index(SpSkillType.Annihilate));
         last().Info.Single().Caption.ShouldContain("LOCKED");
 
         for (int i = 0; i < 20; i++)
         {
             logic.Input(new SelectSpSkillUILogic.Input.RandomPressed());
-            new[] { SpSkillType.Stun, SpSkillType.BigDamage }.ShouldContain(SpSkillCatalog.All[Selected(last())].Type);
+            new[] { SpSkillType.Annihilate, SpSkillType.Fortress }.ShouldContain(SpSkillCatalog.All[Selected(last())].Type);
         }
         logic.Dispose();
     }

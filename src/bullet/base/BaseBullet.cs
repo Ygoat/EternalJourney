@@ -34,6 +34,11 @@ public interface IBaseBullet : IBaseEntity
     public WeaponSource? Source { get; set; }
 
     /// <summary>
+    /// 分身の弾か（研究の「分身弾」で生まれた。これ以上は分かれない）
+    /// </summary>
+    public bool IsClone { get; set; }
+
+    /// <summary>
     /// ほかの敵に当たったときにうつす状態異常（誤射・混乱中の敵の弾だけ）
     /// </summary>
     public IReadOnlyList<StatusPayload> Payload { get; set; }
@@ -194,6 +199,11 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     /// <inheritdoc/>
     /// </summary>
     public WeaponSource? Source { get; set; }
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public bool IsClone { get; set; }
 
     /// <summary>
     /// <inheritdoc/>

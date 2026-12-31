@@ -12,6 +12,7 @@ using EternalJourney.Common.BaseEntity;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
 using EternalJourney.Cores.Models.Ships;
+using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Ship.State;
 using Godot;
 
@@ -143,6 +144,18 @@ public partial class Ship : BaseEntity, IShip
     [Node]
     public ShipShield Shield { get; set; } = default!;
 
+    /// <summary>
+    /// 砲台の前に出す盾
+    /// </summary>
+    [Node]
+    public BarricadeWall Barricades { get; set; } = default!;
+
+    /// <summary>
+    /// 追加HPがある間、船を縁取る光
+    /// </summary>
+    [Node]
+    public ShellAura Shell { get; set; } = default!;
+
     [Node]
     public Node2D ThrusterLeft { get; set; } = default!;
 
@@ -213,9 +226,22 @@ public partial class Ship : BaseEntity, IShip
                 Sprite.Texture = GD.Load<Texture2D>(o.SpritePath);
                 Glow.Texture = GD.Load<Texture2D>(o.GlowPath);
                 Shield.Texture = Sprite.Texture;
+                Shell.Texture = Sprite.Texture;
             })
             .OnOutput((in ShipLogic.Output.ShieldHit o) => Shield.Strike(o.Position))
-            .OnOutput((in ShipLogic.Output.BarrierChanged o) => SetBarrierVisible(o.Active));
+            .OnOutput((in ShipLogic.Output.ShieldChanged o) =>
+            {
+                SetBarrierVisible(o.Form == ShieldForm.Dome);
+                Barricades.SetRaised(o.Form == ShieldForm.Barricade);
+            })
+            .OnOutput((in ShipLogic.Output.ShellChanged o) =>
+            {
+                Shell.SetAmount(o.Amount);
+                SetProcess(o.Amount > 0f);
+                BattleRepo.NotifyShipShellChanged(o.Amount);
+            });
+        // 追加HPがある間だけ、残り時間を数える
+        SetProcess(false);
 
         ShipLogic.Start<ShipState.Alive>();
     }
@@ -275,8 +301,10 @@ public partial class Ship : BaseEntity, IShip
         tween.TweenProperty(ThrusterMain, "modulate:a", 0f, SinkDuration * 0.4f);
     }
 
+    public void OnProcess(double delta) => ShipLogic.Input(new ShipLogic.Input.Process((float)delta));
+
     /// <summary>
-    /// バリア（船を包む光の膜）
+    /// 船を包む光の膜（全周の盾）
     /// </summary>
     [Node]
     public Node2D Barrier { get; set; } = default!;
@@ -284,7 +312,7 @@ public partial class Ship : BaseEntity, IShip
     private Tween? _barrierTween;
 
     /// <summary>
-    /// バリアを広げて出し、ゆっくり脈打たせる／縮めて消す
+    /// 光の膜を広げて出し、ゆっくり脈打たせる／縮めて消す
     /// </summary>
     private void SetBarrierVisible(bool active)
     {

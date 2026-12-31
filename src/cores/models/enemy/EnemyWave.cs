@@ -165,6 +165,41 @@ public static class EnemyWave
     public const float BASE_SPAWN_INTERVAL = 1.1f;
 
     /// <summary>
+    /// 1レベルごとに増える、雑魚の出現の頻度（レベル0に対する割合）
+    /// </summary>
+    public const float SPAWN_RATE_PER_LEVEL = 0.15f;
+
+    /// <summary>
+    /// 1レベルごとに増える耐久（レベル0に対する割合）
+    /// </summary>
+    public const float HP_PER_LEVEL = 0.25f;
+
+    /// <summary>
+    /// 1レベルごとに増える攻撃力（レベル0に対する割合）
+    /// </summary>
+    public const float ATK_PER_LEVEL = 0.12f;
+
+    /// <summary>
+    /// 1レベルごとに増える移動速度（レベル0に対する割合）
+    /// </summary>
+    public const float SPD_PER_LEVEL = 0.04f;
+
+    /// <summary>
+    /// 1レベルごとに増える、機銃が2門になる確率
+    /// </summary>
+    public const float TWIN_GUN_PER_LEVEL = 0.2f;
+
+    /// <summary>
+    /// 1レベルごとに増えるボスの耐久（レベル0に対する割合）
+    /// </summary>
+    public const float BOSS_HP_PER_LEVEL = 0.1f;
+
+    /// <summary>
+    /// ボスが出るたびに増えるボスの耐久（1体目に対する割合）
+    /// </summary>
+    public const float BOSS_HP_PER_BOSS = 0.6f;
+
+    /// <summary>
     /// 最初のボスが来るまでの秒数
     /// </summary>
     public const float FIRST_BOSS_TIME = 100f;
@@ -438,28 +473,28 @@ public static class EnemyWave
     /// <summary>
     /// 雑魚の出現間隔（秒）。レベルが上がるほど短い
     /// </summary>
-    public static float SpawnInterval(int level) => BASE_SPAWN_INTERVAL / (1f + 0.15f * Math.Min(level, ENDLESS_LEVEL));
+    public static float SpawnInterval(int level) => BASE_SPAWN_INTERVAL / (1f + SPAWN_RATE_PER_LEVEL * Math.Min(level, ENDLESS_LEVEL));
 
     /// <summary>
     /// 敵の耐久の倍率
     /// </summary>
-    public static float HpMultiplier(int level) => (1f + 0.25f * level) * Endless(level);
+    public static float HpMultiplier(int level) => (1f + HP_PER_LEVEL * level) * Endless(level);
 
     /// <summary>
     /// 敵の移動速度の倍率
     /// </summary>
-    public static float SpdMultiplier(int level) => 1f + 0.04f * Math.Min(level, ENDLESS_LEVEL);
+    public static float SpdMultiplier(int level) => 1f + SPD_PER_LEVEL * Math.Min(level, ENDLESS_LEVEL);
 
     /// <summary>
     /// 敵の攻撃力の倍率（敵の弾すべてに掛かる）
     /// </summary>
     public static float AtkMultiplier(int level, StageDefinition? stage = null) =>
-        (1f + 0.12f * level) * Endless(level) * (stage?.AtkMultiplier ?? 1f);
+        (1f + ATK_PER_LEVEL * level) * Endless(level) * (stage?.AtkMultiplier ?? 1f);
 
     /// <summary>
     /// 機銃が2門になる確率（レベル3から少しずつ増える）
     /// </summary>
-    public static float TwinGunChance(int level) => Math.Clamp((level - 2) * 0.2f, 0f, 0.8f);
+    public static float TwinGunChance(int level) => Math.Clamp((level - 2) * TWIN_GUN_PER_LEVEL, 0f, 0.8f);
 
     /// <summary>
     /// 雑魚1体ぶんの強化を決める（群れの数による耐久の調整を含む）
@@ -487,7 +522,7 @@ public static class EnemyWave
     /// <param name="level">現在の脅威レベル</param>
     /// <param name="stage">ステージ</param>
     public static EnemyBuff BossBuff(int bossCount, int level, StageDefinition? stage = null) =>
-        new((stage?.HpMultiplier ?? 1f) * (1f + 0.6f * bossCount) * (1f + 0.1f * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
+        new((stage?.HpMultiplier ?? 1f) * (1f + BOSS_HP_PER_BOSS * bossCount) * (1f + BOSS_HP_PER_LEVEL * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
 
     /// <summary>
     /// 終盤の強化の倍率（ENDLESS_LEVEL までは1）

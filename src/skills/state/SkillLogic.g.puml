@@ -4,11 +4,12 @@ state "SkillState" as EternalJourney_Skills_State_SkillState {
   state "Inactive" as EternalJourney_Skills_State_SkillState_Inactive
 }
 
+EternalJourney_Skills_State_SkillState --> EternalJourney_Skills_State_SkillState : Mobilized
+EternalJourney_Skills_State_SkillState --> EternalJourney_Skills_State_SkillState_Active : Mobilized
 EternalJourney_Skills_State_SkillState_Active --> EternalJourney_Skills_State_SkillState_Active : Activate
 EternalJourney_Skills_State_SkillState_Active --> EternalJourney_Skills_State_SkillState_Active : Process
 EternalJourney_Skills_State_SkillState_Active --> EternalJourney_Skills_State_SkillState_Inactive : Process
 EternalJourney_Skills_State_SkillState_Inactive --> EternalJourney_Skills_State_SkillState_Active : Activate
-EternalJourney_Skills_State_SkillState_Inactive --> EternalJourney_Skills_State_SkillState_Inactive : Activate
 
 EternalJourney_Skills_State_SkillState_Active : OnEnter → ProcessingChanged
 EternalJourney_Skills_State_SkillState_Inactive : OnEnter → ProcessingChanged

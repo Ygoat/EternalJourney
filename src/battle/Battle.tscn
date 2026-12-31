@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://s6bxnlpb677r"]
+[gd_scene load_steps=19 format=3 uid="uid://s6bxnlpb677r"]
 
 [ext_resource type="PackedScene" uid="uid://brbkk7msm1p13" path="res://src/ship/Ship.tscn" id="1_md3ja"]
 [ext_resource type="Script" path="res://src/battle/Battle.cs" id="1_u2sv4"]
@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://src/battle_opening/BattleOpening.tscn" id="13_opening"]
 [ext_resource type="PackedScene" path="res://src/navigator/NavigatorTalk.tscn" id="14_talk"]
 [ext_resource type="PackedScene" path="res://src/battle_ending/BattleEnding.tscn" id="15_ending"]
+[ext_resource type="PackedScene" path="res://src/support/ShipSupport.tscn" id="16_support"]
 
 [sub_resource type="Resource" id="Resource_qo710"]
 script = ExtResource("3_60dyw")
@@ -33,6 +34,9 @@ script = ExtResource("1_u2sv4")
 [node name="Ship" parent="." instance=ExtResource("1_md3ja")]
 position = Vector2(357, 637)
 Status = SubResource("Resource_qo710")
+
+[node name="ShipSupport" parent="." instance=ExtResource("16_support")]
+position = Vector2(357, 639)
 
 [node name="SPSkillEffectArea" parent="." instance=ExtResource("6_ck23s")]
 unique_name_in_owner = true
