@@ -138,6 +138,11 @@ public partial class Pickup : Area2D, IPickup, IPoolable
     #endregion Nodes
 
     /// <summary>
+    /// 船（船体の輪郭と、吸い寄せる先に使う）
+    /// </summary>
+    private IShip Ship => EntityTable.Get<IShip>(0)!;
+
+    /// <summary>
     /// 発光部分の絵（ないものもある）
     /// </summary>
     private Sprite2D? Glow => GetNodeOrNull<Sprite2D>("Body/PixelGlow");
@@ -166,7 +171,7 @@ public partial class Pickup : Area2D, IPickup, IPoolable
     {
         PickupLogic.Set(this as IPickup);
         PickupLogic.Set(BattleRepo);
-        PickupLogic.Set(EntityTable.Get<IShip>(0)!);
+        PickupLogic.Set(Ship);
 
         PickupBinding
             .OnOutput((in PickupLogic.Output.Appeared output) =>
@@ -213,7 +218,7 @@ public partial class Pickup : Area2D, IPickup, IPoolable
     /// </summary>
     public void Drop(Vector2 globalPosition, LootPiece piece, Vector2 scatter)
     {
-        PickupLogic.Input(new PickupLogic.Input.Drop(globalPosition, piece, scatter, GetViewportRect()));
+        PickupLogic.Input(new PickupLogic.Input.Drop(globalPosition, piece, scatter, GetViewportRect(), Ship.Hull));
     }
 
     /// <summary>

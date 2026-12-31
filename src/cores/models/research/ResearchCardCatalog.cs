@@ -137,7 +137,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.ExtraTurret, ResearchTarget.Weapon, "追加砲塔",
             "追加砲塔をランダムな位置に置く 元の武器との威力比 {0}%", new[] { 50f, 50f, 60f, 75f }, ResearchRarity.Rare),
         new ResearchCardDefinition(ResearchCardType.Escort, ResearchTarget.Ship, "護衛機",
-            "味方機が近づく敵を撃つ 機体の威力 +{0}", new[] { 2f, 3f, 5f, 8f }),
+            "味方機がレーザーで敵を焼く 威力 {0}", new[] { 2.5f, 4f, 6.5f, 10f }),
         new ResearchCardDefinition(ResearchCardType.BladeRing, ResearchTarget.Ship, "刃輪",
             "船を囲む刃が敵を削る 刃の威力 +{0}", new[] { 1f, 1.5f, 2.5f, 4f }),
         new ResearchCardDefinition(ResearchCardType.GrowingShot, ResearchTarget.Weapon, "成長弾",

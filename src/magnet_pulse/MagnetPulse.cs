@@ -45,13 +45,14 @@ public partial class MagnetPulse : Area2D, IMagnetPulse
     /// 発射間隔（秒）
     /// </summary>
     [Export]
-    public float Interval { get; set; } = 1.8f;
+    public float Interval { get; set; } = 2.2f;
 
     /// <summary>
-    /// 最大半径（px）
+    /// 最大半径（px）。強化なしでは画面の左右の端にぎりぎり届かず、落ちた物の3割ほどを取りこぼす。
+    /// 格納庫の回収装置と研究の回収範囲拡大で広がり、取りこぼしが減る
     /// </summary>
     [Export]
-    public float MaxRadius { get; set; } = 460f;
+    public float MaxRadius { get; set; } = 340f;
 
     /// <summary>
     /// 拡大速度（px/秒）

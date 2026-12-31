@@ -121,7 +121,7 @@ public static class ResearchCardScorer
             // 4門のうえに1門増えたときの伸び。属性が違えば掛け合わせが起きやすくなるので、少し高く見る
             ResearchCardType.ExtraTurret => context.HasTurretSpace
                 ? ResearchCardCatalog.Get(card.Type).ValueOf(card.Rarity) * 0.4f * (AddsElement(card.Weapon, context) ? 1.3f : 1f) : 0f,
-            ResearchCardType.Escort => (next.EscortAtk - now.EscortAtk) * 6f,
+            ResearchCardType.Escort => (EscortSquad.For(next).Total - EscortSquad.For(now).Total) * 6f,
             ResearchCardType.BladeRing => (next.BladeAtk - now.BladeAtk) * 11f,
             ResearchCardType.GrowingShot => Percent(1f + next.ShotGrowthRate - now.ShotGrowthRate) * 0.5f * Fit(context, UsesBullets),
             ResearchCardType.CloneShot => Percent(1f + next.ShotCloneRate - now.ShotCloneRate) * 0.6f * Fit(context, CloneFit),

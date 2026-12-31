@@ -109,8 +109,14 @@ public readonly record struct ResearchBonus
     /// <summary>敵の攻撃をかわす確率</summary>
     public float DodgeRate { get; init; }
 
-    /// <summary>護衛機の1発の威力（0 なら、いない）</summary>
+    /// <summary>護衛機のカードの枚数</summary>
+    public int EscortCards { get; init; }
+
+    /// <summary>護衛機のカードの威力の合計（実際の数と威力は EscortSquad が決める）</summary>
     public float EscortAtk { get; init; }
+
+    /// <summary>護衛機のカードのうち、一番強いものの威力</summary>
+    public float EscortBest { get; init; }
 
     /// <summary>刃輪が1回に削る威力（0 なら、ない）</summary>
     public float BladeAtk { get; init; }
@@ -203,7 +209,9 @@ public readonly record struct ResearchBonus
         ScrapGainRate = a.ScrapGainRate + b.ScrapGainRate,
         LastStandRate = a.LastStandRate + b.LastStandRate,
         DodgeRate = a.DodgeRate + b.DodgeRate,
+        EscortCards = a.EscortCards + b.EscortCards,
         EscortAtk = a.EscortAtk + b.EscortAtk,
+        EscortBest = Math.Max(a.EscortBest, b.EscortBest),
         BladeAtk = a.BladeAtk + b.BladeAtk,
         ShotGrowthRate = a.ShotGrowthRate + b.ShotGrowthRate,
         ShotCloneRate = Math.Min(MAX_CLONE_RATE, a.ShotCloneRate + b.ShotCloneRate),
@@ -252,7 +260,12 @@ public readonly record struct ResearchBonus
             ResearchCardType.KillHealUp => this with { RepairDropRate = RepairDropRate + pct },
             ResearchCardType.ScrapGainUp => this with { ScrapGainRate = ScrapGainRate + pct },
             ResearchCardType.LastStand => this with { LastStandRate = LastStandRate + pct },
-            ResearchCardType.Escort => this with { EscortAtk = EscortAtk + v },
+            ResearchCardType.Escort => this with
+            {
+                EscortCards = EscortCards + 1,
+                EscortAtk = EscortAtk + v,
+                EscortBest = Math.Max(EscortBest, v),
+            },
             ResearchCardType.BladeRing => this with { BladeAtk = BladeAtk + v },
             ResearchCardType.GrowingShot => this with { ShotGrowthRate = ShotGrowthRate + pct },
             ResearchCardType.CloneShot => this with { ShotCloneRate = Math.Min(MAX_CLONE_RATE, ShotCloneRate + pct) },

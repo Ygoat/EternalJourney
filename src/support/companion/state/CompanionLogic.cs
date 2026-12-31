@@ -30,7 +30,8 @@ public partial class CompanionLogic : LogicBlock, ICompanionLogic
     /// </summary>
     /// <param name="AtkOf">研究の強化から、1回の威力を取り出す</param>
     /// <param name="Interval">攻撃の間隔（秒）</param>
-    public sealed record Settings(Func<ResearchBonus, float> AtkOf, float Interval);
+    /// <param name="CountOf">研究の強化から、味方の数を取り出す（省くと1つ）</param>
+    public sealed record Settings(Func<ResearchBonus, float> AtkOf, float Interval, Func<ResearchBonus, int>? CountOf = null);
 
     /// <summary>
     /// 入力定義
@@ -62,6 +63,11 @@ public partial class CompanionLogic : LogicBlock, ICompanionLogic
         /// 現れた／いなくなった
         /// </summary>
         public readonly record struct PresenceChanged(bool Present);
+
+        /// <summary>
+        /// 味方の数が変わった
+        /// </summary>
+        public readonly record struct CountChanged(int Count);
 
         /// <summary>
         /// 攻撃を起こす
@@ -124,14 +130,24 @@ public abstract partial record CompanionState : LogicBlockState
         /// </summary>
         private float _wait;
 
+        /// <summary>
+        /// 今の数（OnEnterで初期化する）
+        /// </summary>
+        private int _count;
+
         private AutoValue<bool>.Binding? _sunkBinding;
+
+        private AutoValue<ResearchBonus>.Binding? _researchBinding;
 
         public Following()
         {
             this.OnEnter(() =>
             {
                 _wait = 0f;
+                _count = 0;
                 Output(new CompanionLogic.Output.PresenceChanged(true));
+                _researchBinding = Get<IBattleRepo>().Research.Bind();
+                _researchBinding.OnValue(OnResearchChanged);
                 _sunkBinding = Get<IBattleRepo>().ShipSunk.Bind();
                 _sunkBinding.OnValue(OnSunkChanged);
             });
@@ -139,7 +155,19 @@ public abstract partial record CompanionState : LogicBlockState
             {
                 _sunkBinding?.Dispose();
                 _sunkBinding = null;
+                _researchBinding?.Dispose();
+                _researchBinding = null;
             });
+        }
+
+        private void OnResearchChanged(ResearchBonus bonus)
+        {
+            int count = Get<CompanionLogic.Settings>().CountOf?.Invoke(bonus) ?? 1;
+            if (count != _count)
+            {
+                _count = count;
+                Output(new CompanionLogic.Output.CountChanged(count));
+            }
         }
 
         private void OnSunkChanged(bool sunk)

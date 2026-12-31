@@ -46,7 +46,7 @@ alignment = 1
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/HBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="NewRecordLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
@@ -160,7 +160,18 @@ offset_top = -92.0
 offset_right = 688.0
 offset_bottom = 140.0
 
-[node name="CountdownLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+[node name="Auto" type="HBoxContainer" parent="MarginContainer/HBoxContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="AutoUpgradeToggle" type="CheckButton" parent="MarginContainer/HBoxContainer/VBoxContainer/Auto"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "自動クイック強化 OFF"
+
+[node name="CountdownLabel" type="Label" parent="MarginContainer/HBoxContainer/VBoxContainer/Auto"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 1, 0.75, 1)
