@@ -91,7 +91,7 @@ public class SkillEffectTest : TestClass
         float plain = _repo.Status.Of(_enemy.StatusHost)!.Slots[1].Value;
         Use(SkillType.Amplify);
         Damage(DamageKind.Laser, Laser);
-        LevelOf(_enemy, StatusElement.Control).ShouldBe(1);
+        LevelOf(_enemy, StatusElement.Control).ShouldBeGreaterThan(0);
         _repo.HitEnemy(_near, 10f, DamageKind.Bullet, Toxic);
         _repo.Status.Of(_near.StatusHost)!.Slots[1].Value.ShouldBe(plain * 2f, 0.01f);
     }

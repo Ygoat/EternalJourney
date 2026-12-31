@@ -18,7 +18,7 @@ public enum StatusReaction
     /// <summary>粉砕（次の一撃が強くなる）</summary>
     Shatter,
 
-    /// <summary>停止（移動も射撃もできない）</summary>
+    /// <summary>停止（移動も射撃もできず、受けるダメージが増える）</summary>
     Halt,
 
     /// <summary>暴発（燃焼の自損が増える）</summary>
@@ -33,10 +33,10 @@ public enum StatusReaction
     /// <summary>電解（腐食のダメージ間隔が短くなる）</summary>
     Electrolysis,
 
-    /// <summary>崩壊（防御が永続で下がる）</summary>
+    /// <summary>崩壊（動くたびにダメージを受ける）</summary>
     Collapse,
 
-    /// <summary>漏電（被弾時、周囲の敵に放電する）</summary>
+    /// <summary>漏電（被弾時、周囲の敵に、その敵の最大 HP の割合で放電する）</summary>
     Leakage,
 }
 
@@ -79,25 +79,25 @@ public static class StatusReactions
     public static readonly IReadOnlyList<StatusReactionDefinition> All = new StatusReactionDefinition[]
     {
         new(StatusReaction.ThermalShock, StatusElement.Burn, StatusElement.Freeze, true, "熱衝撃",
-            "両方がそろった瞬間に、状態異常の威力の30倍のダメージを与える。"),
+            "両方がそろった瞬間に、状態異常の威力の30倍と、最大HPの100%のダメージを与える。"),
         new(StatusReaction.Deflagration, StatusElement.Corrosion, StatusElement.Burn, true, "爆燃",
-            "両方がそろった瞬間に爆発し、まわりの敵ごと状態異常の威力の15倍のダメージを与える。"),
+            "両方がそろった瞬間に爆発し、まわりの敵ごと、状態異常の威力の15倍と、最大HPの40%のダメージを与える。"),
         new(StatusReaction.Shatter, StatusElement.Freeze, StatusElement.ArmorBreak, true, "粉砕",
-            "3秒以内に当てた次の破甲の弾が、4.5倍のダメージになる。"),
+            "5秒以内に当てた次の破甲の弾が4.5倍のダメージになり、最大HPの100%のダメージも与える。"),
         new(StatusReaction.Halt, StatusElement.Freeze, StatusElement.Shock, true, "停止",
-            "3秒間、移動も射撃もできなくする。ボスは射撃だけが止まる。"),
+            "5秒間、移動も射撃もできなくし、受けるダメージを5倍にする。ボスは射撃だけが止まる。"),
         new(StatusReaction.Misfire, StatusElement.Burn, StatusElement.Shock, false, "暴発",
-            "敵が撃つたびに受ける燃焼の自損が3倍になる。両方が Lv3 なら4.5倍。"),
+            "敵が撃つたびに受ける燃焼の自損が3倍になり、最大HPの45%も受ける。両方が Lv3 なら4.5倍と60%。"),
         new(StatusReaction.Spreadfire, StatusElement.Burn, StatusElement.ArmorBreak, false, "延焼",
-            "燃焼の自損が防御を無視する。両方が Lv3 なら、ダメージも1.5倍。"),
+            "燃焼の自損が防御を無視し、最大HPの80%も受ける。両方が Lv3 なら、自損が1.5倍と100%。"),
         new(StatusReaction.Permeation, StatusElement.Corrosion, StatusElement.Freeze, false, "浸透",
-            "腐食のゲージが減らなくなる。両方が Lv3 なら、腐食のダメージも1.5倍。"),
+            "腐食のゲージが減らず、腐食のダメージのたびに最大HPの35%も受ける。両方が Lv3 なら、腐食が1.5倍と40%。"),
         new(StatusReaction.Electrolysis, StatusElement.Corrosion, StatusElement.Shock, false, "電解",
-            "腐食のダメージを受ける間隔が2分の1になる。両方が Lv3 なら3分の1。"),
+            "腐食のダメージの間隔が2分の1になり、そのたびに最大HPの12%も受ける。両方が Lv3 なら3分の1と14%。"),
         new(StatusReaction.Collapse, StatusElement.Corrosion, StatusElement.ArmorBreak, false, "崩壊",
-            "3秒ごとに防御が5%ずつ下がり、元に戻らない（最大20%、ボスは10%）。両方が Lv3 なら7.5%ずつ。"),
+            "敵が少し動くたびに、最大HPの40%のダメージを受ける。両方が Lv3 なら50%。"),
         new(StatusReaction.Leakage, StatusElement.Shock, StatusElement.ArmorBreak, false, "漏電",
-            "攻撃を当てるたびに、まわりの敵3体まで放電する。両方が Lv3 なら、放電の威力が1.5倍。"),
+            "攻撃を当てるたびに、まわりの敵3体まで放電し、最大HPの40%のダメージを与える。両方が Lv3 なら50%。"),
     };
 
     /// <summary>

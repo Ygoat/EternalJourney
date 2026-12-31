@@ -1475,11 +1475,24 @@ public class BattleRepo : IBattleRepo
     public float HitEnemy(IBaseEnemy enemy, StatusDamage damage)
     {
         float before = enemy.Status.CurrentDur;
-        float after = ReduceEnemyDurability(before, damage.Amount * enemy.DamageTakenScale * SpecialMultiplier(enemy, canCrit: false),
-            0f, damage.IgnoresDefence ? 0f : DefenceOf(enemy), DamageKind.Status);
-        _damageMeter.Add(_tally.Damaged(damage, before, before - after));
+        float halted = Status.DamageTakenScale(enemy.StatusHost);
+        float scale = enemy.DamageTakenScale * halted;
+        float after = damage.HpRate > 0f
+            ? ReduceByHpRate(before, enemy.Status.MaxDur * damage.HpRate * scale)
+            : ReduceEnemyDurability(before, damage.Amount * scale * SpecialMultiplier(enemy, canCrit: false),
+                0f, damage.IgnoresDefence ? 0f : DefenceOf(enemy), DamageKind.Status);
+        _damageMeter.Add(_tally.Damaged(damage, before, before - after, halted * damage.Boost));
         Drain(Math.Min(before, before - after));
         return after;
+    }
+
+    /// <summary>
+    /// 最大 HP に対する割合で決まるダメージを引く（攻撃力も防御も影響しない）
+    /// </summary>
+    private float ReduceByHpRate(float curDurability, float damage)
+    {
+        EnemyDamaged?.Invoke(damage, DamageKind.Status);
+        return curDurability - damage;
     }
 
     /// <summary>
@@ -1554,7 +1567,9 @@ public class BattleRepo : IBattleRepo
         IStatusTarget host = enemy.StatusHost;
         // 威力のない攻撃（SP の凍結の波など）で、粉砕を使い切らない
         float shatter = byPlayer && atk > 0f ? Status.TakeShatter(host, source?.Slot) : 1f;
-        float scale = shatter;
+        // 粉砕と停止による上乗せ
+        float reaction = shatter * Status.DamageTakenScale(host);
+        float scale = reaction;
         if (byPlayer)
         {
             scale *= Status.ControlDamageScale(host) * PursuitMultiplier(host);
@@ -1564,7 +1579,7 @@ public class BattleRepo : IBattleRepo
         float before = enemy.Status.CurrentDur;
         float after = ReduceEnemyDurability(
             before, atk * enemy.DamageTakenScale * scale * SpecialMultiplier(enemy, canCrit: byPlayer), pierce, DefenceOf(enemy), kind);
-        _damageMeter.Add(_tally.Damaged(kind, source, before, before - after, shatter));
+        _damageMeter.Add(_tally.Damaged(kind, source, before, before - after, reaction));
         if (byPlayer)
         {
             Drain(Math.Min(before, before - after));

@@ -17,9 +17,9 @@ public class BattleTallyTest : TestClass
     public void DamageIsCountedPerWeaponWithoutOverkill()
     {
         var tally = new BattleTally();
-        tally.Damaged(DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0), remaining: 100f, damage: 30f, shatter: 1f);
+        tally.Damaged(DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0), remaining: 100f, damage: 30f, boost: 1f);
         // 倒しきった後の余りは数えない
-        tally.Damaged(DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0), remaining: 20f, damage: 500f, shatter: 1f);
+        tally.Damaged(DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0), remaining: 20f, damage: 500f, boost: 1f);
         tally.Damaged(new StatusDamage(5f, Element: StatusElement.Corrosion), remaining: 100f, damage: 5f);
 
         DamageReport report = tally.Report();
@@ -40,12 +40,12 @@ public class BattleTallyTest : TestClass
     {
         var tally = new BattleTally();
         tally.ReactionTriggered(StatusReaction.Shatter);
-        tally.Damaged(DamageKind.Explosion, new WeaponSource(WeaponType.Explosion, 0), remaining: 100f, damage: 60f, shatter: 3f);
+        tally.Damaged(DamageKind.Explosion, new WeaponSource(WeaponType.Explosion, 0), remaining: 100f, damage: 60f, boost: 3f);
         tally.Report().ReactionDamage.ShouldBe(40f, 0.001f);
         tally.Report().ReactionCount.ShouldBe(1);
 
         // 粉砕がなくても倒せていたなら、上乗せは 0
-        tally.Damaged(DamageKind.Explosion, new WeaponSource(WeaponType.Explosion, 0), remaining: 10f, damage: 60f, shatter: 3f);
+        tally.Damaged(DamageKind.Explosion, new WeaponSource(WeaponType.Explosion, 0), remaining: 10f, damage: 60f, boost: 3f);
         tally.Report().ReactionDamage.ShouldBe(40f, 0.001f);
     }
 
@@ -63,5 +63,19 @@ public class BattleTallyTest : TestClass
         DamageReport report = tally.Report();
         report.ReactionDamage.ShouldBe(100f, 0.001f);
         report.Shares.ShouldHaveSingleItem().ShouldBe(new DamageShare("熱衝撃", report.Shares[0].IconPath, 100f, IsWeapon: false));
+    }
+
+    /// <summary>
+    /// 腐食・燃焼のダメージは、掛け合わせで増えた分だけを数える
+    /// </summary>
+    [Test]
+    public void ElementDamageCountsOnlyTheBoostedPart()
+    {
+        var tally = new BattleTally();
+        var burn = new StatusDamage(30f, Element: StatusElement.Burn, Boost: 3f);
+        tally.Damaged(burn, remaining: 100f, damage: 30f, boost: 3f);
+        tally.Report().ReactionDamage.ShouldBe(20f, 0.001f);
+        tally.Damaged(burn with { Boost = 1f }, remaining: 100f, damage: 10f);
+        tally.Report().ReactionDamage.ShouldBe(20f, 0.001f);
     }
 }

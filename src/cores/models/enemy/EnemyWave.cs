@@ -212,7 +212,7 @@ public static class EnemyWave
     /// <summary>
     /// 1レベルごとに増える耐久（レベル0に対する割合）
     /// </summary>
-    public const float HP_PER_LEVEL = 0.04f;
+    public const float HP_PER_LEVEL = 0.06f;
 
     /// <summary>
     /// 1レベルごとに増える攻撃力（レベル0に対する割合）

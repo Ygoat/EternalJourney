@@ -18,7 +18,7 @@ public class StatusHolderTest : TestClass
 
     public StatusHolderTest(Node testScene) : base(testScene) { }
 
-    private static StatusHolder Create(bool isBoss = false) => new(StatusConfigReader.Load(), isBoss);
+    private static StatusHolder Create(bool isBoss = false) => new(StatusRules.Config, isBoss);
 
     /// <summary>
     /// 基礎威力を基準に合わせ、破甲の補正を 1 にした命中
@@ -107,7 +107,7 @@ public class StatusHolderTest : TestClass
     private static float[] RequiredValues(bool isBoss, int count)
     {
         StatusHolder holder = Create(isBoss);
-        StatusProfiles profiles = StatusConfigReader.Load().Profiles;
+        StatusProfiles profiles = StatusRules.Config.Profiles;
         StatusProfile profile = isBoss ? profiles.Boss : profiles.Normal;
         var values = new float[count];
         for (int i = 0; i < count; i++)
@@ -126,6 +126,21 @@ public class StatusHolderTest : TestClass
             holder.Slots[0].IsLv3.ShouldBeFalse();
         }
         return values;
+    }
+
+    /// <summary>
+    /// 実際の設定でも、Lv の並びとボスの上限が崩れていない
+    /// </summary>
+    [Test]
+    public void ThresholdsOfTheRealConfigAreConsistent()
+    {
+        StatusConfig config = StatusConfigReader.Load();
+        config.Gauge.Lv2Threshold.ShouldBeInRange(config.Gauge.ResetValue + 1f, config.Gauge.Lv3Threshold - 1f);
+        // 混乱した敵を倒したときの伝染は、Lv2 まで
+        config.Infection.DeathValue.ShouldBeInRange(config.Gauge.Lv2Threshold, config.Gauge.Lv3Threshold - 1f);
+        // ボスは混乱しない
+        config.Profiles.Boss.ControlValueMax!.Value.ShouldBeInRange(config.Gauge.Lv2Threshold, config.Gauge.Lv3Threshold - 1f);
+        config.Profiles.Boss.Lv3ThresholdMax!.Value.ShouldBeGreaterThan(config.Gauge.Lv3Threshold);
     }
 
     [Test]
@@ -243,9 +258,12 @@ public class StatusHolderTest : TestClass
         StatusHolder holder = Create();
         RaiseAll(holder, StatusElement.Corrosion);
         // 毎秒8 を 0.5 秒ごとに分けて受ける
-        holder.TakeCorrosion(0.4f).ShouldBe(0f);
-        holder.TakeCorrosion(0.1f).ShouldBe(4f, 0.001f);
-        holder.TakeCorrosion(1f).ShouldBe(8f, 0.001f);
+        holder.TakeCorrosion(0.4f, out int ticks).ShouldBe(0f);
+        ticks.ShouldBe(0);
+        holder.TakeCorrosion(0.1f, out ticks).ShouldBe(4f, 0.001f);
+        ticks.ShouldBe(1);
+        holder.TakeCorrosion(1f, out ticks).ShouldBe(8f, 0.001f);
+        ticks.ShouldBe(2);
     }
 
     [Test]
@@ -493,27 +511,34 @@ public class StatusHolderTest : TestClass
         holder.IsActive(StatusReaction.Misfire).ShouldBeTrue();
     }
 
+    /// <summary>
+    /// 崩壊は、動いた距離に応じてダメージを受ける。止まっている間は受けず、防御は下がらない
+    /// </summary>
     [Test]
-    public void T25_CollapseIsCappedAndPermanent()
+    public void T25_CollapseHurtsOnlyWhileMoving()
     {
-        foreach ((bool isBoss, float cap) in new[] { (false, 0.2f), (true, 0.1f) })
-        {
-            StatusHolder holder = Create(isBoss);
-            void KeepBoth()
-            {
-                KeepAt(holder, 0, StatusElement.Corrosion, 60f);
-                KeepAt(holder, 1, StatusElement.ArmorBreak, 60f);
-            }
-            Run(holder, 0.1f, KeepBoth);
-            holder.CollapseRate.ShouldBe(0.05f, 0.001f);
-            Run(holder, 3f, KeepBoth);
-            holder.CollapseRate.ShouldBe(0.1f, 0.001f);
-            Run(holder, 27f, KeepBoth);
-            holder.CollapseRate.ShouldBe(cap, 0.001f);
-            Run(holder, 20f);
-            holder.IsActive(StatusReaction.Collapse).ShouldBeFalse();
-            holder.CollapseRate.ShouldBe(cap, 0.001f);
-        }
+        StatusHolder holder = Create();
+        float distance = StatusRules.Config.Reactions.Collapse.Distance;
+        holder.TakeCollapse(Vector2.Zero).ShouldBe(0);
+        Hit(holder, 0, StatusElement.Corrosion, 60f);
+        Hit(holder, 1, StatusElement.ArmorBreak, 60f);
+        Step(holder);
+        holder.IsActive(StatusReaction.Collapse).ShouldBeTrue();
+        holder.DefenceScale.ShouldBe(0.75f, 0.001f);
+        // 崩壊が始まった位置から数える
+        holder.TakeCollapse(new Vector2(500f, 0f)).ShouldBe(0);
+        holder.TakeCollapse(new Vector2(500f, 0f)).ShouldBe(0);
+        holder.TakeCollapse(new Vector2(500f, distance * 0.6f)).ShouldBe(0);
+        holder.TakeCollapse(new Vector2(500f, distance * 1.2f)).ShouldBe(1);
+        holder.TakeCollapse(new Vector2(500f, distance * 1.2f)).ShouldBe(0);
+        // 一気に飛び去っても、1回に受けるのは1回まで
+        holder.TakeCollapse(new Vector2(500f, distance * 50f)).ShouldBe(1);
+        holder.TakeCollapse(new Vector2(500f, distance * 50f)).ShouldBe(0);
+        // 終わったら受けない
+        Run(holder, 20f);
+        holder.IsActive(StatusReaction.Collapse).ShouldBeFalse();
+        holder.TakeCollapse(new Vector2(0f, 0f)).ShouldBe(0);
+        holder.HpRateOf(StatusReaction.Collapse).ShouldBe(0f);
     }
 
     /// <summary>
@@ -545,7 +570,8 @@ public class StatusHolderTest : TestClass
         Hit(holder, 1, StatusElement.Shock, 50f);
         Step(holder);
         // Lv2 の毎秒2。1回の量（1）は変わらず、間隔が 0.25 秒になる
-        holder.TakeCorrosion(0.25f).ShouldBe(1f, 0.001f);
+        holder.TakeCorrosion(0.25f, out _).ShouldBe(1f, 0.001f);
+        holder.CorrosionBoost.ShouldBe(2f);
 
         StatusHolder permeated = Create();
         Hit(permeated, 0, StatusElement.Corrosion, 50f);
@@ -562,11 +588,11 @@ public class StatusHolderTest : TestClass
         holder.BurnPerShot.IgnoresDefence.ShouldBeFalse();
         Hit(holder, 1, StatusElement.ArmorBreak, 50f);
         Step(holder);
-        holder.BurnPerShot.ShouldBe(new StatusBurn(2f, true));
+        holder.BurnPerShot.ShouldBe(new StatusBurn(2f, true, Boost: 1f));
         // 両方 Lv3 の間だけ強化版になる
         RaiseToLv3(holder, 0, StatusElement.Burn);
         RaiseToLv3(holder, 1, StatusElement.ArmorBreak);
-        holder.BurnPerShot.ShouldBe(new StatusBurn(6f, true));
+        holder.BurnPerShot.ShouldBe(new StatusBurn(6f, true, Boost: 1.5f));
     }
     #endregion 継続型
 
@@ -587,24 +613,27 @@ public class StatusHolderTest : TestClass
     {
         StatusHolder holder = Create();
         DetonatePair(holder, StatusElement.ArmorBreak, StatusReaction.Shatter);
-        Run(holder, 3.1f);
+        Run(holder, StatusRules.Config.Reactions.Shatter.Expire + 0.1f);
         holder.TakeShatter(2).ShouldBe(1f);
     }
 
     [Test]
     public void T35_HaltStopsOnlyTheShootingOfBosses()
     {
+        StatusHaltReaction halt = StatusRules.Config.Reactions.Halt;
         foreach (bool isBoss in new[] { false, true })
         {
             StatusHolder holder = Create(isBoss);
             DetonatePair(holder, StatusElement.Shock, StatusReaction.Halt);
             holder.CanShoot.ShouldBeFalse();
             holder.CanMove.ShouldBe(isBoss);
+            holder.DamageTakenScale.ShouldBe(halt.DamageTaken);
             (holder.MoveSpeedScale > 0f).ShouldBe(isBoss);
-            Run(holder, 2.9f);
+            Run(holder, halt.Duration - 0.1f);
             holder.CanShoot.ShouldBeFalse();
             Run(holder, 0.2f);
             holder.CanShoot.ShouldBeTrue();
+            holder.DamageTakenScale.ShouldBe(1f);
             holder.CanMove.ShouldBeTrue();
         }
     }

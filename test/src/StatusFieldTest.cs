@@ -31,7 +31,7 @@ public class StatusFieldTest : TestClass
     public void Setup()
     {
         _roll = 0.5;
-        _field = new StatusField(StatusConfigReader.Load(), () => _roll);
+        _field = new StatusField(StatusRules.Config, () => _roll);
         _defeated = new List<IStatusTarget>();
         _field.Defeated += _defeated.Add;
     }
@@ -60,10 +60,13 @@ public class StatusFieldTest : TestClass
         public float Hp { get; set; } = 1000f;
         public bool IsDefeated => Hp <= 0f;
         public List<StatusDamage> Damages { get; } = new();
+        public List<StatusDamage> HpDamages { get; } = new();
+        public float HpRateOf(StatusReaction reaction) => HpDamages.Where(d => d.Reaction == reaction).Sum(d => d.HpRate);
 
         public void TakeStatusDamage(StatusDamage damage)
         {
-            Damages.Add(damage);
+            // 最大 HP に対する割合のダメージは、別に数える（減らす量は BattleRepo が決める）
+            (damage.HpRate > 0f ? HpDamages : Damages).Add(damage);
             Hp -= damage.Amount;
         }
     }
@@ -86,6 +89,8 @@ public class StatusFieldTest : TestClass
         }
     }
 
+    private StatusHpDamage Hp(StatusReaction reaction) => _field.Config.Reactions.HpDamage[reaction];
+
     /// <summary>
     /// 掌握で混乱させる
     /// </summary>
@@ -107,7 +112,25 @@ public class StatusFieldTest : TestClass
         Hit(target, 1, StatusElement.Freeze, 1000f);
         Run(0.1f);
         target.Damages.Where(d => d.Reaction == StatusReaction.ThermalShock).ShouldHaveSingleItem().Amount.ShouldBe(30f);
+        target.HpRateOf(StatusReaction.ThermalShock).ShouldBe(Hp(StatusReaction.ThermalShock).EnhancedRate);
         near.Damages.ShouldBeEmpty();
+        near.HpDamages.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// 最大 HP に対する割合のダメージは防御を無視し、ボスには割合が下がる
+    /// </summary>
+    [Test]
+    public void HpDamageIsScaledDownForBosses()
+    {
+        FakeEnemy boss = Add(isBoss: true);
+        Hit(boss, 0, StatusElement.Burn, 1000f);
+        Hit(boss, 1, StatusElement.Freeze, 1000f);
+        _field.Advance(FRAME);
+        float scale = _field.Config.Profiles.Boss.HpDamageScale;
+        scale.ShouldBeLessThan(1f);
+        boss.HpDamages.ShouldHaveSingleItem().ShouldBe(new StatusDamage(0f, Reaction: StatusReaction.ThermalShock,
+            IgnoresDefence: true, HpRate: Hp(StatusReaction.ThermalShock).EnhancedRate * scale));
     }
 
     [Test]
@@ -122,6 +145,7 @@ public class StatusFieldTest : TestClass
         target.Hp = 0f;
         _field.Advance(FRAME);
         near.Damages.Single().ShouldBe(new StatusDamage(10f, Reaction: StatusReaction.Deflagration));
+        near.HpRateOf(StatusReaction.Deflagration).ShouldBe(Hp(StatusReaction.Deflagration).Rate);
         far.Damages.ShouldBeEmpty();
         _defeated.ShouldBe(new[] { target });
         _field.Of(target).ShouldBeNull();
@@ -329,17 +353,107 @@ public class StatusFieldTest : TestClass
         _field.Of(enemies[0])!.IsActive(StatusReaction.Leakage).ShouldBeTrue();
         _field.Hit(enemies[0], null);
         _field.Advance(FRAME);
-        enemies.Where(e => e.Damages.Count == 1).ShouldBe(enemies[2..5]);
-        enemies.Sum(e => e.Damages.Count).ShouldBe(3);
-        enemies[2].Damages[0].ShouldBe(new StatusDamage(0.5f, Reaction: StatusReaction.Leakage));
+        enemies.Where(e => e.HpDamages.Count == 1).ShouldBe(enemies[2..5]);
+        enemies.Sum(e => e.HpDamages.Count).ShouldBe(3);
+        enemies[2].HpDamages[0].ShouldBe(
+            new StatusDamage(0f, Reaction: StatusReaction.Leakage, IgnoresDefence: true, HpRate: Hp(StatusReaction.Leakage).Rate));
         // 0.2秒に1回まで
         _field.Hit(enemies[0], null);
         _field.Advance(FRAME);
-        enemies[2].Damages.Count.ShouldBe(1);
+        enemies[2].HpDamages.Count.ShouldBe(1);
         Run(0.25f);
         _field.Hit(enemies[0], null);
         _field.Advance(FRAME);
-        enemies[2].Damages.Count.ShouldBe(2);
+        enemies[2].HpDamages.Count.ShouldBe(2);
+    }
+
+    /// <summary>
+    /// 暴発・延焼は敵が撃つたび、浸透・電解は腐食のダメージのたびに、最大 HP に対する割合のダメージが足される
+    /// </summary>
+    [Test]
+    public void SustainedReactionsAddHpDamage()
+    {
+        FakeEnemy misfire = Add();
+        FakeEnemy spreadfire = Add(1000f);
+        FakeEnemy electrolysis = Add(2000f);
+        FakeEnemy permeation = Add(3000f);
+        foreach ((FakeEnemy enemy, StatusElement first, StatusElement second) in new[]
+        {
+            (misfire, StatusElement.Burn, StatusElement.Shock),
+            (spreadfire, StatusElement.Burn, StatusElement.ArmorBreak),
+            (electrolysis, StatusElement.Corrosion, StatusElement.Shock),
+            (permeation, StatusElement.Corrosion, StatusElement.Freeze),
+        })
+        {
+            Hit(enemy, 0, first, 60f);
+            Hit(enemy, 1, second, 60f);
+        }
+        _field.Advance(FRAME);
+        _field.BurnOnShot(misfire);
+        _field.BurnOnShot(spreadfire);
+        misfire.HpRateOf(StatusReaction.Misfire).ShouldBe(Hp(StatusReaction.Misfire).Rate);
+        spreadfire.HpRateOf(StatusReaction.Spreadfire).ShouldBe(Hp(StatusReaction.Spreadfire).Rate);
+
+        Run(0.52f);
+        electrolysis.HpRateOf(StatusReaction.Electrolysis).ShouldBe(Hp(StatusReaction.Electrolysis).Rate * 2f, 0.0001f);
+        permeation.HpRateOf(StatusReaction.Permeation).ShouldBe(Hp(StatusReaction.Permeation).Rate, 0.0001f);
+    }
+
+    /// <summary>
+    /// 崩壊した敵は、動くたびにダメージを受ける
+    /// </summary>
+    [Test]
+    public void CollapsingEnemyIsHurtByMoving()
+    {
+        FakeEnemy moving = Add();
+        FakeEnemy still = Add(1000f);
+        foreach (FakeEnemy enemy in new[] { moving, still })
+        {
+            Hit(enemy, 0, StatusElement.Corrosion, 60f);
+            Hit(enemy, 1, StatusElement.ArmorBreak, 60f);
+        }
+        _field.Advance(FRAME);
+        for (int i = 0; i < 10; i++)
+        {
+            moving.GlobalPosition += new Vector2(0f, _field.Config.Reactions.Collapse.Distance / 4f);
+            _field.Advance(FRAME);
+        }
+        moving.HpRateOf(StatusReaction.Collapse).ShouldBe(Hp(StatusReaction.Collapse).Rate * 2f, 0.0001f);
+        still.HpDamages.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// 粉砕の弾が当たると、続けて最大 HP に対する割合のダメージを1回だけ受ける
+    /// </summary>
+    [Test]
+    public void ShatterAddsHpDamageOnce()
+    {
+        FakeEnemy enemy = Add();
+        Hit(enemy, 0, StatusElement.Freeze, 1000f);
+        Hit(enemy, 1, StatusElement.ArmorBreak, 1000f);
+        _field.Advance(FRAME);
+        enemy.HpDamages.ShouldBeEmpty();
+        _field.TakeShatter(enemy, 0).ShouldBe(1f);
+        _field.TakeShatter(enemy, 1).ShouldBeGreaterThan(1f);
+        _field.TakeShatter(enemy, 1).ShouldBe(1f);
+        Run(0.1f);
+        enemy.HpDamages.ShouldHaveSingleItem().HpRate.ShouldBe(Hp(StatusReaction.Shatter).EnhancedRate);
+    }
+
+    /// <summary>
+    /// 停止している敵だけ、受けるダメージが増える
+    /// </summary>
+    [Test]
+    public void HaltedEnemyTakesMoreDamage()
+    {
+        FakeEnemy enemy = Add();
+        _field.DamageTakenScale(enemy).ShouldBe(1f);
+        Hit(enemy, 0, StatusElement.Freeze, 1000f);
+        Hit(enemy, 1, StatusElement.Shock, 1000f);
+        _field.Advance(FRAME);
+        _field.DamageTakenScale(enemy).ShouldBe(_field.Config.Reactions.Halt.DamageTaken);
+        Run(_field.Config.Reactions.Halt.Duration + 0.1f);
+        _field.DamageTakenScale(enemy).ShouldBe(1f);
     }
     #endregion ダメージ
 

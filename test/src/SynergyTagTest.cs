@@ -25,14 +25,13 @@ public class SynergyTagTest : TestClass
     [Test]
     public void DetailsMatchTheConfig()
     {
-        StatusConfig all = StatusConfigReader.Load();
-        StatusReactionConfig config = all.Reactions;
+        StatusReactionConfig config = StatusConfigReader.Load().Reactions;
         var expected = new Dictionary<StatusReaction, string[]>
         {
             [StatusReaction.ThermalShock] = new[] { $"{config.ThermalShock.Power:0.##}倍" },
             [StatusReaction.Deflagration] = new[] { $"{config.Deflagration.EnhancedPower:0.##}倍" },
             [StatusReaction.Shatter] = new[] { $"{config.Shatter.Expire:0.##}秒以内", $"{config.Shatter.Multiplier:0.##}倍" },
-            [StatusReaction.Halt] = new[] { $"{config.Halt.Duration:0.##}秒間" },
+            [StatusReaction.Halt] = new[] { $"{config.Halt.Duration:0.##}秒間", $"{config.Halt.DamageTaken:0.##}倍" },
             [StatusReaction.Misfire] = new[] { $"{config.Misfire.Multiplier:0.##}倍", $"{config.Misfire.EnhancedMultiplier:0.##}倍" },
             [StatusReaction.Spreadfire] = new[] { $"{config.Spreadfire.EnhancedMultiplier:0.##}倍" },
             [StatusReaction.Permeation] = new[] { $"{config.Permeation.EnhancedMultiplier:0.##}倍" },
@@ -40,21 +39,20 @@ public class SynergyTagTest : TestClass
             {
                 $"{config.Electrolysis.IntervalDivisor:0.##}分の1", $"{config.Electrolysis.EnhancedIntervalDivisor:0.##}分の1",
             },
-            [StatusReaction.Collapse] = new[]
-            {
-                $"{config.Collapse.Interval:0.##}秒ごと", $"{config.Collapse.Rate * 100f:0.##}%ずつ", $"{config.Collapse.EnhancedRate * 100f:0.##}%ずつ",
-                $"最大{all.Profiles.Normal.CollapseMax * 100f:0.##}%", $"ボスは{all.Profiles.Boss.CollapseMax * 100f:0.##}%",
-            },
-            [StatusReaction.Leakage] = new[]
-            {
-                $"{config.Leakage.MaxTargets}体", $"{config.Leakage.EnhancedPower / config.Leakage.Power:0.##}倍",
-            },
+            [StatusReaction.Collapse] = Array.Empty<string>(),
+            [StatusReaction.Leakage] = new[] { $"{config.Leakage.MaxTargets}体" },
         };
         foreach (StatusReactionDefinition def in StatusReactions.All)
         {
             foreach (string part in expected[def.Reaction])
             {
                 def.Detail.ShouldContain(part, customMessage: def.Name);
+            }
+            // 最大 HP に対する割合のダメージ（起爆型は、両方が Lv3 のときの値だけを書く）
+            if (config.HpDamage.TryGetValue(def.Reaction, out StatusHpDamage? hp))
+            {
+                def.Detail.ShouldContain($"最大HPの{(def.Detonates ? hp.EnhancedRate : hp.Rate) * 100f:0.##}%", customMessage: def.Name);
+                def.Detail.ShouldContain($"{hp.EnhancedRate * 100f:0.##}%", customMessage: def.Name);
             }
         }
     }
