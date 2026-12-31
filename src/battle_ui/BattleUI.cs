@@ -49,6 +49,10 @@ public partial class BattleUI : Control, IBattleUI
     [Node]
     public ILabel ScrapLabel { get; set; } = default!;
 
+    /// <summary>1分間に積み上げたダメージと DPS のカウンター（ボスの耐久ゲージの上）</summary>
+    [Node]
+    public IDamageCounter DamageCounter { get; set; } = default!;
+
     /// <summary>取得した研究カードのアイコン（画面の左に並べる）</summary>
     [Node]
     public IAcquiredIcons AcquiredIcons { get; set; } = default!;
@@ -287,6 +291,9 @@ public partial class BattleUI : Control, IBattleUI
             {
                 SetScrapLabel(output.Text);
             })
+            .OnOutput((in BattleUILogic.Output.DamageChanged output) => DamageCounter.ShowDamage(output.Text, output.Level, output.Raised))
+            .OnOutput((in BattleUILogic.Output.DpsChanged output) => DamageCounter.ShowDps(output.Text, output.Level, output.Raised))
+            .OnOutput((in BattleUILogic.Output.DamageBonusShown output) => DamageCounter.ShowBonus(output.Damage, output.Score, output.Level))
             .OnOutput((in BattleUILogic.Output.ShipHpChanged output) =>
             {
                 HPBar.Value = output.Ratio;
@@ -341,6 +348,7 @@ public partial class BattleUI : Control, IBattleUI
                 {
                     fade.SetActive(output.Faded);
                 }
+                DamageCounter.SetFaded(output.Faded);
             })
             .OnOutput((in BattleUILogic.Output.ThreatChanged output) => ShowThreat(output.Text, output.Raised))
             .OnOutput((in BattleUILogic.Output.BossWarning output) =>

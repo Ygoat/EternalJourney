@@ -14,6 +14,7 @@ EternalJourney_BattleUI_State_BattleUIState_Active : OnAcquiredCardsChanged() �
 EternalJourney_BattleUI_State_BattleUIState_Active : OnBossDefeated() → BossCleared
 EternalJourney_BattleUI_State_BattleUIState_Active : OnBossHpChanged() → BossHpChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : OnBossWarning() → BossWarning
+EternalJourney_BattleUI_State_BattleUIState_Active : OnDamageBonusEarned() → DamageBonusShown
 EternalJourney_BattleUI_State_BattleUIState_Active : OnEngagedChanged() → HudFadeChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : OnEnter → AutoModeChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : OnGameOver() → GameOver
@@ -24,6 +25,8 @@ EternalJourney_BattleUI_State_BattleUIState_Active : OnScrapCountUp() → ScrapC
 EternalJourney_BattleUI_State_BattleUIState_Active : OnSpPercentChanged() → SpPercentChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : OnSunkChanged() → Dismissed
 EternalJourney_BattleUI_State_BattleUIState_Active : OnThreatChanged() → ThreatChanged
+EternalJourney_BattleUI_State_BattleUIState_Active : ShowDamage() → DamageChanged
+EternalJourney_BattleUI_State_BattleUIState_Active : ShowDps() → DpsChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : ShowHp() → ShipHpChanged
 EternalJourney_BattleUI_State_BattleUIState_Active : UpdateTime() → TimeChanged
 EternalJourney_BattleUI_State_BattleUIState_InActive : OnBattleStarted → ActivateBattleUI, SpSkillChanged

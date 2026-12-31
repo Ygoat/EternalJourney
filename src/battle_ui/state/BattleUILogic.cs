@@ -80,6 +80,30 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         public readonly record struct ScoreChanged(string Text);
 
         /// <summary>
+        /// 1分間に積み上げたダメージの変化
+        /// </summary>
+        /// <param name="Text">数字</param>
+        /// <param name="Level">段階（<see cref="DamageLevel"/>）</param>
+        /// <param name="Raised">段階が上がった（目立たせる）</param>
+        public readonly record struct DamageChanged(string Text, int Level, bool Raised);
+
+        /// <summary>
+        /// 今の DPS の変化
+        /// </summary>
+        /// <param name="Text">表示（例: DPS 45）</param>
+        /// <param name="Level">高さの段階（<see cref="DpsLevel"/>）</param>
+        /// <param name="Raised">段階が上がった（目立たせる）</param>
+        public readonly record struct DpsChanged(string Text, int Level, bool Raised);
+
+        /// <summary>
+        /// 1分間のダメージをスコアに換算した
+        /// </summary>
+        /// <param name="Damage">1分間のダメージ</param>
+        /// <param name="Score">加算したスコア</param>
+        /// <param name="Level">届いた段階（<see cref="DamageLevel"/>）</param>
+        public readonly record struct DamageBonusShown(string Damage, string Score, int Level);
+
+        /// <summary>
         /// スクラップ変化
         /// </summary>
         public readonly record struct ScrapChanged(string Text);
@@ -209,6 +233,12 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         return $"HP {Tenths(current)} / {Tenths(max)}{added}";
     }
 
+    /// <summary>
+    /// ダメージの文字。1つずつ積み上がるのが分かるよう、100万までは略さない
+    /// </summary>
+    public static string DamageText(int value) =>
+        value < 1_000_000 ? value.ToString("N0", CultureInfo.InvariantCulture) : CompactNumber.Of(value);
+
     private static string Tenths(float value) =>
         // 計算の誤差で、ちょうどの値まで切り上げてしまわないようにする
         (MathF.Max(0f, MathF.Ceiling((value * 10f) - 0.01f)) / 10f).ToString("0.0", CultureInfo.InvariantCulture);
@@ -318,6 +348,32 @@ public abstract partial record BattleUIState : LogicBlockState
 
         private int _shownSecond = -1;
 
+        /// <summary>
+        /// 表示しているダメージ（積み上がる様子が見えるよう、実際の値へ少し遅れて追いつかせる。OnEnterで初期化する）
+        /// </summary>
+        private float _rolling;
+
+        private int _shownDamage = -1;
+
+        private int _damageLevel;
+
+        /// <summary>
+        /// 表示している DPS と、その段階（OnEnterで初期化する）
+        /// </summary>
+        private int _shownDps = -1;
+
+        private int _dpsLevel;
+
+        /// <summary>
+        /// 実際のダメージに追いつく速さ（1秒あたりに縮める差の割合）
+        /// </summary>
+        private const float ROLL_SPEED = 8f;
+
+        /// <summary>
+        /// 追いつく速さの下限（1秒あたりのダメージ）
+        /// </summary>
+        private const float ROLL_MIN = 20f;
+
         public Active()
         {
             this.OnEnter(() =>
@@ -328,6 +384,10 @@ public abstract partial record BattleUIState : LogicBlockState
                 _shell = 0f;
                 _shownSecond = -1;
                 UpdateTime();
+                ResetDamage();
+                _shownDps = -1;
+                _dpsLevel = 0;
+                ShowDps();
                 // 前のバトルの Auto の状態を引き継ぐ
                 battleRepo.SetAutoMode(Get<ISaveRepo>().Settings.AutoMode);
                 Output(new BattleUILogic.Output.AutoModeChanged(battleRepo.AutoMode.Value));
@@ -357,6 +417,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.GameOverOccurred += OnGameOver;
                 battleRepo.SpPercentChanged += OnSpPercentChanged;
                 battleRepo.ShipShellChanged += OnShipShellChanged;
+                battleRepo.DamageBonusEarned += OnDamageBonusEarned;
             });
             this.OnExit(() =>
             {
@@ -384,6 +445,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.GameOverOccurred -= OnGameOver;
                 battleRepo.SpPercentChanged -= OnSpPercentChanged;
                 battleRepo.ShipShellChanged -= OnShipShellChanged;
+                battleRepo.DamageBonusEarned -= OnDamageBonusEarned;
             });
         }
 
@@ -478,6 +540,9 @@ public abstract partial record BattleUIState : LogicBlockState
             }
             _elapsed += input.Delta;
             UpdateTime();
+            Get<IBattleRepo>().AdvanceDamageMeter(input.Delta);
+            RollDamage(input.Delta);
+            ShowDps();
             if (Get<IBattleRepo>().AutoMode.Value)
             {
                 // Auto モード: クールダウンが明けたスキルをすぐ発動する
@@ -519,6 +584,70 @@ public abstract partial record BattleUIState : LogicBlockState
                 _shownSecond = second;
                 Output(new BattleUILogic.Output.TimeChanged($"Time: {TimeText.Format(second)}"));
             }
+        }
+
+        /// <summary>
+        /// 0 から積み上げ直す
+        /// </summary>
+        private void ResetDamage()
+        {
+            _rolling = 0f;
+            _shownDamage = -1;
+            _damageLevel = 0;
+            ShowDamage();
+        }
+
+        /// <summary>
+        /// 表示しているダメージを、実際の値へ近づける
+        /// </summary>
+        private void RollDamage(float delta)
+        {
+            float total = Get<IBattleRepo>().MinuteDamage;
+            float step = MathF.Max((total - _rolling) * ROLL_SPEED, ROLL_MIN) * delta;
+            _rolling = MathF.Min(total, _rolling + step);
+            ShowDamage();
+        }
+
+        /// <summary>
+        /// 数字が変わったときだけ表示を更新する
+        /// </summary>
+        private void ShowDamage()
+        {
+            int shown = (int)_rolling;
+            if (shown == _shownDamage)
+            {
+                return;
+            }
+            _shownDamage = shown;
+            int level = DamageLevel.Of(shown);
+            Output(new BattleUILogic.Output.DamageChanged(BattleUILogic.DamageText(shown), level, level > _damageLevel));
+            _damageLevel = level;
+        }
+
+        /// <summary>
+        /// 数字が変わったときだけ DPS の表示を更新する
+        /// </summary>
+        private void ShowDps()
+        {
+            float dps = Get<IBattleRepo>().Dps;
+            int shown = (int)MathF.Round(dps);
+            if (shown == _shownDps)
+            {
+                return;
+            }
+            _shownDps = shown;
+            int level = DpsLevel.Of(dps, _dpsLevel);
+            Output(new BattleUILogic.Output.DpsChanged($"DPS {BattleUILogic.DamageText(shown)}", level, level > _dpsLevel));
+            _dpsLevel = level;
+        }
+
+        private void OnDamageBonusEarned(DamageBonus bonus)
+        {
+            Output(new BattleUILogic.Output.DamageBonusShown(
+                $"DAMAGE {BattleUILogic.DamageText((int)bonus.Damage)}",
+                $"SCORE +{BattleUILogic.DamageText(bonus.Score)}",
+                DamageLevel.Of(bonus.Damage)));
+            ResetDamage();
         }
 
         public Type On(in BattleUILogic.Input.MenuPressed input)
