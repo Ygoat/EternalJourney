@@ -136,20 +136,21 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         /// </summary>
         /// <param name="Marks">武器ごとの印（積んだ武器と掛け合わせを起こす武器に★を付ける）</param>
         /// <param name="Synergies">積んだ武器で起こせる掛け合わせの札</param>
-        public readonly record struct SynergyChanged(IReadOnlyList<TileMark> Marks, IReadOnlyList<SynergyTag> Synergies);
+        /// <param name="Hint">札が1つもないときの案内（あれば空）</param>
+        public readonly record struct SynergyChanged(IReadOnlyList<TileMark> Marks, IReadOnlyList<SynergyTag> Synergies, string Hint);
 
         /// <summary>
         /// 選択状態の変化
         /// </summary>
         /// <param name="Equipped">武器ごとに、どこかの銃座にセットされているか</param>
-        /// <param name="Notes">武器ごとの、装備している銃座の文（装備していなければ空）</param>
+        /// <param name="SlotNames">武器ごとの、装備している銃座の名前（装備していなければ空）</param>
         /// <param name="Slots">銃座ごとの表示（銃座 0〜3 の順）</param>
         /// <param name="ActiveSlot">選択中の銃座（なければ NO_SLOT）</param>
         /// <param name="Info">説明パネルの表示内容</param>
         /// <param name="CanConfirm">すべての銃座が埋まっているか</param>
         public readonly record struct SelectionChanged(
             IReadOnlyList<bool> Equipped,
-            IReadOnlyList<string> Notes,
+            IReadOnlyList<IReadOnlyList<string>> SlotNames,
             IReadOnlyList<SlotView> Slots,
             int ActiveSlot,
             IReadOnlyList<InfoEntry> Info,
@@ -170,21 +171,12 @@ public partial class SelectWeaponUILogic : LogicBlock, ISelectWeaponUILogic
         weapon.Element is StatusElement element ? StatusElements.IconPathOf(element) : "";
 
     /// <summary>
-    /// 装備している銃座の文（例: 左上右上装備済み。装備していなければ空）
+    /// 装備している銃座の名前（左上 → 右上 → 左下 → 右下の順。装備していなければ空）
     /// </summary>
     /// <param name="slots">銃座ごとの武器（銃座 0〜3 の順）</param>
     /// <param name="weapon">武器</param>
-    public static string EquippedNote(IReadOnlyList<int> slots, int weapon)
-    {
-        string[] names = FillOrder.Where(slot => slots[slot] == weapon).Select(WeaponCatalog.SlotName).ToArray();
-        return names.Length switch
-        {
-            0 => "",
-            // 4つ並べるとタイルに収まらないので、まとめて言う
-            WeaponCatalog.SLOT_COUNT => "全銃座に装備済み",
-            _ => $"{string.Concat(names)}装備済み",
-        };
-    }
+    public static IReadOnlyList<string> SlotNamesOf(IReadOnlyList<int> slots, int weapon) =>
+        FillOrder.Where(slot => slots[slot] == weapon).Select(WeaponCatalog.SlotName).ToArray();
 }
 
 /// <summary>
@@ -367,15 +359,16 @@ public abstract partial record SelectWeaponUIState : LogicBlockState
         private void NotifySelection()
         {
             bool[] equipped = Enumerable.Range(0, WeaponCatalog.All.Count).Select(i => _slots.Contains(i)).ToArray();
-            string[] notes = equipped.Select((_, i) => SelectWeaponUILogic.EquippedNote(_slots, i)).ToArray();
+            IReadOnlyList<string>[] slotNames = equipped.Select((_, i) => SelectWeaponUILogic.SlotNamesOf(_slots, i)).ToArray();
             SelectWeaponUILogic.SlotView[] slots = _slots.Select(SelectWeaponUILogic.ToSlotView).ToArray();
             WeaponType[] mounted = _slots.Where(i => i != SelectWeaponUILogic.EMPTY).Select(i => WeaponCatalog.All[i].Type).ToArray();
             TileMark[] marks = WeaponCatalog.All.Select(weapon => CanUse(weapon) ? TileMark.OfPartner(mounted, weapon) : default).ToArray();
             // タブには、これから装備できる相手がいるときだけ印を付ける
             TileMark[] candidates = marks.Select((mark, i) => equipped[i] ? default : mark).ToArray();
             Output(new SelectWeaponUILogic.Output.TabChanged(_sheet.Show(_place, i => _slots.Count(weapon => weapon == i), candidates)));
-            Output(new SelectWeaponUILogic.Output.SynergyChanged(marks, SynergyTag.ListOf(mounted)));
-            Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, notes, slots, _active, _info, CanConfirm));
+            IReadOnlyList<SynergyTag> synergies = SynergyTag.ListOf(mounted);
+            Output(new SelectWeaponUILogic.Output.SynergyChanged(marks, synergies, synergies.Count == 0 ? SynergyTag.HINT : ""));
+            Output(new SelectWeaponUILogic.Output.SelectionChanged(equipped, slotNames, slots, _active, _info, CanConfirm));
         }
     }
 }

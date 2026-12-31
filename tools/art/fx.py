@@ -116,8 +116,8 @@ def build():
     taper = np.sqrt(np.clip(1 - along ** 3, 0, 1))
     blue = (.2, .55, 1)
     fx["rotor"] = layers(*[((R > 60) & (R < 236) & (behind < t), blue, a) for t, a in ((.95, .2), (.6, .4), (.3, .6))],
-                         (blade & (side < 27 * taper), blue, .8), (blade & (side < 13 * taper), 1, 1),
-                         (R < 50, blue, .8), (R < 34, 1, 1))
+                         (blade & (side < 60 * taper), blue, .85), (blade & (side < 25 * taper), 1, 1),
+                         (R < 90, blue, .85), (R < 52, 1, 1))
     b = blob(31, 226, 9, .07)
     fx["blast"] = layers((b, (.8, .45, .3), .75), (blob(32, 188, 8, .09), (1, .72, .5), .9),
                          (blob(33, 132, 7, .12), (1, .95, .85), 1), (blob(34, 70, 6, .15), (.95, .55, .3), .75))

@@ -16,7 +16,9 @@ public interface ISynergyTags : IHBoxContainer
     /// <summary>
     /// 札を並べ直す
     /// </summary>
-    void Show(IReadOnlyList<SynergyTag> tags);
+    /// <param name="tags">札</param>
+    /// <param name="hint">札の代わりに出す案内（空なら出さない）</param>
+    void Show(IReadOnlyList<SynergyTag> tags, string hint = "");
 }
 
 /// <summary>
@@ -47,6 +49,11 @@ public partial class SynergyTags : HBoxContainer, ISynergyTags
     /// </summary>
     private static readonly Color Lit = new(1.25f, 1.25f, 1.25f);
 
+    /// <summary>
+    /// 案内の色（札より目立たせない）
+    /// </summary>
+    private static readonly Color HintColor = new(0.66f, 0.74f, 0.9f);
+
     private readonly List<Label> _tags = new();
 
     private InfoPopup _popup = default!;
@@ -61,7 +68,7 @@ public partial class SynergyTags : HBoxContainer, ISynergyTags
     }
 
     /// <inheritdoc/>
-    public void Show(IReadOnlyList<SynergyTag> tags)
+    public void Show(IReadOnlyList<SynergyTag> tags, string hint = "")
     {
         _popup.Hide();
         foreach (Label old in _tags)
@@ -87,6 +94,14 @@ public partial class SynergyTags : HBoxContainer, ISynergyTags
                 label.Modulate = Colors.White;
                 _popup.Hide();
             };
+            AddChild(label);
+            _tags.Add(label);
+        }
+        if (hint.Length > 0)
+        {
+            var label = new Label { Text = hint, MouseFilter = MouseFilterEnum.Ignore };
+            label.AddThemeFontSizeOverride("font_size", FontSize);
+            label.AddThemeColorOverride("font_color", HintColor);
             AddChild(label);
             _tags.Add(label);
         }

@@ -7,6 +7,7 @@ render_mode unshaded, blend_add;
 uniform float size = 700.0;      // 一辺の長さ（px）
 uniform float radius = 0.0;      // 今の半径（px）
 uniform float reach = 340.0;     // 届く距離（px）
+uniform float opacity : hint_range(0.0, 1.0) = 0.35;  // 濃さ（戦闘の邪魔にならないよう薄くする）
 uniform float fade : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 edge_color : source_color = vec3(0.75, 1.0, 1.0);
 uniform vec3 wave_color : source_color = vec3(0.1, 0.75, 1.0);
@@ -49,5 +50,5 @@ void fragment() {
 	vec3 color = edge_color * (edge * 0.9 + arrow * 0.95) + wave_color * (tail * 0.85 + limit);
 	// 戦闘の画面は透明な下地に描いて背景へ重ねるので、光らない所の不透明度は 0 にする
 	float strength = clamp(max(color.r, max(color.g, color.b)), 0.0, 1.0);
-	COLOR = vec4(color / max(strength, 0.001), strength * left);
+	COLOR = vec4(color / max(strength, 0.001), strength * left * opacity);
 }

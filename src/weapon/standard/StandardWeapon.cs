@@ -399,7 +399,8 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         // 敵の数を報告（指揮官の配置判断に使う）
         CrewRepo.ReportThreat(StationIndex, Radar.OnAreaEnemies.Count);
         // 武器特性で撃てない間は撃たない（作業クルー不在時も自動攻撃モードで撃つ）
-        if (!WeaponTrait.CanFire)
+        // 敵の武器は、持ち主が画面に入りきるまで撃たない（狙いは先に付けておく）
+        if (!WeaponTrait.CanFire || owner is IBaseEnemy { InFireZone: false })
         {
             return;
         }
@@ -435,7 +436,7 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
         // 所有者が DI 解決後に変わった場合も、所有者に応じた発射間隔・特性へ更新する
         if (_resolved)
         {
-            UpdateWaitTime();
+            OnBuffChanged();
             ConfigureTrait();
         }
     }
@@ -462,12 +463,12 @@ public partial class StandardWeapon : BaseWeapon, IStandardWeapon, IStationWeapo
     }
 
     /// <summary>
-    /// スキルの効果の変化（発射間隔と、味方の砲台の射程）
+    /// スキルの効果の変化（発射間隔と、味方の砲台の射程）。敵の砲は画面全体を見渡す
     /// </summary>
     private void OnBuffChanged()
     {
         UpdateWaitTime();
-        Radar.SetRangeScale(IsPlayerOwned ? 1f + BattleRepo.Buff.Range : 1f);
+        Radar.SetRangeScale(IsPlayerOwned ? 1f + BattleRepo.Buff.Range : EnemyFireZone.RANGE_SCALE);
     }
 
     // 注意: プール運用される敵の子として、返却のたびにツリーから外れるため、OnExitTree では Dispose / 購読解除をしない。

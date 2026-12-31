@@ -95,6 +95,11 @@ public interface IBaseEnemy : IBaseEntity, IStatusTarget
     public void SetFormation(Vector2 offset, int index, int count);
 
     /// <summary>
+    /// 砲を撃ってよい場所にいるか（画面に入りきるまでは撃たない）
+    /// </summary>
+    public bool InFireZone { get; }
+
+    /// <summary>
     /// 混乱しているか（ほかの敵を攻撃し、船には体当たりなどをしない）
     /// </summary>
     public bool IsConfused { get; }
@@ -163,6 +168,8 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     public float DamageTakenScale { get; protected set; } = 1f;
 
     public bool DrawsFire { get; protected set; }
+
+    public bool InFireZone { get; private set; }
 
     /// <summary>
     /// 撃破時の爆発の半径（px）
@@ -326,6 +333,12 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     [Export]
     public Color StopTint { get; set; } = new(0.6f, 1.15f, 1.7f);
 
+    public override void OnPhysicsProcess(double delta)
+    {
+        base.OnPhysicsProcess(delta);
+        InFireZone = EnemyFireZone.Contains(InFireZone, GetViewportRect(), GlobalPosition, _statusVisual.BodyRadius);
+    }
+
     /// <summary>
     /// 出現した：状態異常を受けられるようにする（サブクラスの Spawn から呼ぶ）
     /// </summary>
@@ -469,6 +482,7 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     /// </summary>
     public virtual void OnAcquired()
     {
+        InFireZone = false;
         // 耐久値を最大値にリセット
         if (Status != null)
         {

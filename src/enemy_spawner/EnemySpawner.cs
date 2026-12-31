@@ -79,6 +79,24 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
     [Node]
     public IEnemyFactory LeechEnemyFactory { get; set; } = default!;
 
+    [Node]
+    public IEnemyFactory GatlerEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory BatteryEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory RunnerEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory SpiralEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory BulwarkEnemyFactory { get; set; } = default!;
+
+    [Node]
+    public IEnemyFactory RegeneratorEnemyFactory { get; set; } = default!;
+
     /// <summary>
     /// ボスのファクトリ（画面上の外に置く）
     /// </summary>
@@ -204,6 +222,12 @@ public partial class EnemySpawner : Node2D, IEnemySpawner
         EnemyKind.Fragment => FragmentEnemyFactory,
         EnemyKind.Lancer => LancerEnemyFactory,
         EnemyKind.Leech => LeechEnemyFactory,
+        EnemyKind.Gatler => GatlerEnemyFactory,
+        EnemyKind.Battery => BatteryEnemyFactory,
+        EnemyKind.Runner => RunnerEnemyFactory,
+        EnemyKind.Spiral => SpiralEnemyFactory,
+        EnemyKind.Bulwark => BulwarkEnemyFactory,
+        EnemyKind.Regenerator => RegeneratorEnemyFactory,
         _ => NormalEnemyFactory,
     };
 

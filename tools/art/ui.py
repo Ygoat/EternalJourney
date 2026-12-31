@@ -275,7 +275,7 @@ region = Rect2({x * DOT}, {y * DOT}, {18 * DOT}, {18 * DOT})
     for kind in ("", "_heavy", "_assault"):
         save(Image.open(f"{root}/assets/pixel/ship{kind}_icon.png").convert("RGBA"), f"{ui}/ship{kind}.png")
     for enemy in ("normal", "sine", "stopgo", "homing", "orbit", "swarm", "kamikaze", "heavy", "column",
-                  "guardian", "squad", "splitter", "fragment", "lancer", "leech", "boss", "barrage", "summoner", "citadel",
+                  "guardian", "squad", "splitter", "fragment", "lancer", "leech", "gatler", "battery", "runner", "spiral", "bulwark", "regenerator", "boss", "barrage", "summoner", "citadel",
                   "burner", "miner", "prism", "storm", "reaper", "plague", "cannon", "emperor"):
         save(portrait(f"{root}/assets/pixel", enemy), f"{ui}/enemy_{enemy}.png")
     save(lock(), f"{ui}/lock.png")

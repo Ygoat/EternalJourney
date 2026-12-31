@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/ZigzagMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="PackedScene" path="res://src/weapon/01_NormalWeapon.tscn" id="4_gun"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_runner.tres" id="px_body"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_runner_g.png" id="px_glow"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_enemy.tres" id="px_gun"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+LegDuration = 0.9
+AngleDeg = 62.0
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 38.0
+CurrentDur = 38.0
+Atk = 1.5
+Spd = 2.7
+Def = 50.0
+Size = 1.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(48, 38)
+
+[node name="30_RunnerEnemy" instance=ExtResource("1_base")]
+Kind = 17
+ExplosionRadius = 80.0
+ExplosionDamage = 8.0
+BodyRadius = 26.0
+ScoreValue = 45
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_body")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glowmat")
+texture = ExtResource("px_glow")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.24, 0.24)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -13)
+scale = Vector2(0.42, 0.42)
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="01_NormalWeapon" parent="." instance=ExtResource("4_gun")]
+position = Vector2(8, 0)
+BulletScale = 0.8
+
+[node name="Sprite2D" parent="01_NormalWeapon"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun")
+
+[node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
+visible = false
+position = Vector2(8, 0)
+BulletScale = 0.8
+
+[node name="Sprite2D" parent="TwinWeapon"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun")
+
+[editable path="01_NormalWeapon"]
+[editable path="TwinWeapon"]

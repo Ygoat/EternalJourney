@@ -83,6 +83,11 @@ public class SynergyTagTest : TestClass
         };
         row.AddThemeConstantOverride("separation", 12);
         holder.AddChild(row);
+        // 札がなければ案内だけを出し、札が付いたら消す
+        row.Show(Array.Empty<SynergyTag>(), SynergyTag.HINT);
+        await Frames();
+        row.GetChildren().OfType<Label>().Single().Text.ShouldBe(SynergyTag.HINT);
+        row.Size.X.ShouldBeLessThanOrEqualTo(WIDTH);
         // 違う属性を4つ並べると、掛け合わせは6つになる
         IReadOnlyList<SynergyTag> tags = SynergyTag.ListOf(
             new[] { WeaponType.Flame, WeaponType.Cold, WeaponType.Toxic, WeaponType.Thunder });

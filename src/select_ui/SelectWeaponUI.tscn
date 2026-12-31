@@ -44,7 +44,7 @@ TileSize = Vector2(182, 152)
 SingleLine = true
 IconScale = 1.5
 IconHeight = 66
-NoteRise = 28.0
+TagCenter = 56.0
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("90_info")]
 unique_name_in_owner = true

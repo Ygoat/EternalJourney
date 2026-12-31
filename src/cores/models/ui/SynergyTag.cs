@@ -16,6 +16,11 @@ public sealed record SynergyTag(MarkTone Tone, string Name, InfoEntry Detail)
     private const string CAPTION = "掛け合わせ";
 
     /// <summary>
+    /// 札が1つもないときに出す、起こし方の案内
+    /// </summary>
+    public const string HINT = "異なる状態異常の武器2つ以上で相乗効果が発生";
+
+    /// <summary>
     /// 積んだ武器で起こせる掛け合わせの札（起爆型・継続型・伝染の順。なければ空）
     /// </summary>
     public static IReadOnlyList<SynergyTag> ListOf(IReadOnlyList<WeaponType> weapons)

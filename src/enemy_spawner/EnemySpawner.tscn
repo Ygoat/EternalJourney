@@ -21,6 +21,12 @@
 [ext_resource type="PackedScene" path="res://src/enemy/17_FragmentEnemy.tscn" id="23_fragment"]
 [ext_resource type="PackedScene" path="res://src/enemy/18_LancerEnemy.tscn" id="24_lancer"]
 [ext_resource type="PackedScene" path="res://src/enemy/19_LeechEnemy.tscn" id="25_leech"]
+[ext_resource type="PackedScene" path="res://src/enemy/28_GatlerEnemy.tscn" id="40_gatler"]
+[ext_resource type="PackedScene" path="res://src/enemy/29_BatteryEnemy.tscn" id="41_battery"]
+[ext_resource type="PackedScene" path="res://src/enemy/30_RunnerEnemy.tscn" id="42_runner"]
+[ext_resource type="PackedScene" path="res://src/enemy/31_SpiralEnemy.tscn" id="43_spiral"]
+[ext_resource type="PackedScene" path="res://src/enemy/32_BulwarkEnemy.tscn" id="44_bulwark"]
+[ext_resource type="PackedScene" path="res://src/enemy/33_RegeneratorEnemy.tscn" id="45_regenerator"]
 [ext_resource type="PackedScene" path="res://src/enemy/20_BurnerBoss.tscn" id="30_burner"]
 [ext_resource type="PackedScene" path="res://src/enemy/21_MinerBoss.tscn" id="31_miner"]
 [ext_resource type="PackedScene" path="res://src/enemy/22_PrismBoss.tscn" id="32_prism"]
@@ -117,6 +123,36 @@ PoolCount = 30
 unique_name_in_owner = true
 EnemyScene = ExtResource("25_leech")
 PoolCount = 60
+
+[node name="GatlerEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("40_gatler")
+PoolCount = 40
+
+[node name="BatteryEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("41_battery")
+PoolCount = 40
+
+[node name="RunnerEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("42_runner")
+PoolCount = 40
+
+[node name="SpiralEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("43_spiral")
+PoolCount = 40
+
+[node name="BulwarkEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("44_bulwark")
+PoolCount = 40
+
+[node name="RegeneratorEnemyFactory" parent="Path2D/PathFollow2D" instance=ExtResource("2_1ihsb")]
+unique_name_in_owner = true
+EnemyScene = ExtResource("45_regenerator")
+PoolCount = 40
 
 [node name="BossEnemyFactory" parent="." instance=ExtResource("2_1ihsb")]
 unique_name_in_owner = true

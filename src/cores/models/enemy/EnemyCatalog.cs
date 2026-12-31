@@ -47,6 +47,12 @@ public static class EnemyCatalog
         new(EnemyKind.Column, "隊列機", "縦列", "4機で旋回し、横一列に並んでビームを放つ", IconOf("column")),
         new(EnemyKind.Guardian, "盾持ち機", "盾", "大きな盾で、武器の狙いを自分に引きつける。耐久が半分を切ると盾が割れる", IconOf("guardian")),
         new(EnemyKind.Lancer, "光線砲機", "溜め撃ち", "離れた場所で力を溜め、強力なレーザーを放つ。溜めている間に落としたい", IconOf("lancer")),
+        new(EnemyKind.Runner, "疾走機", "疾走", "速いジグザグで走り続ける。動くほど傷つく「崩壊」がよく効く", IconOf("runner")),
+        new(EnemyKind.Spiral, "渦巻機", "旋回", "船のまわりを大きく回りながら近づく。長く動くので「崩壊」がよく効く", IconOf("spiral")),
+        new(EnemyKind.Gatler, "速射機", "連射", "厚い装甲で居座り、弾をばらまき続ける。撃つたびに傷つく「延焼」がよく効く", IconOf("gatler")),
+        new(EnemyKind.Battery, "砲列機", "一斉射撃", "並べた4門の砲で撃つ、装甲の厚い機体。撃つ数が多く「延焼」がよく効く", IconOf("battery")),
+        new(EnemyKind.Regenerator, "再生機", "再生", "傷が直り続け、少しずつ削っても倒せない。一撃で砕く「粉砕」がよく効く", IconOf("regenerator")),
+        new(EnemyKind.Bulwark, "重殻機", "重殻", "とても耐久の高い殻に覆われている。最大HPの割合で砕く「粉砕」がよく効く", IconOf("bulwark")),
         new(EnemyKind.Heavy, "重装機", "重装", "厚い装甲と複数の砲を持つ。倒すと大爆発を起こし、まわりを巻き込む", IconOf("heavy")),
     };
 

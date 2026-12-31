@@ -77,7 +77,7 @@ public static class AssistCatalog
 
     public const float BLADE_ORBIT = 250f;
 
-    public const float BLADE_LENGTH = 70f;
+    public const float BLADE_LENGTH = 23f;
 
     /// <summary>
     /// 刃の先から、敵の機体に当たったとみなす幅（px）

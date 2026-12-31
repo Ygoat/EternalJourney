@@ -84,6 +84,36 @@ public enum EnemyKind
     /// 吸着型（船体に取り付き、HP と SP を奪い続ける）
     /// </summary>
     Leech,
+
+    /// <summary>
+    /// 速射型（装甲が厚く、弾をばらまき続ける）
+    /// </summary>
+    Gatler,
+
+    /// <summary>
+    /// 砲列型（4門の砲を並べて一斉に撃つ）
+    /// </summary>
+    Battery,
+
+    /// <summary>
+    /// 疾走型（ジグザグに走り続ける）
+    /// </summary>
+    Runner,
+
+    /// <summary>
+    /// 渦巻型（船のまわりを大きく回りながら近づく）
+    /// </summary>
+    Spiral,
+
+    /// <summary>
+    /// 重殻型（とても耐久が高い）
+    /// </summary>
+    Bulwark,
+
+    /// <summary>
+    /// 再生型（傷が直り続ける）
+    /// </summary>
+    Regenerator,
 }
 
 /// <summary>
@@ -210,6 +240,11 @@ public static class EnemyWave
     public const float SPAWN_RATE_PER_LEVEL = 0.02f;
 
     /// <summary>
+    /// すべての敵（ボスを含む）の耐久に掛ける倍率。硬さをまとめて変えるときに使う
+    /// </summary>
+    public const float HP_BASE = 1.1f;
+
+    /// <summary>
     /// 1レベルごとに増える耐久（レベル0に対する割合）
     /// </summary>
     public const float HP_PER_LEVEL = 0.06f;
@@ -302,6 +337,10 @@ public static class EnemyWave
         EnemyKind.Leech => 4,
         EnemyKind.Guardian => 5,
         EnemyKind.Lancer => 6,
+        EnemyKind.Runner => 3,
+        EnemyKind.Gatler or EnemyKind.Spiral => 4,
+        EnemyKind.Regenerator => 5,
+        EnemyKind.Battery or EnemyKind.Bulwark => 6,
         _ => int.MaxValue,
     };
 
@@ -320,6 +359,9 @@ public static class EnemyWave
         EnemyKind.Splitter or EnemyKind.Leech => 0.5f,
         EnemyKind.Squad => 0.35f,
         EnemyKind.Guardian or EnemyKind.Lancer => 0.3f,
+        EnemyKind.Runner or EnemyKind.Spiral => 0.4f,
+        EnemyKind.Gatler or EnemyKind.Regenerator => 0.35f,
+        EnemyKind.Battery or EnemyKind.Bulwark => 0.3f,
         _ => 0f,
     };
 
@@ -528,7 +570,7 @@ public static class EnemyWave
     /// <summary>
     /// 敵の耐久の倍率
     /// </summary>
-    public static float HpMultiplier(int level) => (1f + HP_PER_LEVEL * level) * Endless(level);
+    public static float HpMultiplier(int level) => HP_BASE * (1f + HP_PER_LEVEL * level) * Endless(level);
 
     /// <summary>
     /// 敵の移動速度の倍率
@@ -589,7 +631,7 @@ public static class EnemyWave
     /// <param name="level">現在の脅威レベル</param>
     /// <param name="stage">ステージ</param>
     public static EnemyBuff BossBuff(int bossCount, int level, StageDefinition? stage = null) =>
-        new((stage?.HpMultiplier ?? 1f) * (1f + BOSS_HP_PER_BOSS * bossCount) * (1f + BOSS_HP_PER_LEVEL * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
+        new(HP_BASE * (stage?.HpMultiplier ?? 1f) * (1f + BOSS_HP_PER_BOSS * bossCount) * (1f + BOSS_HP_PER_LEVEL * level) * Endless(level), 1f, EnemyBuff.ALL_GUNS);
 
     /// <summary>
     /// 終盤の強化の倍率（ENDLESS_LEVEL までは1）
