@@ -117,12 +117,15 @@ public class SupportLogicTest : TestClass
             var logic = new CompanionLogic();
             logic.Set<IBattleRepo>(repo);
             logic.Set(new CompanionLogic.Settings(
-                bonus => type == ResearchCardType.Escort ? bonus.EscortAtk : bonus.BladeAtk, 0.4f));
+                bonus => type == ResearchCardType.Escort ? EscortSquad.For(bonus).Atk : bonus.BladeAtk, 0.4f,
+                bonus => type == ResearchCardType.Escort ? EscortSquad.For(bonus).Drones : 1));
             bool present = true;
             float atk = 0f;
             int attacks = 0;
+            int count = 0;
             var binding = logic.Bind();
             binding.OnOutput((in CompanionLogic.Output.PresenceChanged o) => present = o.Present);
+            binding.OnOutput((in CompanionLogic.Output.CountChanged o) => count = o.Count);
             binding.OnOutput((in CompanionLogic.Output.Attacked o) =>
             {
                 atk = o.Atk;
@@ -144,12 +147,39 @@ public class SupportLogicTest : TestClass
             {
                 logic.Input(new CompanionLogic.Input.Process(1f / 60f));
             }
-            atk.ShouldBe(first * 2f, 0.001f);
+            // 護衛機は、機体が増えて威力も上がる
+            count.ShouldBe(type == ResearchCardType.Escort ? 2 : 1);
+            atk.ShouldBeGreaterThan(first);
 
             repo.SinkShip();
             present.ShouldBeFalse();
             logic.Dispose();
         }
+    }
+
+    /// <summary>
+    /// 護衛機は4機まで増え、その後も含めて、どのカードでも威力は下がらない
+    /// </summary>
+    [Test]
+    public void EscortSquadGrowsInNumberThenOnlyInPower()
+    {
+        ResearchBonus bonus = default;
+        EscortSquad.DescribeNext(bonus, ResearchRarity.Rare).ShouldBe(("1機", "護衛機の数 レーザーの威力4"));
+        EscortSquad last = EscortSquad.For(bonus);
+        last.Drones.ShouldBe(0);
+        ResearchRarity[] cards =
+        {
+            ResearchRarity.Rare, ResearchRarity.Common, ResearchRarity.Legendary, ResearchRarity.Common, ResearchRarity.Epic,
+        };
+        for (int i = 0; i < cards.Length; i++)
+        {
+            bonus = bonus.Apply(new ResearchCard(ResearchCardType.Escort, cards[i]));
+            EscortSquad squad = EscortSquad.For(bonus);
+            squad.Drones.ShouldBe(System.Math.Min(i + 1, EscortSquad.MAX_DRONES));
+            squad.Atk.ShouldBeGreaterThan(last.Atk);
+            last = squad;
+        }
+        EscortSquad.DescribeNext(bonus, ResearchRarity.Common).Value.ShouldBe("+1");
     }
 
     [Test]

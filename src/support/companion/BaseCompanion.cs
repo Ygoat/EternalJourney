@@ -56,6 +56,7 @@ public partial class BaseCompanion : Node2D, IBaseCompanion
                 Visible = output.Present;
                 SetPhysicsProcess(output.Present);
             })
+            .OnOutput((in CompanionLogic.Output.CountChanged output) => OnCountChanged(output.Count))
             .OnOutput((in CompanionLogic.Output.Attacked output) => OnAttacked(output.Atk));
         Logic.Start<CompanionState.Absent>();
     }
@@ -64,6 +65,10 @@ public partial class BaseCompanion : Node2D, IBaseCompanion
     {
         OnMoved((float)delta);
         Logic.Input(new CompanionLogic.Input.Process((float)delta));
+    }
+
+    protected virtual void OnCountChanged(int count)
+    {
     }
 
     protected virtual void OnMoved(float delta)

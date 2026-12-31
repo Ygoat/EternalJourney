@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/codex/Codex.cs" id="1_codex"]
 [ext_resource type="PackedScene" path="res://src/info_panel/InfoPanel.tscn" id="2_info"]
 [ext_resource type="Texture2D" path="res://assets/icons/ui/back.tres" id="3_back"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/core.png" id="4_core"]
 [ext_resource type="PackedScene" path="res://src/codex/AchievementRow.tscn" id="5_row"]
+[ext_resource type="Script" path="res://src/codex/BattleHistoryList.cs" id="6_history"]
 
 [node name="Codex" type="Control"]
 visible = false
@@ -102,6 +103,16 @@ theme_override_font_sizes/font_size = 28
 toggle_mode = true
 text = "カード"
 
+[node name="HistoryTab" type="Button" parent="MarginContainer/VBoxContainer/Tabs"]
+theme_type_variation = &"TileButton"
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 28
+toggle_mode = true
+text = "戦歴"
+
 [node name="CountLabel" type="Label" parent="MarginContainer/VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -133,6 +144,14 @@ size_flags_horizontal = 4
 theme_override_constants/h_separation = 12
 theme_override_constants/v_separation = 12
 columns = 3
+
+[node name="HistoryList" type="VBoxContainer" parent="MarginContainer/VBoxContainer/Scroll/Lists"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+script = ExtResource("6_history")
 
 [node name="InfoPanel" parent="MarginContainer/VBoxContainer" instance=ExtResource("2_info")]
 unique_name_in_owner = true

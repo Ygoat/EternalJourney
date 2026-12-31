@@ -7,7 +7,7 @@ using EternalJourney.Enemy.Base;
 using Godot;
 
 /// <summary>
-/// 援護と護衛機が撃つ小さな弾。敵を追いかけ、最初に触れた敵1体に当たって消える
+/// 援護が撃つ小さな弾。敵を追いかけ、最初に触れた敵1体に当たって消える
 /// </summary>
 public partial class SupportShot : Area2D
 {

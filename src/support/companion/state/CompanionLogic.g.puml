@@ -11,4 +11,5 @@ EternalJourney_Support_Companion_State_CompanionState_Following --> EternalJourn
 EternalJourney_Support_Companion_State_CompanionState_Absent : OnEnter → PresenceChanged
 EternalJourney_Support_Companion_State_CompanionState_Following : OnEnter → PresenceChanged
 EternalJourney_Support_Companion_State_CompanionState_Following : OnProcess → Attacked
+EternalJourney_Support_Companion_State_CompanionState_Following : OnResearchChanged() → CountChanged
 @enduml

@@ -1,6 +1,8 @@
 namespace EternalJourney.App.Domain;
 
+using System;
 using System.IO;
+using System.Linq;
 using Chickensoft.GoDotTest;
 using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Launch;
@@ -232,6 +234,52 @@ public class SaveRepoTest : TestClass
         repo.Records.TotalBattles.ShouldBe(2);
         repo.Records.TotalKills.ShouldBe(15);
         repo.Records.TotalTimeSeconds.ShouldBe(140.0);
+    }
+
+    /// <summary>
+    /// 戦歴は新しい順に 10 件まで残り、読み直しても構成と内訳が戻る
+    /// </summary>
+    [Test]
+    public void HistoryKeepsTheLastTenBattles()
+    {
+        var repo = new SaveRepo(new SaveStore(PATH));
+        repo.SetLoadout(ValidLoadout());
+        for (int i = 1; i <= 12; i++)
+        {
+            repo.RecordBattle(new BattleResult(i * 100, 60f, 10, 1, 3, Sunk: true, Damage: new DamageReport(
+                new[] { new DamageShare("通常砲", "", 50f, true) }, 4, 10f)));
+        }
+
+        var loaded = new SaveRepo(new SaveStore(PATH));
+        loaded.History.Count.ShouldBe(BattleHistory.MAX);
+        loaded.History[0].Score.ShouldBe(1200);
+        loaded.History[^1].Score.ShouldBe(300);
+        loaded.History[0].Sunk.ShouldBeTrue();
+        loaded.History[0].Loadout!.SameAs(ValidLoadout()).ShouldBeTrue();
+        loaded.History[0].Damage!.Shares[0].Damage.ShouldBe(50f);
+        (DateTimeOffset.Now - loaded.History[0].EndedAt).TotalMinutes.ShouldBeInRange(0, 5);
+
+        loaded.Erase();
+        loaded.History.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// 戦歴のない古いセーブも読め、使えない中身は捨てる
+    /// </summary>
+    [Test]
+    public void BrokenHistoryIsCleaned()
+    {
+        File.WriteAllText(RealPath, """{"Version":3}""");
+        new SaveRepo(new SaveStore(PATH)).History.ShouldBeEmpty();
+
+        File.WriteAllText(RealPath, """
+            {"Version":3,"History":[null,{"Stage":99,"Score":1},
+            {"Score":7,"Loadout":{"Weapons":["Normal"]},"Damage":{"Shares":null}}]}
+            """);
+        BattleRecord record = new SaveRepo(new SaveStore(PATH)).History.Single();
+        record.Score.ShouldBe(7);
+        record.Loadout.ShouldBeNull();
+        record.Damage.ShouldBeNull();
     }
 
     [Test]

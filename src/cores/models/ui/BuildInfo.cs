@@ -51,18 +51,21 @@ public static class BuildInfo
             build.Weapons.Select(type => WeaponCatalog.Get(type).IconPath).ToArray(), false);
 
     /// <summary>
+    /// 武器・SP・指揮官・スキルの一覧
+    /// </summary>
+    public static string BodyOf(Loadout build) => string.Join("\n",
+        $"武器: {string.Join(" / ", build.Weapons.Select(type => WeaponCatalog.Get(type).Name))}",
+        $"SP: {SpSkillCatalog.Get(build.SpSkill).Name}   指揮官: {CrewCatalog.Commanders.First(crew => crew.Id == build.CommanderId).Name}",
+        $"スキル: {string.Join(" / ", build.Skills.Select(type => SkillCatalog.Get(type).Name))}");
+
+    /// <summary>
     /// ビルドの中身の説明
     /// </summary>
     public static InfoEntry Describe(string name, Loadout build)
     {
-        string commander = CrewCatalog.Commanders.First(crew => crew.Id == build.CommanderId).Name;
-        string body = string.Join("\n",
-            $"武器: {string.Join(" / ", build.Weapons.Select(type => WeaponCatalog.Get(type).Name))}",
-            $"SP: {SpSkillCatalog.Get(build.SpSkill).Name}   指揮官: {commander}",
-            $"スキル: {string.Join(" / ", build.Skills.Select(type => SkillCatalog.Get(type).Name))}");
         string[] reactions = WeaponReactions.Formed(build.Weapons).Select(def => def.Name)
             .Concat(WeaponReactions.Infects(build.Weapons) ? new[] { WeaponReactions.INFECTION } : Array.Empty<string>()).ToArray();
-        return new InfoEntry("BUILD", name, StageCatalog.Get(build.Stage).Name, body,
+        return new InfoEntry("BUILD", name, StageCatalog.Get(build.Stage).Name, BodyOf(build),
             reactions.Length == 0
                 ? Array.Empty<InfoStat>()
                 : new[] { new InfoStat("掛け合わせ", string.Join(" / ", reactions)) });

@@ -58,7 +58,7 @@ public static class AssistCatalog
     public const float SWEEP_PERIOD = 1.5f;
 
     /// <summary>
-    /// 護衛機（研究）の撃つ間隔（秒）と、撃つ範囲（px）
+    /// 護衛機（研究）のレーザーがダメージを与える間隔（秒）と、届く範囲（px）
     /// </summary>
     public const float ESCORT_INTERVAL = 0.4f;
 

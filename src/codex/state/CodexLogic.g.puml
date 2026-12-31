@@ -4,17 +4,18 @@ state "CodexState" as EternalJourney_Codex_State_CodexState {
   state "Open" as EternalJourney_Codex_State_CodexState_Open {
     state "Achievements" as EternalJourney_Codex_State_CodexState_Achievements
     state "Entries" as EternalJourney_Codex_State_CodexState_Entries
+    state "History" as EternalJourney_Codex_State_CodexState_History
   }
 }
 
 EternalJourney_Codex_State_CodexState_Achievements --> EternalJourney_Codex_State_CodexState_Achievements : ClaimPressed
 EternalJourney_Codex_State_CodexState_Closed --> EternalJourney_Codex_State_CodexState_Achievements : Requested
-EternalJourney_Codex_State_CodexState_Entries --> EternalJourney_Codex_State_CodexState_Achievements : TabPressed
 EternalJourney_Codex_State_CodexState_Entries --> EternalJourney_Codex_State_CodexState_Entries : ItemPressed
-EternalJourney_Codex_State_CodexState_Entries --> EternalJourney_Codex_State_CodexState_Entries : TabPressed
+EternalJourney_Codex_State_CodexState_History --> EternalJourney_Codex_State_CodexState_History : ItemPressed
 EternalJourney_Codex_State_CodexState_Open --> EternalJourney_Codex_State_CodexState_Achievements : TabPressed
 EternalJourney_Codex_State_CodexState_Open --> EternalJourney_Codex_State_CodexState_Closed : ClosePressed
 EternalJourney_Codex_State_CodexState_Open --> EternalJourney_Codex_State_CodexState_Entries : TabPressed
+EternalJourney_Codex_State_CodexState_Open --> EternalJourney_Codex_State_CodexState_History : TabPressed
 
 EternalJourney_Codex_State_CodexState_Achievements : OnClaimPressed → Claimed
 EternalJourney_Codex_State_CodexState_Achievements : Refresh() → AchievementsChanged, CoresChanged
@@ -22,4 +23,6 @@ EternalJourney_Codex_State_CodexState_Closed : OnEnter → VisibilityChanged
 EternalJourney_Codex_State_CodexState_Closed : OnExit → VisibilityChanged
 EternalJourney_Codex_State_CodexState_Entries : OnItemPressed → SelectionChanged
 EternalJourney_Codex_State_CodexState_Entries : Refresh() → EntriesChanged, SelectionChanged
+EternalJourney_Codex_State_CodexState_History : OnEnter → HistoryChanged, SelectionChanged
+EternalJourney_Codex_State_CodexState_History : OnItemPressed → SelectionChanged
 @enduml

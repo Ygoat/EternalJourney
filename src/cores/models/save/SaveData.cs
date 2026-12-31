@@ -54,6 +54,11 @@ public sealed record SaveData
     public PlayRecords Records { get; init; } = new();
 
     /// <summary>
+    /// 最近のバトルの戦歴（新しい順）
+    /// </summary>
+    public IReadOnlyList<BattleRecord> History { get; init; } = BattleHistory.Empty;
+
+    /// <summary>
     /// 進み具合
     /// </summary>
     public ProgressData Progress { get; init; } = new();

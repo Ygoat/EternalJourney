@@ -8,6 +8,9 @@ using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Models.Progress;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Skill;
+using EternalJourney.Cores.Models.Stages;
+using EternalJourney.Cores.Models.Ui;
 using Godot;
 using Shouldly;
 
@@ -22,20 +25,23 @@ public class CodexLogicTest : TestClass
         public CodexLogic.Output.AchievementsChanged Achievements { get; set; }
         public CodexLogic.Output.EntriesChanged Entries { get; set; }
         public CodexLogic.Output.SelectionChanged Selection { get; set; }
+        public CodexLogic.Output.HistoryChanged History { get; set; }
         public int Claimed { get; set; }
     }
 
-    private static CodexLogic Create(IAppRepo appRepo, IProgressRepo progressRepo, View view)
+    private static CodexLogic Create(IAppRepo appRepo, IProgressRepo progressRepo, View view, ISaveRepo? saveRepo = null)
     {
         var logic = new CodexLogic();
         logic.Set(appRepo);
         logic.Set(progressRepo);
+        logic.Set(saveRepo ?? new SaveRepo());
         logic.Bind()
             .OnOutput((in CodexLogic.Output.VisibilityChanged o) => view.Visible = o.Visible)
             .OnOutput((in CodexLogic.Output.CoresChanged o) => view.Cores = o.Text)
             .OnOutput((in CodexLogic.Output.AchievementsChanged o) => view.Achievements = o)
             .OnOutput((in CodexLogic.Output.EntriesChanged o) => view.Entries = o)
             .OnOutput((in CodexLogic.Output.SelectionChanged o) => view.Selection = o)
+            .OnOutput((in CodexLogic.Output.HistoryChanged o) => view.History = o)
             .OnOutput((in CodexLogic.Output.Claimed _) => view.Claimed++);
         logic.Start<CodexState.Closed>();
         return logic;
@@ -107,12 +113,12 @@ public class CodexLogicTest : TestClass
         view.Selection.Selected.ShouldBe(CodexLogic.NO_SELECTION);
 
         logic.Input(new CodexLogic.Input.ItemPressed(0));
-        view.Selection.Info.Title.ShouldBe("斥候機");
-        view.Selection.Info.Stats[0].Value.ShouldBe("12");
+        view.Selection.Infos[0].Title.ShouldBe("斥候機");
+        view.Selection.Infos[0].Stats[0].Value.ShouldBe("12");
         logic.Input(new CodexLogic.Input.ItemPressed(1));
-        view.Selection.Info.Title.ShouldBe(CodexLogic.UNKNOWN);
-        view.Selection.Info.IconPath.ShouldBe("");
-        view.Selection.Info.Body.ShouldContain("脅威 LV");
+        view.Selection.Infos[0].Title.ShouldBe(CodexLogic.UNKNOWN);
+        view.Selection.Infos[0].IconPath.ShouldBe("");
+        view.Selection.Infos[0].Body.ShouldContain("脅威 LV");
 
         // 図鑑どうしの切り替えでも一覧が入れ替わる
         logic.Input(new CodexLogic.Input.TabPressed(CodexTab.Boss));
@@ -122,6 +128,78 @@ public class CodexLogicTest : TestClass
         view.Selection.Selected.ShouldBe(CodexLogic.NO_SELECTION);
         logic.Input(new CodexLogic.Input.TabPressed(CodexTab.Weapon));
         view.Entries.Count.ShouldBe($"発見 3 / {WeaponCatalog.All.Count}");
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 戦歴は新しい順に並び、選ぶと構成と与ダメージの内訳が出る
+    /// </summary>
+    [Test]
+    public void HistoryShowsRecentBattlesAndTheirDetails()
+    {
+        var saveRepo = new SaveRepo();
+        saveRepo.SetLoadout(new Loadout
+        {
+            Skills = new[] { SkillType.Salvage },
+            SpSkill = SpSkillType.Dominate,
+            Weapons = new[] { WeaponType.Normal, WeaponType.Laser, WeaponType.Flame, WeaponType.Normal },
+            CommanderId = 1,
+            WorkerIds = new[] { 11, 12, 14, 15 },
+        });
+        saveRepo.RecordBattle(new BattleResult(25000, 754f, 300, 2, 9, Sunk: true, Damage: new DamageReport(
+            new[] { new DamageShare("レーザー", "", 750f, true), new DamageShare("燃焼", "", 250f, false) }, 7, 100f)));
+        saveRepo.RecordBattle(new BattleResult(800, 65f, 12, 0, 2, StageId.Nebula));
+        using var appRepo = new AppRepo();
+        using var progress = new ProgressRepo(saveRepo, appRepo);
+        var view = new View();
+        CodexLogic logic = Create(appRepo, progress, view, saveRepo);
+        appRepo.RequestCodex();
+
+        logic.Input(new CodexLogic.Input.TabPressed(CodexTab.History));
+        view.History.Count.ShouldBe("最近のバトル 2 / 10");
+        view.History.Rows[0].Stage.ShouldBe(StageCatalog.Get(StageId.Nebula).Name);
+        view.History.Rows[0].Best.ShouldBeFalse();
+        view.History.Rows[1].Score.ShouldBe("25.0K");
+        view.History.Rows[1].Detail.ShouldBe("12:34   Threat LV 9");
+        view.History.Rows[1].Best.ShouldBeTrue();
+        view.Selection.Selected.ShouldBe(CodexLogic.NO_SELECTION);
+
+        logic.Input(new CodexLogic.Input.ItemPressed(1));
+        view.Selection.Selected.ShouldBe(1);
+        view.Selection.Infos.Count.ShouldBe(2);
+        view.Selection.Infos[0].Tag.ShouldBe("撃墜");
+        view.Selection.Infos[0].Body.ShouldContain("武器: ");
+        view.Selection.Infos[1].Stats.ShouldBe(new[] { new InfoStat("レーザー", "75%"), new InfoStat("燃焼", "25%") });
+        // 与ダメージがなければ、内訳は出さない
+        logic.Input(new CodexLogic.Input.ItemPressed(0));
+        view.Selection.Infos.Count.ShouldBe(1);
+        view.Selection.Infos[0].Tag.ShouldBe("帰還");
+        logic.Input(new CodexLogic.Input.ItemPressed(2));
+        view.Selection.Selected.ShouldBe(0);
+
+        // ほかのタブと行き来できる
+        logic.Input(new CodexLogic.Input.TabPressed(CodexTab.Boss));
+        view.Entries.Tab.ShouldBe(CodexTab.Boss);
+        logic.Input(new CodexLogic.Input.TabPressed(CodexTab.History));
+        logic.State.ShouldBeOfType<CodexState.History>();
+        logic.Input(new CodexLogic.Input.TabPressed(CodexTab.Achievement));
+        logic.State.ShouldBeOfType<CodexState.Achievements>();
+        logic.Dispose();
+    }
+
+    [Test]
+    public void EmptyHistoryShowsOnlyTheGuide()
+    {
+        using var appRepo = new AppRepo();
+        using ProgressRepo progress = TestProgress.Fresh();
+        var view = new View();
+        CodexLogic logic = Create(appRepo, progress, view);
+        appRepo.RequestCodex();
+        logic.Input(new CodexLogic.Input.TabPressed(CodexTab.History));
+        view.History.Rows.ShouldBeEmpty();
+        view.Selection.Infos.Single().Body.ShouldContain("まだ記録がない");
+        logic.Input(new CodexLogic.Input.ItemPressed(0));
+        view.Selection.Selected.ShouldBe(CodexLogic.NO_SELECTION);
         logic.Dispose();
     }
 }

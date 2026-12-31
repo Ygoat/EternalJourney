@@ -57,6 +57,11 @@ public interface ISaveRepo
     PlayRecords Records { get; }
 
     /// <summary>
+    /// 最近のバトルの戦歴（新しい順。BattleHistory.MAX 件まで）
+    /// </summary>
+    IReadOnlyList<BattleRecord> History { get; }
+
+    /// <summary>
     /// 進み具合（値段や解放のルールは IProgressRepo が持つ）
     /// </summary>
     ProgressData Progress { get; }
@@ -77,7 +82,7 @@ public interface ISaveRepo
     void SetLoadout(Loadout loadout);
 
     /// <summary>
-    /// バトルの結果を記録に足して保存する
+    /// バトルの結果を記録と戦歴に足して保存する
     /// </summary>
     RecordOutcome RecordBattle(BattleResult result);
 
@@ -139,6 +144,8 @@ public class SaveRepo : ISaveRepo
 
     public PlayRecords Records => _data.Records;
 
+    public IReadOnlyList<BattleRecord> History => _data.History;
+
     public ProgressData Progress => _data.Progress;
 
     public void SetProgress(ProgressData progress)
@@ -166,7 +173,11 @@ public class SaveRepo : ISaveRepo
     public RecordOutcome RecordBattle(BattleResult result)
     {
         PlayRecords before = _data.Records;
-        _data = _data with { Records = before.Add(result) };
+        _data = _data with
+        {
+            Records = before.Add(result),
+            History = _data.History.With(BattleRecord.Of(result, _data.Loadout, DateTimeOffset.Now)),
+        };
         Write();
         return new RecordOutcome(
             result.Score > before.BestScore,
@@ -236,6 +247,7 @@ public class SaveRepo : ISaveRepo
                 WindowSize = Enum.IsDefined(settings.WindowSize) ? settings.WindowSize : WindowSize.Small,
             },
             Records = records,
+            History = BattleHistory.Sanitize(data.History),
             Loadout = loadout,
             Builds = BuildSlots.Sanitize(builds),
             CrashSite = data.CrashSite is CrashSite site && Enum.IsDefined(site) ? site : null,

@@ -263,6 +263,47 @@ public class ResultUILogicTest : TestClass
         logic.Dispose();
     }
 
+    /// <summary>
+    /// 自動クイック強化は結果の画面で切り替えられ、設定に残り、秒読みがその場で始まる・止まる
+    /// </summary>
+    [Test]
+    public void AutoQuickUpgradeCanBeSwitchedOnTheResultScreen()
+    {
+        using var gameRepo = new GameRepo();
+        using var appRepo = new AppRepo();
+        var restarts = new List<GameEntry>();
+        SaveRepo saveRepo = SaveWith(100, autoUpgrade: false);
+        ResultUILogic logic = Create(gameRepo, appRepo, auto: false, restarts, saveRepo);
+        ResultUILogic.Output.AutoUpgradeShown toggle = default;
+        string countdown = "";
+        logic.Bind()
+            .OnOutput((in ResultUILogic.Output.AutoUpgradeShown o) => toggle = o)
+            .OnOutput((in ResultUILogic.Output.CountdownChanged o) => countdown = o.Text);
+        gameRepo.NotifyBattleEnded();
+        toggle.ShouldBe(new ResultUILogic.Output.AutoUpgradeShown(false, "自動クイック強化 OFF", true));
+        countdown.ShouldBeEmpty();
+
+        logic.Input(new ResultUILogic.Input.AutoUpgradeToggled(true));
+        toggle.ShouldBe(new ResultUILogic.Output.AutoUpgradeShown(true, "自動クイック強化 ON", true));
+        saveRepo.Settings.AutoQuickUpgrade.ShouldBeTrue();
+        countdown.ShouldBe("Next battle in 10");
+        logic.Input(new ResultUILogic.Input.Tick(6f));
+
+        logic.Input(new ResultUILogic.Input.AutoUpgradeToggled(false));
+        saveRepo.Settings.AutoQuickUpgrade.ShouldBeFalse();
+        countdown.ShouldBeEmpty();
+        logic.Input(new ResultUILogic.Input.Tick(100f));
+        restarts.ShouldBeEmpty();
+
+        // 入れ直したら、秒読みは最初から
+        logic.Input(new ResultUILogic.Input.AutoUpgradeToggled(true));
+        logic.Input(new ResultUILogic.Input.Tick(9f));
+        logic.State.ShouldBeOfType<ResultUIState.Showing>();
+        logic.Input(new ResultUILogic.Input.Tick(2f));
+        logic.State.ShouldBeOfType<ResultUIState.AutoUpgraded>();
+        logic.Dispose();
+    }
+
     [Test]
     public void DebugBattlesAreNotInvitedToUpgrade() =>
         ResultUILogic.ToInvitation(canUpgrade: true, debug: true)

@@ -42,7 +42,9 @@ public partial class PickupLogic : LogicBlock, IPickupLogic
         /// <param name="Piece">中身の量と見た目</param>
         /// <param name="Scatter">散らばる向きと強さ（各軸 -1〜1）</param>
         /// <param name="PlayArea">画面の矩形</param>
-        public readonly record struct Drop(Vector2 GlobalPosition, LootPiece Piece, Vector2 Scatter, Rect2 PlayArea);
+        /// <param name="Hull">船体の輪郭</param>
+        public readonly record struct Drop(
+            Vector2 GlobalPosition, LootPiece Piece, Vector2 Scatter, Rect2 PlayArea, ShipHull Hull);
 
         /// <summary>
         /// 物理処理
@@ -109,7 +111,7 @@ public abstract partial record PickupState : LogicBlockState
         public Type On(in PickupLogic.Input.Drop input)
         {
             Get<Contents>().Amount = input.Piece.Amount;
-            PickupFlight flight = PickupFlight.Plan(input.GlobalPosition, input.PlayArea, input.Scatter);
+            PickupFlight flight = PickupFlight.Plan(input.GlobalPosition, input.PlayArea, input.Scatter, input.Hull);
             Output(new PickupLogic.Output.Appeared(input.GlobalPosition, input.Piece.Size, flight.Bounced));
             if (flight.Bounced)
             {
@@ -134,20 +136,25 @@ public abstract partial record PickupState : LogicBlockState
         /// <summary>
         /// 飛び始めてからの時間（OnEnterで初期化する）
         /// </summary>
-        private float _elapsed;
+        protected float Elapsed { get; private set; }
 
         protected Flying()
         {
-            this.OnEnter(() => _elapsed = 0f);
+            this.OnEnter(() => Elapsed = 0f);
         }
 
         public Type On(in PickupLogic.Input.PhysicsProcess input)
         {
-            Vector2 before = Flight.At(_elapsed);
-            _elapsed += (float)input.Delta;
-            Output(new PickupLogic.Output.Move(Flight.At(_elapsed) - before));
-            return _elapsed >= Flight.Duration ? To<Drifting>() : ToSelf();
+            Vector2 before = Flight.At(Elapsed);
+            Elapsed += (float)input.Delta;
+            Output(new PickupLogic.Output.Move(Flight.At(Elapsed) - before));
+            return Elapsed >= Flight.Duration ? Land() : ToSelf();
         }
+
+        /// <summary>
+        /// 着いた
+        /// </summary>
+        protected virtual Type Land() => To<Drifting>();
     }
 
     /// <summary>
@@ -161,9 +168,16 @@ public abstract partial record PickupState : LogicBlockState
     }
 
     /// <summary>
-    /// 画面の上の方へ跳ね飛ばされている（途中で船の上を通っても回収されず、着いてからパルスで集める）
+    /// 上へ跳ね飛ばされている（途中で船の上を通っても回収されない。船体に着けばそこで回収し、
+    /// ほかの所に着けば流れ始める。勢いが緩んだ後は、パルスで引き寄せられる）
     /// </summary>
-    public record Bouncing : Flying;
+    public record Bouncing : Flying, IGet<PickupLogic.Input.PulseTouched>
+    {
+        public Type On(in PickupLogic.Input.PulseTouched input) =>
+            Elapsed >= PickupFlight.CATCH_TIME ? To<Attracted>() : ToSelf();
+
+        protected override Type Land() => Flight.OnHull ? Collect() : base.Land();
+    }
 
     /// <summary>
     /// 下に流れている

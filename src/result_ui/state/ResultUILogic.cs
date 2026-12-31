@@ -159,6 +159,11 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// 強化せずに戻る
         /// </summary>
         public readonly record struct UpgradeCancelled;
+
+        /// <summary>
+        /// 自動クイック強化を切り替えた
+        /// </summary>
+        public readonly record struct AutoUpgradeToggled(bool Enabled);
     }
 
     /// <summary>
@@ -228,6 +233,14 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         /// <param name="Guidance">指揮官用AIの案内（デバッグモードでは強化できないので null）</param>
         /// <param name="CanUpgrade">今のコアでクイック強化できるか</param>
         public readonly record struct UpgradeInvited(NavigatorGuidance? Guidance, bool CanUpgrade);
+
+        /// <summary>
+        /// 自動クイック強化の切り替え
+        /// </summary>
+        /// <param name="Enabled">今の状態</param>
+        /// <param name="Text">ボタンの文字</param>
+        /// <param name="Visible">出すか（デバッグモードでは強化できないので出さない）</param>
+        public readonly record struct AutoUpgradeShown(bool Enabled, string Text, bool Visible);
 
         /// <summary>
         /// クイック強化のウィンドウを出す（null なら閉じる）
@@ -315,6 +328,12 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         : new Output.UpgradeInvited(canUpgrade ? NavigatorGuidance.Upgrade : NavigatorGuidance.SaveCores, canUpgrade);
 
     /// <summary>
+    /// 自動クイック強化の切り替えの表示
+    /// </summary>
+    public static Output.AutoUpgradeShown ToAutoUpgrade(bool enabled, bool debug) =>
+        new(enabled, $"自動クイック強化 {(enabled ? "ON" : "OFF")}", !debug);
+
+    /// <summary>
     /// クイック強化の内容を表示用にする
     /// </summary>
     /// <param name="plan">内容</param>
@@ -385,6 +404,7 @@ public abstract partial record ResultUIState : LogicBlockState
         IGet<ResultUILogic.Input.HangarPressed>,
         IGet<ResultUILogic.Input.SavePressed>,
         IGet<ResultUILogic.Input.UpgradePressed>,
+        IGet<ResultUILogic.Input.AutoUpgradeToggled>,
         IGet<ResultUILogic.Input.TitlePressed>
     {
         /// <summary>
@@ -401,11 +421,7 @@ public abstract partial record ResultUIState : LogicBlockState
             this.OnEnter(() =>
             {
                 IGameRepo gameRepo = Get<IGameRepo>();
-                PlaySettings settings = Get<ISaveRepo>().Settings;
                 bool debug = Get<IAppRepo>().IsDebugMode;
-                _auto = settings.AutoMode || settings.AutoQuickUpgrade;
-                _left = ResultUILogic.AUTO_REDEPLOY_DELAY;
-                _shownText = "";
                 Output(ResultUILogic.ToDisplay(gameRepo.Result, gameRepo.Outcome));
                 Output(ResultUILogic.ToDamage(gameRepo.Result.Damage));
                 Output(ResultUILogic.ToCores(
@@ -414,8 +430,33 @@ public abstract partial record ResultUIState : LogicBlockState
                 Output(new ResultUILogic.Output.Achieved(ResultUILogic.AchievedText(gameRepo.Reward.Achieved)));
                 Output(ResultUILogic.ToSave(Get<ISaveRepo>(), debug));
                 Output(ResultUILogic.ToInvitation(PlanUpgrade().HasSteps, debug));
-                ShowCountdown();
+                RestartCountdown();
             });
+        }
+
+        /// <summary>
+        /// 今の設定に合わせて、切り替えの表示と秒読みを最初からやり直す
+        /// </summary>
+        private void RestartCountdown()
+        {
+            PlaySettings settings = Get<ISaveRepo>().Settings;
+            _auto = settings.AutoMode || settings.AutoQuickUpgrade;
+            _left = ResultUILogic.AUTO_REDEPLOY_DELAY;
+            _shownText = "";
+            Output(ResultUILogic.ToAutoUpgrade(settings.AutoQuickUpgrade, Get<IAppRepo>().IsDebugMode));
+            ShowCountdown();
+        }
+
+        /// <summary>
+        /// 切り替えたら、設定に残して秒読みをやり直す
+        /// </summary>
+        public Type On(in ResultUILogic.Input.AutoUpgradeToggled input)
+        {
+            ISaveRepo saveRepo = Get<ISaveRepo>();
+            saveRepo.SetSettings(saveRepo.Settings with { AutoQuickUpgrade = input.Enabled });
+            saveRepo.Flush();
+            RestartCountdown();
+            return ToSelf();
         }
 
         public Type On(in ResultUILogic.Input.Tick input)

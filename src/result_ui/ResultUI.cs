@@ -137,8 +137,11 @@ public partial class ResultUI : Control, IResultUI
     public IButton SaveBuildButton { get; set; } = default!;
 
     /// <summary>
-    /// 保存先の枠を選ぶ画面
+    /// 自動クイック強化の切り替え
     /// </summary>
+    [Node]
+    public ICheckButton AutoUpgradeToggle { get; set; } = default!;
+
     [Node]
     public IButton QuickUpgradeButton { get; set; } = default!;
 
@@ -154,6 +157,9 @@ public partial class ResultUI : Control, IResultUI
     [Node]
     public INavigatorGuide NavigatorGuide { get; set; } = default!;
 
+    /// <summary>
+    /// 保存先の枠を選ぶ画面
+    /// </summary>
     [Node]
     public IBuildPicker BuildPicker { get; set; } = default!;
 
@@ -254,6 +260,12 @@ public partial class ResultUI : Control, IResultUI
                     NavigatorGuide.Guide(guidance);
                 }
             })
+            .OnOutput((in ResultUILogic.Output.AutoUpgradeShown o) =>
+            {
+                AutoUpgradeToggle.SetPressedNoSignal(o.Enabled);
+                AutoUpgradeToggle.Text = o.Text;
+                AutoUpgradeToggle.Visible = o.Visible;
+            })
             .OnOutput((in ResultUILogic.Output.UpgradeShown o) => QuickUpgradePanel.ShowUpgrade(o.View))
             .OnOutput((in ResultUILogic.Output.CountdownChanged o) =>
             {
@@ -266,6 +278,7 @@ public partial class ResultUI : Control, IResultUI
         HangarButton.Pressed += OnHangarPressed;
         SaveBuildButton.Pressed += OnSavePressed;
         QuickUpgradeButton.Pressed += OnUpgradePressed;
+        AutoUpgradeToggle.Toggled += OnAutoUpgradeToggled;
         QuickUpgradePanel.Confirmed += OnUpgradeConfirmed;
         QuickUpgradePanel.Cancelled += OnUpgradeCancelled;
         BuildPicker.SlotPressed += OnSlotSelected;
@@ -289,6 +302,9 @@ public partial class ResultUI : Control, IResultUI
 
     private void OnUpgradePressed() => ResultUILogic.Input(new ResultUILogic.Input.UpgradePressed());
 
+    private void OnAutoUpgradeToggled(bool enabled) =>
+        ResultUILogic.Input(new ResultUILogic.Input.AutoUpgradeToggled(enabled));
+
     private void OnUpgradeConfirmed() => ResultUILogic.Input(new ResultUILogic.Input.UpgradeConfirmed());
 
     private void OnUpgradeCancelled() => ResultUILogic.Input(new ResultUILogic.Input.UpgradeCancelled());
@@ -307,6 +323,7 @@ public partial class ResultUI : Control, IResultUI
         HangarButton.Pressed -= OnHangarPressed;
         SaveBuildButton.Pressed -= OnSavePressed;
         QuickUpgradeButton.Pressed -= OnUpgradePressed;
+        AutoUpgradeToggle.Toggled -= OnAutoUpgradeToggled;
         QuickUpgradePanel.Confirmed -= OnUpgradeConfirmed;
         QuickUpgradePanel.Cancelled -= OnUpgradeCancelled;
         BuildPicker.SlotPressed -= OnSlotSelected;

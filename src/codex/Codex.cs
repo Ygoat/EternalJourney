@@ -52,6 +52,18 @@ public partial class Codex : Control, ICodex
     public Vector2 LargeTileSize { get; set; } = new(308f, 232f);
 
     /// <summary>
+    /// 説明の枠の高さ（px）
+    /// </summary>
+    [Export]
+    public float InfoHeight { get; set; } = 290f;
+
+    /// <summary>
+    /// 戦歴の説明の枠の高さ（px。結果・構成・内訳が一度に見えるように高くする）
+    /// </summary>
+    [Export]
+    public float HistoryInfoHeight { get; set; } = 600f;
+
+    /// <summary>
     /// 項目のタイルの文字サイズ
     /// </summary>
     [Export]
@@ -99,6 +111,9 @@ public partial class Codex : Control, ICodex
     public IButton CardTab { get; set; } = default!;
 
     [Node]
+    public IButton HistoryTab { get; set; } = default!;
+
+    [Node]
     public IScrollContainer Scroll { get; set; } = default!;
 
     /// <summary>
@@ -112,6 +127,12 @@ public partial class Codex : Control, ICodex
     /// </summary>
     [Node]
     public IGridContainer ItemList { get; set; } = default!;
+
+    /// <summary>
+    /// 戦歴を並べる所
+    /// </summary>
+    [Node]
+    public IBattleHistoryList HistoryList { get; set; } = default!;
 
     [Node]
     public IInfoPanel InfoPanel { get; set; } = default!;
@@ -129,6 +150,9 @@ public partial class Codex : Control, ICodex
 
     [Dependency]
     public IProgressRepo ProgressRepo => this.DependOn<IProgressRepo>(() => new ProgressRepo(new SaveRepo(), new AppRepo()));
+
+    [Dependency]
+    public ISaveRepo SaveRepo => this.DependOn<ISaveRepo>(() => new SaveRepo());
     #endregion Dependencies
 
     /// <summary>
@@ -148,7 +172,7 @@ public partial class Codex : Control, ICodex
     /// <summary>
     /// タブのボタン（CodexTab の順）
     /// </summary>
-    private IButton[] Tabs => new[] { AchievementTab, EnemyTab, BossTab, WeaponTab, CardTab };
+    private IButton[] Tabs => new[] { AchievementTab, EnemyTab, BossTab, WeaponTab, CardTab, HistoryTab };
 
     private Action[] _tabHandlers = Array.Empty<Action>();
 
@@ -162,6 +186,7 @@ public partial class Codex : Control, ICodex
     {
         Logic.Set(AppRepo);
         Logic.Set(ProgressRepo);
+        Logic.Set(SaveRepo);
         Binding
             .OnOutput((in CodexLogic.Output.VisibilityChanged output) => Visible = output.Visible)
             .OnOutput((in CodexLogic.Output.CoresChanged output) => CoresLabel.Text = output.Text)
@@ -177,13 +202,19 @@ public partial class Codex : Control, ICodex
                 SwitchTo(output.Tab, output.Count);
                 ShowTiles(output.Items, output.Large);
             })
+            .OnOutput((in CodexLogic.Output.HistoryChanged output) =>
+            {
+                SwitchTo(CodexTab.History, output.Count);
+                HistoryList.ShowRows(output.Rows);
+            })
             .OnOutput((in CodexLogic.Output.SelectionChanged output) =>
             {
+                HistoryList.Select(output.Selected);
                 for (int i = 0; i < _tiles.Count; i++)
                 {
                     _tiles[i].SetPressedNoSignal(i == output.Selected);
                 }
-                InfoPanel.SetEntries(new[] { output.Info });
+                InfoPanel.SetEntries(output.Infos);
             })
             .OnOutput((in CodexLogic.Output.Claimed _) => PlayClaimed());
 
@@ -195,13 +226,14 @@ public partial class Codex : Control, ICodex
             _tabHandlers[i] = () => Logic.Input(new CodexLogic.Input.TabPressed(tab));
             tabs[i].Pressed += _tabHandlers[i];
         }
+        HistoryList.RowPressed += OnHistoryPressed;
         ClaimButton.Pressed += OnClaimPressed;
         BackButton.Pressed += OnBackPressed;
         Logic.Start<CodexState.Closed>();
     }
 
     /// <summary>
-    /// 選ばれたタブに合わせて、実績の一覧と図鑑を入れ替える
+    /// 選ばれたタブに合わせて、実績・図鑑・戦歴の一覧を入れ替える
     /// </summary>
     private void SwitchTo(CodexTab tab, string count)
     {
@@ -213,8 +245,10 @@ public partial class Codex : Control, ICodex
         bool achievements = tab == CodexTab.Achievement;
         RowList.Visible = achievements;
         ClaimButton.Visible = achievements;
-        ItemList.Visible = !achievements;
+        HistoryList.Visible = tab == CodexTab.History;
+        ItemList.Visible = !achievements && tab != CodexTab.History;
         InfoPanel.Visible = !achievements;
+        InfoPanel.CustomMinimumSize = new Vector2(0f, tab == CodexTab.History ? HistoryInfoHeight : InfoHeight);
         CountLabel.Text = count;
         Scroll.ScrollVertical = 0;
     }
@@ -291,6 +325,8 @@ public partial class Codex : Control, ICodex
         _tween.TweenMethod(Callable.From<Color>(color => CoresLabel.Modulate = color), ClaimFlash, Colors.White, 0.4f);
     }
 
+    private void OnHistoryPressed(int index) => Logic.Input(new CodexLogic.Input.ItemPressed(index));
+
     private void OnClaimPressed() => Logic.Input(new CodexLogic.Input.ClaimPressed());
 
     private void OnBackPressed() => Logic.Input(new CodexLogic.Input.ClosePressed());
@@ -302,6 +338,7 @@ public partial class Codex : Control, ICodex
         {
             tabs[i].Pressed -= _tabHandlers[i];
         }
+        HistoryList.RowPressed -= OnHistoryPressed;
         ClaimButton.Pressed -= OnClaimPressed;
         BackButton.Pressed -= OnBackPressed;
         Binding.Dispose();
