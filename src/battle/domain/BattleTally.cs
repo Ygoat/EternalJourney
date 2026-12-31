@@ -87,9 +87,9 @@ public class BattleTally
     /// <param name="weapon">当てた武器（なければ種類ごとに数える。僚機の武器はスキルに数える）</param>
     /// <param name="remaining">当たる前の敵の耐久</param>
     /// <param name="damage">計算上のダメージ</param>
-    /// <param name="shatter">粉砕の倍率（起きていなければ 1）</param>
+    /// <param name="boost">粉砕と停止で増えた倍率（起きていなければ 1）</param>
     /// <returns>実際に与えたダメージ</returns>
-    public float Damaged(DamageKind kind, WeaponSource? weapon, float remaining, float damage, float shatter)
+    public float Damaged(DamageKind kind, WeaponSource? weapon, float remaining, float damage, float boost)
     {
         float dealt = Dealt(remaining, damage);
         if (weapon is { BySkill: false } source)
@@ -101,16 +101,24 @@ public class BattleTally
             kind = weapon == null ? kind : DamageKind.Skill;
             _byKind[kind] = _byKind.GetValueOrDefault(kind) + dealt;
         }
-        // 粉砕がなくても与えられていた分を除いて、掛け合わせによるダメージに数える
-        _reactionDamage += dealt - Math.Min(dealt, damage / shatter);
+        _reactionDamage += Extra(dealt, damage, boost);
         return dealt;
     }
 
     /// <summary>
+    /// 掛け合わせの倍率がなければ、与えられなかった分
+    /// </summary>
+    private static float Extra(float dealt, float damage, float boost) => dealt - Math.Min(dealt, damage / boost);
+
+    /// <summary>
     /// 状態異常・掛け合わせで与えたダメージを数える
     /// </summary>
+    /// <param name="status">ダメージの出どころ</param>
+    /// <param name="remaining">受ける前の敵の耐久</param>
+    /// <param name="damage">計算上のダメージ</param>
+    /// <param name="boost">掛け合わせで増えた倍率（増えていなければ 1）</param>
     /// <returns>実際に与えたダメージ</returns>
-    public float Damaged(StatusDamage status, float remaining, float damage)
+    public float Damaged(StatusDamage status, float remaining, float damage, float boost = 1f)
     {
         float dealt = Dealt(remaining, damage);
         if (status.Reaction is StatusReaction reaction)
@@ -121,6 +129,7 @@ public class BattleTally
         else if (status.Element is StatusElement element)
         {
             _byElement[element] = _byElement.GetValueOrDefault(element) + dealt;
+            _reactionDamage += Extra(dealt, damage, boost);
         }
         return dealt;
     }

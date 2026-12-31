@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
+using Godot;
 
 /// <summary>
 /// 敵1体の状態異常（ゲージ・起爆・継続型の反応・混乱）。ルールは docs/状態異常仕様.md。
@@ -72,7 +73,15 @@ public sealed class StatusHolder
 
     private float _sustainStartCooldown;
 
-    private float _collapseTimer;
+    /// <summary>
+    /// 崩壊で、最後にダメージを受けてから動いた距離
+    /// </summary>
+    private float _collapseMoved;
+
+    /// <summary>
+    /// 崩壊が始まってから、最後に見た位置（起きていなければ null）
+    /// </summary>
+    private Vector2? _collapsePosition;
 
     private float _corrosionTimer;
 
@@ -176,11 +185,6 @@ public sealed class StatusHolder
     /// 掌握が溜まらない残り秒数
     /// </summary>
     public float ControlCooldown { get; private set; }
-
-    /// <summary>
-    /// 崩壊で下がった防御の割合
-    /// </summary>
-    public float CollapseRate { get; private set; }
 
     /// <summary>
     /// 停止の残り秒数
@@ -696,26 +700,12 @@ public sealed class StatusHolder
                 ReactionEnded?.Invoke(def.Reaction);
             }
         }
-        if (IsActive(StatusReaction.Collapse))
-        {
-            _collapseTimer += delta;
-            if (_collapseTimer >= _config.Reactions.Collapse.Interval - TIME_EPSILON)
-            {
-                _collapseTimer -= _config.Reactions.Collapse.Interval;
-                Collapse();
-            }
-        }
         if (_sustainStartCooldown <= 0f && NextSustained() is StatusReactionDefinition next)
         {
             ReactionState state = StateOf(next);
             state.Active = true;
             state.ActiveTime = 0f;
             _sustainStartCooldown = _profile.SustainStartInterval;
-            if (next.Reaction == StatusReaction.Collapse)
-            {
-                _collapseTimer = 0f;
-                Collapse();
-            }
             ReactionTriggered?.Invoke(next.Reaction, IsEnhanced(next.Reaction));
         }
         NotifyLevels();
@@ -733,16 +723,73 @@ public sealed class StatusHolder
         StatusReactions.Sustained, 2, def => !StateOf(def).Active && StateOf(def).Cooldown <= 0f);
 
     /// <summary>
-    /// 防御を永続で下げる
+    /// 崩壊している敵が動いた分を数え、ダメージを受ける回数を返す
     /// </summary>
-    private void Collapse() => CollapseRate = Math.Min(
-        CollapseRate + _config.Reactions.Collapse.RateOf(IsEnhanced(StatusReaction.Collapse)), _profile.CollapseMax);
+    /// <param name="position">今の位置</param>
+    public int TakeCollapse(Vector2 position)
+    {
+        if (!IsActive(StatusReaction.Collapse))
+        {
+            _collapsePosition = null;
+            _collapseMoved = 0f;
+            return 0;
+        }
+        float distance = _config.Reactions.Collapse.Distance;
+        // 一気に飛び去る動き（回り込みなど）でも、1フレームに受けるのは1回まで
+        _collapseMoved += Math.Min(distance, _collapsePosition?.DistanceTo(position) ?? 0f);
+        _collapsePosition = position;
+        if (_collapseMoved < distance)
+        {
+            return 0;
+        }
+        _collapseMoved -= distance;
+        return 1;
+    }
+
+    /// <summary>
+    /// 腐食のダメージが、掛け合わせで増えている倍率（増えていなければ 1）
+    /// </summary>
+    public float CorrosionBoost
+    {
+        get
+        {
+            float boost = 1f;
+            if (IsActive(StatusReaction.Electrolysis))
+            {
+                boost *= _config.Reactions.Electrolysis.DivisorOf(IsEnhanced(StatusReaction.Electrolysis));
+            }
+            if (IsActive(StatusReaction.Permeation))
+            {
+                boost *= _config.Reactions.Permeation.MultiplierOf(IsEnhanced(StatusReaction.Permeation));
+            }
+            return boost;
+        }
+    }
+
+    /// <summary>
+    /// 起きている反応が、1回に与える最大 HP に対する割合（起きていなければ 0）
+    /// </summary>
+    public float HpRateOf(StatusReaction reaction) =>
+        IsActive(reaction) ? _config.Reactions.HpDamage[reaction].RateOf(IsEnhanced(reaction)) : 0f;
+
+    /// <summary>
+    /// 最大 HP に対する割合のダメージに掛かる倍率
+    /// </summary>
+    public float HpDamageScale => _profile.HpDamageScale;
+
+    /// <summary>
+    /// 受けるダメージの倍率（停止している間は増える）
+    /// </summary>
+    public float DamageTakenScale => StopRemaining > 0f ? _config.Reactions.Halt.DamageTaken : 1f;
 
     /// <summary>
     /// 手順7: このフレームに受ける腐食のダメージ（なければ 0）
     /// </summary>
-    public float TakeCorrosion(float delta)
+    /// <param name="delta">経過秒数</param>
+    /// <param name="ticks">ダメージを受ける回数</param>
+    public float TakeCorrosion(float delta, out int ticks)
     {
+        ticks = 0;
         float perSecond = WeightedDamage(StatusElement.Corrosion);
         if (perSecond <= 0f)
         {
@@ -761,7 +808,7 @@ public sealed class StatusHolder
             amount *= _config.Reactions.Permeation.MultiplierOf(IsEnhanced(StatusReaction.Permeation));
         }
         _corrosionTimer += delta;
-        int ticks = (int)((_corrosionTimer + TIME_EPSILON) / interval);
+        ticks = (int)((_corrosionTimer + TIME_EPSILON) / interval);
         _corrosionTimer -= ticks * interval;
         return amount * ticks;
     }
@@ -827,7 +874,7 @@ public sealed class StatusHolder
     /// <summary>
     /// 防御の倍率
     /// </summary>
-    public float DefenceScale => (1f - CollapseRate) * (1f - ReductionOf(StatusElement.ArmorBreak));
+    public float DefenceScale => 1f - ReductionOf(StatusElement.ArmorBreak);
 
     /// <summary>
     /// 射撃1回の自損
@@ -836,17 +883,17 @@ public sealed class StatusHolder
     {
         get
         {
-            float amount = WeightedDamage(StatusElement.Burn);
+            float boost = 1f;
             if (IsActive(StatusReaction.Misfire))
             {
-                amount *= _config.Reactions.Misfire.MultiplierOf(IsEnhanced(StatusReaction.Misfire));
+                boost *= _config.Reactions.Misfire.MultiplierOf(IsEnhanced(StatusReaction.Misfire));
             }
             bool spreading = IsActive(StatusReaction.Spreadfire);
             if (spreading)
             {
-                amount *= _config.Reactions.Spreadfire.MultiplierOf(IsEnhanced(StatusReaction.Spreadfire));
+                boost *= _config.Reactions.Spreadfire.MultiplierOf(IsEnhanced(StatusReaction.Spreadfire));
             }
-            return new StatusBurn(amount, spreading);
+            return new StatusBurn(WeightedDamage(StatusElement.Burn) * boost, spreading, boost);
         }
     }
 
@@ -867,7 +914,7 @@ public sealed class StatusHolder
     }
 
     /// <summary>
-    /// 被弾したときに漏電で放つダメージを取り出す（漏電していない・間隔が空いていないなら 0）
+    /// 被弾したときに漏電で放つダメージを、当たる敵の最大 HP に対する割合で取り出す（漏電していない・間隔が空いていないなら 0）
     /// </summary>
     public float TakeLeakage()
     {
@@ -876,7 +923,7 @@ public sealed class StatusHolder
             return 0f;
         }
         _leakageCooldown = _config.Reactions.Leakage.Interval;
-        return MaxPowerOf(StatusElement.Shock) * _config.Reactions.Leakage.PowerOf(IsEnhanced(StatusReaction.Leakage));
+        return HpRateOf(StatusReaction.Leakage);
     }
 
     /// <summary>

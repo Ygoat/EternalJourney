@@ -27,7 +27,8 @@ public readonly record struct StatusDetonation(StatusReaction Reaction, bool Enh
 /// </summary>
 /// <param name="Amount">ダメージ</param>
 /// <param name="IgnoresDefence">防御を無視するか（延焼）</param>
-public readonly record struct StatusBurn(float Amount, bool IgnoresDefence);
+/// <param name="Boost">Amount のうち、掛け合わせで増えた倍率（増えていなければ 1）</param>
+public readonly record struct StatusBurn(float Amount, bool IgnoresDefence, float Boost = 1f);
 
 /// <summary>
 /// 状態異常・反応によるダメージ
@@ -36,8 +37,10 @@ public readonly record struct StatusBurn(float Amount, bool IgnoresDefence);
 /// <param name="Element">腐食・燃焼によるダメージなら、その属性</param>
 /// <param name="Reaction">反応によるダメージなら、その反応</param>
 /// <param name="IgnoresDefence">防御を無視するか</param>
+/// <param name="HpRate">敵の最大 HP に対する割合で決まるダメージなら、その割合（攻撃力も防御も影響しない。Amount は使わない）</param>
+/// <param name="Boost">Amount のうち、掛け合わせで増えた倍率（増えていなければ 1。影響の大きさを数えるため）</param>
 public readonly record struct StatusDamage(
-    float Amount, StatusElement? Element = null, StatusReaction? Reaction = null, bool IgnoresDefence = false);
+    float Amount, StatusElement? Element = null, StatusReaction? Reaction = null, bool IgnoresDefence = false, float HpRate = 0f, float Boost = 1f);
 
 /// <summary>
 /// 弾がうつす状態異常

@@ -1,7 +1,7 @@
 {
   "gauge": {
-    "lv2Threshold": 40,
-    "lv3Threshold": 100,
+    "lv2Threshold": 30,
+    "lv3Threshold": 50,
     "lv3GrowthRate": 1.5,
     "resetValue": 10,
     "minValueOnHit": 1,
@@ -18,7 +18,7 @@
     "shockBonusPerHit": 0.1,
     "shockMaxMultiplier": 2.0,
     "armorBreakReferenceDamage": 10,
-    "armorBreakMinMultiplier": 0.5,
+    "armorBreakMinMultiplier": 1.2,
     "armorBreakMaxMultiplier": 3.0,
     "controlBonusPerElement": 0.5,
     "controlMaxMultiplier": 3.0
@@ -46,20 +46,31 @@
   },
   "infection": {
     "bulletValue": 10,
-    "deathValue": 60,
+    "deathValue": 40,
     "deathRadius": 200
   },
   "reactions": {
     "ThermalShock": { "power": 30 },
     "Deflagration": { "power": 10, "enhancedPower": 15, "radius": 150 },
-    "Shatter": { "multiplier": 4.5, "expire": 3.0 },
-    "Halt": { "duration": 3.0 },
+    "Shatter": { "multiplier": 4.5, "expire": 5.0 },
+    "Halt": { "duration": 5.0, "damageTaken": 5.0 },
     "Misfire": { "multiplier": 3.0, "enhancedMultiplier": 4.5 },
     "Spreadfire": { "multiplier": 1.0, "enhancedMultiplier": 1.5 },
     "Permeation": { "multiplier": 1.0, "enhancedMultiplier": 1.5 },
     "Electrolysis": { "intervalDivisor": 2, "enhancedIntervalDivisor": 3 },
-    "Collapse": { "rate": 0.05, "enhancedRate": 0.075, "interval": 3.0 },
-    "Leakage": { "power": 0.5, "enhancedPower": 0.75, "radius": 150, "maxTargets": 3, "interval": 0.2 }
+    "Collapse": { "distance": 25 },
+    "Leakage": { "radius": 150, "maxTargets": 3, "interval": 0.2 },
+    "hpDamage": {
+      "ThermalShock": { "rate": 1.00, "enhancedRate": 1.00 },
+      "Deflagration": { "rate": 0.35, "enhancedRate": 0.40 },
+      "Shatter":      { "rate": 1.00, "enhancedRate": 1.00 },
+      "Misfire":      { "rate": 0.45, "enhancedRate": 0.60 },
+      "Spreadfire":   { "rate": 0.80, "enhancedRate": 1.00 },
+      "Permeation":   { "rate": 0.35, "enhancedRate": 0.40 },
+      "Electrolysis": { "rate": 0.12, "enhancedRate": 0.14 },
+      "Collapse":     { "rate": 0.40, "enhancedRate": 0.50 },
+      "Leakage":      { "rate": 0.40, "enhancedRate": 0.50 }
+    }
   },
   "profiles": {
     "normal": {
@@ -72,17 +83,17 @@
       "detonationInterval": 1.0,
       "sustainStartInterval": 1.0,
       "sustainMaxDuration": null,
-      "sustainRest": 3.0,
+      "sustainRest": 1.0,
       "haltInterval": 3.0,
       "haltStopsMovement": true,
-      "collapseMax": 0.20,
+      "hpDamageScale": 1.0,
       "controlValueMax": null
     },
     "boss": {
       "lv3Duration": 5.0,
       "forcedLv3Duration": 4.0,
       "dominateDuration": 2.5,
-      "lv3ThresholdMax": 200,
+      "lv3ThresholdMax": 100,
       "halfGainDuration": 5.0,
       "sameReactionInterval": 6.0,
       "detonationInterval": 2.0,
@@ -91,25 +102,25 @@
       "sustainRest": 5.0,
       "haltInterval": 20.0,
       "haltStopsMovement": false,
-      "collapseMax": 0.10,
-      "controlValueMax": 99
+      "hpDamageScale": 0.1,
+      "controlValueMax": 49
     }
   },
   "weapons": {
-    "Normal":         { "gain": 8,  "power": 1.0 },
-    "CorrosionLaser": { "gain": 7,  "power": 1.8 },
+    "Normal":         { "gain": 10, "power": 1.0 },
+    "CorrosionLaser": { "gain": 22, "power": 1.8 },
     "Toxic":          { "gain": 14, "power": 1.15 },
-    "Flame":          { "gain": 11, "power": 0.8 },
+    "Flame":          { "gain": 15, "power": 0.8 },
     "Napalm":         { "gain": 35, "power": 0.7 },
-    "PlasmaTorch":    { "gain": 5,  "power": 0.5 },
-    "Cold":           { "gain": 16, "power": 2.0 },
+    "PlasmaTorch":    { "gain": 13, "power": 0.5 },
+    "Cold":           { "gain": 20, "power": 2.0 },
     "CryoBomb":       { "gain": 55, "power": 2.5 },
-    "FreezeLaser":    { "gain": 7,  "power": 1.2 },
+    "FreezeLaser":    { "gain": 28, "power": 1.2 },
     "Thunder":        { "gain": 20, "power": 1.5 },
-    "Tesla":          { "gain": 4,  "power": 1.0 },
+    "Tesla":          { "gain": 15, "power": 1.0 },
     "Penetrate":      { "gain": 12, "power": 1.0 },
     "Scatter":        { "gain": 14, "power": 1.0 },
-    "Sniper":         { "gain": 40, "power": 1.8 },
+    "Sniper":         { "gain": 60, "power": 1.8 },
     "Virus":          { "gain": 12, "power": 1.0 }
   },
   "special": { "power": 6 },

@@ -217,7 +217,9 @@ public sealed record StatusShatterReaction(float Multiplier, float Expire);
 /// <summary>
 /// 停止の設定
 /// </summary>
-public sealed record StatusHaltReaction(float Duration);
+/// <param name="Duration">止まる秒数</param>
+/// <param name="DamageTaken">止まっている間に受けるダメージの倍率</param>
+public sealed record StatusHaltReaction(float Duration, float DamageTaken);
 
 /// <summary>
 /// 電解の設定（腐食のダメージ間隔を割る数）
@@ -230,9 +232,15 @@ public sealed record StatusElectrolysisReaction(float IntervalDivisor, float Enh
 /// <summary>
 /// 崩壊の設定
 /// </summary>
-/// <param name="Rate">1回で下がる防御の割合</param>
-/// <param name="Interval">下がる間隔（秒）</param>
-public sealed record StatusCollapseReaction(float Rate, float EnhancedRate, float Interval)
+/// <param name="Distance">1回のダメージを受けるまでに動く距離（px）</param>
+public sealed record StatusCollapseReaction(float Distance);
+
+/// <summary>
+/// 掛け合わせが与える、敵の最大 HP に対する割合のダメージ（防御を無視する）
+/// </summary>
+/// <param name="Rate">1回の割合</param>
+/// <param name="EnhancedRate">両方が Lv3 のときの割合</param>
+public sealed record StatusHpDamage(float Rate, float EnhancedRate)
 {
     public float RateOf(bool enhanced) => enhanced ? EnhancedRate : Rate;
 }
@@ -242,10 +250,7 @@ public sealed record StatusCollapseReaction(float Rate, float EnhancedRate, floa
 /// </summary>
 /// <param name="MaxTargets">放電が届く敵の数</param>
 /// <param name="Interval">放電の間隔（秒）</param>
-public sealed record StatusLeakageReaction(float Power, float EnhancedPower, float Radius, int MaxTargets, float Interval)
-{
-    public float PowerOf(bool enhanced) => enhanced ? EnhancedPower : Power;
-}
+public sealed record StatusLeakageReaction(float Radius, int MaxTargets, float Interval);
 
 /// <summary>
 /// 反応の設定
@@ -262,6 +267,12 @@ public sealed record StatusReactionConfig
     public required StatusElectrolysisReaction Electrolysis { get; init; }
     public required StatusCollapseReaction Collapse { get; init; }
     public required StatusLeakageReaction Leakage { get; init; }
+
+    /// <summary>
+    /// 最大 HP に対する割合のダメージ。起きる時機は反応ごとに違う（熱衝撃・爆燃=起爆したとき、粉砕=次の破甲の弾、
+    /// 暴発・延焼=敵が撃つたび、浸透・電解=腐食のダメージのたび、崩壊=動くたび、漏電=放電が当たるたび。停止にはない）
+    /// </summary>
+    public required IReadOnlyDictionary<StatusReaction, StatusHpDamage> HpDamage { get; init; }
 }
 
 /// <summary>
@@ -303,8 +314,8 @@ public sealed record StatusProfile
     /// <summary>停止で移動も止まるか（false なら射撃だけ止まる）</summary>
     public required bool HaltStopsMovement { get; init; }
 
-    /// <summary>崩壊で下がる防御の上限</summary>
-    public required float CollapseMax { get; init; }
+    /// <summary>最大 HP に対する割合のダメージに掛かる倍率</summary>
+    public required float HpDamageScale { get; init; }
 
     /// <summary>掌握のゲージの上限（null なら上限なし。ボスは Lv3 に届かせない）</summary>
     public required float? ControlValueMax { get; init; }

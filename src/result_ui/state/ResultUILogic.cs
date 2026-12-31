@@ -290,7 +290,6 @@ public partial class ResultUILogic : LogicBlock, IResultUILogic
         float extra = 100f * report.ReactionDamage / total;
         string synergy = report.ReactionCount == 0
             ? "掛け合わせなし（違う属性の武器を並べると起きる）"
-            // 電解など、武器や状態異常の側を強める掛け合わせだけなら、割合は出さない
             : $"掛け合わせ {report.ReactionCount}回{(extra >= 1f ? $" / 与ダメージの {extra:0}%" : "")}";
         return new Output.DamageShown(rows, synergy);
     }

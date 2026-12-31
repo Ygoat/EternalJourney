@@ -47,7 +47,12 @@ public sealed class StatusField
     /// <summary>
     /// 次の <see cref="Advance"/> で起こす放電（中心の敵・その位置・ダメージ）
     /// </summary>
-    private readonly List<(IStatusTarget Source, Vector2 Position, float Amount)> _discharges = new();
+    private readonly List<(IStatusTarget Source, Vector2 Position, float HpRate)> _discharges = new();
+
+    /// <summary>
+    /// 粉砕の弾が当たった敵（最大 HP に対する割合のダメージは、次の Advance で与える）
+    /// </summary>
+    private readonly List<IStatusTarget> _shattered = new();
 
     /// <param name="config">設定</param>
     /// <param name="roll">0 以上 1 未満の乱数（テストで差し替える）</param>
@@ -179,8 +184,13 @@ public sealed class StatusField
     /// </summary>
     public void Advance(float delta)
     {
-        // 途中で敵が増減しても、このフレームの対象は変えない
         Discharge();
+        foreach (IStatusTarget target in _shattered)
+        {
+            DealHp(target, StatusReaction.Shatter, _config.Reactions.HpDamage[StatusReaction.Shatter].EnhancedRate);
+        }
+        _shattered.Clear();
+        // 途中で敵が増減しても、このフレームの対象は変えない
         IStatusTarget[] targets = _targets.ToArray();
         ForEach(targets, holder => holder.Tick(delta, Held));
         ForEach(targets, holder => holder.Promote());
@@ -192,10 +202,13 @@ public sealed class StatusField
             {
                 continue;
             }
-            if (holder.TakeCorrosion(delta) is float corrosion and > 0f)
+            if (holder.TakeCorrosion(delta, out int ticks) is float corrosion and > 0f)
             {
-                Deal(target, new StatusDamage(corrosion, Element: StatusElement.Corrosion));
+                Deal(target, new StatusDamage(corrosion, Element: StatusElement.Corrosion, Boost: holder.CorrosionBoost));
+                DealHp(target, StatusReaction.Permeation, holder.HpRateOf(StatusReaction.Permeation) * ticks);
+                DealHp(target, StatusReaction.Electrolysis, holder.HpRateOf(StatusReaction.Electrolysis) * ticks);
             }
+            DealHp(target, StatusReaction.Collapse, holder.TakeCollapse(target.GlobalPosition) * holder.HpRateOf(StatusReaction.Collapse));
             if (!target.Shoots)
             {
                 for (int moves = holder.TakeBurnMoves(delta); moves > 0; moves--)
@@ -231,7 +244,21 @@ public sealed class StatusField
     /// </summary>
     /// <param name="target">当たった敵</param>
     /// <param name="slot">武器枠（武器以外の攻撃は null）</param>
-    public float TakeShatter(IStatusTarget target, int? slot) => Of(target)?.TakeShatter(slot) ?? 1f;
+    public float TakeShatter(IStatusTarget target, int? slot)
+    {
+        float multiplier = Of(target)?.TakeShatter(slot) ?? 1f;
+        if (multiplier > 1f)
+        {
+            // 当たった弾のダメージの計算中に、割り込まないようにする
+            _shattered.Add(target);
+        }
+        return multiplier;
+    }
+
+    /// <summary>
+    /// 受けるダメージの倍率（停止している敵は増える）
+    /// </summary>
+    public float DamageTakenScale(IStatusTarget target) => Of(target)?.DamageTakenScale ?? 1f;
 
     /// <summary>
     /// 混乱中の敵に、プレイヤーが与えるダメージの倍率（混乱していなければ 1）
@@ -274,12 +301,12 @@ public sealed class StatusField
     private void Discharge()
     {
         StatusLeakageReaction config = _config.Reactions.Leakage;
-        foreach ((IStatusTarget source, Vector2 position, float amount) in _discharges)
+        foreach ((IStatusTarget source, Vector2 position, float hpRate) in _discharges)
         {
             foreach (IStatusTarget other in Near(source, position, config.Radius).Take(config.MaxTargets).ToArray())
             {
                 Discharged?.Invoke(position, other);
-                Deal(other, new StatusDamage(amount, Reaction: StatusReaction.Leakage));
+                DealHp(other, StatusReaction.Leakage, hpRate);
             }
         }
         _discharges.Clear();
@@ -408,9 +435,11 @@ public sealed class StatusField
     /// </summary>
     public void BurnOnShot(IStatusTarget target)
     {
-        if (Of(target)?.BurnPerShot is StatusBurn { Amount: > 0f } burn)
+        if (Of(target) is StatusHolder { BurnPerShot: { Amount: > 0f } burn } holder)
         {
-            Deal(target, new StatusDamage(burn.Amount, Element: StatusElement.Burn, IgnoresDefence: burn.IgnoresDefence));
+            Deal(target, new StatusDamage(burn.Amount, Element: StatusElement.Burn, IgnoresDefence: burn.IgnoresDefence, Boost: burn.Boost));
+            DealHp(target, StatusReaction.Misfire, holder.HpRateOf(StatusReaction.Misfire));
+            DealHp(target, StatusReaction.Spreadfire, holder.HpRateOf(StatusReaction.Spreadfire));
         }
     }
 
@@ -481,10 +510,12 @@ public sealed class StatusField
     /// </summary>
     private void ApplyDetonation(IStatusTarget target, StatusDetonation detonation)
     {
+        float hpRate = _config.Reactions.HpDamage.GetValueOrDefault(detonation.Reaction)?.RateOf(detonation.Enhanced) ?? 0f;
         if (detonation.Reaction == StatusReaction.ThermalShock)
         {
             Deal(target, new StatusDamage(
                 detonation.StatusPower * _config.Reactions.ThermalShock.Power, Reaction: detonation.Reaction));
+            DealHp(target, detonation.Reaction, hpRate);
         }
         else if (detonation.Reaction == StatusReaction.Deflagration)
         {
@@ -493,8 +524,21 @@ public sealed class StatusField
             foreach (IStatusTarget other in Others(target, config.Radius).ToArray())
             {
                 Deal(other, damage);
+                DealHp(other, detonation.Reaction, hpRate);
             }
             Deal(target, damage);
+            DealHp(target, detonation.Reaction, hpRate);
+        }
+    }
+
+    /// <summary>
+    /// 最大 HP に対する割合のダメージを与える（割合が 0 なら何もしない）
+    /// </summary>
+    private void DealHp(IStatusTarget target, StatusReaction reaction, float rate)
+    {
+        if (rate > 0f && Of(target) is StatusHolder holder)
+        {
+            Deal(target, new StatusDamage(0f, Reaction: reaction, IgnoresDefence: true, HpRate: rate * holder.HpDamageScale));
         }
     }
 

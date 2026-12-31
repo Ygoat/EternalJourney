@@ -82,6 +82,11 @@ public class EnemyStatusSceneTest : TestClass
     }
 
     /// <summary>
+    /// 掛け合わせでは倒れない敵にする（ボスは、最大 HP に対する割合のダメージが小さい）
+    /// </summary>
+    private void Toughen(StandardEnemy enemy) => _repo.Status.Register(enemy, isBoss: true);
+
+    /// <summary>
     /// 近くにもう1体出す
     /// </summary>
     private StandardEnemy SpawnOther()
@@ -152,6 +157,7 @@ public class EnemyStatusSceneTest : TestClass
     [Test]
     public void BothElementsAtTheTopDetonateOnce()
     {
+        Toughen(_enemy);
         Raise(StatusElement.Freeze, 0);
         _reactions.ShouldBeEmpty();
         float before = _enemy.Status.CurrentDur;
@@ -162,6 +168,41 @@ public class EnemyStatusSceneTest : TestClass
         }
         _reactions.ShouldBe(new[] { StatusReaction.ThermalShock });
         _enemy.Status.CurrentDur.ShouldBeLessThan(before);
+    }
+
+    /// <summary>
+    /// 雑魚は、熱衝撃の最大 HP に対する割合のダメージで倒れ、そのダメージは掛け合わせの分に数える
+    /// </summary>
+    [Test]
+    public async Task ThermalShockDefeatsTheSmallFry()
+    {
+        int destroyed = 0;
+        _repo.EnemyDestroyed += _ => destroyed++;
+        float health = _enemy.Status.CurrentDur;
+        Raise(StatusElement.Freeze, 0);
+        Status.Hit(new StatusHit(1, StatusElement.Burn, 1000f, 1f, 1f));
+        _repo.Status.Advance(1f / 60f);
+        await Frames(2);
+        destroyed.ShouldBe(1);
+        _repo.DamageReport.ReactionDamage.ShouldBe(health, 0.01f);
+        _host.AddChild(_enemy);
+    }
+
+    /// <summary>
+    /// 停止している敵は、武器のダメージを多く受ける
+    /// </summary>
+    [Test]
+    public void HaltedEnemyTakesMoreWeaponDamage()
+    {
+        float Hit()
+        {
+            float before = _enemy.Status.CurrentDur;
+            _enemy.TakeDamage(1f, DamageKind.Laser, new WeaponSource(WeaponType.Laser, 0));
+            return before - _enemy.Status.CurrentDur;
+        }
+        float plain = Hit();
+        Status.Stop(1f);
+        Hit().ShouldBe(plain * StatusConfigReader.Load().Reactions.Halt.DamageTaken, plain * 0.01f);
     }
 
     [Test]
@@ -232,13 +273,15 @@ public class EnemyStatusSceneTest : TestClass
             binding.OnOutput((in BattleEffectsLogic.Output.ShowReaction o) => texts.Add(o.Text));
             logic.Start<BattleEffectsState.Active>();
             StandardEnemy other = SpawnOther();
+            Toughen(_enemy);
+            Toughen(other);
             Raise(StatusElement.Freeze, 0, other);
             Raise(StatusElement.Burn, 1, other);
             // 2体で同時に起きても、文字は1つ
             _reactions.Count(reaction => reaction == StatusReaction.ThermalShock).ShouldBe(2);
             string.Join("・", texts).ShouldBe("熱衝撃");
             Raise(StatusElement.ArmorBreak, 2);
-            for (int i = 0; i < 90; i++)
+            for (int i = 0; i < 150; i++)
             {
                 _repo.Status.Advance(1f / 60f);
             }
