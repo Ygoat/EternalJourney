@@ -68,9 +68,6 @@ scale = Vector2(2, 2)
 offset = Vector2(0, 2)
 texture = ExtResource("px_gun")
 
-[node name="StandardBulletFactory" parent="01_NormalWeapon"]
-PoolSize = 2
-
 [node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
 visible = false
 position = Vector2(4, 0)
@@ -82,9 +79,6 @@ texture_filter = 1
 scale = Vector2(2, 2)
 offset = Vector2(0, 2)
 texture = ExtResource("px_gun")
-
-[node name="StandardBulletFactory" parent="TwinWeapon"]
-PoolSize = 2
 
 [editable path="01_NormalWeapon"]
 [editable path="TwinWeapon"]

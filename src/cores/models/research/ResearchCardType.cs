@@ -99,9 +99,6 @@ public enum ResearchCardType
     /// </summary>
     CloneShot,
 
-    /// <summary>進化: 全方位射撃（弾）</summary>
-    OmniShot,
-
     /// <summary>進化: 分裂爆発（爆発弾）</summary>
     SplitBlast,
 

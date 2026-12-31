@@ -40,9 +40,6 @@ unique_name_in_owner = true
 position = Vector2(-13, 0)
 shape = SubResource("RectangleShape2D_s7ltu")
 
-[node name="DebugLabel" parent="." index="3"]
-visible = true
-
 [node name="EnemyDamageVisual" parent="Sprite2D" instance=ExtResource("30_damage")]
 unique_name_in_owner = true
 scale = Vector2(0.2225, 0.2225)

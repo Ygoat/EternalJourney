@@ -293,6 +293,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 
 - 落ちたものは `src/pickup/`（`Pickup` 1つで両方を扱い、`Kind` で分ける）。落とす役は `src/pickup_factory/`
 - 磁気パルスか船体に触れると回収される
+- 表の SP は脅威レベル0での値。レベルが上がると倒す敵が増えるので、1個で溜まる量を減らし、SPスキルがおよそ1分に1回になるようにしている（`EnemyWave.SpGainMultiplier`）
 - 画面の半分より下で倒したときは、流れ切る前に集められるよう、画面の上の方へ跳ね飛ばす（`PickupFlight`）
 - 落とす量を変えると研究の頻度も変わる。研究のコスト（`BattleRepo.INITIAL_RESEARCH_COST`・`RESEARCH_COST_STEP`）と合わせて調整する
 
@@ -356,7 +357,8 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 - 状態異常が溜まる先は `StatusHost`（ボスの部位なら本体）
 - 見た目は `EnemyStatusVisual`（アイコン・粒・混乱の輪）、文字と光と音は `BattleEffects` が出す
 - 防御はすべての攻撃に効く。敵を足すときは `Def` も決める（重装は 100、ボスは 60 が目安）
-- **燃焼は撃つたびに自損する**ので、耐久の高い敵に連射させない。ボスの砲は `PelletCount`（まとめて撃つ数）・`Status.Spd`（間隔）・`MountAtkMultiplier`（1発の威力）で決める
+- **燃焼は撃つたびに自損する**ので、耐久の高い敵に連射させない。ボスの砲は `PelletCount`（まとめて撃つ数）・`Status.Spd`（間隔）で決める
+- 敵の弾が船に与える威力は「弾の `Atk` × 砲の `ShipDamageRate`」。大勢で撃つ軍隊型は 0.3 にしてある。`MountAtkMultiplier` とチャージの倍率は**船への威力には掛からない**（混乱や誤射で、ほかの敵に当たったときだけ効く）
 - 撃破によらない爆発は `IBattleRepo.RequestBlast` で頼む。ダメージは `ChainBlast`、見た目は `BattleEffects` が受け持つ
 - 武器枠ごとのゲージ・Lv・続いている反応・残り時間は、`BaseEnemy.ShowsDebug` を `true` にするとデバッグモードで敵の横に出る（普段は出さない）
 
@@ -366,13 +368,23 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 
 | 条件 | 目安 |
 | --- | --- |
-| 同じ武器を4門・強化なし・小惑星帯 | どの武器でも平均 130〜220 秒生き残る |
-| 違う武器を4門・強化なし・小惑星帯 | 平均 140〜185 秒。最初のボス（100秒）に勝てる |
-| 星雲（強化レベル3）・墓場（6）・敵要塞（9） | 平均 145〜210 秒。敵要塞のボスは6割ほど勝てる |
+| 小惑星帯・強化なし | 18〜22 分（4構成） |
+| 小惑星帯・強化レベル5 | 21〜27 分（3構成） |
+| 墓場（強化レベル6）・敵要塞（9） | 構成の向き不向きが大きく、3〜21 分 |
 
+- 脅威レベルは60秒ごとに上がる。LV 16 まではゆるやかで、その先は1レベルごとに耐久と攻撃力が 1.2 倍になり、20分前後で終わりが来る（`EnemyWave.ENDLESS_LEVEL`・`ENDLESS_GROWTH`）
+- 序盤の伸びを急にすると、強化なしの構成が7〜9分（3〜4体目のボスのころ）で落ちる。1試合ごとの差が大きいので、同じ構成を8試合ほど走らせて比べる
 - 武器の威力は `WeaponCatalog` の `AtkMultiplier` で変える。弾や武器のシーンは敵も使うので、そちらは触らない
 - 属性のある武器は、直撃を `AtkMultiplier`、状態異常を `StatusConfig.json` の `gain`（溜まる速さ）と `power`（威力）で変える
 - 防御の高い敵（重装・盾持ち・縦列）が多いステージでは、HP の倍率を少し上げるだけで倒しきれずに溜まり、一気に難しくなる
+
+### 同時に出る数の上限
+
+雑魚は同時に **40体**まで（`EnemyWave.MAX_ALIVE`）。倒しきれない敵がたまり続けて、処理が重くなるのを防ぐ。
+
+- 上限に達したら、次の敵は**待つ**だけ。空きができたら、選んであった敵がすぐ出る。編隊や群れは途中で切らず、全員が入るまで待つ
+- ボスと、分裂機を倒して出る分裂体には掛からない。母艦が呼ぶ増援は、空きの数だけ来る
+- 数えるのは `EnemySpawner`（各工場の `ActiveCount` の合計）、判断は `EnemySpawnerLogic`
 
 ### 終盤の群れ
 
@@ -380,7 +392,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 
 ### 武器の進化
 
-`src/cores/models/research/EvolutionCatalog.cs` に、系統・必要な枚数・強さをまとめてある。系統のカードを `REQUIRED_CARDS` 枚集めると、次の研究に進化カードが必ず1枚出る。取らなければ、その次の研究にも出る。
+`src/cores/models/research/EvolutionCatalog.cs` に、系統・必要な枚数・強さをまとめてある。系統のカードを 2・3・4 枚集めるごとに、次の研究に進化カード（段階Ⅰ・Ⅱ・Ⅲ）が必ず1枚出る。取らなければ、その次の研究にも出る。
 
 ---
 

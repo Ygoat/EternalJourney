@@ -63,14 +63,7 @@ public class EvolutionCatalogTest : TestClass
                 after.Rate.ShouldBeLessThanOrEqualTo(1f);
             }
         }
-        // 射線は、本線を入れて 3本・5本・7本
-        Enumerable.Range(1, 3).Select(stage => 1 + EvolutionCatalog.StepOf(Evolution.OmniShot, stage).Amount).ShouldBe(Lines);
-        // 左右に同じだけ開く
-        EvolutionCatalog.SideAngle(1).ShouldBe(-EvolutionCatalog.SideAngle(0));
-        EvolutionCatalog.SideAngle(2).ShouldBe(EvolutionCatalog.SideAngle(0) * 2f, 0.001f);
     }
-
-    private static readonly int[] Lines = { 3, 5, 7 };
 
     [Test]
     public void DrawAlwaysContainsTheReadyEvolutionAndAutoPicksIt()

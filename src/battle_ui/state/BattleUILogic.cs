@@ -2,6 +2,7 @@ namespace EternalJourney.BattleUI.State;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
@@ -198,6 +199,19 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
     public static IReadOnlyList<AcquiredCardIcon> ToIcons(IReadOnlyList<AcquiredCard> cards) =>
         AcquiredResearch.Merge(cards)
             .Select(item => new AcquiredCardIcon(item.IconPath, item.Count > 1 ? $"{item.Count}" : "", item.BestRarity)).ToArray();
+
+    /// <summary>
+    /// HP の文字（小数第1位まで）。残りがわずかでも 0.0 に見えないよう、端数は切り上げる
+    /// </summary>
+    public static string HpText(float current, float max, float shell)
+    {
+        string added = shell > 0f ? $" +{Tenths(shell)}" : "";
+        return $"HP {Tenths(current)} / {Tenths(max)}{added}";
+    }
+
+    private static string Tenths(float value) =>
+        // 計算の誤差で、ちょうどの値まで切り上げてしまわないようにする
+        (MathF.Max(0f, MathF.Ceiling((value * 10f) - 0.01f)) / 10f).ToString("0.0", CultureInfo.InvariantCulture);
 
     // 不必要なヒープの割り当てを減らすために、入力と出力は読み取り専用のレコード構造体（readonly record struct）にすべき
 
@@ -434,10 +448,8 @@ public abstract partial record BattleUIState : LogicBlockState
 
         private void ShowHp()
         {
-            string shell = _shell > 0f ? $" +{Mathf.CeilToInt(_shell)}" : "";
             Output(new BattleUILogic.Output.ShipHpChanged(
-                CalcHpGaugeRatio(_hp.Current, _hp.Max),
-                $"HP {Mathf.CeilToInt(_hp.Current)} / {Mathf.CeilToInt(_hp.Max)}{shell}"));
+                CalcHpGaugeRatio(_hp.Current, _hp.Max), BattleUILogic.HpText(_hp.Current, _hp.Max, _shell)));
         }
 
         public void OnGameOver()

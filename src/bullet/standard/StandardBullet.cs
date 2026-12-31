@@ -8,7 +8,6 @@ using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
 using EternalJourney.Bullet.Base;
 using EternalJourney.Bullet.Standard.State;
-using EternalJourney.Bullet.Strategies.Collision;
 using EternalJourney.Bullet.Strategies.Movement;
 using EternalJourney.Common.Effects;
 using EternalJourney.Cores.Consts;
@@ -27,8 +26,8 @@ public interface IStandardBullet : IBaseBullet
 }
 
 /// <summary>
-/// 統一弾丸クラス（通常弾・貫通弾・爆発弾すべてに対応）
-/// 爆風機能はシーン内のノード有無で自動判定
+/// 弾丸クラス（通常弾・貫通弾など。爆発する弾は BlastBullet）。
+/// 一度にたくさん出るので、ノードは必要なものだけにする（尾は速い弾だけが、使うときに作る）
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class StandardBullet : BaseBullet, IStandardBullet
@@ -100,12 +99,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     public float SpinSpeed { get; set; }
 
     /// <summary>
-    /// 爆風の色
-    /// </summary>
-    [Export]
-    public Color BlastTint { get; set; } = Colors.White;
-
-    /// <summary>
     /// 稲妻の色
     /// </summary>
     [Export]
@@ -118,38 +111,18 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     [Node]
     public IVisibleOnScreenNotifier2D VisibleOnScreenNotifier2D { get; set; } = default!;
-    #endregion Nodes
-
-    #region OptionalBlastNodes
-    /// <summary>
-    /// 爆風タイマー（爆風弾シーンのみ存在）
-    /// </summary>
-    [Node]
-    public ITimer BlastTimer { get; set; } = default!;
 
     /// <summary>
-    /// 弾丸コリジョンシェイプ（爆風弾シーンのみ存在）
+    /// 弾丸コリジョンシェイプ
     /// </summary>
     [Node]
     public ICollisionShape2D BulletCollisionShape2D { get; set; } = default!;
 
     /// <summary>
-    /// 弾丸画像（爆風弾シーンのみ存在）
+    /// 弾丸画像
     /// </summary>
     [Node]
     public ISprite2D BulletSprite2D { get; set; } = default!;
-
-    /// <summary>
-    /// 爆風コリジョンシェイプ（爆風弾シーンのみ存在）
-    /// </summary>
-    [Node]
-    public ICollisionShape2D BlastCollisionShape2D { get; set; } = default!;
-
-    /// <summary>
-    /// 爆風画像（爆風弾シーンのみ存在）
-    /// </summary>
-    [Node]
-    public ISprite2D BlastSprite2D { get; set; } = default!;
 
     /// <summary>
     /// 弾の周りの光（演出）
@@ -157,13 +130,12 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     [Node]
     public Sprite2D Glow { get; set; } = default!;
 
-    /// <summary>
-    /// 高速な弾の弾道の尾
-    /// </summary>
-    [Node]
-    public Line2D Trail { get; set; } = default!;
+    #endregion Nodes
 
-    #endregion OptionalBlastNodes
+    /// <summary>
+    /// 高速な弾の弾道の尾（速くなったときに作る）
+    /// </summary>
+    private Line2D? _trail;
 
     /// <summary>
     /// 高速時のすり抜け対策（移動距離ぶん当たり判定を伸ばす）
@@ -212,11 +184,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// </summary>
     private const float SEARCH_RANGE = 520f;
 
-    /// <summary>
-    /// 爆風の絵の元の大きさ
-    /// </summary>
-    private Vector2 _blastSpriteScale = Vector2.One;
-
     public override void Setup()
     {
         base.Setup();
@@ -236,7 +203,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
 
         // DI解決後に依存を設定
         BulletLogic.Set(BattleRepo);
-        _blastSpriteScale = BlastSprite2D.Scale;
 
         // [Node] の ICollisionShape2D はアダプターなので、形を差し替えるために実体のノードを取る
         if (GetNodeOrNull<CollisionShape2D>("%BulletCollisionShape2D") is CollisionShape2D collisionShape)
@@ -245,12 +211,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         }
 
         BulletBinding
-            .OnState<BulletState.EmitWait>(state =>
-            {
-                // 爆風テクスチャ非表示と爆風当たり判定無効化
-                CallDeferred(nameof(SetBlastBodyEnabled), false);
-                // }
-            })
             .OnState<BulletState.InFlight>(state =>
             {
                 // 射出時の位置を設定(武器の発射口の位置)
@@ -264,9 +224,9 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
                 Rotation = state.ShotGlobalAngle;
                 // 撃った直後は伸ばさない（銃口から後ろへ判定が伸びないように）
                 _swept?.Update(0f);
-                Trail.Visible = false;
+                HideTrail();
 
-                // 弾丸テクスチャ非表示と弾丸当たり判定有効化
+                // 弾丸テクスチャ表示と弾丸当たり判定有効化
                 CallDeferred(nameof(SetBulletBodyEnabled), true);
 
                 SetPhysicsProcess(true);
@@ -298,31 +258,10 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             .OnOutput((in BulletLogic.Output.Collapse _) =>
             {
                 SetPhysicsProcess(false);
-                Trail.Visible = false;
-
+                HideTrail();
             })
-            .OnState<BulletState.Blast>(state =>
-            {
-                if (CollisionStrategy is ExplosionCollisionStrategy)
-                {
-                    // 弾丸テクスチャ非表示と弾丸当たり判定無効化
-                    CallDeferred(nameof(SetBulletBodyEnabled), false);
-                    // 爆風テクスチャ表示と爆風当たり判定有効化
-                    CallDeferred(nameof(SetBlastBodyEnabled), true);
-                    // 爆風タイマースタート
-                    BlastTimer!.Start();
-                }
-            })
-            .OnOutput((in BulletLogic.Output.RemoveSelf _) =>
-            {
-                if (CollisionStrategy is ExplosionCollisionStrategy)
-                {
-                    // 爆風テクスチャ非表示と爆風当たり判定無効化
-                    CallDeferred(nameof(SetBlastBodyEnabled), false);
-                }
-                // フレーム終わりにRemoveSelf()呼び出し
-                CallDeferred(nameof(RemoveSelf));
-            });
+            // フレーム終わりにRemoveSelf()呼び出し
+            .OnOutput((in BulletLogic.Output.RemoveSelf _) => CallDeferred(nameof(RemoveSelf)));
 
         // コリジョンイベント設定
         AreaEntered += OnAreaEntered;
@@ -330,21 +269,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         VisibleOnScreenNotifier2D.ScreenExited += OnScreenExited;
         // ロジック初期化
         BulletLogic.Start<BulletState.EmitWait>();
-
-        // 爆風タイマー設定（爆風弾シーンの場合のみ）
-        if (BlastTimer != null)
-        {
-            if (CollisionStrategy is ExplosionCollisionStrategy explosionStrategy)
-            {
-                BlastTimer.WaitTime = explosionStrategy.BlastDuration;
-            }
-            else
-            {
-                BlastTimer.WaitTime = 0.5;
-            }
-            BlastTimer.OneShot = true;
-            BlastTimer.Timeout += OnBlastTimerTimeout;
-        }
     }
 
     /// <summary>
@@ -471,17 +395,12 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         // 当たる相手で弾の見た目を変える（敵に当たる弾は青、船に当たる弾は赤。混乱した敵の弾は青になる）
         bool friendly = CollisionLayer == CollisionEntity.PlayerBullet;
         Texture2D? texture = friendly ? PlayerTexture : EnemyTexture;
-        if (texture != null && BulletSprite2D != null)
+        if (texture != null)
         {
             BulletSprite2D.Texture = texture;
         }
-        if (Glow != null)
-        {
-            Glow.Modulate = friendly ? PlayerGlowColor : EnemyGlowColor;
-        }
-        Color trailColor = friendly ? PlayerGlowColor : EnemyGlowColor;
-        // 線の色はグラデーション（白→透明）に陣営の色を掛けて出す
-        Trail.Modulate = new Color(trailColor, 1f);
+        _shotColor = friendly ? PlayerGlowColor : EnemyGlowColor;
+        Glow.Modulate = _shotColor;
         BulletLogic.Input(new BulletLogic.Input.Emit(shotGlobalPosition, shotGlobalAngle));
     }
 
@@ -493,11 +412,56 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         float scale = Mathf.Max(0.01f, Scale.X);
         _swept?.Update(step / scale);
         bool fast = step > TrailThreshold;
-        Trail.Visible = fast;
-        if (fast)
+        if (!fast)
         {
-            float length = Mathf.Min(step * TrailLengthRatio, TrailMaxLength) / scale;
-            Trail.Points = new[] { Vector2.Zero, new Vector2(-length, 0f) };
+            HideTrail();
+            return;
+        }
+        _trail ??= CreateTrail();
+        float length = Mathf.Min(step * TrailLengthRatio, TrailMaxLength) / scale;
+        _trail.SetPointPosition(1, new Vector2(-length, 0f));
+        // 線の色はグラデーション（白→透明）に陣営の色を掛けて出す
+        _trail.Modulate = new Color(_shotColor, 1f);
+        _trail.Visible = true;
+    }
+
+    /// <summary>
+    /// 今の陣営の光の色
+    /// </summary>
+    private Color _shotColor;
+
+    /// <summary>
+    /// 尾の太さ（px）
+    /// </summary>
+    private const float TRAIL_WIDTH = 6f;
+
+    /// <summary>
+    /// 尾の色の付き方（先が濃く、後ろへ消える。全部の弾で共有する）
+    /// </summary>
+    private static readonly Gradient _trailGradient = new()
+    {
+        Offsets = new[] { 0f, 1f },
+        Colors = new[] { new Color(1f, 1f, 1f, 0.9f), new Color(1f, 1f, 1f, 0f) },
+    };
+
+    private Line2D CreateTrail()
+    {
+        var trail = new Line2D
+        {
+            ShowBehindParent = true,
+            Width = TRAIL_WIDTH,
+            Gradient = _trailGradient,
+            Points = new[] { Vector2.Zero, Vector2.Zero },
+        };
+        AddChild(trail);
+        return trail;
+    }
+
+    private void HideTrail()
+    {
+        if (_trail != null)
+        {
+            _trail.Visible = false;
         }
     }
 
@@ -552,24 +516,11 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     }
 
     /// <summary>
-    /// 爆風タイマータイムアウトイベント
-    /// </summary>
-    private void OnBlastTimerTimeout()
-    {
-        BulletLogic.Input(new BulletLogic.Input.BlastTimerTimeout());
-    }
-
-    /// <summary>
     /// 弾丸ボディの表示/当たり判定切替
     /// </summary>
     /// <param name="flag">有効化フラグ</param>
-    private void SetBulletBodyEnabled(bool flag)
+    protected void SetBulletBodyEnabled(bool flag)
     {
-        if (BulletSprite2D == null || BulletCollisionShape2D == null)
-        {
-            return;
-        }
-
         if (flag)
         {
             BulletSprite2D.Show();
@@ -579,38 +530,6 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
         {
             BulletSprite2D.Hide();
             BulletCollisionShape2D.Disabled = true;
-        }
-    }
-
-    /// <summary>
-    /// 爆風が薄れていく動き
-    /// </summary>
-    private Tween? _blastFade;
-
-    /// <summary>
-    /// 爆風ボディの表示/当たり判定切替
-    /// </summary>
-    /// <param name="flag">有効化フラグ</param>
-    private void SetBlastBodyEnabled(bool flag)
-    {
-        if (flag)
-        {
-            // 味方の爆風は、研究とスキルで広がる
-            float radius = IsPlayerOwned ? BattleRepo.Research.Value.BlastRadiusMultiplier : 1f;
-            BlastCollisionShape2D.Scale = Vector2.One * radius;
-            BlastSprite2D.Scale = _blastSpriteScale * radius;
-            BlastSprite2D.Show();
-            // 爆風は当たり判定が続く間に薄れていく（終わるまで少しは見えるようにする）
-            _blastFade?.Kill();
-            _blastFade = CreateTween();
-            _blastFade.TweenMethod(Callable.From<float>(a => BlastSprite2D.Modulate = new Color(BlastTint, a)), 0.95f, 0.2f, BlastTimer.WaitTime)
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-            BlastCollisionShape2D.Disabled = false;
-        }
-        else
-        {
-            BlastSprite2D.Hide();
-            BlastCollisionShape2D.Disabled = true;
         }
     }
 }

@@ -90,7 +90,7 @@ public static class ResearchCardCatalog
         new ResearchCardDefinition(ResearchCardType.FireRateUp, ResearchTarget.Weapon, "連射強化",
             "射撃・照射間隔 -{0}%", new[] { 8f, 15f, 25f, 40f }),
         new ResearchCardDefinition(ResearchCardType.MultiShot, ResearchTarget.Weapon, "多連射",
-            "同時に撃つ弾 +{0}", new[] { 0f, 0f, 1f, 2f }, ResearchRarity.Epic),
+            "弾とレーザーの射線が3本、5本と増え その後は弾が強くなる 増えた射線の威力 {0}%", new[] { 0f, 30f, 40f, 60f }, ResearchRarity.Rare),
         new ResearchCardDefinition(ResearchCardType.PierceUp, ResearchTarget.Weapon, "貫通強化",
             "弾の貫通 +{0}", new[] { 1f, 2f, 3f, 5f }),
         new ResearchCardDefinition(ResearchCardType.ReachUp, ResearchTarget.Weapon, "射程延長",
@@ -151,8 +151,6 @@ public static class ResearchCardCatalog
     /// </summary>
     public static readonly IReadOnlyList<ResearchCardDefinition> Evolutions = new[]
     {
-        Evolved(ResearchCardType.OmniShot, "全方位射撃", "弾とレーザーの射線が増えていく",
-            step => $"射線が{step.Amount + 1}本に増える 増えた分の威力 {Percent(step.Rate)}%"),
         Evolved(ResearchCardType.SplitBlast, "分裂爆発", "爆発弾が小さな爆発に分裂していく",
             step => $"爆発が{step.Amount}つに分裂する 分かれた分の威力 {Percent(step.Rate)}%"),
         Evolved(ResearchCardType.BranchBeam, "分岐レーザー", "レーザーが近くの敵へ枝分かれしていく",
@@ -240,7 +238,6 @@ public static class ResearchCardCatalog
         [ResearchCardType.BladeRing] = "skill_blade",
         [ResearchCardType.GrowingShot] = "skill_growth",
         [ResearchCardType.CloneShot] = "skill_clone",
-        [ResearchCardType.OmniShot] = "skill_evolve_shot",
         [ResearchCardType.SplitBlast] = "sp_carpet",
         [ResearchCardType.BranchBeam] = "skill_evolve_beam",
         [ResearchCardType.RingSpray] = "sp_solar",

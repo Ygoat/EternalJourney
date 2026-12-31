@@ -34,5 +34,5 @@ MovementStrategyResource = SubResource("Resource_move")
 CollisionStrategyResource = SubResource("Resource_hit")
 Status = SubResource("Resource_status")
 
-[node name="BulletCollisionShape2D" parent="." index="0"]
+[node name="BulletCollisionShape2D" parent="."]
 shape = SubResource("Circle_body")

@@ -141,7 +141,7 @@ public static class EnemyWave
     /// <summary>
     /// 脅威レベルが1上がるまでの秒数
     /// </summary>
-    public const float LEVEL_DURATION = 40f;
+    public const float LEVEL_DURATION = 60f;
 
     /// <summary>
     /// 脅威レベルの上限
@@ -157,7 +157,7 @@ public static class EnemyWave
     /// <summary>
     /// ENDLESS_LEVEL を超えたとき、1レベルごとに耐久と攻撃力へ掛ける倍率
     /// </summary>
-    public const float ENDLESS_GROWTH = 1.15f;
+    public const float ENDLESS_GROWTH = 1.2f;
 
     /// <summary>
     /// レベル0の出現間隔（秒）
@@ -167,37 +167,42 @@ public static class EnemyWave
     /// <summary>
     /// 1レベルごとに増える、雑魚の出現の頻度（レベル0に対する割合）
     /// </summary>
-    public const float SPAWN_RATE_PER_LEVEL = 0.15f;
+    public const float SPAWN_RATE_PER_LEVEL = 0.02f;
 
     /// <summary>
     /// 1レベルごとに増える耐久（レベル0に対する割合）
     /// </summary>
-    public const float HP_PER_LEVEL = 0.25f;
+    public const float HP_PER_LEVEL = 0.04f;
 
     /// <summary>
     /// 1レベルごとに増える攻撃力（レベル0に対する割合）
     /// </summary>
-    public const float ATK_PER_LEVEL = 0.12f;
+    public const float ATK_PER_LEVEL = 0.01f;
 
     /// <summary>
     /// 1レベルごとに増える移動速度（レベル0に対する割合）
     /// </summary>
-    public const float SPD_PER_LEVEL = 0.04f;
+    public const float SPD_PER_LEVEL = 0.015f;
 
     /// <summary>
     /// 1レベルごとに増える、機銃が2門になる確率
     /// </summary>
-    public const float TWIN_GUN_PER_LEVEL = 0.2f;
+    public const float TWIN_GUN_PER_LEVEL = 0.08f;
 
     /// <summary>
     /// 1レベルごとに増えるボスの耐久（レベル0に対する割合）
     /// </summary>
-    public const float BOSS_HP_PER_LEVEL = 0.1f;
+    public const float BOSS_HP_PER_LEVEL = 0.05f;
 
     /// <summary>
     /// ボスが出るたびに増えるボスの耐久（1体目に対する割合）
     /// </summary>
-    public const float BOSS_HP_PER_BOSS = 0.6f;
+    public const float BOSS_HP_PER_BOSS = 0.15f;
+
+    /// <summary>
+    /// 1レベルごとに、SP が溜まりにくくなる度合い（倒す敵が増えても、SPスキルを使える間隔が短くなりすぎないようにする）
+    /// </summary>
+    public const float SP_DRAG_PER_LEVEL = 0.15f;
 
     /// <summary>
     /// 最初のボスが来るまでの秒数
@@ -293,6 +298,11 @@ public static class EnemyWave
     /// 倒したときに分かれる敵と数（分かれなければ null）
     /// </summary>
     public static (EnemyKind Kind, int Count)? SplitOf(EnemyKind? kind) => kind == EnemyKind.Splitter ? (EnemyKind.Fragment, SPLIT_COUNT) : null;
+
+    /// <summary>
+    /// 同時にいられる雑魚の数の上限。超える出現は、倒して空きができるまで待つ（ボスと、倒した敵の分裂には掛からない）
+    /// </summary>
+    public const int MAX_ALIVE = 40;
 
     /// <summary>
     /// 分裂体の数
@@ -490,6 +500,11 @@ public static class EnemyWave
     /// </summary>
     public static float AtkMultiplier(int level, StageDefinition? stage = null) =>
         (1f + ATK_PER_LEVEL * level) * Endless(level) * (stage?.AtkMultiplier ?? 1f);
+
+    /// <summary>
+    /// エナジーコア1つで溜まる SP の倍率
+    /// </summary>
+    public static float SpGainMultiplier(int level) => 1f / (1f + SP_DRAG_PER_LEVEL * level);
 
     /// <summary>
     /// 機銃が2門になる確率（レベル3から少しずつ増える）

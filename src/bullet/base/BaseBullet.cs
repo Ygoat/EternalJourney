@@ -24,6 +24,11 @@ public interface IBaseBullet : IBaseEntity
     public float DamageMultiplier { get; set; }
 
     /// <summary>
+    /// 船に当たったときの威力の割合（敵の砲ごとに決める。射出時に設定される）
+    /// </summary>
+    public float ShipDamageRate { get; set; }
+
+    /// <summary>
     /// 撃った機体（自分の弾に当たらないよう除外する）
     /// </summary>
     public Node? Shooter { get; set; }
@@ -193,6 +198,11 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
+    public float ShipDamageRate { get; set; } = 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
     public Node? Shooter { get; set; }
 
     /// <summary>
@@ -217,6 +227,7 @@ public partial class BaseBullet : BaseEntity, IBaseBullet, IPoolable
     {
         // 威力倍率を初期化
         DamageMultiplier = 1f;
+        ShipDamageRate = 1f;
         // 耐久値を最大値にリセット
         if (Status != null)
         {

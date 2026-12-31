@@ -211,7 +211,7 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
                     ContinuousWeaponLogic.Input(new ContinuousWeaponLogic.Input.StopChannel());
                     return;
                 }
-                float multiplier = WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier * MountAtkMultiplier;
+                float multiplier = WeaponTrait.DamageMultiplier * _crewBonus.AtkMultiplier * MountAtkMultiplier * LinePower;
                 OnDamageDealt(DamageArea.DealDamage(multiplier), multiplier);
                 WeaponTrait.NotifyFired();
             });
@@ -287,6 +287,11 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     /// </summary>
     /// <param name="hits">当たった敵（武器に近い順）</param>
     /// <param name="multiplier">威力倍率</param>
+    /// <summary>
+    /// 研究の「多連射」で上がる威力の倍率（射線を増やせる武器だけ）
+    /// </summary>
+    protected virtual float LinePower => 1f;
+
     protected virtual void OnDamageDealt(IReadOnlyList<Area2D> hits, float multiplier)
     {
     }

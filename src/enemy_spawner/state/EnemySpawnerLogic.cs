@@ -2,6 +2,7 @@ namespace EternalJourney.EnemySpawner.State;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
@@ -47,6 +48,21 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         public float SinceSpawn { get; set; }
 
         /// <summary>
+        /// 次に出す敵（空きを待つ間に選び直すと、小さい隊ばかり出てしまうため覚えておく。null ならまだ選んでいない）
+        /// </summary>
+        public EnemyKind? Next { get; set; }
+
+        /// <summary>
+        /// 今いる雑魚の数
+        /// </summary>
+        public int Alive { get; set; }
+
+        /// <summary>
+        /// あと何体の雑魚を出せるか
+        /// </summary>
+        public int Room => Math.Max(0, EnemyWave.MAX_ALIVE - Alive);
+
+        /// <summary>
         /// 現在の脅威レベル
         /// </summary>
         public int Level { get; set; }
@@ -70,7 +86,9 @@ public partial class EnemySpawnerLogic : LogicBlock, IEnemySpawnerLogic
         /// <summary>
         /// 物理フレーム
         /// </summary>
-        public readonly record struct PhysicsProcess(float Delta);
+        /// <param name="Delta">経過時間（秒）</param>
+        /// <param name="Alive">今いる雑魚の数</param>
+        public readonly record struct PhysicsProcess(float Delta, int Alive);
 
         /// <summary>
         /// ボスを倒した
@@ -130,14 +148,15 @@ public abstract partial record EnemySpawnerState : LogicBlockState
     /// <summary>
     /// 時間を進め、脅威レベルの更新と雑魚の出現を行う（状態ごとに出現の頻度を変える）
     /// </summary>
-    protected void Advance(float delta, float spawnRate)
+    protected void Advance(in EnemySpawnerLogic.Input.PhysicsProcess input, float spawnRate)
     {
         if (IsOver)
         {
             return;
         }
         EnemySpawnerLogic.Clock clock = Get<EnemySpawnerLogic.Clock>();
-        clock.Elapsed += delta;
+        clock.Elapsed += input.Delta;
+        clock.Alive = input.Alive;
         int level = EnemyWave.LevelAt(clock.Elapsed);
         if (level != clock.Level)
         {
@@ -148,15 +167,21 @@ public abstract partial record EnemySpawnerState : LogicBlockState
         {
             return;
         }
-        clock.SinceSpawn += delta * spawnRate;
+        clock.SinceSpawn += input.Delta * spawnRate;
         if (clock.SinceSpawn < EnemyWave.SpawnInterval(level))
         {
             return;
         }
-        clock.SinceSpawn = 0f;
         Random random = Get<Random>();
         StageDefinition stage = Get<IBattleRepo>().Stage;
-        EnemyKind kind = EnemyWave.PickKind(level, random, stage);
+        EnemyKind kind = clock.Next ??= EnemyWave.PickKind(level, random, stage);
+        // 隊は途中で切らず、全員が入る空きができるまで待つ
+        if (EnemyWave.GroupSize(kind, level) > clock.Room)
+        {
+            return;
+        }
+        clock.SinceSpawn = 0f;
+        clock.Next = null;
         Output(new EnemySpawnerLogic.Output.SpawnEnemy(
             kind, EnemyWave.RollBuff(kind, level, random, stage), EnemyWave.FormationOffsets(kind, level)));
     }
@@ -216,7 +241,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
     {
         public Type On(in EnemySpawnerLogic.Input.PhysicsProcess input)
         {
-            Advance(input.Delta, 1f);
+            Advance(input, 1f);
             EnemySpawnerLogic.Clock clock = Get<EnemySpawnerLogic.Clock>();
             return clock.Elapsed >= clock.NextBossTime ? To<Warning>() : ToSelf();
         }
@@ -240,7 +265,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
 
         public Type On(in EnemySpawnerLogic.Input.PhysicsProcess input)
         {
-            Advance(input.Delta, 0f);
+            Advance(input, 0f);
             _elapsed += input.Delta;
             if (IsOver || _elapsed < EnemyWave.WARNING_DURATION)
             {
@@ -282,7 +307,7 @@ public abstract partial record EnemySpawnerState : LogicBlockState
 
         public Type On(in EnemySpawnerLogic.Input.PhysicsProcess input)
         {
-            Advance(input.Delta, EnemyWave.BOSS_FIGHT_SPAWN_RATE);
+            Advance(input, EnemyWave.BOSS_FIGHT_SPAWN_RATE);
             return ToSelf();
         }
 
@@ -290,10 +315,14 @@ public abstract partial record EnemySpawnerState : LogicBlockState
 
         public Type On(in EnemySpawnerLogic.Input.Reinforce input)
         {
-            Output(new EnemySpawnerLogic.Output.SpawnEnemy(
-                input.Kind,
-                EnemyWave.RollBuff(Get<EnemySpawnerLogic.Clock>().Level, Get<Random>(), Get<IBattleRepo>().Stage),
-                EnemyWave.ReinforcementOffsets(input.Kind)));
+            EnemySpawnerLogic.Clock clock = Get<EnemySpawnerLogic.Clock>();
+            // 増援は、空きの数だけ来る
+            Godot.Vector2[] offsets = EnemyWave.ReinforcementOffsets(input.Kind).Take(clock.Room).ToArray();
+            if (offsets.Length > 0)
+            {
+                Output(new EnemySpawnerLogic.Output.SpawnEnemy(
+                    input.Kind, EnemyWave.RollBuff(clock.Level, Get<Random>(), Get<IBattleRepo>().Stage), offsets));
+            }
             return ToSelf();
         }
 

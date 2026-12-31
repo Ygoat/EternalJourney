@@ -287,7 +287,7 @@ public abstract partial record ShipState : LogicBlockState
             if (area is IBaseBullet bullet && battleRepo.Roll() >= battleRepo.Research.Value.DodgeChance)
             {
                 OnShieldStruck(area.GlobalPosition);
-                ApplyDamage(DamageFromEnemy(bullet.Status.Atk));
+                ApplyDamage(DamageFromEnemy(bullet.Status.Atk * bullet.ShipDamageRate));
             }
         }
 

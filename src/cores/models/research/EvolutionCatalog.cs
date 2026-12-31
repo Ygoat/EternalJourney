@@ -13,11 +13,6 @@ using EternalJourney.Cores.Models.Weapon;
 public enum Evolution
 {
     /// <summary>
-    /// 全方位射撃: 弾とレーザーの射線が増えていく
-    /// </summary>
-    OmniShot,
-
-    /// <summary>
     /// 分裂爆発: 爆発弾が破裂すると、まわりに小さな爆発が広がる
     /// </summary>
     SplitBlast,
@@ -138,11 +133,6 @@ public static class EvolutionCatalog
     public const int CARDS_PER_STAGE = 1;
 
     /// <summary>
-    /// 全方位射撃: となりの射線との角度（度）
-    /// </summary>
-    public const float OMNI_ANGLE = 14f;
-
-    /// <summary>
     /// 分裂爆発: 元の爆発の中心から、小さな爆発までの距離（px）
     /// </summary>
     public const float SPLIT_DISTANCE = 85f;
@@ -170,11 +160,6 @@ public static class EvolutionCatalog
     /// </summary>
     public static readonly IReadOnlyList<EvolutionDefinition> All = new[]
     {
-        new EvolutionDefinition(ResearchCardType.OmniShot, Evolution.OmniShot,
-            WeaponsWhere(w => w.Kind is WeaponKind.Bullet or WeaponKind.Explosion or WeaponKind.Laser),
-            new[] { ResearchCardType.MultiShot, ResearchCardType.PierceUp, ResearchCardType.BulletSizeUp, ResearchCardType.FireRateUp },
-            // Amount: 増える射線の数（左右に同じ数）
-            new EvolutionStep[] { new(2, 0.25f), new(4, 0.35f), new(6, 0.45f) }),
         new EvolutionDefinition(ResearchCardType.SplitBlast, Evolution.SplitBlast,
             WeaponsWhere(w => w.Kind == WeaponKind.Explosion && !w.Has(WeaponEffect.Pulse)),
             new[] { ResearchCardType.MultiShot, ResearchCardType.BulletSizeUp, ResearchCardType.ReloadUp, ResearchCardType.AtkUp, ResearchCardType.BlastRadiusUp },
@@ -220,17 +205,6 @@ public static class EvolutionCatalog
     /// </summary>
     public static int CountOf(EvolutionDefinition evolution, IReadOnlyList<AcquiredCard> acquired) =>
         acquired.Where(c => evolution.Family.Contains(c.Type)).Sum(c => c.Count);
-
-    /// <summary>
-    /// 全方位射撃: 増えた射線の、本線からの角度（ラジアン。左右交互に外側へ広がる）
-    /// </summary>
-    /// <param name="index">増えた射線の番号</param>
-    /// <param name="fan">本線がもともと広がっている角度の半分（ラジアン。この外側に足す）</param>
-    public static float SideAngle(int index, float fan = 0f)
-    {
-        float angle = fan + (((index / 2) + 1) * OMNI_ANGLE * MathF.PI / 180f);
-        return index % 2 == 0 ? angle : -angle;
-    }
 
     /// <summary>
     /// その段階の強さ（0 段階なら効果なし）

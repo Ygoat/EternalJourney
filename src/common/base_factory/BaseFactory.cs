@@ -30,9 +30,14 @@ public interface IBaseFactory<T> where T : Node
     int MaxPoolSize { get; set; }
 
     /// <summary>
-    /// これまでに作った数
+    /// 今持っている数（使用中と待機中の合計）
     /// </summary>
     int CreatedCount { get; }
+
+    /// <summary>
+    /// 今使われている数
+    /// </summary>
+    int ActiveCount { get; }
 
     /// <summary>
     /// クールダウン待機時間（秒）
@@ -55,7 +60,7 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
     #region Exports
     /// <summary>
     /// 最初に作っておくオブジェクトの数。足りなくなったら1つずつ作り足すので、
-    /// 作られる数は「同時に使った最大数」で止まる
+    /// 持っている数は「同時に使った最大数」で止まる
     /// </summary>
     [Export]
     public int PoolSize { get; set; }
@@ -73,9 +78,14 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
     public float WaitTime { get; set; } = 0.1f;
 
     /// <summary>
-    /// これまでに作った数
+    /// 今持っている数（使用中と待機中の合計）
     /// </summary>
     public int CreatedCount { get; private set; }
+
+    /// <summary>
+    /// 今使われている数
+    /// </summary>
+    public int ActiveCount => CreatedCount - ObjectQueue.Count;
 
     /// <summary>
     /// プールされたオブジェクトのキュー（利用可能なオブジェクトを管理）
@@ -247,6 +257,17 @@ public abstract partial class BaseFactory<T> : Node2D, IBaseFactory<T> where T :
 
         // キューに返却
         ObjectQueue.Enqueue(obj);
+    }
+
+    /// <summary>
+    /// プールに戻さずに解放する
+    /// </summary>
+    /// <param name="obj">使い終わったオブジェクト</param>
+    protected void Discard(T obj)
+    {
+        CreatedCount--;
+        // 戻ってきた通知の最中なので、フレームの終わりに解放する
+        obj.QueueFree();
     }
 
     /// <summary>

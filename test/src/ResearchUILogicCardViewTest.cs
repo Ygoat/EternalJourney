@@ -63,7 +63,7 @@ public class ResearchUILogicCardViewTest : TestClass
             def.DescribeSubject().ShouldNotContain("{");
         }
         // 進化カードは説明文だけ
-        ResearchCardDefinition evolution = ResearchCardCatalog.Get(ResearchCardType.OmniShot);
+        ResearchCardDefinition evolution = ResearchCardCatalog.Get(ResearchCardType.SplitBlast);
         evolution.DescribeValue(ResearchRarity.Evolution).ShouldBe("");
         evolution.DescribeSubject().ShouldBe(evolution.Describe(ResearchRarity.Evolution));
     }

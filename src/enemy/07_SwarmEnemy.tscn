@@ -59,6 +59,7 @@ shape = SubResource("RectangleShape2D_swarm")
 [node name="01_NormalWeapon" parent="." instance=ExtResource("4_gun")]
 position = Vector2(2, 0)
 BulletScale = 0.6
+ShipDamageRate = 0.3
 
 [node name="Sprite2D" parent="01_NormalWeapon"]
 light_mask = 2
@@ -71,6 +72,7 @@ texture = ExtResource("px_gun_swarm_t")
 visible = false
 position = Vector2(2, 0)
 BulletScale = 0.6
+ShipDamageRate = 0.3
 
 [node name="Sprite2D" parent="TwinWeapon"]
 light_mask = 2
@@ -78,12 +80,6 @@ texture_filter = 1
 scale = Vector2(2, 2)
 offset = Vector2(0, 1)
 texture = ExtResource("px_gun_swarm_t")
-
-[node name="StandardBulletFactory" parent="01_NormalWeapon"]
-PoolSize = 2
-
-[node name="StandardBulletFactory" parent="TwinWeapon"]
-PoolSize = 2
 
 [editable path="01_NormalWeapon"]
 [editable path="TwinWeapon"]

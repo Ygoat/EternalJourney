@@ -13,7 +13,7 @@
 
 > 以下の章にある JSON 設定（`BulletConfig.json`）は、いまは使っていない。弾の設定はシーン（`.tscn`）に直接持たせている。
 
-1. **弾**: `src/bullet/NN_名前Bullet.tscn` を `StandardBullet.tscn` の派生で作る
+1. **弾**: `src/bullet/NN_名前Bullet.tscn` を `StandardBullet.tscn` の派生で作る。**爆発する弾は `src/bullet/blast/BlastBullet.tscn` の派生**にする（違えると `BulletPoolSceneTest` が見つける）
    - 動き: `MovementStrategyResource`（直線 `Linear`・追尾 `Homing`・往復 `Boomerang`・うねり `Wave`）
    - 当たり方: `CollisionStrategyResource`（通常・爆発）
    - 特別な働き: `PerkConfig`（吸収・稲妻・跳ね返り・クラスター・周りを焼く・寿命）
@@ -21,6 +21,24 @@
 3. **カタログ**: `WeaponCatalog` に1行足す。威力・間隔・働き（`WeaponEffect`）はシーンと同じ値にする（`WeaponSpecTest` と `WeaponCatalogTest` がずれを見つける）。相性の説明・研究カードの優先度・進化の対象は、この行から自動で決まる
 4. **値段と音**: `ProgressCatalog.UnlockPrices` と `WeaponSoundCatalog` に足す。音量は `python tools/sound/loudness.py` で測る
 5. **絵**: `tools/art/arsenal.py` に砲と弾を足して書き出す（`docs/ART_STYLE.md`）
+
+## 弾を軽く保つ決まり
+
+終盤は画面に数百発が並び、待機中の弾も同じくらいある。弾1発のノードが1つ増えるだけで、全体では千ほど増える。
+
+- 爆発しない弾は **5ノードまで**（本体・当たり判定・絵・光・画面外の通知）。爆風の絵・判定・タイマーは `BlastBullet` だけが持つ
+- 明滅はノードではなく、材質（`assets/pixel/fx/flicker_shot.tres`・`flicker_glow.tres`）で行う。全部の弾で1つを共有する
+- 弾道の尾は、速くなった弾が初めて使うときに作る
+- 弾は**撃つ砲ごと**のプールに置く。先に作らず、足りなければその場で作るので、弾が出なくなることはない（数の上限も付けない）
+- 使わなくなった弾は `PoolTrimmer` が見分ける。最近の「同時に使った最大数」より多く持っていたら、戻ってきた弾を解放する
+
+## 射線（研究「多連射」）
+
+決まりは `src/cores/models/research/ShotLines.cs` にまとめてある。弾・爆発・レーザーに効く（放射には効かない）。
+
+- 1枚目で3本、2枚目で5本。**5本が上限**（`MAX_LINES`）で、本線の間隔は変わらない
+- 増えた射線は、威力が本線の 30〜60%（取った中で一番高いレアリティで決まる）で、本線が2回撃つごとに1回だけ撃つ（`SIDE_INTERVAL`）
+- 3枚目からは本数の代わりに、すべての射線の弾が強く大きくなる。もともと5発撃つ武器（拡散弾・多連装ミサイル）は、1枚目からこちらになる
 
 ---
 
@@ -49,9 +67,9 @@
    - GCの負荷を軽減し、パフォーマンスを最適化
    - `IPoolable`インターフェースでライフサイクル管理
 
-5. **単一クラス + シーン分離**
-   - `BaseBullet` → `StandardBullet`の1クラスで全弾丸タイプに対応
-   - 爆風機能はシーン内のノード有無（`GetNodeOrNull`）で自動判定
+5. **クラスとシーンの分け方**
+   - `BaseBullet` → `StandardBullet`（爆発しない弾）→ `BlastBullet`（爆発する弾）
+   - 爆風のノードと処理は `BlastBullet` だけが持つ
    - 移動・衝突は合成（ストラテジーパターン）で実装
    - シーンファイルが弾丸のビジュアル・ノード構成を決定
 
@@ -117,25 +135,26 @@ abstract class BaseBullet {
 }
 
 class StandardBullet {
-    統一弾丸クラス（全タイプ対応）
+    爆発しない弾
     --
     + BulletLogic
-    - _blastTimer? : Timer
-    - _bulletCollisionShape2D? : CollisionShape2D
-    - _blastCollisionShape2D? : CollisionShape2D
-    - HasBlastCapability : bool
+    + BulletCollisionShape2D
+    + BulletSprite2D
     --
     + OnPhysicsProcess()
-    + OnAreaEntered()
-    + OnScreenExited()
-    + OnBlastTimerTimeout()
+    - OnAreaEntered()
+    - OnScreenExited()
 }
 
-note right of StandardBullet
-  爆風ノードはGetNodeOrNullで
-  オプショナルに取得。
-  シーン構造で機能が決まる。
-end note
+class BlastBullet {
+    爆発する弾
+    --
+    + BlastTimer
+    + BlastCollisionShape2D
+    + BlastSprite2D
+    --
+    - OnBlastTimerTimeout()
+}
 
 interface IPoolable {
     + OnAcquired()
@@ -150,6 +169,7 @@ interface IStandardBullet
 
 BaseEntity <|-- BaseBullet
 BaseBullet <|-- StandardBullet
+StandardBullet <|-- BlastBullet
 
 BaseBullet ..|> IPoolable
 BaseBullet ..|> IBaseBullet
@@ -608,19 +628,18 @@ private static readonly Dictionary<string, Func<IBulletCollisionStrategy>> _stra
 
 ### 新しい弾丸シーンを作成する（爆風機能付き）
 
-爆風機能を持つ新しい弾丸を追加するには、`ExplosionBullet.tscn`を参考にシーンを作成し、以下のノードを含めます：
+爆風機能を持つ新しい弾丸は、`src/bullet/blast/BlastBullet.tscn` の派生で作ります。次のノードはすでに入っているので、形と大きさだけを変えます：
 
 | ノード名 | 型 | 用途 |
 | ---------- | ------ | ------ |
 | `BlastTimer` | Timer | 爆風持続時間制御 |
 | `BulletCollisionShape2D` | CollisionShape2D | 弾丸フェーズの当たり判定 |
-| `BulletColorRect` | ColorRect | 弾丸フェーズのビジュアル |
+| `BulletSprite2D` | Sprite2D | 弾丸フェーズのビジュアル |
 | `BlastCollisionShape2D` | CollisionShape2D | 爆風フェーズの当たり判定 |
-| `BlastColorRect` | ColorRect | 爆風フェーズのビジュアル |
+| `BlastSprite2D` | Sprite2D | 爆風フェーズのビジュアル |
 | `VisibleOnScreenNotifier2D` | VisibleOnScreenNotifier2D | 画面外検知 |
 
-すべてのノードに `unique_name_in_owner = true` を設定してください。
-スクリプトは `StandardBullet.cs` を使用します。`StandardBullet`が `GetNodeOrNull` で自動的に爆風ノードを検出し、爆風機能を有効化します。
+スクリプトは `BlastBullet.cs`、`CollisionStrategyResource` は `ExplosionCollisionStrategyResource` を使います。
 
 ---
 
@@ -638,10 +657,9 @@ private static readonly Dictionary<string, Func<IBulletCollisionStrategy>> _stra
 
 ### 爆発弾の爆風が表示されない
 
-1. シーンに`BlastTimer`、`BlastCollisionShape2D`、`BlastColorRect`ノードが存在するか確認
-2. 各ノードに`unique_name_in_owner = true`が設定されているか確認
-3. `collision.type`が`"explosion"`に設定されているか確認
-4. `blastDuration`パラメータが正の値か確認
+1. シーンが`BlastBullet.tscn`の派生になっているか確認
+2. `CollisionStrategyResource`が`ExplosionCollisionStrategyResource`になっているか確認
+3. `BlastDuration`が正の値か確認
 
 ### ビルドエラー
 1. 新しいクラスの名前空間を確認

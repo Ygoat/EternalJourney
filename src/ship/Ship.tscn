@@ -36,10 +36,6 @@ size = Vector2(219, 348)
 script = ExtResource("1_78rl6")
 Status = SubResource("Resource_qo710")
 
-[node name="DebugLabel" parent="." index="0"]
-text = "
-"
-
 [node name="ThrusterLeft" parent="." instance=ExtResource("11_thruster")]
 unique_name_in_owner = true
 z_index = -1
@@ -59,7 +55,7 @@ ExhaustEnabled = true
 position = Vector2(0, 178)
 scale = Vector2(1.6, 1.4)
 
-[node name="Sprite2D" type="Sprite2D" parent="." index="1"]
+[node name="Sprite2D" type="Sprite2D" parent="." index="0"]
 texture_filter = 1
 light_mask = 2
 scale = Vector2(2, 2)
@@ -70,7 +66,7 @@ texture_filter = 2
 material = ExtResource("90_glowmat")
 texture = ExtResource("92_shipg")
 
-[node name="TargetMarkers" type="Node2D" parent="." index="2"]
+[node name="TargetMarkers" type="Node2D" parent="." index="1"]
 unique_name_in_owner = true
 visible = false
 
@@ -98,15 +94,15 @@ position = Vector2(-84, 146)
 [node name="Left" type="Marker2D" parent="TargetMarkers"]
 position = Vector2(-98, 0)
 
-[node name="CenterMarker" type="Marker2D" parent="." index="3"]
+[node name="CenterMarker" type="Marker2D" parent="." index="2"]
 unique_name_in_owner = true
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." index="4"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." index="3"]
 unique_name_in_owner = true
 position = Vector2(-0.5, 0)
 shape = SubResource("RectangleShape2D_q2p4j")
 
-[node name="WeaponMount" parent="." index="5" instance=ExtResource("10_mount")]
+[node name="WeaponMount" parent="." index="4" instance=ExtResource("10_mount")]
 
 [node name="MagnetPulse" parent="." instance=ExtResource("6_pulse")]
 

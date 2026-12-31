@@ -62,10 +62,9 @@ public partial class BaseEntity : Area2D, IBaseEntity
     public virtual Vector2 AimPointFrom(Vector2 from) => GlobalPosition;
 
     /// <summary>
-    /// デバッグ情報表示用のラベル
+    /// デバッグ情報表示用のラベル（出すときだけ作る。弾や敵は数が多いので、ふだんは持たない）
     /// </summary>
-    [Node]
-    public ILabel DebugLabel { get; set; } = default!;
+    private Label? _debugLabel;
 
     [Dependency]
     public IAppRepo AppRepo => this.DependOn<IAppRepo>();
@@ -80,12 +79,12 @@ public partial class BaseEntity : Area2D, IBaseEntity
 
     public virtual void OnResolved()
     {
-        DebugLabel.Visible = false;
-        if (AppRepo.IsDebugMode && ShowsDebug)
+        if (ShowsDebug && AppRepo.IsDebugMode)
         {
-            DebugLabel.Visible = true;
+            _debugLabel = new Label { TopLevel = true };
+            _debugLabel.AddThemeColorOverride("font_color", Colors.Green);
+            AddChild(_debugLabel);
         }
-        DebugLabel.TopLevel = true;
     }
 
     /// <summary>
@@ -100,12 +99,12 @@ public partial class BaseEntity : Area2D, IBaseEntity
 
     public virtual void OnPhysicsProcess(double delta)
     {
-        if (!DebugLabel.Visible)
+        if (_debugLabel == null)
         {
             return;
         }
-        DebugLabel.Position = GlobalPosition;
-        DebugLabel.Text =
+        _debugLabel.Position = GlobalPosition;
+        _debugLabel.Text =
         $"MaxDur:{Status.MaxDur} Dur:{Status.CurrentDur:F1}\n" +
         $"Atk:{Status.Atk} Spd:{Status.Spd}\n" +
         $"Def:{Status.Def} Size:{Status.Size}" + DebugDetail;

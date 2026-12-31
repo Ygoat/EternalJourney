@@ -12,6 +12,7 @@ using EternalJourney.BulletFactory.Standard.State;
 using EternalJourney.Common.BaseFactory;
 using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Consts;
+using EternalJourney.Cores.Pooling;
 using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Weapon;
 using Godot;
@@ -62,6 +63,11 @@ public interface IStandardBulletFactory
     public float DamageMultiplier { get; set; }
 
     /// <summary>
+    /// 射出する弾丸が、船に当たったときの威力の割合
+    /// </summary>
+    public float ShipDamageRate { get; set; }
+
+    /// <summary>
     /// 集弾のばらつき（度）
     /// </summary>
     public float SpreadDeg { get; set; }
@@ -107,6 +113,11 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// <inheritdoc/>
     /// </summary>
     public float DamageMultiplier { get; set; } = 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float ShipDamageRate { get; set; } = 1f;
 
     /// <summary>
     /// 集弾のばらつき（度）。1発ごとに ±この値の半分だけ角度がずれる
@@ -201,6 +212,31 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     }
 
     /// <summary>
+    /// 作り置きしすぎた弾を見分ける
+    /// </summary>
+    private readonly PoolTrimmer _trimmer = new();
+
+    protected override StandardBullet? AcquireFromPool()
+    {
+        StandardBullet? bullet = base.AcquireFromPool();
+        _trimmer.Acquired(ActiveCount);
+        return bullet;
+    }
+
+    /// <summary>
+    /// 弾をプールに戻す。撃ち合いが落ち着いて余っている弾は、戻さずに解放する
+    /// </summary>
+    protected override void ReleaseToPool(StandardBullet obj)
+    {
+        if (_trimmer.IsSurplus(CreatedCount))
+        {
+            Discard(obj);
+            return;
+        }
+        base.ReleaseToPool(obj);
+    }
+
+    /// <summary>
     /// セットアップ処理のオーバーライド
     /// </summary>
     public override void Setup()
@@ -223,7 +259,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
             .OnOutput((in StandardBulletFactoryLogic.Output.Fire output) =>
             {
                 StatusShot? shot = output.Shot;
-                Callable.From(() => BulletEmit(shot)).CallDeferred();
+                bool withSides = output.WithSides;
+                Callable.From(() => BulletEmit(shot, withSides)).CallDeferred();
             })
             .OnOutput((in StandardBulletFactoryLogic.Output.StartCoolDown output) =>
             {
@@ -265,7 +302,8 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// プールから弾丸を取得してシーンツリーに追加し、射出処理を実行
     /// </summary>
     /// <param name="shot">状態異常を受けた敵の射撃（船の武器は null）</param>
-    private void BulletEmit(StatusShot? shot)
+    /// <param name="withSides">研究で増えた射線も撃つ回か</param>
+    private void BulletEmit(StatusShot? shot, bool withSides)
     {
         // 遅延実行の間に持ち主（敵）がプールへ返却されていたら射出しない
         // （ツリー外に弾を追加すると Setup() が走らず、弾のロジックが未初期化になる）
@@ -278,25 +316,25 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         float aim = shot?.Aim is IStatusTarget target ? GlobalPosition.AngleToPoint(target.GlobalPosition) : GlobalRotation;
         aim += Mathf.DegToRad(shot?.AimErrorDegrees ?? 0f);
 
-        // 拡散弾は1回で複数発、プレイヤーの弾は研究の多連射でさらに増やす（扇状に角度をずらす）
-        int shots = Math.Max(1, PelletCount) + (IsPlayerBullet ? BattleRepo.Research.Value.ExtraShots : 0);
+        // 拡散弾は1回で複数発を扇状に撃つ。プレイヤーの弾は、研究の多連射で射線が増えるか、弾が強くなる
+        int shots = Math.Max(1, PelletCount);
+        ShotLines lines = IsPlayerBullet ? ShotLines.For(BattleRepo.Research.Value, shots) : ShotLines.None;
         float spread = Mathf.DegToRad(MultiShotSpreadDeg);
         bool emitted = false;
         for (int i = 0; i < shots; i++)
         {
             float offset = (i - (shots - 1) / 2f) * spread
                 + Mathf.DegToRad((float)GD.RandRange(-SpreadDeg / 2f, SpreadDeg / 2f));
-            if (!EmitOne(aim + offset, shot))
+            if (!EmitOne(aim + offset, shot, lines.Power, lines.Size))
             {
                 break;
             }
             emitted = true;
         }
-        // 進化「全方位射撃」: 本線の扇の外側に、威力を抑えた射線を左右同じ数だけ足す
-        EvolutionStep omni = IsPlayerBullet ? BattleRepo.Research.Value.StepOf(Evolution.OmniShot) : default;
-        for (int i = 0; i < omni.Amount; i++)
+        // 増えた射線は、本線の扇の外側に左右同じ数だけ出る
+        for (int i = 0; withSides && i < lines.Sides; i++)
         {
-            EmitOne(aim + EvolutionCatalog.SideAngle(i, (shots - 1) / 2f * spread), shot, omni.Rate);
+            EmitOne(aim + ShotLines.SideAngle(i, (shots - 1) / 2f * spread), shot, lines.Power * lines.SideRate, lines.Size);
         }
         if (emitted)
         {
@@ -309,9 +347,10 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
     /// </summary>
     /// <param name="globalRotation">射出角度</param>
     /// <param name="shot">状態異常を受けた敵の射撃（船の武器は null）</param>
-    /// <param name="rate">本線に対する威力の割合</param>
+    /// <param name="rate">元の威力に対する割合</param>
+    /// <param name="size">大きさの倍率</param>
     /// <returns>プールから取得できたか</returns>
-    private bool EmitOne(float globalRotation, StatusShot? shot, float rate = 1f)
+    private bool EmitOne(float globalRotation, StatusShot? shot, float rate, float size)
     {
         // プールから弾丸を取得
         StandardBullet? bullet = AcquireFromPool();
@@ -331,9 +370,10 @@ public partial class StandardBulletFactory : BaseFactory<StandardBullet>, IStand
         bullet.IsPlayerOwned = IsPlayerBullet;
         // 弾丸サイズを適用（見た目・当たり判定の両方に反映される）
         float sizeMultiplier = IsPlayerBullet ? BattleRepo.Research.Value.BulletSizeMultiplier : 1f;
-        bullet.Scale = Vector2.One * BulletScale * sizeMultiplier;
+        bullet.Scale = Vector2.One * BulletScale * sizeMultiplier * size;
         // 威力倍率を適用（チャージ等）
         bullet.DamageMultiplier = DamageMultiplier * rate;
+        bullet.ShipDamageRate = ShipDamageRate;
 
         // シーンツリーに追加（エネミー撃破後も弾丸が残るよう、IBattleRepoを提供する祖先ノードに追加）
         GetBulletContainer().AddChild(bullet);
