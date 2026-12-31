@@ -50,7 +50,9 @@ public partial class MagnetPulseLogic : LogicBlock, IMagnetPulseLogic
         /// <summary>
         /// 半径更新（パルスが広がっている）
         /// </summary>
-        public readonly record struct Expanded(float Radius);
+        /// <param name="Radius">今の半径（px）</param>
+        /// <param name="Reach">届く距離（px）</param>
+        public readonly record struct Expanded(float Radius, float Reach);
 
         /// <summary>
         /// パルス終了（次の発射まで消える）
@@ -116,12 +118,14 @@ public abstract partial record MagnetPulseState : LogicBlockState
             float range = Get<IBattleRepo>().Research.Value.ScrapRangeMultiplier;
             _radius += settings.ExpandSpeed * range * (float)input.Delta;
 
-            if (_radius >= settings.MaxRadius * range || Get<IBattleRepo>().ShipSunk.Value)
+            float reach = settings.MaxRadius * range;
+
+            if (_radius >= reach || Get<IBattleRepo>().ShipSunk.Value)
             {
                 return To<Waiting>();
             }
 
-            Output(new MagnetPulseLogic.Output.Expanded(_radius));
+            Output(new MagnetPulseLogic.Output.Expanded(_radius, reach));
             return ToSelf();
         }
     }

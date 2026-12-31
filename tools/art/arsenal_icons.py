@@ -181,13 +181,11 @@ def build_support(I, W, G, N, star, bullet, ship, gun, shield, cross):
     es = I()
     es.d.arc((1, 1, 16, 16), 0, 360, fill=G, width=1)
     o["skill_escort"] = jet(es.box(9, 0, 17, 7, N).oval(5, 7, 11, 13), 10, 0)
-    # 刃輪: 回る刃
-    bl = I()
-    for k in range(6):
-        a = k * math.pi / 3
-        tip = (8.5 + 9.5 * math.cos(a + .5), 8.5 + 9.5 * math.sin(a + .5))
-        bl.poly((8.5 + 6 * math.cos(a - .5), 8.5 + 6 * math.sin(a - .5)), tip, (8.5 + 5 * math.cos(a + .5), 8.5 + 5 * math.sin(a + .5)))
-    o["skill_blade"] = bl.oval(2, 2, 15, 15).oval(5, 5, 12, 12, N).oval(5, 5, 12, 12, N)
+    # 刃輪: 4枚刃のレーザーブレード（刃の後ろに尾を引く）
+    bl = I().poly((7, 6), (7, 1), (3, 3), c=G).poly((11, 7), (16, 7), (14, 3), c=G)
+    bl.poly((10, 11), (10, 16), (14, 14), c=G).poly((6, 10), (1, 10), (3, 14), c=G)
+    bl.box(8, 0, 9, 17).box(0, 8, 17, 9)
+    o["skill_blade"] = bl.oval(5, 5, 12, 12).box(8, 8, 9, 9, N)
     # 成長弾: 進むほど大きくなる弾
     o["skill_growth"] = I().oval(0, 13, 4, 17, G).oval(3, 8, 9, 14, G).oval(7, 0, 17, 10).oval(9, 2, 12, 5, G)
     # 分身弾: 当たった所から、別の向きへ分かれる弾

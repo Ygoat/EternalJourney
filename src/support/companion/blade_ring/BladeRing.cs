@@ -10,7 +10,7 @@ using EternalJourney.Support.Companion.State;
 using Godot;
 
 /// <summary>
-/// 刃輪: 回転する刃の輪が船を囲み、触れた敵を削り続ける
+/// 刃輪: 4枚刃のレーザーブレード6つが、自転しながら船のまわりを回り、触れた敵を削り続ける
 /// </summary>
 [Meta(typeof(IAutoNode))]
 public partial class BladeRing : BaseCompanion
@@ -19,57 +19,77 @@ public partial class BladeRing : BaseCompanion
 
     protected override CompanionLogic.Settings Settings => new(bonus => bonus.BladeAtk, AssistCatalog.BLADE_INTERVAL);
 
+    #region Exports
     /// <summary>
-    /// 刃の数と、1秒に回る角度（ラジアン）
+    /// 回転刃1つの絵（右回り。刃の先が絵の端に近い）
     /// </summary>
-    private const int BLADES = 10;
+    [Export]
+    public Texture2D RotorTexture { get; set; } = default!;
 
-    private const float SPIN = 2.4f;
+    [Export]
+    public Material RotorMaterial { get; set; } = default!;
+    #endregion Exports
 
-    private static readonly Color _edge = new(0.9f, 0.95f, 1f);
+    /// <summary>
+    /// 1秒に船を回る角度と、回転刃が自分で回る角度（ラジアン）
+    /// </summary>
+    private const float ORBIT_SPEED = 1.1f;
 
-    private static readonly Color _metal = new(0.42f, 0.5f, 0.62f);
+    private const float SPIN_SPEED = 10f;
 
-    public override void _Draw()
+    /// <summary>
+    /// 絵の中心から刃の先までが、絵の一辺に占める割合
+    /// </summary>
+    private const float TEXTURE_REACH = 245f / 512f;
+
+    private static readonly Color _edge = new(0.6f, 0.85f, 1f);
+
+    private readonly Sprite2D[] _rotors = new Sprite2D[AssistCatalog.BLADE_ROTORS];
+
+    private float _orbit = -Mathf.Pi / 2f;
+
+    public void OnReady()
     {
-        PixelFx.DrawRing(this, Vector2.Zero, AssistCatalog.BLADE_RADIUS, 1, new Color(_metal, 0.45f));
-        for (int i = 0; i < BLADES; i++)
+        float size = AssistCatalog.BLADE_LENGTH / TEXTURE_REACH;
+        for (int i = 0; i < _rotors.Length; i++)
         {
-            DrawBlade(i * Mathf.Tau / BLADES);
+            _rotors[i] = new Sprite2D
+            {
+                Texture = RotorTexture,
+                Material = RotorMaterial,
+                Scale = Vector2.One * size / RotorTexture.GetWidth(),
+                Position = AssistCatalog.RotorAt(i, _orbit),
+            };
+            AddChild(_rotors[i]);
         }
     }
 
-    /// <summary>
-    /// 回る向きへ反った、三日月の刃
-    /// </summary>
-    private void DrawBlade(float angle)
+    public override void _Draw() =>
+        // 回転刃が通る軌道
+        PixelFx.DrawRing(this, Vector2.Zero, AssistCatalog.BLADE_ORBIT, 1, new Color(_edge, 0.2f));
+
+    protected override void OnMoved(float delta)
     {
-        const int DOTS = 11;
-        for (int i = 0; i < DOTS; i++)
+        _orbit = Mathf.Wrap(_orbit + (ORBIT_SPEED * delta), 0f, Mathf.Tau);
+        for (int i = 0; i < _rotors.Length; i++)
         {
-            float along = (float)i / (DOTS - 1);
-            // 根元から先へ、外側に跳ね上がりながら細くなる
-            float radius = AssistCatalog.BLADE_RADIUS - 8f + (along * along * 24f);
-            Vector2 at = Vector2.FromAngle(angle + (along * 0.11f)) * radius;
-            PixelFx.DrawDot(this, at, Mathf.RoundToInt(Mathf.Lerp(5f, 1f, along)), _metal.Lerp(_edge, along));
+            _rotors[i].Position = AssistCatalog.RotorAt(i, _orbit);
+            _rotors[i].Rotation += SPIN_SPEED * delta;
         }
     }
-
-    protected override void OnMoved(float delta) => Rotation += SPIN * delta;
 
     protected override void OnAttacked(float atk)
     {
-        float inner = AssistCatalog.BLADE_RADIUS - AssistCatalog.BLADE_WIDTH;
-        foreach (Area2D area in EnemyQuery.Near(GetWorld2D(), GlobalPosition, AssistCatalog.BLADE_RADIUS + AssistCatalog.BLADE_WIDTH, int.MaxValue))
+        foreach (Area2D area in EnemyQuery.Near(GetWorld2D(), GlobalPosition, AssistCatalog.BLADE_REACH, int.MaxValue))
         {
-            Vector2 to = area.GlobalPosition - GlobalPosition;
-            if (to.Length() < inner)
+            Vector2 offset = area.GlobalPosition - GlobalPosition;
+            if (!AssistCatalog.TouchesRotor(offset, _orbit))
             {
                 continue;
             }
             ((IBaseEnemy)area).TakeDamage(atk, DamageKind.Escort);
-            SparkBurst.Spawn(GetViewport(), area.GlobalPosition, _edge, count: 4, speed: 220f, lifetime: 0.2f,
-                direction: to.Normalized().Orthogonal(), spreadDeg: 60f);
+            SparkBurst.Spawn(GetViewport(), area.GlobalPosition, _edge, count: 5, speed: 260f, lifetime: 0.22f,
+                direction: offset.Normalized().Orthogonal(), spreadDeg: 70f);
         }
     }
 }
