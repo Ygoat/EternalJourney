@@ -159,12 +159,15 @@ public class SelectWeaponUILogicTest : TestClass
         shown.Marks[Index(WeaponType.Gatling)].Stands.ShouldBeFalse();
         shown.Marks[Index(WeaponType.Cold)].Stands.ShouldBeFalse();
         tabs!.Marks.ShouldContain(MarkTone.Detonation);
+        // 1つも起こせないうちは、起こし方を案内する
         shown.Synergies.ShouldBeEmpty();
+        shown.Hint.ShouldBe(SynergyTag.HINT);
 
         logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Flame)));
         SynergyTag formed = shown.Synergies.ShouldHaveSingleItem();
         formed.Tone.ShouldBe(MarkTone.Detonation);
         formed.Name.ShouldBe("熱衝撃");
+        shown.Hint.ShouldBeEmpty();
         formed.Detail.Body.ShouldContain("30倍");
         formed.Detail.Stats.ShouldHaveSingleItem().Value.ShouldBe("燃焼 Lv3 ＋ 凍結 Lv3");
 
@@ -183,20 +186,20 @@ public class SelectWeaponUILogicTest : TestClass
         using var repo = new GameRepo();
         var logic = Create(repo, out var last);
         int normal = Index(WeaponType.Normal);
-        last().Notes.ShouldAllBe(note => note.Length == 0);
+        last().SlotNames.ShouldAllBe(names => names.Count == 0);
 
-        string[] expected = { "左上装備済み", "左上右上装備済み", "左上右上左下装備済み", "全銃座に装備済み" };
-        foreach (string note in expected)
+        string[] expected = { "左上", "右上", "左下", "右下" };
+        for (int count = 1; count <= expected.Length; count++)
         {
             logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(normal));
-            last().Notes[normal].ShouldBe(note);
+            last().SlotNames[normal].ShouldBe(expected.Take(count));
         }
 
         // 左上だけを付け替える
         logic.Input(new SelectWeaponUILogic.Input.SlotPressed(0));
         logic.Input(new SelectWeaponUILogic.Input.WeaponPressed(Index(WeaponType.Cold)));
-        last().Notes[Index(WeaponType.Cold)].ShouldBe("左上装備済み");
-        last().Notes[normal].ShouldBe("右上左下右下装備済み");
+        last().SlotNames[Index(WeaponType.Cold)].ShouldBe(expected.Take(1));
+        last().SlotNames[normal].ShouldBe(expected.Skip(1));
         logic.Dispose();
     }
 

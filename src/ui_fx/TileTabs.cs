@@ -50,9 +50,9 @@ public interface ITileTabs : IVBoxContainer
     void SetMarks(IReadOnlyList<TileMark> marks);
 
     /// <summary>
-    /// タイルごとの、名前の上の短い文を付け替える（<see cref="TileTabs.NoteRise"/> を取った画面だけで使う）
+    /// タイルごとの、絵の中央に重ねる札を付け替える（<see cref="TileTabs.TagCenter"/> を決めた画面だけで使う）
     /// </summary>
-    void SetNotes(IReadOnlyList<string> notes);
+    void SetTags(IReadOnlyList<IReadOnlyList<string>> tags);
 }
 
 /// <summary>
@@ -103,10 +103,10 @@ public partial class TileTabs : VBoxContainer, ITileTabs
     public int IconHeight { get; set; }
 
     /// <summary>
-    /// 名前の上に短い文を出すとき、その下に空けておく名前の高さ（px）。0 なら文を出さない
+    /// 絵に札を重ねるとき、タイルの上端から札の中心までの高さ（px）。0 なら札を出さない
     /// </summary>
     [Export]
-    public float NoteRise { get; set; }
+    public float TagCenter { get; set; }
 
     /// <summary>
     /// タイルどうしの間隔（px）
@@ -158,16 +158,13 @@ public partial class TileTabs : VBoxContainer, ITileTabs
     private const float DOT_SIZE = 12f;
 
     /// <summary>
-    /// 名前の上の文の大きさ（入りきらないときは小さいほうを使う）
+    /// 絵に重ねる札どうしの間（px）と文字の大きさ、1行に並べる数
     /// </summary>
-    private const int NOTE_SIZE = 20;
+    private const int TAG_GAP = 4;
 
-    private const int NOTE_SMALL_SIZE = 16;
+    private const int TAG_FONT_SIZE = 20;
 
-    /// <summary>
-    /// 名前の上の文と、タイルの左右の端との間（px）
-    /// </summary>
-    private const float NOTE_MARGIN = 10f;
+    private const int TAGS_PER_ROW = 2;
 
     /// <summary>
     /// 左上の小さなアイコンの大きさと、タイルの角との間（px）
@@ -176,12 +173,10 @@ public partial class TileTabs : VBoxContainer, ITileTabs
 
     private const int BADGE_MARGIN = 10;
 
-    private static readonly Color NoteColor = new(0.5f, 1f, 0.62f);
-
     /// <summary>
-    /// 名前の上の文の下地（床の模様に文字が埋もれないようにする）
+    /// 絵に重ねる札の色
     /// </summary>
-    private static readonly StyleBoxFlat NotePlate = new() { BgColor = new Color(0.03f, 0.05f, 0.12f, 0.9f), AntiAliasing = false };
+    private static readonly Color TagColor = new(0.5f, 1f, 0.62f);
 
     private static readonly Color DotOn = new(1f, 0.84f, 0.3f);
 
@@ -190,7 +185,7 @@ public partial class TileTabs : VBoxContainer, ITileTabs
     private readonly List<Button> _tabs = new();
     private readonly List<Button> _tiles = new();
     private readonly List<Button> _turns = new();
-    private readonly List<Label> _notes = new();
+    private readonly List<VBoxContainer> _tags = new();
     private HBoxContainer _dots = default!;
 
     public void Build(TileSheet sheet)
@@ -198,7 +193,7 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         _tabs.Clear();
         _tiles.Clear();
         _turns.Clear();
-        _notes.Clear();
+        _tags.Clear();
         foreach (Node child in GetChildren())
         {
             RemoveChild(child);
@@ -259,16 +254,9 @@ public partial class TileTabs : VBoxContainer, ITileTabs
             {
                 TileName.Add(tile, view.Name, TileFontSize, view.Locked);
             }
-            if (NoteRise > 0f)
+            if (TagCenter > 0f)
             {
-                Label note = TileName.Add(tile, string.Empty, NOTE_SIZE, locked: false, NoteRise);
-                note.AddThemeColorOverride("font_color", NoteColor);
-                note.AddThemeConstantOverride("outline_size", 0);
-                note.AddThemeStyleboxOverride("normal", NotePlate);
-                note.OffsetLeft = NOTE_MARGIN;
-                note.OffsetRight = -NOTE_MARGIN;
-                note.Hide();
-                _notes.Add(note);
+                _tags.Add(AddTagStack(tile));
             }
             if (view.BadgePath.Length > 0)
             {
@@ -278,6 +266,21 @@ public partial class TileTabs : VBoxContainer, ITileTabs
             TileLock.Apply(tile, view.Locked, right: badged);
             _tiles.Add(tile);
         }
+    }
+
+    /// <summary>
+    /// 絵の中央に札を重ねる場所を作る（札の数が変わっても、中心の位置は動かない）
+    /// </summary>
+    private VBoxContainer AddTagStack(Button tile)
+    {
+        var center = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        tile.AddChild(center);
+        center.SetAnchorsAndOffsetsPreset(LayoutPreset.TopWide);
+        center.OffsetBottom = TagCenter * 2f;
+        var stack = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        stack.AddThemeConstantOverride("separation", TAG_GAP);
+        center.AddChild(stack);
+        return stack;
     }
 
     /// <summary>
@@ -382,15 +385,27 @@ public partial class TileTabs : VBoxContainer, ITileTabs
         }
     }
 
-    public void SetNotes(IReadOnlyList<string> notes)
+    public void SetTags(IReadOnlyList<IReadOnlyList<string>> tags)
     {
-        for (int i = 0; i < _notes.Count; i++)
+        for (int i = 0; i < _tags.Count; i++)
         {
-            _notes[i].Text = notes[i];
-            _notes[i].Visible = notes[i].Length > 0;
-            // 全角の文字は、文字サイズと同じ幅になる
-            bool fits = notes[i].Length * NOTE_SIZE <= TileSize.X - (NOTE_MARGIN * 2f);
-            _notes[i].AddThemeFontSizeOverride("font_size", fits ? NOTE_SIZE : NOTE_SMALL_SIZE);
+            foreach (Node old in _tags[i].GetChildren())
+            {
+                _tags[i].RemoveChild(old);
+                old.QueueFree();
+            }
+            foreach (string[] names in tags[i].Chunk(TAGS_PER_ROW))
+            {
+                var row = new HBoxContainer { Alignment = AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
+                row.AddThemeConstantOverride("separation", TAG_GAP);
+                foreach (string name in names)
+                {
+                    Label tag = TileMarks.Badge(name, TagColor);
+                    tag.AddThemeFontSizeOverride("font_size", TAG_FONT_SIZE);
+                    row.AddChild(tag);
+                }
+                _tags[i].AddChild(row);
+            }
         }
     }
 

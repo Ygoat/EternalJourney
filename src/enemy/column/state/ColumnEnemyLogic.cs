@@ -211,7 +211,8 @@ public abstract partial record ColumnEnemyState : LogicBlockState
             this.OnEnter(() =>
             {
                 _elapsed = 0f;
-                Output(new ColumnEnemyLogic.Output.WeaponEnabled(false));
+                // 近づく間も撃つ（画面に入りきるまでは、砲の側で止める）
+                Output(new ColumnEnemyLogic.Output.WeaponEnabled(true));
             });
         }
 

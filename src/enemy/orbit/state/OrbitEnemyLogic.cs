@@ -167,8 +167,8 @@ public abstract partial record OrbitEnemyState : LogicBlockState
     {
         public Approaching()
         {
-            // 周回に入るまでは攻撃しない
-            this.OnEnter(() => Output(new OrbitEnemyLogic.Output.WeaponEnabled(false)));
+            // 近づく間も撃つ（画面に入りきるまでは、砲の側で止める）
+            this.OnEnter(() => Output(new OrbitEnemyLogic.Output.WeaponEnabled(true)));
         }
 
         public Type On(in OrbitEnemyLogic.Input.PhysicsProcess input)
@@ -219,7 +219,6 @@ public abstract partial record OrbitEnemyState : LogicBlockState
                 _angle = OrbitMath.AngleOf(
                     Get<IShip>().CenterMarker.GlobalPosition,
                     Get<IOrbitEnemy>().GlobalPosition);
-                Output(new OrbitEnemyLogic.Output.WeaponEnabled(true));
             });
         }
 

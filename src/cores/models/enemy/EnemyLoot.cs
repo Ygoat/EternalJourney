@@ -86,22 +86,28 @@ public static class EnemyLoot
         [EnemyKind.Leech] = new(Scrap: new(1), Energy: new(0, 1)),
         [EnemyKind.Guardian] = new(Scrap: new(0, 2), Energy: new(0, 1)),
         [EnemyKind.Lancer] = new(Scrap: new(1, 1), Energy: new(0, 2)),
+        [EnemyKind.Gatler] = new(Scrap: new(0, 1), Energy: new(0, 1)),
+        [EnemyKind.Battery] = new(Scrap: new(0, 2), Energy: new(0, 1)),
+        [EnemyKind.Runner] = new(Scrap: new(1), Energy: new(0, 1)),
+        [EnemyKind.Spiral] = new(Scrap: new(2), Energy: new(1, 1)),
+        [EnemyKind.Bulwark] = new(Scrap: new(1, 2), Energy: new(0, 1)),
+        [EnemyKind.Regenerator] = new(Scrap: new(2), Energy: new(0, 2)),
     };
 
     /// <summary>
     /// 群れの小さな敵がリペアコアを落とす確率（数が多いので低くする）
     /// </summary>
-    public const float SWARM_REPAIR = 0.05f;
+    public const float SWARM_REPAIR = 0.045f;
 
     /// <summary>
     /// ふつうの敵がリペアコアを落とす確率
     /// </summary>
-    public const float REPAIR = 0.12f;
+    public const float REPAIR = 0.108f;
 
     /// <summary>
     /// 重い敵がリペアコアを落とす確率
     /// </summary>
-    public const float HEAVY_REPAIR = 0.3f;
+    public const float HEAVY_REPAIR = 0.27f;
 
     /// <summary>
     /// リペアコアを落とす確率と大きさ（ボスは必ず大きいものを落とす）
@@ -111,7 +117,7 @@ public static class EnemyLoot
         _ when isBoss => (1f, PickupSize.Large),
         null => (0.5f, PickupSize.Medium),
         EnemyKind.Swarm or EnemyKind.Squad or EnemyKind.Fragment => (SWARM_REPAIR, PickupSize.Small),
-        EnemyKind.Heavy or EnemyKind.Guardian => (HEAVY_REPAIR, PickupSize.Medium),
+        EnemyKind.Heavy or EnemyKind.Guardian or EnemyKind.Battery or EnemyKind.Bulwark => (HEAVY_REPAIR, PickupSize.Medium),
         _ => (REPAIR, PickupSize.Small),
     };
 

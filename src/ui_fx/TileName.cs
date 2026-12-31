@@ -22,8 +22,7 @@ public static class TileName
     /// <param name="text">名前</param>
     /// <param name="fontSize">文字サイズ</param>
     /// <param name="locked">まだ解放していないか</param>
-    /// <param name="below">下に空けておく高さ（px）</param>
-    public static Label Add(Button tile, string text, int fontSize, bool locked, float below = 0f)
+    public static Label Add(Button tile, string text, int fontSize, bool locked)
     {
         var name = new Label
         {
@@ -38,8 +37,8 @@ public static class TileName
         }
         tile.AddChild(name);
         name.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-        name.OffsetTop -= BOTTOM + below;
-        name.OffsetBottom -= BOTTOM + below;
+        name.OffsetTop -= BOTTOM;
+        name.OffsetBottom -= BOTTOM;
         return name;
     }
 }

@@ -137,12 +137,12 @@ public partial class SelectWeaponUI : Control, ISelectWeaponUI
             .OnOutput((in SelectWeaponUILogic.Output.SynergyChanged output) =>
             {
                 WeaponTabs.SetMarks(output.Marks);
-                SynergyTags.Show(output.Synergies);
+                SynergyTags.Show(output.Synergies, output.Hint);
             })
             .OnOutput((in SelectWeaponUILogic.Output.SelectionChanged output) =>
             {
                 WeaponTabs.SetSelected(output.Equipped);
-                WeaponTabs.SetNotes(output.Notes);
+                WeaponTabs.SetTags(output.SlotNames);
                 IButton[] slots = SlotButtons;
                 ITextureRect[] statuses = SlotStatuses;
                 for (int i = 0; i < slots.Length && i < output.Slots.Count; i++)

@@ -483,6 +483,92 @@ def enemy_leech():
     for sx in (-1, 1):
         ball(sx * 3.0, -1.4, 7.4, 1.1, 1.1, 1.2, "gpurple")
 
+def enemy_gatler():
+    """速射機: 丸い弾倉を2つ抱え、束ねた砲身を前へ突き出す"""
+    both(poly, [(4, -12), (10, -13), (13, -6), (12, 3), (8, 6), (4, 4)], 0, 5.6, "orange", 1.6)
+    for sx in (-1, 1):
+        cyl(sx * 9.4, -4, 4.6, 4, 9, "steel", 1.0, n=16)
+        cyl(sx * 9.4, -4, 2.2, 9, 10.4, "gorange", 0.4, n=12)
+        x0, x1 = span(sx, 3, 7)
+        box(x0, -16, x1, -11.6, 0, 5, "steel", 0.8)
+    poly([(-5, -13), (5, -13), (6, -4), (4.6, 5), (-4.6, 5), (-6, -4)], 0, 8.4, "orange", 2.0)
+    box(-3, -10, 3, -5, 8.4, 10.4, "bone", 0.8)
+    for x in (-2.6, 0, 2.6):
+        box(x - 1.0, 4, x + 1.0, 15.4, 2, 6.4, "steel", 0.5)
+    box(-4.2, 9, 4.2, 11, 1.6, 7.2, "bone", 0.5)
+    ball(0, 0, 8, 2.2, 2.2, 2.6, "gorange")
+
+def enemy_battery():
+    """砲列機: 横に長い砲台。4門の砲を並べる"""
+    poly([(-21, -8), (-17, -12), (17, -12), (21, -8), (21, 3), (17, 7), (-17, 7), (-21, 3)], 0, 6.4, "red", 2.0)
+    for k in range(4):
+        x = -15.6 + k * 10.4
+        box(x - 4, -9, x + 4, 4, 6.4, 9, "bone", 1.0)
+        box(x - 1.7, 1, x + 1.7, 13.4, 3, 7.6, "steel", 0.7)
+        box(x - 2.3, 11, x + 2.3, 13.8, 2.6, 8, "bone", 0.4)
+        box(x - 1.8, -6.4, x + 1.8, -4.6, 9, 10, "gred", 0.2)
+    for sx in (-1, 1):
+        x0, x1 = span(sx, 7, 13)
+        box(x0, -15.4, x1, -11, 0, 5, "steel", 0.8)
+    ball(0, -2.4, 8, 1.8, 1.8, 2.4, "gred")
+
+def enemy_runner():
+    """疾走機: 針のように細い胴と、後ろへ反った大きな推進器"""
+    poly([(0, 14), (2.8, 5), (3.4, -6), (-3.4, -6), (-2.8, 5)], 0, 6, "green", 1.6)
+    both(poly, [(2.6, 2), (10.6, -8), (11, -13.4), (7.4, -10), (3, -6)], 0, 4, "green", 1.0)
+    both(poly, [(4.4, -2.4), (8.6, -8), (8.4, -9.4), (4.4, -5.6)], 4, 5.2, "bone", 0.4)
+    ball(0, 4.6, 5, 1.4, 3.2, 2.6, "ggreen")
+    box(-1.4, -5, 1.4, 0.4, 6, 7.2, "bone", 0.4)
+    for sx in (-1, 1):
+        x0, x1 = span(sx, 1, 4.4)
+        box(x0, -14, x1, -6.4, 0, 5, "steel", 0.8)
+        box(x0 + 0.6, -14.4, x1 - 0.6, -13, 1, 4, "ggreen", 0.2)
+
+def enemy_spiral():
+    """渦巻機: 3枚の曲がった羽を持つ風車"""
+    for k in range(3):
+        a = k * math.tau / 3 + 0.5
+        def at(r, t):
+            return (r * math.cos(a + t), r * math.sin(a + t))
+        poly([at(3, -0.9), at(8.4, -0.6), at(12.8, 0.05), at(13.6, 0.95), at(10, 0.8), at(6, 0.95), at(3, 1.1)], 0, 5, "purple", 1.2)
+        poly([at(6, -0.3), at(9.8, -0.1), at(11.6, 0.5), at(8.4, 0.5), at(6, 0.4)], 5, 6.2, "bone", 0.4)
+        x, y = at(12.0, 0.86)
+        cyl(x, y, 1.0, 4, 6.4, "gpurple", 0.2, n=8)
+    ball(0, 0, 3, 4.8, 4.8, 5.4, "purple")
+    tube(0, 0, 2.6, 4.0, 7, 9, "steel", 0.4, n=20)
+    ball(0, 0, 7, 2.2, 2.2, 3, "gpurple")
+
+def enemy_bulwark():
+    """重殻機: 六角の殻を何枚も重ねた、岩のような塊"""
+    poly(circle(0, 0, 19.6, 8, math.pi / 8), 0, 6, "steel", 2.4)
+    for k in range(6):
+        a = k * math.tau / 6 + math.pi / 6
+        poly(circle(12.2 * math.cos(a), 12.2 * math.sin(a), 7.0, 6, a), 5, 10.4, "bone", 1.8)
+        cyl(12.2 * math.cos(a), 12.2 * math.sin(a), 1.7, 10, 11.4, "steel", 0.4, n=6)
+    poly(circle(0, 0, 8.4, 6, 0), 5, 13, "bone", 2.2)
+    poly(circle(0, 0, 4.6, 6, 0), 13, 14.6, "red", 0.8)
+    ball(0, 0, 14, 2.2, 2.2, 2.2, "gred")
+    for k in range(6):
+        a = k * math.tau / 6
+        rod(7.6 * math.cos(a), 7.6 * math.sin(a), 17 * math.cos(a), 17 * math.sin(a), 0.6, 6.4, "gred")
+
+def enemy_regenerator():
+    """再生機: 脈打つ緑の核を、開いた4枚の殻が包む"""
+    ball(0, 0, 2, 9.4, 9.4, 7, "green")
+    for k in range(4):
+        a = k * math.tau / 4 + math.pi / 4
+        c, s = math.cos(a), math.sin(a)
+        def at(r, w):
+            return (r * c - w * s, r * s + w * c)
+        poly([at(5.4, -4), at(11, -6.4), at(15.4, -3), at(15.4, 3), at(11, 6.4), at(5.4, 4)], 0, 8, "bone", 1.8)
+        poly([at(8.4, -2.6), at(12.6, -2), at(12.6, 2), at(8.4, 2.6)], 8, 9.4, "green", 0.6)
+    ball(0, 0, 6, 5, 5, 5.6, "ggreen")
+    box(-1.2, -9.6, 1.2, 9.6, 4, 7.4, "ggreen", 0.4)
+    box(-9.6, -1.2, 9.6, 1.2, 4, 7.4, "ggreen", 0.4)
+    for sx in (-1, 1):
+        x0, x1 = span(sx, 2, 5)
+        box(x0, -14.6, x1, -8, 0, 4.6, "steel", 0.7)
+
 def gun_normal():
     """通常砲: 短い二段の砲身。砲口は下"""
     box(-4.5, -8, 4.5, 1, 0, 6, "hull", 1.4)
@@ -664,6 +750,12 @@ MODELS = {
     "enemy_fragment": (14, 16, enemy_fragment, 0.6),
     "enemy_lancer": (34, 42, enemy_lancer, 0.6),
     "enemy_leech": (26, 26, enemy_leech, 0.6),
+    "enemy_gatler": (32, 34, enemy_gatler, 0.6),
+    "enemy_battery": (46, 32, enemy_battery, 0.6),
+    "enemy_runner": (26, 30, enemy_runner, 0.6),
+    "enemy_spiral": (30, 30, enemy_spiral, 0.6),
+    "enemy_bulwark": (44, 44, enemy_bulwark, 0.6),
+    "enemy_regenerator": (36, 38, enemy_regenerator, 0.6),
     "gun_penetrate": (14, 28, gun_penetrate, 0.6),
     "gun_explosion": (14, 26, gun_explosion, 0.6),
     "gun_laser": (14, 28, gun_laser, 0.6),

@@ -114,6 +114,10 @@ class LancerEnemy {
     光線砲機
 }
 
+class RegeneratorEnemy {
+    再生機
+}
+
 class LeechEnemy {
     吸着機
 }
@@ -160,6 +164,7 @@ BaseEnemy <|-- StandardEnemy
 StandardEnemy <|-- GuardianEnemy
 StandardEnemy <|-- LancerEnemy
 StandardEnemy <|-- LeechEnemy
+StandardEnemy <|-- RegeneratorEnemy
 StandardEnemy <|-- BarrageEnemy
 StandardEnemy <|-- SummonerEnemy
 StandardEnemy <|-- CitadelEnemy
@@ -305,10 +310,17 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 吸着 | 1 | 3% | 奪った SP を返す |
 | 盾持ち | 6 | 3% | 盾と装甲のぶん部品が多い |
 | 光線砲 | 4 | 6% | 動力を多く積む |
+| 疾走 | 1 | 3% | |
+| 渦巻 | 2 | 4% | |
+| 速射 | 3 | 3% | |
+| 砲列 | 6 | 3% | 砲と装甲のぶん部品が多い |
+| 重殻 | 7 | 3% | 殻のぶん部品が多い |
+| 再生 | 2 | 6% | 修復の動力を多く積む |
 | ボスの部位 | 6 | 9% | |
 | ボス | 27 | 36% | 大きいものを中心にばらまく |
 
 - 落ちたものは `src/pickup/`（`Pickup` 1つで両方を扱い、`Kind` で分ける）。落とす役は `src/pickup_factory/`
+- リペアコアだけは抽選で落ちる。確率は小さな敵 4.5%、ふつうの敵 10.8%、重い敵（重装・盾持ち・砲列・重殻）27%、ボスの部位 50%、ボスは必ず（`EnemyLoot.RepairOf`）
 - 磁気パルスか船体に触れると回収される。強化なしでは3割ほど取りこぼし、格納庫の「回収装置」と研究の「回収範囲拡大」でパルスが広がると減る
 - 表の SP は脅威レベル0での値。レベルが上がると倒す敵が増えるので、1個で溜まる量を減らし、SPスキルがおよそ1分に1回になるようにしている（`EnemyWave.SpGainMultiplier`）
 - 画面の半分より下で倒したときは、真上へ跳ね飛ばす（`PickupFlight`）。高さは船尾から船首の少し上までのランダムで、船体に着けばその場で回収、ほかの所に着けば流れ始める。勢いが緩んだ後はパルスでも集まる
@@ -326,12 +338,38 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 光線砲機 | `18_LancerEnemy.tscn` | 6 | 2.6秒溜めてから 0.9秒の強い光線を撃つ。溜めている間に予告線が出る |
 | 吸着機 | `19_LeechEnemy.tscn` | 4 | 船体に取り付き、HP と SP ゲージを減らし続ける。バリアと混乱の間は奪えない |
 
+### 掛け合わせが効く雑魚
+
+特定の掛け合わせを積んだ構成が活きるように、2体ずつ用意してある。どれも防御か耐久が高く、直撃だけでは倒しにくい。
+
+| 効く掛け合わせ | 敵 | シーン | 出始める脅威レベル | 効く理由 |
+| --- | --- | --- | --- | --- |
+| 延焼（撃つたびに傷つく） | 速射機 | `28_GatlerEnemy.tscn` | 4 | 防御 90。船のそばに居座り、0.14 秒ごとに撃ち続ける |
+| 延焼 | 砲列機 | `29_BatteryEnemy.tscn` | 6 | 防御 110。4門の砲がそれぞれ撃つ |
+| 崩壊（動くたびに傷つく） | 疾走機 | `30_RunnerEnemy.tscn` | 3 | 速いジグザグで走り、進んだ距離の2倍以上を動く（`ZigzagMovementStrategy`） |
+| 崩壊 | 渦巻機 | `31_SpiralEnemy.tscn` | 4 | 画面に沿った縦長の輪を回りながら近づき、24 秒で去る（`SpiralMovementStrategy`） |
+| 粉砕（最大HPの割合で砕く） | 重殻機 | `32_BulwarkEnemy.tscn` | 6 | 耐久 150。雑魚でいちばん高い |
+| 粉砕 | 再生機 | `33_RegeneratorEnemy.tscn` | 5 | 傷ついている間、1秒に最大耐久の 5% が直る（`src/enemy/regenerator/`） |
+
+- 図鑑の説明文に、効く掛け合わせの名前を書いておく
+
+### 作りの決まり（雑魚）
+
 - 編隊・分裂体は `StandardEnemy` のまま、移動戦略（`SquadMovementStrategy`・`ScatterMovementStrategy`）だけで動く。何番目かは `IMovementStrategy.SetFormation` で受け取る
 - 盾・溜め・取り付きのように状態を持つ敵は、ボスと同じく `src/enemy/{型}/state/` に専用の LogicBlock を置く
 - 分裂の組み合わせは `EnemyWave.SplitOf` で決める。`EnemySpawner` が撃破を受けて `EnemyFactory.SpawnAt`（決まった位置へすぐに出す）で出す
 - 船の武器は、レーダーの中の `DrawsFire` の敵を先に狙い、その中では近い順に狙う（`Radar`）
 - 光線など弾以外の攻撃は、`IBattleRepo.NotifyShieldStruck` で当たった位置を伝えると、船のシールドが光る
 - 盾の絵は `EnemyShield`（`src/enemy/base/`）。盾持ち機と母艦で使う
+
+### 撃ち始める場所
+
+敵の砲は、機体が**画面に入りきったら**撃ち始め、中心が画面の外へ出たら止まる（`EnemyFireZone`。結果は `IBaseEnemy.InFireZone`）。
+
+- 船を探す範囲は画面全体より広くしてある（`EnemyFireZone.RANGE_SCALE`）。船との距離では決めない
+- 狙いは画面の外にいる間から付けておく
+- 半径は機体の絵の大きさから決まる。大きすぎて画面に入りきらない敵を作ると一度も撃たないので、ボスを足したら `NewEnemySceneTest` の一覧にも足す
+- 光線砲・ボスの兵装・ビームは、それぞれのロジックの時間割で撃つ（この決まりは掛からない）
 
 ---
 
@@ -428,6 +466,7 @@ MovementStrategyFactory ..> IMovementStrategy : 生成
 | 小惑星帯・強化レベル5 | 18〜20 分（4構成） |
 | 墓場（強化レベル6）・敵要塞（9） | 構成の向き不向きが大きく、3〜21 分 |
 
+- 敵全体の硬さは `EnemyWave.HP_BASE`（ボスも含めて 1.1 倍）で変える
 - 脅威レベルは60秒ごとに上がる。LV 16 まではゆるやかで、その先は1レベルごとに耐久と攻撃力が 1.2 倍になり、20分前後で終わりが来る（`EnemyWave.ENDLESS_LEVEL`・`ENDLESS_GROWTH`）
 - 序盤の伸びを急にすると、強化なしの構成が7〜9分（3〜4体目のボスのころ）で落ちる。1試合ごとの差が大きいので、同じ構成を8試合ほど走らせて比べる
 - 武器の威力は `WeaponCatalog` の `AtkMultiplier` で変える。弾や武器のシーンは敵も使うので、そちらは触らない

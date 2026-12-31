@@ -1,7 +1,7 @@
 {
   "gauge": {
-    "lv2Threshold": 30,
-    "lv3Threshold": 50,
+    "lv2Threshold": 40,
+    "lv3Threshold": 100,
     "lv3GrowthRate": 1.5,
     "resetValue": 10,
     "minValueOnHit": 1,
@@ -18,7 +18,7 @@
     "shockBonusPerHit": 0.1,
     "shockMaxMultiplier": 2.0,
     "armorBreakReferenceDamage": 10,
-    "armorBreakMinMultiplier": 1.2,
+    "armorBreakMinMultiplier": 0.5,
     "armorBreakMaxMultiplier": 3.0,
     "controlBonusPerElement": 0.5,
     "controlMaxMultiplier": 3.0
@@ -46,7 +46,7 @@
   },
   "infection": {
     "bulletValue": 10,
-    "deathValue": 40,
+    "deathValue": 60,
     "deathRadius": 200
   },
   "reactions": {
@@ -93,7 +93,7 @@
       "lv3Duration": 5.0,
       "forcedLv3Duration": 4.0,
       "dominateDuration": 2.5,
-      "lv3ThresholdMax": 100,
+      "lv3ThresholdMax": 200,
       "halfGainDuration": 5.0,
       "sameReactionInterval": 6.0,
       "detonationInterval": 2.0,
@@ -103,24 +103,24 @@
       "haltInterval": 20.0,
       "haltStopsMovement": false,
       "hpDamageScale": 0.1,
-      "controlValueMax": 49
+      "controlValueMax": 99
     }
   },
   "weapons": {
-    "Normal":         { "gain": 10, "power": 1.0 },
-    "CorrosionLaser": { "gain": 22, "power": 1.8 },
+    "Normal":         { "gain": 8,  "power": 1.0 },
+    "CorrosionLaser": { "gain": 7,  "power": 1.8 },
     "Toxic":          { "gain": 14, "power": 1.15 },
-    "Flame":          { "gain": 15, "power": 0.8 },
+    "Flame":          { "gain": 11, "power": 0.8 },
     "Napalm":         { "gain": 35, "power": 0.7 },
-    "PlasmaTorch":    { "gain": 13, "power": 0.5 },
-    "Cold":           { "gain": 20, "power": 2.0 },
+    "PlasmaTorch":    { "gain": 5,  "power": 0.5 },
+    "Cold":           { "gain": 16, "power": 2.0 },
     "CryoBomb":       { "gain": 55, "power": 2.5 },
-    "FreezeLaser":    { "gain": 28, "power": 1.2 },
+    "FreezeLaser":    { "gain": 7,  "power": 1.2 },
     "Thunder":        { "gain": 20, "power": 1.5 },
-    "Tesla":          { "gain": 15, "power": 1.0 },
+    "Tesla":          { "gain": 4,  "power": 1.0 },
     "Penetrate":      { "gain": 12, "power": 1.0 },
     "Scatter":        { "gain": 14, "power": 1.0 },
-    "Sniper":         { "gain": 60, "power": 1.8 },
+    "Sniper":         { "gain": 40, "power": 1.8 },
     "Virus":          { "gain": 12, "power": 1.0 }
   },
   "special": { "power": 6 },

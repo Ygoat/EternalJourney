@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bw8kc5hwarjxw" path="res://src/enemy/standard/StandardEnemy.tscn" id="1_base"]
+[ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
+[ext_resource type="Script" path="res://src/enemy/strategies/movement/HoverMovementStrategyResource.cs" id="3_move"]
+[ext_resource type="PackedScene" path="res://src/weapon/09_GatlingWeapon.tscn" id="4_gun"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_gatler.tres" id="px_body"]
+[ext_resource type="Texture2D" path="res://assets/pixel/enemy_gatler_g.png" id="px_glow"]
+[ext_resource type="Material" path="res://assets/pixel/glow_material.tres" id="px_glowmat"]
+[ext_resource type="Texture2D" path="res://assets/pixel/gun_enemy.tres" id="px_gun"]
+
+[sub_resource type="Resource" id="Resource_move"]
+script = ExtResource("3_move")
+HoverDistance = 185.0
+SwaySpeed = 0.4
+SwayFrequency = 0.6
+
+[sub_resource type="Resource" id="Resource_status"]
+resource_local_to_scene = true
+script = ExtResource("2_status")
+MaxDur = 42.0
+CurrentDur = 42.0
+Atk = 1.2
+Spd = 0.9
+Def = 90.0
+Size = 1.5
+
+[sub_resource type="Resource" id="Resource_gun"]
+script = ExtResource("2_status")
+MaxDur = 0.0
+CurrentDur = 0.0
+Atk = 0.0
+Spd = 0.14
+Def = 0.0
+Size = 0.0
+
+[sub_resource type="RectangleShape2D" id="Shape_body"]
+size = Vector2(52, 62)
+
+[node name="28_GatlerEnemy" instance=ExtResource("1_base")]
+Kind = 15
+ExplosionRadius = 90.0
+ExplosionDamage = 10.0
+BodyRadius = 34.0
+ScoreValue = 60
+MovementStrategyResource = SubResource("Resource_move")
+Status = SubResource("Resource_status")
+
+[node name="Sprite2D" parent="." index="0"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("px_body")
+
+[node name="PixelGlow" type="Sprite2D" parent="Sprite2D"]
+texture_filter = 2
+material = ExtResource("px_glowmat")
+texture = ExtResource("px_glow")
+
+[node name="EnemyDamageVisual" parent="Sprite2D" index="0"]
+scale = Vector2(0.3, 0.3)
+
+[node name="Thruster" parent="Sprite2D" index="1"]
+position = Vector2(0, -14)
+scale = Vector2(0.4, 0.36)
+
+[node name="CollisionShape2D" parent="." index="2"]
+position = Vector2(0, 0)
+shape = SubResource("Shape_body")
+
+[node name="09_GatlingWeapon" parent="." instance=ExtResource("4_gun")]
+position = Vector2(18, 0)
+Status = SubResource("Resource_gun")
+SpreadDeg = 9.0
+BulletScale = 0.7
+ShipDamageRate = 0.35
+
+[node name="Sprite2D" parent="09_GatlingWeapon"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun")
+
+[node name="TwinWeapon" parent="." instance=ExtResource("4_gun")]
+visible = false
+position = Vector2(18, 0)
+Status = SubResource("Resource_gun")
+SpreadDeg = 9.0
+BulletScale = 0.7
+ShipDamageRate = 0.35
+
+[node name="Sprite2D" parent="TwinWeapon"]
+light_mask = 2
+texture_filter = 1
+scale = Vector2(2, 2)
+offset = Vector2(0, 2)
+texture = ExtResource("px_gun")
+
+[editable path="09_GatlingWeapon"]
+[editable path="TwinWeapon"]
