@@ -27,6 +27,11 @@ public enum MenuChoice
     Codex,
     Options,
     Quit,
+
+    /// <summary>
+    /// デバッグモードで、選択画面から始める
+    /// </summary>
+    Debug,
 }
 
 /// <summary>
@@ -48,6 +53,7 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         Set(new MenuState.LogoIntro());
         Set(new MenuState.ButtonsIntro());
         Set(new MenuState.Ready());
+        Set(new MenuState.Departing());
     }
 
     /// <summary>
@@ -84,6 +90,11 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// ボタンを押した
         /// </summary>
         public readonly record struct ButtonPressed(MenuChoice Button);
+
+        /// <summary>
+        /// デモの自機が画面の外へ飛び去った
+        /// </summary>
+        public readonly record struct ShipDeparted;
     }
 
     /// <summary>
@@ -131,6 +142,11 @@ public partial class MenuLogic : LogicBlock, IMenuLogic
         /// 背景のデモ戦闘を始める
         /// </summary>
         public readonly record struct StartDemo;
+
+        /// <summary>
+        /// ロゴとボタンをフェードアウトし、デモの自機を発進させる
+        /// </summary>
+        public readonly record struct Depart;
     }
 
     /// <summary>
@@ -182,7 +198,8 @@ public abstract partial record MenuState : LogicBlockState
         IAppRepo appRepo = Get<IAppRepo>();
         switch (button)
         {
-            case MenuChoice.Start:
+            case MenuChoice.Debug:
+                appRepo.StartDebugMode();
                 appRepo.RequestLaunch(GameEntry.SelectLoadout);
                 break;
             case MenuChoice.QuickStart:
@@ -255,6 +272,10 @@ public abstract partial record MenuState : LogicBlockState
 
         public Type On(in MenuLogic.Input.ButtonPressed input)
         {
+            if (input.Button == MenuChoice.Start)
+            {
+                return To<Departing>();
+            }
             Output(new MenuLogic.Output.ShowAllNow());
             Open(input.Button);
             return To<Ready>();
@@ -292,7 +313,28 @@ public abstract partial record MenuState : LogicBlockState
 
         public Type On(in MenuLogic.Input.ButtonPressed input)
         {
+            if (input.Button == MenuChoice.Start)
+            {
+                return To<Departing>();
+            }
             Open(input.Button);
+            return ToSelf();
+        }
+    }
+
+    /// <summary>
+    /// 出発の演出中（ほかのボタンは受け付けない）。自機が飛び去ったら選択画面へ移る
+    /// </summary>
+    public record Departing : Showing, IGet<MenuLogic.Input.ShipDeparted>
+    {
+        public Departing()
+        {
+            this.OnEnter(() => Output(new MenuLogic.Output.Depart()));
+        }
+
+        public Type On(in MenuLogic.Input.ShipDeparted input)
+        {
+            Get<IAppRepo>().RequestLaunch(GameEntry.SelectLoadout);
             return ToSelf();
         }
     }

@@ -236,6 +236,19 @@ public interface IAppRepo : IDisposable
     event Action<GameEntry>? LaunchRequested;
 
     /// <summary>
+    /// 画面の切り替えの演出を求められた時に発火するイベント（隠し方と、隠れたら行うこと）
+    /// </summary>
+    event Action<ScreenCover, Action>? TransitionRequested;
+
+    /// <summary>
+    /// 画面を隠し、隠れている間に中身を入れ替えてから開く。
+    /// 前の切り替えで画面が隠れきるまでに求めた分は捨てられる。演出する画面がなければ、すぐに入れ替える
+    /// </summary>
+    /// <param name="cover">隠し方</param>
+    /// <param name="covered">隠れたら行うこと</param>
+    void PlayTransition(ScreenCover cover, Action covered);
+
+    /// <summary>
     /// 出撃を求める（前回の構成のまま出るか、選択画面から始めるかを添える）
     /// </summary>
     void RequestLaunch(GameEntry entry);
@@ -347,6 +360,24 @@ public class AppRepo : IAppRepo
     /// <inheritdoc/>
     /// </summary>
     public void RequestLaunch(GameEntry entry) => LaunchRequested?.Invoke(entry);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<ScreenCover, Action>? TransitionRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void PlayTransition(ScreenCover cover, Action covered)
+    {
+        if (TransitionRequested is null)
+        {
+            covered();
+            return;
+        }
+        TransitionRequested(cover, covered);
+    }
 
     /// <summary>
     /// <inheritdoc/>

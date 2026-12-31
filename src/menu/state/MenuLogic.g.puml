@@ -3,17 +3,21 @@ state "MenuState" as EternalJourney_Menu_State_MenuState {
   state "Inactive" as EternalJourney_Menu_State_MenuState_Inactive
   state "Showing" as EternalJourney_Menu_State_MenuState_Showing {
     state "ButtonsIntro" as EternalJourney_Menu_State_MenuState_ButtonsIntro
+    state "Departing" as EternalJourney_Menu_State_MenuState_Departing
     state "LogoIntro" as EternalJourney_Menu_State_MenuState_LogoIntro
     state "Ready" as EternalJourney_Menu_State_MenuState_Ready
   }
 }
 
+EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Departing : ButtonPressed
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : ButtonPressed
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : ButtonsShown
 EternalJourney_Menu_State_MenuState_ButtonsIntro --> EternalJourney_Menu_State_MenuState_Ready : Skip
+EternalJourney_Menu_State_MenuState_Departing --> EternalJourney_Menu_State_MenuState_Departing : ShipDeparted
 EternalJourney_Menu_State_MenuState_Inactive --> EternalJourney_Menu_State_MenuState_LogoIntro : Shown
 EternalJourney_Menu_State_MenuState_LogoIntro --> EternalJourney_Menu_State_MenuState_ButtonsIntro : LogoShown
 EternalJourney_Menu_State_MenuState_LogoIntro --> EternalJourney_Menu_State_MenuState_Ready : Skip
+EternalJourney_Menu_State_MenuState_Ready --> EternalJourney_Menu_State_MenuState_Departing : ButtonPressed
 EternalJourney_Menu_State_MenuState_Ready --> EternalJourney_Menu_State_MenuState_Ready : ButtonPressed
 EternalJourney_Menu_State_MenuState_Showing --> EternalJourney_Menu_State_MenuState_Inactive : Hidden
 
@@ -21,6 +25,7 @@ EternalJourney_Menu_State_MenuState : NotifyProgress() → ClaimableChanged, Cor
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnButtonPressed → ShowAllNow
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnEnter → FadeInButtons
 EternalJourney_Menu_State_MenuState_ButtonsIntro : OnSkip → ShowAllNow
+EternalJourney_Menu_State_MenuState_Departing : OnEnter → Depart
 EternalJourney_Menu_State_MenuState_Inactive : OnEnter → Reset
 EternalJourney_Menu_State_MenuState_LogoIntro : OnEnter → FadeInLogo
 EternalJourney_Menu_State_MenuState_LogoIntro : OnSkip → ShowAllNow

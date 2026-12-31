@@ -236,4 +236,67 @@ public class TitleDemoLogicTest : TestClass
         rec.EnemyShots.ShouldNotContain(id => passers.Contains(id));
         logic.Dispose();
     }
+
+    /// <summary>
+    /// 戦闘中に出発すると、0.3秒後に一掃し、その0.5秒後に飛び去る
+    /// </summary>
+    [Test]
+    public void DepartingSweepsTheEnemiesThenLeaves()
+    {
+        var rec = new Recorder();
+        TitleDemoLogic logic = Create(rec);
+        var steps = new List<string>();
+        logic.Bind()
+            .OnOutput((in TitleDemoLogic.Output.Blast _) => steps.Add("Blast"))
+            .OnOutput((in TitleDemoLogic.Output.ShipLeave o) => steps.Add(o.To.Y < 0f ? "Up" : "Down"))
+            .OnOutput((in TitleDemoLogic.Output.Departed _) => steps.Add("Departed"));
+        logic.Input(new TitleDemoLogic.Input.Begin());
+        logic.Input(new TitleDemoLogic.Input.ShipArrived());
+        Run(logic, 3f);
+        int spawned = rec.Spawned.Count;
+
+        logic.Input(new TitleDemoLogic.Input.Depart());
+        Run(logic, 0.25f, 0.05f);
+        steps.ShouldBeEmpty();
+        Run(logic, 0.1f, 0.05f);
+        steps.ShouldBe(new[] { "Blast" });
+        Run(logic, 0.4f, 0.05f);
+        steps.Count.ShouldBe(1);
+        Run(logic, 0.15f, 0.05f);
+        steps.ShouldBe(new[] { "Blast", "Up" });
+
+        logic.Input(new TitleDemoLogic.Input.ShipGone());
+        steps[^1].ShouldBe("Departed");
+        // 出発してからは、もう敵を出さない
+        Run(logic, 5f);
+        rec.Spawned.Count.ShouldBe(spawned);
+        logic.Input(new TitleDemoLogic.Input.Stop());
+        logic.State.ShouldBeOfType<TitleDemoState.Idle>();
+        logic.Dispose();
+    }
+
+    /// <summary>
+    /// 自機が出そろう前に出発したら、一掃せずにそのまま飛び去る
+    /// </summary>
+    [Test]
+    public void DepartingEarlySkipsTheBlast()
+    {
+        var logic = Create(new Recorder());
+        int placed = 0, blasts = 0, left = 0;
+        logic.Bind()
+            .OnOutput((in TitleDemoLogic.Output.PlaceShip o) => placed += o.At == Settings.ShipFrom ? 1 : 0)
+            .OnOutput((in TitleDemoLogic.Output.Blast _) => blasts++)
+            .OnOutput((in TitleDemoLogic.Output.ShipLeave _) => left++);
+
+        logic.Input(new TitleDemoLogic.Input.Depart());
+        (placed, left).ShouldBe((1, 1));
+        logic.Input(new TitleDemoLogic.Input.Stop());
+
+        logic.Input(new TitleDemoLogic.Input.Begin());
+        logic.Input(new TitleDemoLogic.Input.Depart());
+        // 登場の途中なら、今いる位置から飛び去る
+        (placed, left).ShouldBe((1, 2));
+        blasts.ShouldBe(0);
+        logic.Dispose();
+    }
 }

@@ -7,6 +7,7 @@ from PIL import Image, ImageChops, ImageDraw
 import arsenal_icons
 import bay
 import buttons
+import door
 
 DOT = 2
 W, G = (255, 255, 255, 255), (176, 186, 208, 255)   # アイコンの明部と影（テーマの文字色を掛ける）
@@ -246,6 +247,7 @@ if __name__ == "__main__":
     os.makedirs(ui, exist_ok=True)
     buttons.build(ui, save)
     bay.build(ui, save)
+    door.build(ui, save)
     save(panel(), f"{ui}/panel.png")
     save(bar(12, "0a1030", "0a1030", "1a2448", "24305c"), f"{ui}/bar_back.png")
     for n, c in {"blue": ("8adcff", "38a4f5", "1d6fd0"), "green": ("c0ec7c", "62bc4c", "2c8444"), "yellow": ("fff09a", "ffc93c", "dc9420"), "red": ("ffa080", "e85048", "b0283a")}.items():

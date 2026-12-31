@@ -234,9 +234,11 @@ public abstract partial record BattleMenuState : LogicBlockState
             return To<Closed>();
         }
 
+        /// <summary>
+        /// 暗転している間に戦闘が進まないよう、止めたまま戻る（一時停止は、戦闘が片付くときに解ける）
+        /// </summary>
         public Type On(in BattleMenuLogic.Input.TitlePressed input)
         {
-            Get<IBattleRepo>().SetPaused(PauseReason.Menu, false);
             Get<IAppRepo>().RequestGoToMenu();
             return To<Unavailable>();
         }

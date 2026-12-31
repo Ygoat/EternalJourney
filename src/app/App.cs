@@ -50,12 +50,6 @@ public partial class App : CanvasLayer, IApp
     public ISplash Splash { get; set; } = default!;
 
     /// <summary>
-    /// ブランク画面
-    /// </summary>
-    [Node]
-    public IColorRect BlankScreen { get; set; } = default!;
-
-    /// <summary>
     /// ゲームビュー
     /// </summary>
     [Node]
@@ -142,9 +136,6 @@ public partial class App : CanvasLayer, IApp
         // クルーCSVリーダインスタンス化
         CrewCsvReader = new CrewCsvReader();
 
-        // メニュー：デバッグモードゲームスタートシグナル受信時のイベント設定
-        Menu.StartDebugGame += OnStartDebugGame;
-
         // アプリケーションレポジトリインスタンス化
         AppRepo = new AppRepo();
         SaveRepo = new SaveRepo(new SaveStore());
@@ -179,7 +170,6 @@ public partial class App : CanvasLayer, IApp
             .OnOutput((in AppLogic.Output.ShowSplashScreen _) =>
             {
                 HideMenus();
-                BlankScreen.Hide();
                 Splash.Show();
             })
             // HideSplashScreen（スプラッシュ非表示）が出力された時の処理
@@ -286,15 +276,6 @@ public partial class App : CanvasLayer, IApp
     private void OnQuitRequested() => GetTree().Quit();
 
     /// <summary>
-    /// デバッグモードゲーム開始イベント
-    /// </summary>
-    public void OnStartDebugGame()
-    {
-        AppRepo.StartDebugMode();
-        AppLogic.Input(new AppLogic.Input.StartGame(GameEntry.SelectLoadout));
-    }
-
-    /// <summary>
     /// メニュー非表示
     /// </summary>
     public void HideMenus()
@@ -311,7 +292,6 @@ public partial class App : CanvasLayer, IApp
         // 終了時に、まだ書き込んでいない設定と、終えた時刻（留守中の報酬に使う）を保存する
         ProgressRepo.Touch();
         SaveRepo.Flush();
-        Menu.StartDebugGame -= OnStartDebugGame;
         _volumeBinding?.Dispose();
         _bgmVolumeBinding?.Dispose();
         _seVolumeBinding?.Dispose();

@@ -90,7 +90,8 @@ public class BattleMenuLogicTest : TestClass
         logic.Input(new BattleMenuLogic.Input.TitlePressed());
 
         requested.ShouldBe(1);
-        battleRepo.Paused.Value.ShouldBeFalse();
+        // 暗転している間に戦闘が動き出さないよう、止めたままにする
+        battleRepo.Paused.Value.ShouldBeTrue();
         logic.Dispose();
     }
 

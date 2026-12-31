@@ -5,6 +5,7 @@ using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
 using EternalJourney.Cores.Models.Audio;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Stages;
 
 /// <summary>
@@ -181,7 +182,18 @@ public abstract partial record AppState : LogicBlockState
             this.OnExit(() => Get<IAppRepo>().LaunchRequested -= OnLaunchRequested);
         }
 
-        private void OnLaunchRequested(GameEntry entry) => Input(new AppLogic.Input.StartGame(entry));
+        /// <summary>
+        /// 選択画面から始めるときは暗転を挟む（すぐ出撃するときは、出撃ムービーへそのまま移る）
+        /// </summary>
+        private void OnLaunchRequested(GameEntry entry)
+        {
+            if (entry == GameEntry.SelectLoadout)
+            {
+                Get<IAppRepo>().PlayTransition(ScreenCover.Black, () => Input(new AppLogic.Input.StartGame(entry)));
+                return;
+            }
+            Input(new AppLogic.Input.StartGame(entry));
+        }
 
         public Type On(in AppLogic.Input.StartGame input)
         {
@@ -211,9 +223,21 @@ public abstract partial record AppState : LogicBlockState
             });
         }
 
-        private void OnGoToMenuRequested() => Input(new AppLogic.Input.GoToMenu());
+        private void OnGoToMenuRequested() =>
+            Get<IAppRepo>().PlayTransition(ScreenCover.Black, () => Input(new AppLogic.Input.GoToMenu()));
 
-        private void OnGameRestartRequested(GameEntry entry) => Input(new AppLogic.Input.RestartGame(entry));
+        /// <summary>
+        /// 選択画面からやり直すときは格納庫の扉を挟む（すぐ出撃するときは、出撃ムービーへそのまま移る）
+        /// </summary>
+        private void OnGameRestartRequested(GameEntry entry)
+        {
+            if (entry == GameEntry.SelectLoadout)
+            {
+                Get<IAppRepo>().PlayTransition(ScreenCover.Door, () => Input(new AppLogic.Input.RestartGame(entry)));
+                return;
+            }
+            Input(new AppLogic.Input.RestartGame(entry));
+        }
 
         /// <summary>
         /// 今のゲームを捨てて、新しいゲームに入れ替える

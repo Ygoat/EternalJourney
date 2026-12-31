@@ -4,6 +4,7 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.App.Domain;
+using EternalJourney.Cores.Models.Display;
 using EternalJourney.Cores.Models.Stages;
 using EternalJourney.Game.Domain;
 
@@ -108,6 +109,11 @@ public partial class BuildEditorLogic : LogicBlock, IBuildEditorLogic
 public abstract partial record BuildEditorState : LogicBlockState
 {
     /// <summary>
+    /// 格納庫の扉を閉め、隠れている間に次の画面へ進む
+    /// </summary>
+    protected void Cross(Action next) => Get<IAppRepo>().PlayTransition(ScreenCover.Door, next);
+
+    /// <summary>
     /// 閉じている
     /// </summary>
     public record Closed : BuildEditorState, IGet<BuildEditorLogic.Input.Requested>
@@ -118,7 +124,7 @@ public abstract partial record BuildEditorState : LogicBlockState
             this.OnExit(() => Get<IAppRepo>().BuildEditRequested -= OnRequested);
         }
 
-        private void OnRequested(int slot) => Input(new BuildEditorLogic.Input.Requested(slot));
+        private void OnRequested(int slot) => Cross(() => Input(new BuildEditorLogic.Input.Requested(slot)));
 
         public Type On(in BuildEditorLogic.Input.Requested input)
         {
@@ -150,9 +156,9 @@ public abstract partial record BuildEditorState : LogicBlockState
 
         protected void End() => Get<IGameRepo>().BackRequested -= OnBackRequested;
 
-        protected void OnChosen() => Input(new BuildEditorLogic.Input.Chosen());
+        protected void OnChosen() => Cross(() => Input(new BuildEditorLogic.Input.Chosen()));
 
-        private void OnBackRequested() => Input(new BuildEditorLogic.Input.Back());
+        private void OnBackRequested() => Cross(() => Input(new BuildEditorLogic.Input.Back()));
 
         public abstract Type On(in BuildEditorLogic.Input.Chosen input);
 

@@ -2,6 +2,7 @@ namespace EternalJourney.TitleDemo;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -24,6 +25,16 @@ public interface ITitleDemo : INode2D
     /// デモを止めて全部消す
     /// </summary>
     void Stop();
+
+    /// <summary>
+    /// 自機が敵を一掃し、上へ飛び去る
+    /// </summary>
+    void Depart();
+
+    /// <summary>
+    /// 自機が画面の外へ飛び去ったイベント
+    /// </summary>
+    event Action? Departed;
 }
 
 /// <summary>
@@ -117,6 +128,30 @@ public partial class TitleDemo : Node2D, ITitleDemo
     [Export]
     public float ExplosionSize { get; set; } = 1.1f;
 
+    /// <summary>
+    /// 出発の一掃の衝撃波が広がる速さ（px/秒）
+    /// </summary>
+    [Export]
+    public float WaveSpeed { get; set; } = 1500f;
+
+    /// <summary>
+    /// 自機が飛び去る時間（秒）
+    /// </summary>
+    [Export]
+    public float ShipLeaveDuration { get; set; } = 0.75f;
+
+    /// <summary>
+    /// 飛び去るときの噴射炎の大きさ（もとの何倍か）
+    /// </summary>
+    [Export]
+    public Vector2 LeaveFlameScale { get; set; } = new(1.4f, 2.4f);
+
+    /// <summary>
+    /// 衝撃波の輪のテクスチャ
+    /// </summary>
+    [Export]
+    public Texture2D? RingTexture { get; set; }
+
     [Export]
     public Texture2D? SmokeTexture { get; set; }
 
@@ -145,6 +180,15 @@ public partial class TitleDemo : Node2D, ITitleDemo
 
     [Node]
     public Node2D Actors { get; set; } = default!;
+
+    /// <summary>
+    /// 衝撃波で画面が光る幕
+    /// </summary>
+    [Node]
+    public ColorRect BlastFlash { get; set; } = default!;
+
+    [Node]
+    public AudioStreamPlayer BlastSound { get; set; } = default!;
     #endregion Nodes
 
     /// <summary>
@@ -162,6 +206,11 @@ public partial class TitleDemo : Node2D, ITitleDemo
     private const int SHIP_TARGET = -1;
 
     private const float HIT_RADIUS = 18f;
+
+    /// <summary>
+    /// 衝撃波の色
+    /// </summary>
+    private static readonly Color WaveColor = new(0.55f, 0.9f, 1f);
 
     private readonly Dictionary<int, Node2D> _enemies = new();
 
@@ -190,6 +239,27 @@ public partial class TitleDemo : Node2D, ITitleDemo
 
     private Tween? _shipTween;
 
+    /// <summary>
+    /// 船体の絵と、その不透明な部分（弾が当たる形）
+    /// </summary>
+    private Sprite2D _hull = default!;
+
+    private readonly Bitmap _hullShape = new();
+
+    /// <summary>
+    /// 噴射炎と、もとの大きさ
+    /// </summary>
+    private readonly Dictionary<Node2D, Vector2> _flames = new();
+
+    /// <summary>
+    /// 広がっている衝撃波の中心と半径（出ていなければ null）
+    /// </summary>
+    private (Vector2 Center, float Radius)? _wave;
+
+    private Tween? _blastTween;
+
+    public event Action? Departed;
+
     public void OnReady()
     {
         _turrets = new Node2D[TurretCount];
@@ -198,6 +268,13 @@ public partial class TitleDemo : Node2D, ITitleDemo
         {
             _turrets[i] = Ship.GetNode<Node2D>($"Turret{i}");
             _turretTargets[i] = SHIP_TARGET;
+        }
+        _hull = Ship.GetNode<Sprite2D>("Sprite2D");
+        _hullShape.CreateFromImageAlpha(_hull.Texture.GetImage());
+        foreach (string name in new[] { "ThrusterLeft", "ThrusterRight", "ThrusterMain" })
+        {
+            var flame = Ship.GetNode<Node2D>(name);
+            _flames[flame] = flame.Scale;
         }
         SetProcess(true);
     }
@@ -233,7 +310,15 @@ public partial class TitleDemo : Node2D, ITitleDemo
             .OnOutput((in TitleDemoLogic.Output.Retreat output) => Retreat(output.Id, output.To))
             .OnOutput((in TitleDemoLogic.Output.ShipFire output) => FireFromShip(output.TargetId, output.Turret))
             .OnOutput((in TitleDemoLogic.Output.EnemyFire output) => FireFromEnemy(output.Id))
-            .OnOutput((in TitleDemoLogic.Output.DestroyEnemy output) => DestroyEnemy(output.Id));
+            .OnOutput((in TitleDemoLogic.Output.DestroyEnemy output) => DestroyEnemy(output.Id))
+            .OnOutput((in TitleDemoLogic.Output.PlaceShip output) =>
+            {
+                Ship.Position = output.At;
+                Ship.Visible = true;
+            })
+            .OnOutput((in TitleDemoLogic.Output.Blast _) => Blast())
+            .OnOutput((in TitleDemoLogic.Output.ShipLeave output) => LeaveShip(output.To))
+            .OnOutput((in TitleDemoLogic.Output.Departed _) => Departed?.Invoke());
 
         Logic.Start<TitleDemoState.Idle>();
     }
@@ -241,6 +326,8 @@ public partial class TitleDemo : Node2D, ITitleDemo
     public void Begin() => Logic.Input(new TitleDemoLogic.Input.Begin());
 
     public void Stop() => Logic.Input(new TitleDemoLogic.Input.Stop());
+
+    public void Depart() => Logic.Input(new TitleDemoLogic.Input.Depart());
 
     public void OnProcess(double delta)
     {
@@ -268,6 +355,93 @@ public partial class TitleDemo : Node2D, ITitleDemo
         }
         AimTurrets(dt);
         UpdateShots(dt);
+        SpreadWave(dt);
+    }
+
+    /// <summary>
+    /// 衝撃波を出す（画面が光り、輪が2つ広がる）
+    /// </summary>
+    private void Blast()
+    {
+        Vector2 center = Ship.Position;
+        _wave = (center, 0f);
+        BlastSound.Play();
+        BlastFlash.Visible = true;
+        BlastFlash.Modulate = Colors.White;
+        _blastTween?.Kill();
+        _blastTween = CreateTween();
+        _blastTween.TweenProperty(BlastFlash, "modulate:a", 0f, 0.35f);
+        _blastTween.TweenCallback(Callable.From(() => BlastFlash.Visible = false));
+        SpawnRing(center, WaveColor, 0f);
+        SpawnRing(center, new Color(WaveColor, 0.7f), 0.08f);
+        SparkBurst.Spawn(Actors, Ship.GlobalPosition, WaveColor,
+            count: 28, speed: 900f, lifetime: 0.6f, width: 3f, flashRadius: 60f);
+        FlashShip();
+    }
+
+    private void SpawnRing(Vector2 center, Color color, float delay)
+    {
+        float duration = ScreenSize.Y / WaveSpeed;
+        var ring = new Sprite2D
+        {
+            Texture = RingTexture,
+            Material = PixelFx.Add,
+            Position = center,
+            Scale = Vector2.Zero,
+            Modulate = color,
+        };
+        Actors.AddChild(ring);
+        Tween tween = ring.CreateTween().SetParallel();
+        tween.TweenProperty(ring, "scale", Vector2.One * (ScreenSize.Y * 2f / (RingTexture?.GetWidth() ?? 1)), duration).SetDelay(delay);
+        tween.TweenProperty(ring, "modulate:a", 0f, duration).SetDelay(delay)
+            .SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Cubic);
+        tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
+    }
+
+    /// <summary>
+    /// 衝撃波を広げ、届いた敵と敵の弾を消す
+    /// </summary>
+    private void SpreadWave(float dt)
+    {
+        if (_wave is not (Vector2 center, float radius))
+        {
+            return;
+        }
+        radius += WaveSpeed * dt;
+        _wave = radius < ScreenSize.Y ? (center, radius) : null;
+        foreach (int id in _enemies.Where(e => e.Value.Position.DistanceTo(center) <= radius).Select(e => e.Key).ToArray())
+        {
+            DestroyEnemy(id);
+        }
+        for (int i = _shots.Count - 1; i >= 0; i--)
+        {
+            if (_shots[i].TargetId == SHIP_TARGET && _shots[i].Node.Position.DistanceTo(center) <= radius)
+            {
+                SpawnSpark(_shots[i].Node.Position, WaveColor, 0.05f);
+                RemoveShot(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 噴射を強め、今の位置から加速して飛び去る
+    /// </summary>
+    private void LeaveShip(Vector2 to)
+    {
+        _shipArrivedAt = null;
+        _shipTween?.Kill();
+        _shipTween = CreateTween().SetParallel();
+        _shipTween.TweenProperty(Ship, "position", to, ShipLeaveDuration)
+            .SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Cubic);
+        foreach ((Node2D flame, Vector2 scale) in _flames)
+        {
+            _shipTween.TweenProperty(flame, "scale", scale * LeaveFlameScale, 0.2f);
+        }
+        // Input は状態を返すので、式で書くと Godot がその値を受け取ろうとして失敗する
+        _shipTween.Chain().TweenCallback(Callable.From(() =>
+        {
+            Logic.Input(new TitleDemoLogic.Input.ShipGone());
+        }));
     }
 
     /// <summary>
@@ -453,7 +627,11 @@ public partial class TitleDemo : Node2D, ITitleDemo
             }
             shot.Node.Position += shot.Velocity * dt;
 
-            if (target is Vector2 hitAt && shot.Node.Position.DistanceTo(hitAt) <= HIT_RADIUS)
+            // 自機には船体の外側で、敵には中心の近くで当たる
+            bool hit = shot.TargetId == SHIP_TARGET
+                ? HitsHull(shot.Node.Position)
+                : target is Vector2 hitAt && shot.Node.Position.DistanceTo(hitAt) <= HIT_RADIUS;
+            if (hit)
             {
                 RemoveShot(i);
                 if (shot.TargetId == SHIP_TARGET)
@@ -477,6 +655,15 @@ public partial class TitleDemo : Node2D, ITitleDemo
                 RemoveShot(i);
             }
         }
+    }
+
+    /// <summary>
+    /// 船体の絵の、不透明な部分に重なっているか
+    /// </summary>
+    private bool HitsHull(Vector2 position)
+    {
+        var dot = (Vector2I)(_hull.ToLocal(Actors.ToGlobal(position)) + _hull.Texture.GetSize() / 2f).Floor();
+        return new Rect2I(Vector2I.Zero, _hullShape.GetSize()).HasPoint(dot) && _hullShape.GetBitv(dot);
     }
 
     private void RemoveShot(int index)
@@ -534,6 +721,13 @@ public partial class TitleDemo : Node2D, ITitleDemo
     {
         _shipTween?.Kill();
         _shipArrivedAt = null;
+        _wave = null;
+        _blastTween?.Kill();
+        BlastFlash.Visible = false;
+        foreach ((Node2D flame, Vector2 scale) in _flames)
+        {
+            flame.Scale = scale;
+        }
         Ship.Visible = false;
         Ship.Modulate = Colors.White;
         foreach (Node child in Actors.GetChildren())
