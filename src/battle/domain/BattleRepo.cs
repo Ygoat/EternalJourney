@@ -436,6 +436,26 @@ public interface IBattleRepo : IDisposable
     public void ScoreCountUp(int score);
 
     /// <summary>
+    /// 今の1分間に、敵へ与えて積み上げたダメージ
+    /// </summary>
+    public float MinuteDamage { get; }
+
+    /// <summary>
+    /// 今の DPS（敵に与えた、1秒あたりのダメージ）
+    /// </summary>
+    public float Dps { get; }
+
+    /// <summary>
+    /// ダメージを積み上げる時間を進める。戦闘時間の1分ごとに、積み上げたダメージに応じたスコアを加算し、0 に戻す
+    /// </summary>
+    public void AdvanceDamageMeter(float delta);
+
+    /// <summary>
+    /// 1分間のダメージのボーナススコアを加算したイベント
+    /// </summary>
+    public event Action<DamageBonus>? DamageBonusEarned;
+
+    /// <summary>
     /// エネミー撃破数カウントアップ
     /// </summary>
     public void NumEnemyDestroyedCountUp();
@@ -1106,6 +1126,35 @@ public class BattleRepo : IBattleRepo
         _score.Value = _score.Value + score;
     }
 
+    private readonly DamageMeter _damageMeter = new();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float MinuteDamage => _damageMeter.Total;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float Dps => _damageMeter.Dps;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<DamageBonus>? DamageBonusEarned;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void AdvanceDamageMeter(float delta)
+    {
+        if (_damageMeter.Advance(delta) is DamageBonus bonus)
+        {
+            ScoreCountUp(bonus.Score);
+            DamageBonusEarned?.Invoke(bonus);
+        }
+    }
+
     /// <summary>
     /// <inheritdoc>
     /// </summary>
@@ -1396,7 +1445,7 @@ public class BattleRepo : IBattleRepo
         float before = enemy.Status.CurrentDur;
         float after = ReduceEnemyDurability(before, damage.Amount * enemy.DamageTakenScale * SpecialMultiplier(enemy, canCrit: false),
             0f, damage.IgnoresDefence ? 0f : DefenceOf(enemy), DamageKind.Status);
-        _tally.Damaged(damage, before, before - after);
+        _damageMeter.Add(_tally.Damaged(damage, before, before - after));
         Drain(Math.Min(before, before - after));
         return after;
     }
@@ -1483,7 +1532,7 @@ public class BattleRepo : IBattleRepo
         float before = enemy.Status.CurrentDur;
         float after = ReduceEnemyDurability(
             before, atk * enemy.DamageTakenScale * scale * SpecialMultiplier(enemy, canCrit: byPlayer), pierce, DefenceOf(enemy), kind);
-        _tally.Damaged(kind, source, before, before - after, shatter);
+        _damageMeter.Add(_tally.Damaged(kind, source, before, before - after, shatter));
         if (byPlayer)
         {
             Drain(Math.Min(before, before - after));

@@ -26,6 +26,11 @@ public partial class HoverFade : Node
     [Export]
     public float FadeTime { get; set; } = 0.2f;
 
+    /// <summary>
+    /// 切り替わる速さを決めるときの、不透明度の幅の下限
+    /// </summary>
+    private const float MIN_RANGE = 0.5f;
+
     private Control _target = default!;
 
     private bool _active;
@@ -72,7 +77,8 @@ public partial class HoverFade : Node
     {
         bool near = _mouse is Vector2 mouse && Area().Grow(Reach).HasPoint(mouse);
         float goal = _active && !near ? IdleAlpha : 1f;
-        float step = (1f - IdleAlpha) * (float)delta / FadeTime;
+        // 普段からほとんど透けない表示でも、切り替わりが遅くならないようにする
+        float step = Mathf.Max(1f - IdleAlpha, MIN_RANGE) * (float)delta / FadeTime;
         _target.Modulate = _target.Modulate with { A = Mathf.MoveToward(_target.Modulate.A, goal, step) };
     }
 

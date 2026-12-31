@@ -88,7 +88,8 @@ public class BattleTally
     /// <param name="remaining">当たる前の敵の耐久</param>
     /// <param name="damage">計算上のダメージ</param>
     /// <param name="shatter">粉砕の倍率（起きていなければ 1）</param>
-    public void Damaged(DamageKind kind, WeaponSource? weapon, float remaining, float damage, float shatter)
+    /// <returns>実際に与えたダメージ</returns>
+    public float Damaged(DamageKind kind, WeaponSource? weapon, float remaining, float damage, float shatter)
     {
         float dealt = Dealt(remaining, damage);
         if (weapon is { BySkill: false } source)
@@ -102,12 +103,14 @@ public class BattleTally
         }
         // 粉砕がなくても与えられていた分を除いて、掛け合わせによるダメージに数える
         _reactionDamage += dealt - Math.Min(dealt, damage / shatter);
+        return dealt;
     }
 
     /// <summary>
     /// 状態異常・掛け合わせで与えたダメージを数える
     /// </summary>
-    public void Damaged(StatusDamage status, float remaining, float damage)
+    /// <returns>実際に与えたダメージ</returns>
+    public float Damaged(StatusDamage status, float remaining, float damage)
     {
         float dealt = Dealt(remaining, damage);
         if (status.Reaction is StatusReaction reaction)
@@ -119,6 +122,7 @@ public class BattleTally
         {
             _byElement[element] = _byElement.GetValueOrDefault(element) + dealt;
         }
+        return dealt;
     }
 
     private static float Dealt(float remaining, float damage) => Math.Clamp(damage, 0f, Math.Max(0f, remaining));

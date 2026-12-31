@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://txqjubucijbe" path="res://assets/pixel/ui/bar_yellow.png" id="px_bar_yellow"]
 [ext_resource type="Script" path="res://src/common/effects/HoverFade.cs" id="18_fade"]
 [ext_resource type="PackedScene" path="res://src/battle_ui/AcquiredDetail.tscn" id="19_detail"]
+[ext_resource type="PackedScene" path="res://src/battle_ui/DamageCounter.tscn" id="20_damage"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_warning"]
 font_size = 110
@@ -420,6 +421,18 @@ vertical_alignment = 1
 [node name="BossFade" type="Node" parent="BossBar/BossGauge"]
 unique_name_in_owner = true
 script = ExtResource("18_fade")
+
+[node name="DamageCounter" parent="." instance=ExtResource("20_damage")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -150.0
+offset_top = 16.0
+offset_right = 150.0
+offset_bottom = 172.0
+grow_horizontal = 2
 
 [node name="AcquiredDetail" parent="." instance=ExtResource("19_detail")]
 unique_name_in_owner = true
