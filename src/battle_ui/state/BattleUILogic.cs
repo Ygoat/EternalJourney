@@ -114,11 +114,6 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
         public readonly record struct SpPercentChanged(float Ratio, string Text, bool Ready);
 
         /// <summary>
-        /// スキルの待ち時間がなくなった（SPスキル）
-        /// </summary>
-        public readonly record struct SkillsRefreshed;
-
-        /// <summary>
         /// スキルのクールダウン倍率変化（研究効果）
         /// </summary>
         public readonly record struct SkillCooldownChanged(float Multiplier);
@@ -202,7 +197,7 @@ public partial class BattleUILogic : LogicBlock, IBattleUILogic
     /// </summary>
     public static IReadOnlyList<AcquiredCardIcon> ToIcons(IReadOnlyList<AcquiredCard> cards) =>
         AcquiredResearch.Merge(cards)
-            .Select(item => new AcquiredCardIcon(item.Card.IconPath, item.Count > 1 ? $"{item.Count}" : "", item.BestRarity)).ToArray();
+            .Select(item => new AcquiredCardIcon(item.IconPath, item.Count > 1 ? $"{item.Count}" : "", item.BestRarity)).ToArray();
 
     // 不必要なヒープの割り当てを減らすために、入力と出力は読み取り専用のレコード構造体（readonly record struct）にすべき
 
@@ -235,7 +230,7 @@ public abstract partial record BattleUIState : LogicBlockState
             for (int i = 0; i < slots.Length && i < skills.Count; i++)
             {
                 SkillDefinition skill = SkillCatalog.Get(skills[i]);
-                slots[i].SetLabel(skill.Name);
+                slots[i].SetLabel(skill.ButtonLabel ?? skill.Name);
                 slots[i].SetBaseCooldown(skill.Cooldown);
                 slots[i].SetIcon(skill.IconPath, skill.Tone);
                 slots[i].Activated += battleUI.GetSkill(skills[i]).Activate;
@@ -315,6 +310,8 @@ public abstract partial record BattleUIState : LogicBlockState
             {
                 IBattleRepo battleRepo = Get<IBattleRepo>();
                 _elapsed = 0;
+                _hp = default;
+                _shell = 0f;
                 _shownSecond = -1;
                 UpdateTime();
                 // 前のバトルの Auto の状態を引き継ぐ
@@ -345,7 +342,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.ShipHpChanged += OnShipHpChanged;
                 battleRepo.GameOverOccurred += OnGameOver;
                 battleRepo.SpPercentChanged += OnSpPercentChanged;
-                battleRepo.SkillRefreshRequested += OnSkillRefreshRequested;
+                battleRepo.ShipShellChanged += OnShipShellChanged;
             });
             this.OnExit(() =>
             {
@@ -372,7 +369,7 @@ public abstract partial record BattleUIState : LogicBlockState
                 battleRepo.ShipHpChanged -= OnShipHpChanged;
                 battleRepo.GameOverOccurred -= OnGameOver;
                 battleRepo.SpPercentChanged -= OnSpPercentChanged;
-                battleRepo.SkillRefreshRequested -= OnSkillRefreshRequested;
+                battleRepo.ShipShellChanged -= OnShipShellChanged;
             });
         }
 
@@ -381,8 +378,6 @@ public abstract partial record BattleUIState : LogicBlockState
             Output(new BattleUILogic.Output.ThreatChanged(EnemyWave.LevelText(level), _lastThreat >= 0 && level > _lastThreat));
             _lastThreat = level;
         }
-
-        private void OnSkillRefreshRequested() => Output(new BattleUILogic.Output.SkillsRefreshed());
 
         private void OnSunkChanged(bool sunk)
         {
@@ -418,10 +413,32 @@ public abstract partial record BattleUIState : LogicBlockState
         public void OnAcquiredCardsChanged(IReadOnlyList<AcquiredCard> cards) =>
             Output(new BattleUILogic.Output.AcquiredCardsChanged(BattleUILogic.ToIcons(cards), BattleUILogic.ToDetails(cards)));
 
-        public void OnShipHpChanged(float currentHp, float maxHp) =>
+        /// <summary>
+        /// 船のHP（追加HPだけが変わったときにも、表示を作り直すために覚える。OnEnterで初期化する）
+        /// </summary>
+        private (float Current, float Max) _hp;
+
+        private float _shell;
+
+        public void OnShipHpChanged(float currentHp, float maxHp)
+        {
+            _hp = (currentHp, maxHp);
+            ShowHp();
+        }
+
+        private void OnShipShellChanged(float shell)
+        {
+            _shell = shell;
+            ShowHp();
+        }
+
+        private void ShowHp()
+        {
+            string shell = _shell > 0f ? $" +{Mathf.CeilToInt(_shell)}" : "";
             Output(new BattleUILogic.Output.ShipHpChanged(
-                CalcHpGaugeRatio(currentHp, maxHp),
-                $"HP {Mathf.CeilToInt(currentHp)} / {Mathf.CeilToInt(maxHp)}"));
+                CalcHpGaugeRatio(_hp.Current, _hp.Max),
+                $"HP {Mathf.CeilToInt(_hp.Current)} / {Mathf.CeilToInt(_hp.Max)}{shell}"));
+        }
 
         public void OnGameOver()
         {

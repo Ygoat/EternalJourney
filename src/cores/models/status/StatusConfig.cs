@@ -33,6 +33,12 @@ public sealed record StatusConfig
     /// <summary>武器枠を持たない攻撃（SPスキル）が与える状態異常</summary>
     public required StatusSpecialConfig Special { get; init; }
 
+    /// <summary>スキルの「増幅」で、属性のない武器が与える掌握</summary>
+    public required StatusAmplifyConfig Amplify { get; init; }
+
+    /// <summary>スキルの「拡散」</summary>
+    public required StatusScatterConfig Scatter { get; init; }
+
     /// <summary>敵の種類ごとの、蓄積量の倍率</summary>
     public required StatusGainScales GainScales { get; init; }
 }
@@ -45,11 +51,24 @@ public sealed record StatusConfig
 public sealed record StatusWeaponConfig(float Gain, float Power);
 
 /// <summary>
-/// 武器枠を持たない攻撃の設定
+/// 武器枠を持たない攻撃（SPスキル）の設定
 /// </summary>
-/// <param name="InfectValue">与えるゲージの値</param>
 /// <param name="Power">状態異常威力</param>
-public sealed record StatusSpecialConfig(float InfectValue, float Power);
+public sealed record StatusSpecialConfig(float Power);
+
+/// <summary>
+/// スキルの「増幅」の設定
+/// </summary>
+/// <param name="ControlGainPerSecond">属性のない武器が、当て続けたときに毎秒溜める掌握の量</param>
+/// <param name="ControlPower">その状態異常威力</param>
+public sealed record StatusAmplifyConfig(float ControlGainPerSecond, float ControlPower);
+
+/// <summary>
+/// スキルの「拡散」の設定
+/// </summary>
+/// <param name="Radius">届く範囲の半径（px）</param>
+/// <param name="MaxTargets">届く敵の数</param>
+public sealed record StatusScatterConfig(float Radius, int MaxTargets);
 
 /// <summary>
 /// 敵の種類ごとの、蓄積量の倍率
@@ -258,6 +277,12 @@ public sealed record StatusProfiles(StatusProfile Normal, StatusProfile Boss);
 public sealed record StatusProfile
 {
     public required float Lv3Duration { get; init; }
+
+    /// <summary>SPスキルで強制した Lv3 の長さ（秒）</summary>
+    public required float ForcedLv3Duration { get; init; }
+
+    /// <summary>SPスキルの「支配」の長さ（秒）</summary>
+    public required float DominateDuration { get; init; }
 
     /// <summary>Lv3 に必要な量の上限（null なら上限なし）</summary>
     public required float? Lv3ThresholdMax { get; init; }

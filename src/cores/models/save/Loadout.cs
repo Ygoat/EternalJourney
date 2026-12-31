@@ -48,7 +48,7 @@ public sealed record Loadout
     /// </summary>
     public bool IsValid() =>
         Skills is not null && Weapons is not null && WorkerIds is not null
-        && Skills.All(Enum.IsDefined)
+        && Skills.All(type => type != SkillType.None && Enum.IsDefined(type))
         && Enum.IsDefined(Stage)
         && Enum.IsDefined(SpSkill)
         && Weapons.Count == WeaponCatalog.SLOT_COUNT && Weapons.All(Enum.IsDefined)

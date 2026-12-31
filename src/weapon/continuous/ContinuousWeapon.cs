@@ -105,6 +105,11 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     public WeaponType MountedType { get; set; }
 
     /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public AuxiliaryWeapon? Auxiliary { get; set; }
+
+    /// <summary>
     /// 武器の種類（クルーのパッシブの対象判定に使う）
     /// </summary>
     [Export]
@@ -214,10 +219,13 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
         // 武器特性: 敵を捕捉しているかを渡し、撃てるようになったら照射を再開する
         WeaponTrait.EngagedProvider = HasTarget;
         WeaponTrait.Released += OnTraitReleased;
+        WeaponTrait.GaugeVisible = Auxiliary == null;
         WeaponTrait.Configure(TraitConfig);
         // 研究（装填高速化）が増えたら撃てない時間を縮め直す
         BattleRepo.ResearchChanged += ApplyLockTimeScale;
         ApplyLockTimeScale();
+        BattleRepo.BuffChanged += OnBuffChanged;
+        OnBuffChanged();
 
         // クルー: 銃座の操作者が変わったら補正を取り直し、照射の可否を見直す
         if (StationIndex >= 0)
@@ -256,9 +264,9 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     /// </summary>
     private void NotifyBeam(bool active)
     {
-        if (IsPlayerOwned)
+        if (IsPlayerOwned && Auxiliary is not { BySkill: true })
         {
-            BattleRepo.NotifyPlayerBeamChanged(StationIndex, MountedType, active);
+            BattleRepo.NotifyPlayerBeamChanged(this.SlotIndex(), MountedType, active);
         }
     }
 
@@ -284,9 +292,19 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     }
 
     /// <summary>
-    /// 進化を得ているか（プレイヤーの武器のみ）
+    /// 進化の今の段階の強さ（プレイヤーの武器のみ。進化していなければ数も威力も 0）
     /// </summary>
-    protected bool HasEvolution(Evolution evolution) => IsPlayerOwned && BattleRepo.Research.Value.Has(evolution);
+    protected EvolutionStep StepOf(Evolution evolution) => IsPlayerOwned ? BattleRepo.Research.Value.StepOf(evolution) : default;
+
+    /// <summary>
+    /// 研究とスキルで伸びた、今の最大到達距離（武器ローカル座標）
+    /// </summary>
+    protected float CurrentMaxReach => MaxReach * BattleRepo.Research.Value.ReachMultiplier * (1f + BattleRepo.Buff.Range);
+
+    /// <summary>
+    /// スキルの効果の変化（索敵の範囲も射程に合わせる）
+    /// </summary>
+    private void OnBuffChanged() => Radar.SetRangeScale(1f + BattleRepo.Buff.Range);
 
     /// <summary>
     /// 照射が止まった時の処理（派生クラスで形状を隠す）
@@ -311,7 +329,7 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void StandDown() => Radar.SetActive(false);
+    public void SetActive(bool active) => Radar.SetActive(active);
 
     /// <summary>
     /// 敵を捕捉しているか
@@ -388,6 +406,8 @@ public partial class ContinuousWeapon : BaseWeapon, IContinuousWeapon, IStationW
     public void OnExitTree()
     {
         WeaponTrait.Released -= OnTraitReleased;
+        BattleRepo.BuffChanged -= OnBuffChanged;
+        BattleRepo.ResearchChanged -= ApplyLockTimeScale;
         if (StationIndex >= 0)
         {
             CrewRepo.StationChanged -= OnStationChanged;

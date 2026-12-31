@@ -59,12 +59,13 @@ public class SelectSkillUILogicTest : TestClass
         logic.Start<SelectSkillUIState.Idle>();
 
         view.Active.ShouldBe(0);
-        view.Visible.Count(v => v).ShouldBe(TileSheet.PER_PAGE);
-        view.Pages.ShouldBe(2);
+        view.Visible.Count(v => v).ShouldBe(SkillCatalog.All.Count(skill => skill.Group == SkillGroup.Attack));
+        view.Pages.ShouldBe(1);
         logic.Input(new SelectSkillUILogic.Input.SkillToggled(0, true));
         logic.Input(new SelectSkillUILogic.Input.SkillToggled(3, true));
-        logic.Input(new SelectSkillUILogic.Input.TabPressed(2));
-        string.Join("/", view.Labels).ShouldBe("攻撃 2/武器/守り・支援");
+        logic.Input(new SelectSkillUILogic.Input.TabPressed(3));
+        string.Join("/", view.Labels).ShouldBe("攻撃 2/状態異常/援護/守り・支援");
+        view.Pages.ShouldBe(2);
         view.Visible.Select((v, i) => v ? i : -1).Where(i => i >= 0).ShouldAllBe(i => SkillCatalog.All[i].Group == SkillGroup.Support);
         logic.Dispose();
     }
@@ -114,7 +115,7 @@ public class SelectSkillUILogicTest : TestClass
         var logic = Create(repo, out var last);
         SelectSkillUILogic.Output.MarksChanged shown = default;
         logic.Bind().OnOutput((in SelectSkillUILogic.Output.MarksChanged o) => shown = o);
-        int speed = SkillCatalog.All.ToList().FindIndex(s => s.Type == SkillType.BulletSpdUp);
+        int speed = SkillCatalog.All.ToList().FindIndex(s => s.Type == SkillType.SwiftShot);
         logic.Input(new SelectSkillUILogic.Input.SkillToggled(speed, true));
 
         repo.SetSelectedWeapons(Enumerable.Repeat(WeaponType.Gatling, 4).ToArray());

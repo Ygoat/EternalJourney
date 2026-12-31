@@ -5,7 +5,6 @@ state "SpSkillState" as EternalJourney_SpSkillEffectArea_State_SpSkillState {
 }
 
 EternalJourney_SpSkillEffectArea_State_SpSkillState --> EternalJourney_SpSkillEffectArea_State_SpSkillState : Activated
-EternalJourney_SpSkillEffectArea_State_SpSkillState --> EternalJourney_SpSkillEffectArea_State_SpSkillState : BlastAimed
 EternalJourney_SpSkillEffectArea_State_SpSkillState --> EternalJourney_SpSkillEffectArea_State_SpSkillState : EnemyTouched
 EternalJourney_SpSkillEffectArea_State_SpSkillState --> EternalJourney_SpSkillEffectArea_State_SpSkillState_Effecting : Activated
 EternalJourney_SpSkillEffectArea_State_SpSkillState_Effecting --> EternalJourney_SpSkillEffectArea_State_SpSkillState_Effecting : Process
@@ -13,6 +12,5 @@ EternalJourney_SpSkillEffectArea_State_SpSkillState_Effecting --> EternalJourney
 
 EternalJourney_SpSkillEffectArea_State_SpSkillState : OnActivated → Burst, ShowWave
 EternalJourney_SpSkillEffectArea_State_SpSkillState_Effecting : OnEnter → ProcessingChanged
-EternalJourney_SpSkillEffectArea_State_SpSkillState_Effecting : OnProcess → AimBlast, Burst, ShowWave
 EternalJourney_SpSkillEffectArea_State_SpSkillState_Ready : OnEnter → ProcessingChanged
 @enduml

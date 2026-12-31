@@ -1,0 +1,22 @@
+@startuml AssistState
+state "AssistState" as EternalJourney_Support_Base_State_AssistState {
+  state "Idle" as EternalJourney_Support_Base_State_AssistState_Idle
+  state "Running" as EternalJourney_Support_Base_State_AssistState_Running
+}
+
+EternalJourney_Support_Base_State_AssistState --> EternalJourney_Support_Base_State_AssistState : BattleStarted
+EternalJourney_Support_Base_State_AssistState --> EternalJourney_Support_Base_State_AssistState : Begin
+EternalJourney_Support_Base_State_AssistState --> EternalJourney_Support_Base_State_AssistState_Running : Begin
+EternalJourney_Support_Base_State_AssistState_Running --> EternalJourney_Support_Base_State_AssistState_Idle : Process
+EternalJourney_Support_Base_State_AssistState_Running --> EternalJourney_Support_Base_State_AssistState_Idle : ShipSunk
+EternalJourney_Support_Base_State_AssistState_Running --> EternalJourney_Support_Base_State_AssistState_Running : Process
+
+EternalJourney_Support_Base_State_AssistState : OnBattleStarted → Prepared
+EternalJourney_Support_Base_State_AssistState : OnBegin → Ended
+EternalJourney_Support_Base_State_AssistState_Idle : OnEnter → ProcessingChanged
+EternalJourney_Support_Base_State_AssistState_Running : OnEnter → ProcessingChanged
+EternalJourney_Support_Base_State_AssistState_Running : OnExit → Ended
+EternalJourney_Support_Base_State_AssistState_Running : OnProcess → Advanced, Attacked
+EternalJourney_Support_Base_State_AssistState_Running : OnShipStruck() → Attacked
+EternalJourney_Support_Base_State_AssistState_Running : Restart() → Begun
+@enduml

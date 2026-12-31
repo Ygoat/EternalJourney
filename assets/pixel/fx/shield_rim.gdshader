@@ -8,6 +8,8 @@ const float PAD = 12.0;
 const int RINGS = 5;
 // 当たった場所（xy は絵のドット単位、z は強さ 0〜1）
 uniform vec3 hits[MAX_HITS];
+// 当たらなくても、縁の全体をずっと光らせる強さ（追加HPの表示に使う）
+uniform float steady = 0.0;
 uniform vec4 rim_color : source_color = vec4(0.16, 0.55, 1.0, 1.0);
 uniform vec4 core_color : source_color = vec4(0.7, 0.95, 1.0, 1.0);
 
@@ -50,7 +52,7 @@ void fragment() {
 		glow += power * smoothstep(22.0, 0.0, abs(distance_to_hit - wave));
 		whole = max(whole, power);
 	}
-	float light = clamp(glow + whole * 0.6, 0.0, 1.6);
+	float light = clamp(glow + whole * 0.6 + steady, 0.0, 1.6);
 
 	// 縁に近いほど明るい。外側は船から少し離れた膜（3段目）をいちばん明るくする
 	float edge = 0.0;

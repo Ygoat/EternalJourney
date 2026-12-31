@@ -24,26 +24,42 @@ public class LoadoutFitTest : TestClass
     [Test]
     public void BulletSkillsFitBulletsButNotBeams()
     {
-        Of(SkillType.BulletSpdUp, Bullets).ShouldBe(Fit.Good);
-        Of(SkillType.BulletSpdUp, Beams).ShouldBe(Fit.Weak);
-        Of(SpSkillType.BulletStorm, Bullets).ShouldBe(Fit.Good);
-        Of(SpSkillType.BulletStorm, Beams).ShouldBe(Fit.Weak);
+        Of(SkillType.SwiftShot, Bullets).ShouldBe(Fit.Good);
+        Of(SkillType.SwiftShot, Beams).ShouldBe(Fit.Weak);
         // 武器を選ばない効果には、印を付けない
-        Of(SkillType.Heal, Bullets).ShouldBe(Fit.Neutral);
-        Of(SkillType.Heal, Beams).ShouldBe(Fit.Neutral);
-        Of(SpSkillType.Barrier, Beams).ShouldBe(Fit.Neutral);
+        Of(SkillType.Regenerate, Bullets).ShouldBe(Fit.Neutral);
+        Of(SkillType.PowerShot, Beams).ShouldBe(Fit.Neutral);
+        Of(SpSkillType.Fortress, Beams).ShouldBe(Fit.Neutral);
+    }
+
+    /// <summary>
+    /// 状態異常を使うスキルは、違う属性が2つあればよく合い、属性がなければ効かない
+    /// </summary>
+    [Test]
+    public void StatusSkillsFollowTheElements()
+    {
+        WeaponType[] plain = { WeaponType.Laser, WeaponType.Laser };
+        WeaponType[] single = { WeaponType.Toxic, WeaponType.Toxic };
+        WeaponType[] mixed = { WeaponType.Toxic, WeaponType.Flame };
+        foreach (SkillType skill in new[] { SkillType.Pursuit, SkillType.Hold, SkillType.Scatter, SkillType.Ignite })
+        {
+            Of(skill, plain).ShouldBe(Fit.Weak, skill.ToString());
+            Of(skill, single).ShouldBe(Fit.Neutral, skill.ToString());
+            Of(skill, mixed).ShouldBe(Fit.Good, skill.ToString());
+        }
+        // 増幅は、属性のない武器にも掌握を与える
+        Of(SkillType.Amplify, plain).ShouldBe(Fit.Neutral);
+        Of(SkillType.Amplify, mixed).ShouldBe(Fit.Good);
     }
 
     [Test]
     public void SpThatStartsAReactionFits()
     {
         // 燃焼させるSPは、腐食の武器の爆燃につながる
-        Of(SpSkillType.SolarFlare, new[] { WeaponType.Toxic }).ShouldBe(Fit.Good);
+        Of(SpSkillType.Hellfire, new[] { WeaponType.Toxic }).ShouldBe(Fit.Good);
         // 同じ属性や、属性のない武器とは何も起きない
-        Of(SpSkillType.SolarFlare, new[] { WeaponType.Flame }).ShouldBe(Fit.Neutral);
-        Of(SpSkillType.SolarFlare, new[] { WeaponType.Laser }).ShouldBe(Fit.Neutral);
-        // 停止は掛け合わせを起こさない
-        Of(SpSkillType.AbsoluteZero, new[] { WeaponType.Explosion }).ShouldBe(Fit.Neutral);
+        Of(SpSkillType.Hellfire, new[] { WeaponType.Flame }).ShouldBe(Fit.Neutral);
+        Of(SpSkillType.Hellfire, new[] { WeaponType.Laser }).ShouldBe(Fit.Neutral);
     }
 
     /// <summary>
@@ -56,7 +72,7 @@ public class LoadoutFitTest : TestClass
         {
             WeaponType[] weapons = Enumerable.Repeat(weapon.Type, WeaponCatalog.SLOT_COUNT).ToArray();
             SkillCatalog.All.Count(skill => LoadoutFit.Of(skill, weapons) != Fit.Weak).ShouldBeGreaterThanOrEqualTo(15, weapon.Name);
-            SpSkillCatalog.All.Count(sp => LoadoutFit.Of(sp, weapons) != Fit.Weak).ShouldBeGreaterThanOrEqualTo(20, weapon.Name);
+            SpSkillCatalog.All.Count(sp => LoadoutFit.Of(sp, weapons) != Fit.Weak).ShouldBeGreaterThanOrEqualTo(9, weapon.Name);
         }
     }
 

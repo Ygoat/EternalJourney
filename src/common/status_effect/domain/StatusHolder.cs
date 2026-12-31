@@ -13,9 +13,9 @@ using EternalJourney.Cores.Models.Weapon;
 public sealed class StatusHolder
 {
     /// <summary>
-    /// 武器枠の数
+    /// 武器枠の数（銃座と、研究で増える追加砲塔）
     /// </summary>
-    public const int SLOT_COUNT = WeaponCatalog.SLOT_COUNT;
+    public const int SLOT_COUNT = WeaponCatalog.SLOT_COUNT + WeaponCatalog.MAX_EXTRA_TURRETS;
 
     /// <summary>
     /// 伝染分だけの属性の、武器枠番号としての順位（武器枠より後）
@@ -51,6 +51,11 @@ public sealed class StatusHolder
     /// 伝染分（属性の番号順。掌握は使わない）
     /// </summary>
     private readonly StatusGauge[] _infected;
+
+    /// <summary>
+    /// 武器枠と伝染分をつなげたもの（武器枠が先）
+    /// </summary>
+    private readonly StatusGauge[] _all;
 
     private readonly ReactionState[] _reactions;
 
@@ -91,6 +96,7 @@ public sealed class StatusHolder
         _gainScale = gainScale;
         _slots = Enumerable.Range(0, SLOT_COUNT).Select(_ => new StatusGauge(config.Gauge)).ToArray();
         _infected = Enum.GetValues<StatusElement>().Select(e => new StatusGauge(config.Gauge, e)).ToArray();
+        _all = _slots.Concat(_infected).ToArray();
         _reactions = StatusReactions.All.Select(_ => new ReactionState()).ToArray();
     }
 
@@ -155,6 +161,11 @@ public sealed class StatusHolder
     /// 混乱中か
     /// </summary>
     public bool IsConfused { get; private set; }
+
+    /// <summary>
+    /// SP スキルの「支配」による混乱か（同時に混乱する数の上限に含めず、ボスにも効く）
+    /// </summary>
+    public bool IsDominated { get; private set; }
 
     /// <summary>
     /// 混乱の残り秒数
@@ -273,6 +284,69 @@ public sealed class StatusHolder
     }
 
     /// <summary>
+    /// 溜まり方によらず Lv3 にする（SP スキル。長さはボスだけ短い）。掌握なら混乱させる
+    /// </summary>
+    public void ForceLv3(StatusElement element, float statusPower)
+    {
+        if (element == StatusElement.Control)
+        {
+            Dominate(_profile.DominateDuration);
+            return;
+        }
+        _infected[(int)element].ForceLv3(_profile.ForcedLv3Duration, statusPower);
+        NotifyLevels();
+    }
+
+    /// <summary>
+    /// 起爆（スキル）。Lv3 の属性がなければ、掛かっているゲージをすべて Lv3 に引き上げる。
+    /// すでに Lv3 の属性があれば、それを組にもつ起爆型の反応から1つを選び、条件によらず起こす（なければ全部から選ぶ）
+    /// </summary>
+    /// <param name="roll">0 以上 1 未満の乱数</param>
+    /// <returns>何か起きたか</returns>
+    public bool Ignite(double roll)
+    {
+        StatusGauge[] active = _all.Where(gauge => gauge.Level > 0).ToArray();
+        if (active.Length == 0)
+        {
+            return false;
+        }
+        StatusGauge[] ready = active.Where(gauge => gauge.IsLv3).ToArray();
+        if (ready.Length == 0)
+        {
+            foreach (StatusGauge gauge in active)
+            {
+                Raise(gauge);
+            }
+            NotifyLevels();
+            return true;
+        }
+        StatusReactionDefinition[] own = StatusReactions.Detonating
+            .Where(def => ready.Any(gauge => gauge.Element is StatusElement element && def.Has(element)))
+            .ToArray();
+        IReadOnlyList<StatusReactionDefinition> candidates = own.Length > 0 ? own : StatusReactions.Detonating;
+        Detonate(candidates[(int)(roll * candidates.Count)], ready.Max(gauge => gauge.StatusPower));
+        return true;
+    }
+
+    /// <summary>
+    /// 必要量に届いていなくても Lv3 にする（ボスの掌握は Lv3 にならない）
+    /// </summary>
+    private void Raise(StatusGauge gauge)
+    {
+        if (gauge.Element == StatusElement.Control)
+        {
+            if (_profile.ControlValueMax != null)
+            {
+                return;
+            }
+            gauge.EnterLv3(_profile.Lv3Duration);
+            Confuse();
+            return;
+        }
+        gauge.EnterLv3(_profile.Lv3Duration);
+    }
+
+    /// <summary>
     /// ほかの敵にうつせる状態異常（Lv2 以上で、掌握以外）
     /// </summary>
     public IEnumerable<StatusPayload> Spreadable()
@@ -307,7 +381,9 @@ public sealed class StatusHolder
     /// <summary>
     /// 手順2: タイマーを進め、ゲージを減らす
     /// </summary>
-    public void Tick(float delta)
+    /// <param name="delta">経過秒数</param>
+    /// <param name="held">どのゲージも減らない間か（スキルの「固着」。Lv3 の残り時間は減る）</param>
+    public void Tick(float delta, bool held = false)
     {
         _time += delta;
         _detonationCooldown = Math.Max(0f, _detonationCooldown - delta);
@@ -336,18 +412,14 @@ public sealed class StatusHolder
             }
         }
         bool permeated = IsActive(StatusReaction.Permeation);
-        foreach (StatusGauge gauge in _slots)
+        foreach (StatusGauge gauge in _all)
         {
-            gauge.Tick(delta, permeated && gauge.Element == StatusElement.Corrosion);
-        }
-        foreach (StatusGauge gauge in _infected)
-        {
-            gauge.Tick(delta, permeated && gauge.Element == StatusElement.Corrosion);
+            gauge.Tick(delta, held || (permeated && gauge.Element == StatusElement.Corrosion));
         }
     }
 
     /// <summary>
-    /// 手順3: 必要量に達したゲージを Lv3 にする（伝染分は Lv3 にならない）
+    /// 手順3: 必要量に達したゲージを Lv3 にする（伝染分は溜まっただけでは Lv3 にならない）
     /// </summary>
     public void Promote()
     {
@@ -391,11 +463,30 @@ public sealed class StatusHolder
         {
             return false;
         }
+        BeginControl(duration);
+        return true;
+    }
+
+    /// <summary>
+    /// 支配する（SP スキル）。ボスも混乱し、混乱中なら支配に切り替わる
+    /// </summary>
+    private void Dominate(float duration)
+    {
+        IsDominated = true;
+        if (IsConfused)
+        {
+            ControlRemaining = Math.Max(ControlRemaining, duration);
+            return;
+        }
+        BeginControl(duration);
+    }
+
+    private void BeginControl(float duration)
+    {
         IsConfused = true;
         ControlRemaining = duration;
         _controlExtended = 0;
         ControlStarted?.Invoke();
-        return true;
     }
 
     /// <summary>
@@ -418,9 +509,9 @@ public sealed class StatusHolder
     {
         if (_detonationCooldown <= 0f && NextDetonation() is StatusReactionDefinition next)
         {
-            Detonate(next);
+            Detonate(next, LatestLv3(next).StatusPower);
         }
-        foreach (StatusGauge gauge in _slots)
+        foreach (StatusGauge gauge in _all)
         {
             if (gauge.IsLv3 && gauge.Element != StatusElement.Control && gauge.Lv3Remaining <= TIME_EPSILON)
             {
@@ -444,6 +535,7 @@ public sealed class StatusHolder
             return;
         }
         IsConfused = false;
+        IsDominated = false;
         ControlRemaining = 0f;
         ControlCooldown = _config.Control.Cooldown;
         foreach (StatusGauge gauge in _slots)
@@ -465,7 +557,7 @@ public sealed class StatusHolder
     /// <summary>
     /// 起爆する。Lv3 は終わらせず、同じ組はこの機会には再び起爆しない
     /// </summary>
-    private void Detonate(StatusReactionDefinition def)
+    private void Detonate(StatusReactionDefinition def, float statusPower)
     {
         ReactionState state = StateOf(def);
         state.Spent = true;
@@ -473,7 +565,7 @@ public sealed class StatusHolder
         _detonationCooldown = _profile.DetonationInterval;
         Apply(def.Reaction);
         ReactionTriggered?.Invoke(def.Reaction, true);
-        Detonated?.Invoke(new StatusDetonation(def.Reaction, true, LatestLv3(def).StatusPower));
+        Detonated?.Invoke(new StatusDetonation(def.Reaction, true, statusPower));
     }
 
     /// <summary>
@@ -493,12 +585,12 @@ public sealed class StatusHolder
     }
 
     /// <summary>
-    /// 組のうち、後から Lv3 になったゲージ（同時なら武器枠番号の若いもの）
+    /// 組のうち、後から Lv3 になったゲージ（同時なら武器枠番号の若いもの。伝染分は最後）
     /// </summary>
     private StatusGauge LatestLv3(StatusReactionDefinition def)
     {
         StatusGauge? latest = null;
-        foreach (StatusGauge gauge in _slots)
+        foreach (StatusGauge gauge in _all)
         {
             if (gauge.IsLv3 && gauge.Element is StatusElement element && def.Has(element)
                 && (latest == null || gauge.Lv3Remaining > latest.Lv3Remaining))
@@ -759,12 +851,14 @@ public sealed class StatusHolder
     }
 
     /// <summary>
-    /// 粉砕の倍率を取り出す（効くのは破甲の武器枠の、次の1発だけ。効かない命中では消費しない）
+    /// 粉砕の倍率を取り出す（効くのは破甲の武器枠の、次の1発だけ。効かない命中では消費しない。
+    /// SP スキルで破甲を Lv3 にしている間は、どの武器枠でもよい）
     /// </summary>
     /// <param name="slot">命中した武器枠（武器以外の攻撃は null）</param>
     public float TakeShatter(int? slot)
     {
-        if (_shatterRemaining <= 0f || slot is not int index || _slots[index].Element != StatusElement.ArmorBreak)
+        if (_shatterRemaining <= 0f || slot is not int index
+            || (_slots[index].Element != StatusElement.ArmorBreak && !_infected[(int)StatusElement.ArmorBreak].IsLv3))
         {
             return 1f;
         }
@@ -797,7 +891,8 @@ public sealed class StatusHolder
         }
         contributions.Sort();
         float total = 0f;
-        for (int i = 0; i < SLOT_COUNT; i++)
+        // 重みのない5つ目からは、寄与しない
+        for (int i = 0; i < Math.Min(SLOT_COUNT, _config.Effects.DamageStackWeights.Count); i++)
         {
             total += contributions[SLOT_COUNT - 1 - i] * _config.Effects.DamageStackWeights[i];
         }
@@ -818,17 +913,25 @@ public sealed class StatusHolder
             StatusElement.Shock => _config.Effects.ShockByLevel,
             _ => _config.Effects.ArmorBreakByLevel,
         };
-        int max = 0;
-        float bonus = 0f;
+        Span<int> counts = stackalloc int[4];
         foreach (StatusGauge gauge in _slots)
         {
-            if (gauge.Element != element)
+            if (gauge.Element == element)
             {
-                continue;
+                counts[gauge.Level]++;
             }
-            // 大きいほうを残し、小さいほうを加算に回す
-            bonus += ByLevel(_config.Effects.PercentStackBonusByLevel, Math.Min(max, gauge.Level));
-            max = Math.Max(max, gauge.Level);
+        }
+        // Lv の高いほうから数え、いちばん高いものに、ほかの分を足す（ダメージと同じで、5つ目からは寄与しない）
+        int max = 0;
+        float bonus = 0f;
+        int left = _config.Effects.DamageStackWeights.Count;
+        for (int level = counts.Length - 1; level > 0; level--)
+        {
+            for (; counts[level] > 0 && left > 0; counts[level]--, left--)
+            {
+                bonus += max == 0 ? 0f : ByLevel(_config.Effects.PercentStackBonusByLevel, level);
+                max = Math.Max(max, level);
+            }
         }
         return Math.Min(
             Math.Max(ByLevel(byLevel, max) + bonus, ByLevel(byLevel, _infected[(int)element].Level)), MAX_REDUCTION);

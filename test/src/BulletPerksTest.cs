@@ -26,6 +26,8 @@ public class BulletPerksTest : TestClass
     private BulletLogic _logic = default!;
     private readonly List<BlastRequest> _blasts = new();
     private readonly List<BulletLogic.Output.Chain> _chains = new();
+    private readonly List<BulletLogic.Output.Clone> _clones = new();
+    private readonly List<BulletLogic.Output.Grown> _grown = new();
     private int _ricochets;
 
     private void Fly(BulletPerks perks, float durability = 10f, IBulletCollisionStrategy? collision = null)
@@ -45,6 +47,8 @@ public class BulletPerksTest : TestClass
         _logic.Set<IBaseBullet>(_bullet);
         var binding = _logic.Bind();
         binding.OnOutput((in BulletLogic.Output.Chain o) => _chains.Add(o));
+        binding.OnOutput((in BulletLogic.Output.Clone o) => _clones.Add(o));
+        binding.OnOutput((in BulletLogic.Output.Grown o) => _grown.Add(o));
         binding.OnOutput((in BulletLogic.Output.Ricochet _) => _ricochets++);
         binding.OnOutput((in BulletLogic.Output.CurrentDurChange o) => _bullet.Status.CurrentDur = o.CurrentDur);
         _logic.Start<BulletState.EmitWait>();
@@ -64,6 +68,8 @@ public class BulletPerksTest : TestClass
         _enemy = new BaseEnemy();
         _blasts.Clear();
         _chains.Clear();
+        _clones.Clear();
+        _grown.Clear();
         _ricochets = 0;
     }
 
@@ -100,9 +106,51 @@ public class BulletPerksTest : TestClass
         Fly(new BulletPerks());
         _logic.Input(new BulletLogic.Input.EnemyHit(_enemy));
         _chains.ShouldBeEmpty();
-        _repo.Roll = () => EvolutionCatalog.CHAIN_CHANCE - 0.01;
+        _repo.Roll = () => EvolutionCatalog.StepOf(Evolution.ChainLightning, 1).Chance - 0.01;
         _logic.Input(new BulletLogic.Input.EnemyHit(_enemy));
-        _chains[0].Count.ShouldBe(EvolutionCatalog.CHAIN_COUNT);
+        _chains[0].Count.ShouldBe(EvolutionCatalog.StepOf(Evolution.ChainLightning, 1).Amount);
+    }
+
+    /// <summary>
+    /// 分身弾: 当たるたびに1発生まれ、分身からは生まれない
+    /// </summary>
+    [Test]
+    public void HitMakesOneCloneButClonesDoNot()
+    {
+        _repo.ApplyResearchCard(new ResearchCard(ResearchCardType.CloneShot, ResearchRarity.Rare));
+        Fly(new BulletPerks());
+        _logic.Input(new BulletLogic.Input.EnemyHit(_enemy));
+        _logic.Input(new BulletLogic.Input.EnemyHit(_enemy));
+        _clones.Count.ShouldBe(2);
+        _clones[0].Rate.ShouldBe(_repo.Research.Value.ShotCloneRate);
+        Mathf.Abs(_clones[0].Angle).ShouldBeGreaterThan(Mathf.DegToRad(40f));
+
+        _bullet.IsClone = true;
+        _logic.Input(new BulletLogic.Input.EnemyHit(_enemy));
+        _clones.Count.ShouldBe(2);
+    }
+
+    /// <summary>
+    /// 成長弾: 飛んだ道のりに応じて強く大きくなり、決まった所で止まる
+    /// </summary>
+    [Test]
+    public void ShotsGrowWithDistanceUpToTheLimit()
+    {
+        _repo.ApplyResearchCard(new ResearchCard(ResearchCardType.GrowingShot, ResearchRarity.Epic));
+        float rate = _repo.Research.Value.ShotGrowthRate;
+        Fly(new BulletPerks());
+        void Travel() => _logic.Input(new BulletLogic.Input.PhysicsProcess(
+            new BulletMotion(Vector2.One, Vector2.Right, 60f, 0.1f, 0.1f, Vector2.Zero, null), new LinearBulletMovement(), new Rect2(0f, 0f, 720f, 1280f)));
+        Travel();
+        _grown[0].Damage.ShouldBeGreaterThan(1f);
+        _grown[0].Damage.ShouldBeLessThan(1f + rate);
+        for (int i = 0; i < 20; i++)
+        {
+            Travel();
+        }
+        _grown[^1].Damage.ShouldBe(1f + rate, 0.001f);
+        _grown[^1].Size.ShouldBeGreaterThan(1f);
+        _grown.Count.ShouldBeLessThan(10);
     }
 
     [Test]

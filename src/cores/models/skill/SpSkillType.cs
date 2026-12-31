@@ -3,62 +3,51 @@ namespace EternalJourney.Cores.Models.Skill;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EternalJourney.Cores.Models.Research;
 using EternalJourney.Cores.Models.Status;
 
 /// <summary>
-/// SPスキルの種類（セーブには名前で残すので、名前は変えない）
+/// SPスキルの種類（セーブには名前で残すので、名前は変えない。前の版の名前は LegacySkills が今のものに読み替える）
 /// </summary>
 public enum SpSkillType
 {
-    Stun,
-    BigDamage,
-    AttackDown,
-    FireRateDown,
-
-    /// <summary>
-    /// 一定時間の無敵バリア
-    /// </summary>
-    Barrier,
-
-    /// <summary>
-    /// ハック（命中した敵が混乱して同士討ちする）
-    /// </summary>
-    Hack,
-
-    /// <summary>
-    /// スパーク（命中した敵の移動速度・射撃速度を落とす）
-    /// </summary>
-    Spark,
-
     // 攻撃
-    TripleWave,
-    MeteorRain,
-    CarpetBomb,
-    BossBreaker,
-    VampireWave,
-    ScrapStorm,
-    CriticalWave,
-    SolarFlare,
-    ShatterFall,
 
-    // 妨害
-    PlagueWave,
+    /// <summary>殲滅</summary>
+    Annihilate,
+
+    /// <summary>全開</summary>
+    FullBurst,
+
+    // 状態異常
+
+    /// <summary>疫災</summary>
+    Pestilence,
+
+    /// <summary>業火</summary>
+    Hellfire,
+
+    /// <summary>絶零</summary>
     AbsoluteZero,
-    ThunderStorm,
-    VirusStorm,
-    TotalJam,
 
-    // 強化と守り
-    FullRepair,
+    /// <summary>雷霆</summary>
+    Thunderclap,
+
+    /// <summary>崩甲</summary>
+    Sunder,
+
+    /// <summary>支配</summary>
+    Dominate,
+
+    // 守り・支援
+
+    /// <summary>要塞</summary>
     Fortress,
-    Overclock,
-    PowerSurge,
-    BulletStorm,
-    GiantRounds,
-    EvolveDrive,
-    InfiniteAmmo,
-    SkillRefresh,
+
+    /// <summary>総動員</summary>
+    Mobilize,
+
+    /// <summary>継戦</summary>
+    Sustain,
 }
 
 /// <summary>
@@ -67,7 +56,7 @@ public enum SpSkillType
 public enum SpSkillGroup
 {
     Attack,
-    Disrupt,
+    Status,
     Boost,
 }
 
@@ -75,29 +64,8 @@ public enum SpSkillGroup
 /// 衝撃波（船から広がり、触れた敵に1回ずつ当たる）
 /// </summary>
 /// <param name="Damage">ダメージ</param>
-/// <param name="Waves">続けて出す数</param>
-/// <param name="BossMultiplier">ボスへのダメージの倍率</param>
-/// <param name="LeechPerHit">当たった敵1体ごとの、船の回復量</param>
-/// <param name="Infects">与える状態異常（なければ null）</param>
-/// <param name="Stop">停止させる時間（秒。ボスは射撃だけが止まる）</param>
-/// <param name="Confuse">混乱させる時間（秒。同時に混乱する数には上限がある）</param>
-public sealed record SpBurst(
-    float Damage,
-    int Waves = 1,
-    float BossMultiplier = 1f,
-    float LeechPerHit = 0f,
-    StatusElement? Infects = null,
-    float Stop = 0f,
-    float Confuse = 0f);
-
-/// <summary>
-/// 降り注ぐ爆発（敵を狙って次々に落ちる）
-/// </summary>
-/// <param name="Count">数</param>
-/// <param name="Damage">1発のダメージ</param>
-/// <param name="Radius">1発の半径（px）</param>
-/// <param name="Interval">間隔（秒）</param>
-public sealed record SpBarrage(int Count, float Damage, float Radius, float Interval);
+/// <param name="Forces">Lv3 にする状態異常（なければ null。長さは StatusConfig.json にある）</param>
+public sealed record SpBurst(float Damage = 0f, StatusElement? Forces = null);
 
 /// <summary>
 /// SPスキルの定義
@@ -107,64 +75,31 @@ public sealed record SpBarrage(int Count, float Damage, float Radius, float Inte
 /// <param name="Name">表示名</param>
 /// <param name="Description">説明文</param>
 /// <param name="IconPath">アイコン（テクスチャのパス）</param>
+/// <param name="Tone">効果の系統（アイコンと衝撃波の色）</param>
 /// <param name="Burst">衝撃波（なければ null）</param>
-/// <param name="Barrage">降り注ぐ爆発（なければ null）</param>
 /// <param name="Buff">時間で切れる効果</param>
 /// <param name="BuffDuration">時間で切れる効果の長さ（秒）</param>
-/// <param name="Heal">すぐに回復する量</param>
-/// <param name="RefreshSkills">スキルの待ち時間をなくすか</param>
+/// <param name="MobilizeRuns">装備中のスキルを、待ち時間に関係なく続けて発動する回数</param>
 public sealed record SpSkillDefinition(
     SpSkillType Type,
     SpSkillGroup Group,
     string Name,
     string Description,
     string IconPath,
+    EffectTone Tone,
     SpBurst? Burst = null,
-    SpBarrage? Barrage = null,
     BattleBuff Buff = default,
     float BuffDuration = 0f,
-    float Heal = 0f,
-    bool RefreshSkills = false)
+    int MobilizeRuns = 0)
 {
     /// <summary>
-    /// 敵1体に与えるダメージの合計の目安（衝撃波と、降り注ぐ爆発の一部）
+    /// 敵1体に与えるダメージ
     /// </summary>
-    public float Damage => (Burst == null ? 0f : Burst.Damage * Burst.Waves)
-        + (Barrage == null ? 0f : Barrage.Damage * Barrage.Count * BARRAGE_HIT_RATE);
-
-    /// <summary>
-    /// 降り注ぐ爆発のうち、1体の敵に当たる割合の目安
-    /// </summary>
-    private const float BARRAGE_HIT_RATE = 0.2f;
-
-    /// <summary>
-    /// 効果の系統（アイコンと衝撃波の色。敵に与える効果があれば、それで決める）
-    /// </summary>
-    public EffectTone Tone => this switch
-    {
-        { Burst.Confuse: > 0f } => EffectTone.Disrupt,
-        { Burst.Infects: StatusElement.Corrosion } => EffectTone.Poison,
-        { Burst.Stop: > 0f } => EffectTone.Freeze,
-        { Burst.Infects: StatusElement.Shock } => EffectTone.Spark,
-        { Burst.LeechPerHit: > 0f } or { Heal: > 0f } => EffectTone.Repair,
-        { Barrage: not null } => EffectTone.Blast,
-        { Buff.IsActive: true } => EffectTones.Of(Buff),
-        _ => EffectTone.Attack,
-    };
-
-    /// <summary>
-    /// 効果の長さの表示（秒）
-    /// </summary>
-    public float DisplayDuration => Math.Max(BuffDuration, Math.Max(Burst?.Stop ?? 0f, Burst?.Confuse ?? 0f));
-
-    /// <summary>
-    /// 発動した後も時間をかけて続くか
-    /// </summary>
-    public bool TakesTime => BuffDuration > 0f || Barrage != null || Burst is { Waves: > 1 };
+    public float Damage => Burst?.Damage ?? 0f;
 }
 
 /// <summary>
-/// SPスキルのマスタ
+/// SPスキルのマスタ（仕様は docs/SKILL一覧.md。威力と倍率は仮の値）
 /// </summary>
 public static class SpSkillCatalog
 {
@@ -174,86 +109,31 @@ public static class SpSkillCatalog
     public static readonly IReadOnlyList<SpSkillDefinition> All = new[]
     {
         // 攻撃
-        new SpSkillDefinition(SpSkillType.BigDamage, SpSkillGroup.Attack, "Mega Blast",
-            "衝撃波で210ダメージを与える", Icon("big_damage"), new SpBurst(210f)),
-        new SpSkillDefinition(SpSkillType.TripleWave, SpSkillGroup.Attack, "Triple Wave",
-            "85ダメージの衝撃波を3回続けて放つ。後から来た敵にも当たる", Icon("triple_wave"), new SpBurst(85f, Waves: 3)),
-        new SpSkillDefinition(SpSkillType.MeteorRain, SpSkillGroup.Attack, "Meteor Rain",
-            "敵を狙って16個の隕石が落ち、大きな爆発で1発50ダメージを与える", Icon("meteor"), Barrage: new SpBarrage(16, 50f, 105f, 0.22f)),
-        new SpSkillDefinition(SpSkillType.CarpetBomb, SpSkillGroup.Attack, "Carpet Bomb",
-            "小さな爆弾を40発ばらまき、1発22ダメージで広く焼き払う。群れに強い", Icon("carpet"), Barrage: new SpBarrage(40, 22f, 75f, 0.09f)),
-        new SpSkillDefinition(SpSkillType.BossBreaker, SpSkillGroup.Attack, "Boss Breaker",
-            "衝撃波で70ダメージ。ボスには6倍のダメージを与える", Icon("boss_breaker"), new SpBurst(70f, BossMultiplier: 6f)),
-        new SpSkillDefinition(SpSkillType.VampireWave, SpSkillGroup.Attack, "Vampire Wave",
-            "衝撃波で105ダメージを与え、当たった敵1体につきHPを25吸い取る", Icon("vampire"), new SpBurst(105f, LeechPerHit: 25f)),
-        new SpSkillDefinition(SpSkillType.ScrapStorm, SpSkillGroup.Attack, "Scrap Storm",
-            "衝撃波で110ダメージを与え、10秒間スクラップの量を2.5倍、集める範囲を1.6倍にする", Icon("scrap_storm"), new SpBurst(110f),
-            Buff: new() { Bonus = new() { ScrapGainRate = 1.5f, ScrapRangeRate = 0.6f } }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.CriticalWave, SpSkillGroup.Attack, "Critical Wave",
-            "衝撃波で55ダメージを与え、10秒間の会心率を50%上げる", Icon("critical"), new SpBurst(55f),
-            Buff: new() { Bonus = new() { CritRate = 0.5f } }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.SolarFlare, SpSkillGroup.Attack, "Solar Flare",
-            "灼熱の衝撃波で140ダメージを与え、敵を「燃焼」させる", Icon("solar"), new SpBurst(140f, Infects: StatusElement.Burn)),
-        new SpSkillDefinition(SpSkillType.ShatterFall, SpSkillGroup.Attack, "Shatter Fall",
-            "衝撃波で敵を4秒間「停止」させ、動けないところへ12発の爆発を落とす", Icon("shatter"),
-            new SpBurst(20f, Stop: 4f), new SpBarrage(12, 32f, 95f, 0.25f)),
+        new SpSkillDefinition(SpSkillType.Annihilate, SpSkillGroup.Attack, "殲滅",
+            "画面内のすべての敵に、250の大ダメージを与える", Icon("big_damage"), EffectTone.Attack, new SpBurst(250f)),
+        new SpSkillDefinition(SpSkillType.FullBurst, SpSkillGroup.Attack, "全開",
+            "8秒間、すべての砲台の射程が50%伸び、発射レートが2倍になる", Icon("overclock"), EffectTone.Rapid,
+            Buff: new() { Range = 0.5f, FireRate = 1f }, BuffDuration: 8f),
 
-        // 妨害
-        new SpSkillDefinition(SpSkillType.Stun, SpSkillGroup.Disrupt, "Stun Wave",
-            "衝撃波で70ダメージを与え、命中した敵を2秒間「停止」させる", Icon("stun"), new SpBurst(70f, Stop: 2f)),
-        new SpSkillDefinition(SpSkillType.AttackDown, SpSkillGroup.Disrupt, "ATK Down",
-            "衝撃波で35ダメージを与え、10秒間敵の攻撃力を半減させる", Icon("attack_down"), new SpBurst(35f),
-            Buff: new() { EnemyAtkCut = 0.5f }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.FireRateDown, SpSkillGroup.Disrupt, "Fire Rate Down",
-            "衝撃波で35ダメージを与え、10秒間敵の発射間隔を2倍にする", Icon("fire_rate_down"), new SpBurst(35f),
-            Buff: new() { EnemyFireDelay = 1f }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.Hack, SpSkillGroup.Disrupt, "Hack",
-            "衝撃波で20ダメージを与え、命中した敵を2体まで8秒間「混乱」させる。混乱した敵は他の敵を攻撃する", Icon("hack"),
-            new SpBurst(20f, Confuse: 8f)),
-        new SpSkillDefinition(SpSkillType.Spark, SpSkillGroup.Disrupt, "Spark",
-            "衝撃波で42ダメージを与え、命中した敵を「感電」させる（射撃が遅くなる）", Icon("spark"),
-            new SpBurst(42f, Infects: StatusElement.Shock)),
-        new SpSkillDefinition(SpSkillType.PlagueWave, SpSkillGroup.Disrupt, "Plague Wave",
-            "衝撃波で敵を「腐食」させ、12秒間、状態異常のダメージを4倍にする", Icon("plague"), new SpBurst(20f, Infects: StatusElement.Corrosion),
-            Buff: new() { Bonus = new() { StatusPowerRate = 3f } }, BuffDuration: 12f),
-        new SpSkillDefinition(SpSkillType.AbsoluteZero, SpSkillGroup.Disrupt, "Absolute Zero",
-            "ダメージはないが、命中した敵を5秒間「停止」させる", Icon("zero"), new SpBurst(0f, Stop: 5f)),
-        new SpSkillDefinition(SpSkillType.ThunderStorm, SpSkillGroup.Disrupt, "Thunder Storm",
-            "50ダメージの電撃の波を2回放ち、敵を「感電」させる", Icon("thunder"), new SpBurst(50f, Waves: 2, Infects: StatusElement.Shock)),
-        new SpSkillDefinition(SpSkillType.VirusStorm, SpSkillGroup.Disrupt, "Virus Storm",
-            "命中した敵を「腐食」させ、2体まで5秒間「混乱」させる。同士討ちで腐食が広がる", Icon("virus"),
-            new SpBurst(20f, Infects: StatusElement.Corrosion, Confuse: 5f)),
-        new SpSkillDefinition(SpSkillType.TotalJam, SpSkillGroup.Disrupt, "Total Jam",
-            "14秒間、敵の攻撃力を35%下げ、発射間隔を1.6倍にする", Icon("jam"),
-            Buff: new() { EnemyAtkCut = 0.35f, EnemyFireDelay = 0.6f }, BuffDuration: 14f),
+        // 状態異常
+        Forcing(SpSkillType.Pestilence, "疫災", StatusElement.Corrosion, "plague", EffectTone.Poison),
+        Forcing(SpSkillType.Hellfire, "業火", StatusElement.Burn, "solar", EffectTone.Blast),
+        Forcing(SpSkillType.AbsoluteZero, "絶零", StatusElement.Freeze, "zero", EffectTone.Freeze),
+        Forcing(SpSkillType.Thunderclap, "雷霆", StatusElement.Shock, "thunder", EffectTone.Spark),
+        Forcing(SpSkillType.Sunder, "崩甲", StatusElement.ArmorBreak, "shatter", EffectTone.Attack),
+        new SpSkillDefinition(SpSkillType.Dominate, SpSkillGroup.Status, "支配",
+            "すべての敵を「掌握」Lv3にし、5秒間（ボスは2.5秒）同士討ちさせる", Icon("hack"), EffectTone.Disrupt,
+            new SpBurst(Forces: StatusElement.Control)),
 
-        // 強化と守り
-        new SpSkillDefinition(SpSkillType.Barrier, SpSkillGroup.Boost, "Barrier",
-            "6秒間、あらゆる攻撃を防ぐ無敵バリアを張る", Icon("barrier"), Buff: new() { Barrier = 1 }, BuffDuration: 6f),
-        new SpSkillDefinition(SpSkillType.FullRepair, SpSkillGroup.Boost, "Full Repair",
-            "船のHPを600回復し、8秒間毎秒30ずつ回復する", Icon("repair"), Buff: new() { Regen = 30f }, BuffDuration: 8f, Heal: 600f),
-        new SpSkillDefinition(SpSkillType.Fortress, SpSkillGroup.Boost, "Fortress",
-            "14秒間、船の防御を80上げ、攻撃の20%をかわす", Icon("fortress"),
-            Buff: new() { ShipDef = 80f, Bonus = new() { DodgeRate = 0.2f } }, BuffDuration: 14f),
-        new SpSkillDefinition(SpSkillType.Overclock, SpSkillGroup.Boost, "Overclock",
-            "10秒間、武器の発射速度を80%上げる", Icon("overclock"), Buff: new() { FireRate = 0.8f }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.PowerSurge, SpSkillGroup.Boost, "Power Surge",
-            "8秒間、すべてのダメージを2倍にする", Icon("surge"), Buff: new() { ShipAtk = 1f }, BuffDuration: 8f),
-        new SpSkillDefinition(SpSkillType.BulletStorm, SpSkillGroup.Boost, "Bullet Storm",
-            "8秒間、同時に撃つ弾を2発増やし、貫通を2上げる", Icon("bullet_storm"),
-            Buff: new() { Bonus = new() { ExtraShots = 2, PierceBonus = 2 } }, BuffDuration: 8f),
-        new SpSkillDefinition(SpSkillType.GiantRounds, SpSkillGroup.Boost, "Giant Rounds",
-            "10秒間、弾の大きさを2倍、爆発の範囲を1.5倍、攻撃力を1.3倍にする", Icon("giant"),
-            Buff: new() { ShipAtk = 0.3f, Bonus = new() { BulletSizeRate = 1f, BlastRadiusRate = 0.5f } }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.EvolveDrive, SpSkillGroup.Boost, "Evolve Drive",
-            "10秒間、すべての武器の進化を引き出す（全方位射撃・分裂爆発・分岐レーザー・全周放射・連鎖電撃・腐食の連鎖）", Icon("evolve"),
-            Buff: new() { Bonus = new() { Evolutions = EvolutionCatalog.EVERYTHING } }, BuffDuration: 10f),
-        new SpSkillDefinition(SpSkillType.InfiniteAmmo, SpSkillGroup.Boost, "Infinite Ammo",
-            "12秒間、リロードや冷却の時間を60%縮め、発射速度を35%上げる", Icon("ammo"),
-            Buff: new() { FireRate = 0.35f, Bonus = new() { LockTimeReduction = 0.6f } }, BuffDuration: 12f),
-        new SpSkillDefinition(SpSkillType.SkillRefresh, SpSkillGroup.Boost, "Skill Refresh",
-            "すべてのスキルの待ち時間をなくし、12秒間の待ち時間を30%短くする", Icon("refresh"),
-            Buff: new() { Bonus = new() { CooldownReduction = 0.3f } }, BuffDuration: 12f, RefreshSkills: true),
+        // 守り・支援
+        new SpSkillDefinition(SpSkillType.Fortress, SpSkillGroup.Boost, "要塞",
+            "10秒間、巨大なシールドで船を覆う。受けるダメージが60%減り、砲台の威力が50%上がる", Icon("fortress"), EffectTone.Guard,
+            Buff: new() { DamageCut = 0.6f, TurretAtk = 0.5f, Shield = ShieldForm.Dome }, BuffDuration: 10f),
+        new SpSkillDefinition(SpSkillType.Mobilize, SpSkillGroup.Boost, "総動員",
+            "装備中の4つのスキルを、待ち時間に関係なく、すべて2回続けて発動する", Icon("refresh"), EffectTone.Supply, MobilizeRuns: 2),
+        new SpSkillDefinition(SpSkillType.Sustain, SpSkillGroup.Boost, "継戦",
+            "15秒間、リロードとオーバーヒートで撃てない時間が60%短くなる", Icon("ammo"), EffectTone.Rapid,
+            Buff: new() { Bonus = new() { LockTimeReduction = 0.6f } }, BuffDuration: 15f),
     };
 
     private static readonly Dictionary<SpSkillType, SpSkillDefinition> _byType = All.ToDictionary(d => d.Type);
@@ -272,10 +152,17 @@ public static class SpSkillCatalog
     public static string GroupName(SpSkillGroup group) => group switch
     {
         SpSkillGroup.Attack => "攻撃",
-        SpSkillGroup.Disrupt => "妨害",
-        SpSkillGroup.Boost => "強化・守り",
+        SpSkillGroup.Status => "状態異常",
+        SpSkillGroup.Boost => "守り・支援",
         _ => "",
     };
 
     private static string Icon(string name) => $"res://assets/icons/ui/sp_{name}.tres";
+
+    /// <summary>
+    /// すべての敵の状態異常を Lv3 にする SP
+    /// </summary>
+    private static SpSkillDefinition Forcing(SpSkillType type, string name, StatusElement element, string icon, EffectTone tone) =>
+        new(type, SpSkillGroup.Status, name,
+            $"すべての敵を「{StatusElements.NameOf(element)}」Lv3にする。8秒間（ボスは4秒）続く", Icon(icon), tone, new SpBurst(Forces: element));
 }

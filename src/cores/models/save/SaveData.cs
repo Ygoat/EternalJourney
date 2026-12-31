@@ -12,14 +12,19 @@ using EternalJourney.Cores.Models.Research;
 public sealed record SaveData
 {
     /// <summary>
-    /// 形式の版（項目の意味を変えるときに上げる）。2: 進み具合（コア・解放・強化）を追加
+    /// 形式の版（項目の意味を変えるときに上げる）。2: 進み具合（コア・解放・強化）を追加　3: スキルとSPスキルを入れ替え
     /// </summary>
-    public const int CURRENT_VERSION = 2;
+    public const int CURRENT_VERSION = 3;
 
     /// <summary>
     /// 進み具合が入った版
     /// </summary>
     public const int PROGRESS_VERSION = 2;
+
+    /// <summary>
+    /// スキルとSPスキルを入れ替えた版
+    /// </summary>
+    public const int SKILL_VERSION = 3;
 
     public int Version { get; init; } = CURRENT_VERSION;
 

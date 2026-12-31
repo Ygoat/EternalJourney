@@ -115,7 +115,7 @@ public abstract partial record ChainBlastState : LogicBlockState
         public Type On(in ChainBlastLogic.Input.BlastRequested input)
         {
             BlastRequest request = input.Request;
-            Output(new ChainBlastLogic.Output.Blast(request.Position, request.Radius, request.Damage, DamageKind.Explosion, Source: null, Weapon: request.Source));
+            Output(new ChainBlastLogic.Output.Blast(request.Position, request.Radius, request.Damage, request.Kind, Source: null, Weapon: request.Source));
             return ToSelf();
         }
 

@@ -176,6 +176,18 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     private float _flightSpd;
 
     /// <summary>
+    /// 分身の弾を生む要求（ファクトリが受ける）
+    /// </summary>
+    public event System.Action<StandardBullet, BulletLogic.Output.Clone>? CloneRequested;
+
+    /// <summary>
+    /// 撃ったときの威力の倍率と大きさ（「成長弾」の基準）
+    /// </summary>
+    private float _launchDamage = 1f;
+
+    private Vector2 _launchScale = Vector2.One;
+
+    /// <summary>
     /// 今回撃った場所
     /// </summary>
     private Vector2 _origin;
@@ -277,6 +289,12 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
             })
             .OnOutput((in BulletLogic.Output.Chain output) => QueueChain(output))
             .OnOutput((in BulletLogic.Output.Ricochet output) => QueueRicochet(output))
+            .OnOutput((in BulletLogic.Output.Grown output) =>
+            {
+                DamageMultiplier = _launchDamage * output.Damage;
+                Scale = _launchScale * output.Size;
+            })
+            .OnOutput((in BulletLogic.Output.Clone output) => CloneRequested?.Invoke(this, output))
             .OnOutput((in BulletLogic.Output.Collapse _) =>
             {
                 SetPhysicsProcess(false);
@@ -448,6 +466,8 @@ public partial class StandardBullet : BaseBullet, IStandardBullet
     /// <param name="shotGlobalAngle"></param>
     public override void Emit(Vector2 shotGlobalPosition, float shotGlobalAngle)
     {
+        _launchDamage = DamageMultiplier;
+        _launchScale = Scale;
         // 当たる相手で弾の見た目を変える（敵に当たる弾は青、船に当たる弾は赤。混乱した敵の弾は青になる）
         bool friendly = CollisionLayer == CollisionEntity.PlayerBullet;
         Texture2D? texture = friendly ? PlayerTexture : EnemyTexture;

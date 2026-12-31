@@ -270,7 +270,7 @@ public class GameRepo : IGameRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public SpSkillType SelectedSpSkill { get; private set; } = SpSkillType.Stun;
+    public SpSkillType SelectedSpSkill { get; private set; } = SpSkillType.Annihilate;
 
     /// <summary>
     /// <inheritdoc/>

@@ -15,6 +15,7 @@ using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Cores.Repositories;
 using EternalJourney.Enemy.Base;
+using Godot;
 
 /// <summary>
 /// バトルを一時停止させている理由（複数が重なっても、すべて解除されるまで止めておく）
@@ -71,9 +72,49 @@ public interface IBattleRepo : IDisposable
     public void SetPaused(PauseReason reason, bool paused);
 
     /// <summary>
-    /// 船のバリア（張っている間は被弾しない）
+    /// 船のまわりに張っている盾の形
     /// </summary>
-    public IAutoValue<bool> ShipBarrier { get; }
+    public IAutoValue<ShieldForm> ShipShield { get; }
+
+    /// <summary>
+    /// 船の位置（まだ着いていなければ、着く予定の画面の中央）
+    /// </summary>
+    public Vector2 ShipPosition { get; }
+
+    /// <summary>
+    /// その場所での、敵と敵の弾の速さの倍率（スキルの「鈍化」。範囲の外では 1）
+    /// </summary>
+    public float SlowScaleAt(Vector2 position);
+
+    /// <summary>
+    /// 船が攻撃を受けたイベント（追加HPで受けたときも起こる）
+    /// </summary>
+    public event Action? ShipStruck;
+
+    /// <summary>
+    /// 船が攻撃を受けたことを通知する
+    /// </summary>
+    public void NotifyShipStruck();
+
+    /// <summary>
+    /// 追加HPを得る要求のイベント
+    /// </summary>
+    public event Action<float>? ShipShellRequested;
+
+    /// <summary>
+    /// 追加HP（HPより先に減り、しばらくすると消える）を得るよう要求する
+    /// </summary>
+    public void RequestShipShell(float amount);
+
+    /// <summary>
+    /// 追加HPの変化イベント（引数は今の量）
+    /// </summary>
+    public event Action<float>? ShipShellChanged;
+
+    /// <summary>
+    /// 追加HPの変化を通知する
+    /// </summary>
+    public void NotifyShipShellChanged(float amount);
 
     /// <summary>
     /// 船が撃墜されたか（沈んでいく演出が終わるとゲームオーバーになる）
@@ -188,14 +229,24 @@ public interface IBattleRepo : IDisposable
     public void SetBuff(string source, BattleBuff buff);
 
     /// <summary>
-    /// スキルの待ち時間をなくす要求のイベント
+    /// 装備中のスキルを、待ち時間に関係なく発動させるイベント（引数は続けて発動する回数）
     /// </summary>
-    public event Action? SkillRefreshRequested;
+    public event Action<int>? SkillsMobilized;
 
     /// <summary>
-    /// すべてのスキルの待ち時間をなくす
+    /// 装備中のすべてのスキルを、待ち時間に関係なく発動させる
     /// </summary>
-    public void RequestSkillRefresh();
+    public void MobilizeSkills(int runs);
+
+    /// <summary>
+    /// 船のまわりの援護（斉射・僚機など）を始めるイベント（引数はスキルの種類と長さ）
+    /// </summary>
+    public event Action<SkillType, float>? AssistStarted;
+
+    /// <summary>
+    /// 船のまわりの援護を始める
+    /// </summary>
+    public void StartAssist(SkillType type, float duration);
 
     /// <summary>
     /// スコア
@@ -366,7 +417,8 @@ public interface IBattleRepo : IDisposable
     /// <summary>
     /// 船が画面の中央に着いたことを通知する
     /// </summary>
-    public void NotifyShipArrived();
+    /// <param name="position">船の位置</param>
+    public void NotifyShipArrived(Vector2 position);
 
     /// <summary>
     /// 敵との交戦が始まっているか（始まりの演出の間は false。敵の出現・戦闘時間・Auto のスキル発動はこれを待つ）
@@ -407,12 +459,12 @@ public interface IBattleRepo : IDisposable
     /// <summary>
     /// 敵の攻撃が船のシールドに当たった（引数は当たった位置。光線など、弾以外の攻撃）
     /// </summary>
-    public event Action<Godot.Vector2>? ShieldStruck;
+    public event Action<Vector2>? ShieldStruck;
 
     /// <summary>
     /// 敵の攻撃が船のシールドに当たったことを伝える
     /// </summary>
-    public void NotifyShieldStruck(Godot.Vector2 position);
+    public void NotifyShieldStruck(Vector2 position);
 
     /// <summary>
     /// 敵が倒されたことをバトルに通知する
@@ -469,7 +521,9 @@ public interface IBattleRepo : IDisposable
     /// <summary>
     /// 船回復を要求する
     /// </summary>
-    public void RequestShipHeal(float amount);
+    /// <param name="amount">回復する量</param>
+    /// <param name="overflowToShell">満タンで余った分を、追加HPにするか</param>
+    public void RequestShipHeal(float amount, bool overflowToShell = false);
 
     /// <summary>
     /// クルーによる船体の修理を要求する（研究の回復強化は乗らない）
@@ -614,7 +668,8 @@ public class BattleRepo : IBattleRepo
         }
         BattleBuff previous = Buff;
         Buff = _buffs.Values.Aggregate(default(BattleBuff), (total, next) => total + next);
-        _shipBarrier.Value = Buff.Barrier > 0;
+        Status.Held = Buff.HoldsStatus;
+        _shipShield.Value = Buff.Shield;
         if (Buff.Bonus != previous.Bonus)
         {
             UpdateResearch();
@@ -639,12 +694,22 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public event Action? SkillRefreshRequested;
+    public event Action<int>? SkillsMobilized;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void RequestSkillRefresh() => SkillRefreshRequested?.Invoke();
+    public void MobilizeSkills(int runs) => SkillsMobilized?.Invoke(runs);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<SkillType, float>? AssistStarted;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void StartAssist(SkillType type, float duration) => AssistStarted?.Invoke(type, duration);
 
     private float _spPercent = 0f;
     public float SpPercent => _spPercent;
@@ -711,9 +776,55 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public IAutoValue<bool> ShipBarrier => _shipBarrier;
+    public IAutoValue<ShieldForm> ShipShield => _shipShield;
 
-    private readonly AutoValue<bool> _shipBarrier = new(false);
+    private readonly AutoValue<ShieldForm> _shipShield = new(ShieldForm.None);
+
+    /// <summary>
+    /// 「鈍化」が効く、船からの距離（px）
+    /// </summary>
+    public const float SLOW_RADIUS = 280f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public Vector2 ShipPosition { get; private set; } = new(357f, 637f);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public float SlowScaleAt(Vector2 position) =>
+        Buff.Slow > 0f && position.DistanceSquaredTo(ShipPosition) <= SLOW_RADIUS * SLOW_RADIUS ? 1f - Buff.Slow : 1f;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action? ShipStruck;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyShipStruck() => ShipStruck?.Invoke();
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<float>? ShipShellRequested;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void RequestShipShell(float amount) => ShipShellRequested?.Invoke(amount);
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public event Action<float>? ShipShellChanged;
+
+    /// <summary>
+    /// <inheritdoc/>
+    /// </summary>
+    public void NotifyShipShellChanged(float amount) => ShipShellChanged?.Invoke(amount);
 
     /// <summary>
     /// <inheritdoc/>
@@ -922,7 +1033,11 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void NotifyShipArrived() => ShipArrived?.Invoke();
+    public void NotifyShipArrived(Vector2 position)
+    {
+        ShipPosition = position;
+        ShipArrived?.Invoke();
+    }
 
     private readonly AutoValue<bool> _engaged = new(false);
 
@@ -974,9 +1089,10 @@ public class BattleRepo : IBattleRepo
         // 進化「腐食の連鎖」: 腐食した敵が倒れると、まわりの敵へ腐食が広がる
         field.Defeating += target =>
         {
-            if (_research.Value.Has(Evolution.Plague))
+            EvolutionStep step = _research.Value.StepOf(Evolution.Plague);
+            if (step.Amount > 0)
             {
-                field.Spread(target, StatusElement.Corrosion, EvolutionCatalog.PLAGUE_RADIUS);
+                field.Spread(target, StatusElement.Corrosion, step.Amount, step.Rate);
             }
         };
         return field;
@@ -1040,12 +1156,12 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public event Action<Godot.Vector2>? ShieldStruck;
+    public event Action<Vector2>? ShieldStruck;
 
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void NotifyShieldStruck(Godot.Vector2 position) => ShieldStruck?.Invoke(position);
+    public void NotifyShieldStruck(Vector2 position) => ShieldStruck?.Invoke(position);
 
     /// <summary>
     /// <inheritdoc/>
@@ -1089,16 +1205,16 @@ public class BattleRepo : IBattleRepo
     public void ApplyResearchCard(ResearchCard card)
     {
         _researchInProgress = false;
-        // 同じ種類・レアリティは回数を加算し、新しいリストとして公開する（AutoValue の変化検知のため）
+        // 同じ種類・レアリティ・武器は回数を加算し、新しいリストとして公開する（AutoValue の変化検知のため）
         List<AcquiredCard> list = _acquiredCards.Value.ToList();
-        int index = list.FindIndex(c => c.Type == card.Type && c.Rarity == card.Rarity);
+        int index = list.FindIndex(c => c.Type == card.Type && c.Rarity == card.Rarity && c.Weapon == card.Weapon);
         if (index >= 0)
         {
             list[index] = list[index] with { Count = list[index].Count + 1 };
         }
         else
         {
-            list.Add(new AcquiredCard(card.Type, card.Rarity, 1));
+            list.Add(new AcquiredCard(card.Type, card.Rarity, 1, card.Weapon));
         }
         _acquiredCards.Value = list;
         _permanentBonus = _permanentBonus.Apply(card);
@@ -1210,10 +1326,16 @@ public class BattleRepo : IBattleRepo
     /// <summary>
     /// <inheritdoc/>
     /// </summary>
-    public void RequestShipHeal(float amount)
+    public void RequestShipHeal(float amount, bool overflowToShell = false)
     {
         // スキルによる回復だけがここを通るため、研究の回復強化を掛ける
-        ShipHealRequested?.Invoke(amount * (1f + _research.Value.HealRate));
+        float healed = amount * (1f + _research.Value.HealRate);
+        float overflow = healed - ShipMissingHp;
+        ShipHealRequested?.Invoke(healed);
+        if (overflowToShell && overflow > 0f)
+        {
+            RequestShipShell(overflow);
+        }
     }
 
     /// <summary>
@@ -1238,6 +1360,34 @@ public class BattleRepo : IBattleRepo
         Hit(enemy, atk, kind, 0f, source, byPlayer: kind != DamageKind.ChainBlast);
 
     /// <summary>
+    /// 「吸命」で溜めた回復がこの量になったら、まとめて船を回復する（当たるたびに回復すると、表示が細かく揺れる）
+    /// </summary>
+    private const float DRAIN_FLUSH = 4f;
+
+    /// <summary>
+    /// 「吸命」でまだ回復していない量
+    /// </summary>
+    private float _drained;
+
+    /// <summary>
+    /// 与えたダメージの一部を、船の回復に回す
+    /// </summary>
+    /// <param name="dealt">実際に敵の耐久を減らした量</param>
+    private void Drain(float dealt)
+    {
+        if (Buff.Drain <= 0f)
+        {
+            return;
+        }
+        _drained += dealt * Buff.Drain;
+        if (_drained >= DRAIN_FLUSH)
+        {
+            RequestShipRepair(_drained);
+            _drained = 0f;
+        }
+    }
+
+    /// <summary>
     /// <inheritdoc/>
     /// </summary>
     public float HitEnemy(IBaseEnemy enemy, StatusDamage damage)
@@ -1246,6 +1396,7 @@ public class BattleRepo : IBattleRepo
         float after = ReduceEnemyDurability(before, damage.Amount * enemy.DamageTakenScale * SpecialMultiplier(enemy, canCrit: false),
             0f, damage.IgnoresDefence ? 0f : DefenceOf(enemy), DamageKind.Status);
         _tally.Damaged(damage, before, before - after);
+        Drain(Math.Min(before, before - after));
         return after;
     }
 
@@ -1321,31 +1472,72 @@ public class BattleRepo : IBattleRepo
         IStatusTarget host = enemy.StatusHost;
         // 威力のない攻撃（SP の凍結の波など）で、粉砕を使い切らない
         float shatter = byPlayer && atk > 0f ? Status.TakeShatter(host, source?.Slot) : 1f;
-        float control = byPlayer ? Status.ControlDamageScale(host) : 1f;
-        float before = enemy.Status.CurrentDur;
-        float after = ReduceEnemyDurability(
-            before, atk * enemy.DamageTakenScale * shatter * control * SpecialMultiplier(enemy, canCrit: byPlayer), pierce, DefenceOf(enemy), kind);
-        _tally.Damaged(kind, source?.Type, before, before - after, shatter);
+        float scale = shatter;
         if (byPlayer)
         {
-            Status.Hit(host, StatusHitOf(source));
+            scale *= Status.ControlDamageScale(host) * PursuitMultiplier(host);
+            // 砲台の強化は、スキルの攻撃や僚機には乗らない
+            scale *= source is { BySkill: false } ? 1f + Buff.TurretAtk : 1f;
+        }
+        float before = enemy.Status.CurrentDur;
+        float after = ReduceEnemyDurability(
+            before, atk * enemy.DamageTakenScale * scale * SpecialMultiplier(enemy, canCrit: byPlayer), pierce, DefenceOf(enemy), kind);
+        _tally.Damaged(kind, source, before, before - after, shatter);
+        if (byPlayer)
+        {
+            Drain(Math.Min(before, before - after));
+            StatusHit? hit = StatusHitOf(source);
+            Status.Hit(host, hit);
+            if (Buff.Scatter > 0f && hit is StatusHit shared)
+            {
+                Status.Scatter(host, shared, Buff.Scatter);
+            }
         }
         return after;
     }
 
     /// <summary>
-    /// 武器の命中で溜まる状態異常（属性のない武器なら null）
+    /// 「追撃」: 敵に掛かっている状態異常の種類の数だけ、威力が増える
+    /// </summary>
+    private float PursuitMultiplier(IStatusTarget host)
+    {
+        if (Buff.Pursuit <= 0f || Status.Of(host) is not StatusHolder holder)
+        {
+            return 1f;
+        }
+        int kinds = Enumerable.Range(0, StatusElements.COUNT).Count(element => holder.LevelOf((StatusElement)element) > 0);
+        return 1f + (Buff.Pursuit * kinds);
+    }
+
+    /// <summary>
+    /// 武器の命中で溜まる状態異常（属性のない武器なら null。「増幅」の間は、代わりに掌握を与える）
     /// </summary>
     private StatusHit? StatusHitOf(WeaponSource? source)
     {
-        if (source is not WeaponSource weapon || WeaponCatalog.Get(weapon.Type) is not { Element: StatusElement element } definition)
+        if (source is not WeaponSource weapon)
         {
             return null;
         }
-        StatusWeaponConfig config = _statusConfig.Weapons[weapon.Type];
+        WeaponDefinition definition = WeaponCatalog.Get(weapon.Type);
+        WeaponSpec spec = definition.Spec;
+        StatusWeaponConfig config;
+        if (definition.Element != null)
+        {
+            config = _statusConfig.Weapons[weapon.Type];
+        }
+        else if (Buff.GrantsControl)
+        {
+            // 連射の速さが違っても、当て続けたときの溜まり方が同じになるようにする
+            StatusAmplifyConfig amplify = _statusConfig.Amplify;
+            config = new StatusWeaponConfig(amplify.ControlGainPerSecond * spec.Interval / spec.Pellets, amplify.ControlPower);
+        }
+        else
+        {
+            return null;
+        }
         ResearchBonus bonus = _research.Value;
-        return new StatusHit(weapon.Slot, element, config.Gain * (1f + bonus.StatusGainRate),
-            config.Power * weapon.Power * (1f + bonus.StatusPowerRate), definition.Spec.Damage);
+        return new StatusHit(weapon.Slot, definition.Element ?? StatusElement.Control, config.Gain * weapon.Gain * (1f + bonus.StatusGainRate),
+            config.Power * weapon.Power * (1f + bonus.StatusPowerRate), spec.Damage);
     }
 
     /// <summary>
@@ -1365,10 +1557,8 @@ public class BattleRepo : IBattleRepo
     public float ReduceEnemyDurability(
         float curDurability, float bulletAtk, float bulletDef, float enemyDef, DamageKind kind = DamageKind.Bullet)
     {
-        float baseDamage = bulletAtk * (1f + Buff.BulletAtk) * (1f + Buff.WeaponAtk);
-        float shipCorrected = baseDamage * (1f + Buff.ShipAtk) * (1f + _research.Value.AtkRate);
-        float effectiveDef = Math.Max(0f, enemyDef - (bulletDef + Buff.ArmorPierce));
-        float finalDamage = shipCorrected * (100f / (100f + effectiveDef));
+        float effectiveDef = Math.Max(0f, enemyDef - bulletDef);
+        float finalDamage = bulletAtk * (1f + Buff.Atk) * (1f + _research.Value.AtkRate) * (100f / (100f + effectiveDef));
         EnemyDamaged?.Invoke(finalDamage, kind);
         return curDurability - finalDamage;
     }
@@ -1398,7 +1588,7 @@ public class BattleRepo : IBattleRepo
                 _autoMode.Dispose();
                 _paused.Dispose();
                 _threatLevel.Dispose();
-                _shipBarrier.Dispose();
+                _shipShield.Dispose();
                 _shipSunk.Dispose();
                 _engaged.Dispose();
                 _research.Dispose();

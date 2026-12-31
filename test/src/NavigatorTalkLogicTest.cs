@@ -57,7 +57,7 @@ public class NavigatorTalkLogicTest : TestClass
         using var battleRepo = new BattleRepo();
         var spoken = new List<string>();
         NavigatorTalkLogic logic = Create(battleRepo, spoken);
-        battleRepo.NotifyShipArrived();
+        battleRepo.NotifyShipArrived(Vector2.Zero);
         spoken.Count.ShouldBe(1);
         NavigatorCatalog.Lines(NavigatorCue.BattleStarted).ShouldContain(spoken[0]);
         logic.Dispose();

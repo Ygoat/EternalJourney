@@ -3,6 +3,7 @@ namespace EternalJourney.Cores.Models.Research;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EternalJourney.Cores.Models.Weapon;
 
 /// <summary>
 /// 研究カードの抽選
@@ -57,10 +58,15 @@ public static class ResearchCardPicker
             }
             ResearchCardDefinition def = candidates[rng.Next(candidates.Count)];
             used.Add(def.Type);
-            result.Add(new ResearchCard(def.Type, rarity));
+            result.Add(new ResearchCard(def.Type, rarity, def.Type == ResearchCardType.ExtraTurret ? DrawWeapon(rng) : null));
         }
         return result;
     }
+
+    /// <summary>
+    /// 追加砲塔の武器を引く（解放していない武器も出る）
+    /// </summary>
+    private static WeaponType DrawWeapon(Random rng) => WeaponCatalog.All[rng.Next(WeaponCatalog.All.Count)].Type;
 
     /// <summary>
     /// 今の装備で効くカードから count 枚抽選し、進化の条件を満たしていれば1枚を進化カードに替える

@@ -138,7 +138,7 @@ public abstract partial record ContinuousWeaponState : LogicBlockState
             ResearchBonus research = battleRepo.Research.Value;
             float delta = (float)input.Delta;
             // 研究とスキルの効果（射程延長・連射強化）を反映する
-            float maxReach = settings.MaxReach * research.ReachMultiplier;
+            float maxReach = settings.MaxReach * research.ReachMultiplier * (1f + battleRepo.Buff.Range);
             float damageInterval = settings.DamageInterval * research.FireIntervalMultiplier / (1f + battleRepo.Buff.FireRate);
 
             // 到達距離は一定速度で伸び、最大距離と障害物の手前で止まる

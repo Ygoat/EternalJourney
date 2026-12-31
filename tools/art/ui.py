@@ -181,6 +181,7 @@ def icons():
     chev = lambda i, x, c=W: i.poly((x, 1), (x + 4, 1), (x + 10, 8.5), (x + 4, 16), (x, 16), (x + 6, 8.5), c=c)
     o["next"] = chev(I(), 4)
     o["prev"] = I(); o["prev"].im = o["next"].im.transpose(Image.FLIP_LEFT_RIGHT)
+    o.update(arsenal_icons.build_support(I, W, G, N, star_pts, bullet, ship, gun, shield, cross))
     return o
 
 def lock():

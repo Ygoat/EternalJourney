@@ -5,6 +5,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using EternalJourney.Cores.Models.Save;
+using EternalJourney.Cores.Models.Skill;
 using Godot;
 
 /// <summary>
@@ -50,7 +51,13 @@ public class SaveStore : ISaveStore
     private static readonly JsonSerializerOptions Options = new()
     {
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() },
+        Converters =
+        {
+            // 前の版にあったスキルの名前を読み替える（知らない名前で、セーブ全体が読めなくならないように）
+            new NamedEnumConverter<SkillType>(LegacySkills.SkillOf),
+            new NamedEnumConverter<SpSkillType>(LegacySkills.SpSkillOf),
+            new JsonStringEnumConverter(),
+        },
     };
 
     private readonly string _path;
@@ -108,6 +115,31 @@ public class SaveStore : ISaveStore
             GD.PushWarning($"セーブデータを読めませんでした: {path} ({e.Message})");
             return null;
         }
+    }
+
+    /// <summary>
+    /// 名前で書き、読むときは名前から値を引く
+    /// </summary>
+    private sealed class NamedEnumConverter<T> : JsonConverter<T> where T : struct, Enum
+    {
+        private readonly Func<string?, T> _parse;
+
+        public NamedEnumConverter(Func<string?, T> parse)
+        {
+            _parse = parse;
+        }
+
+        public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.String)
+            {
+                return _parse(reader.GetString());
+            }
+            reader.Skip();
+            return _parse(null);
+        }
+
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) => writer.WriteStringValue(value.ToString());
     }
 
     /// <summary>

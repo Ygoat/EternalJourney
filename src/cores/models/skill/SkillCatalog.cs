@@ -3,15 +3,6 @@ namespace EternalJourney.Cores.Models.Skill;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using EternalJourney.Cores.Models.Research;
-
-/// <summary>
-/// 発動した瞬間に1回だけ起きる効果
-/// </summary>
-/// <param name="Heal">回復量</param>
-/// <param name="MissingHeal">減っているHPに対する回復の割合</param>
-/// <param name="Sp">溜まるSP（%）</param>
-public readonly record struct SkillInstant(float Heal = 0f, float MissingHeal = 0f, float Sp = 0f);
 
 /// <summary>
 /// スキルの定義
@@ -20,35 +11,36 @@ public readonly record struct SkillInstant(float Heal = 0f, float MissingHeal = 
 /// <param name="Group">分類</param>
 /// <param name="Name">表示名</param>
 /// <param name="Description">説明文</param>
-/// <param name="Cooldown">待ち時間（秒。強力なものほど長い）</param>
 /// <param name="IconPath">アイコン</param>
-/// <param name="Buff">時間で切れる効果（1回分）</param>
-/// <param name="Duration">効果の長さ（秒。0 なら瞬間の効果だけ）</param>
-/// <param name="MaxStacks">重ね掛けできる回数</param>
-/// <param name="Instant">瞬間の効果</param>
-/// <param name="Extendable">研究の「効果延長」で伸びるか（回復と無敵は伸びない）</param>
+/// <param name="Tone">効果の系統（アイコンの色とタグ）</param>
+/// <param name="Duration">効果の長さ（秒。0 なら発動した瞬間の効果だけ）</param>
+/// <param name="Buff">時間で切れる効果</param>
+/// <param name="Shell">発動した瞬間に得る追加HP</param>
+/// <param name="Ignites">発動した瞬間に、敵の状態異常を起爆するか</param>
+/// <param name="Assists">船のまわりに援護が出るか（中身は src/support の各ノードが決める）</param>
+/// <param name="Extendable">研究の「効果延長」で伸びるか（回復と追加HPは伸びない）</param>
+/// <param name="Cooldown">待ち時間（秒）</param>
+/// <param name="ButtonLabel">バトルのボタンに書く名前（省くと表示名。長い名前を、言葉の切れ目で折り返すときに使う）</param>
 public sealed record SkillDefinition(
     SkillType Type,
     SkillGroup Group,
     string Name,
     string Description,
-    float Cooldown,
     string IconPath,
+    EffectTone Tone,
+    float Duration = SkillCatalog.BASE_DURATION,
     BattleBuff Buff = default,
-    float Duration = 0f,
-    int MaxStacks = 1,
-    SkillInstant Instant = default,
-    bool Extendable = true)
+    float Shell = 0f,
+    bool Ignites = false,
+    bool Assists = false,
+    bool Extendable = true,
+    float Cooldown = SkillCatalog.BASE_COOLDOWN,
+    string? ButtonLabel = null)
 {
     /// <summary>
     /// 船を回復するか
     /// </summary>
-    public bool Heals => Instant.Heal > 0f || Instant.MissingHeal > 0f || Buff.Regen > 0f || Buff.Bonus.RepairDropRate > 0f;
-
-    /// <summary>
-    /// 効果の系統（アイコンの色）
-    /// </summary>
-    public EffectTone Tone => Heals ? EffectTone.Repair : Instant.Sp > 0f ? EffectTone.Supply : EffectTones.Of(Buff);
+    public bool Heals => Buff.Regen > 0f || Buff.Drain > 0f || Buff.Bonus.RepairDropRate > 0f;
 
     /// <summary>
     /// 効果延長が効くか
@@ -56,33 +48,30 @@ public sealed record SkillDefinition(
     public bool CanExtend => Duration > 0f && Extendable;
 
     /// <summary>
-    /// 説明文（効果の長さと重ね掛けの回数つき）
+    /// 説明文（効果の長さつき）
     /// </summary>
-    public string FullDescription
-    {
-        get
-        {
-            string time = Duration > 0f ? $"持続{Duration:0.#}秒。" : "";
-            string stack = MaxStacks > 1 ? $"最大{MaxStacks}回まで重ねられる。" : "";
-            return time.Length + stack.Length > 0 ? $"{Description}\n{time}{stack}" : Description;
-        }
-    }
+    public string FullDescription => Duration > 0f ? $"{Description}\n持続{Duration:0.#}秒。" : Description;
 }
 
 /// <summary>
-/// スキルのマスタ
+/// スキルのマスタ（仕様は docs/SKILL一覧.md。威力と倍率は仮の値）
 /// </summary>
 public static class SkillCatalog
 {
     /// <summary>
-    /// 強化の基本の長さ（秒）
+    /// 効果の基本の長さ（秒）
     /// </summary>
-    public const float BASE_DURATION = 10f;
+    public const float BASE_DURATION = 8f;
 
     /// <summary>
-    /// 強化を重ねられる回数
+    /// 援護の基本の長さ（秒）
     /// </summary>
-    public const int BASE_STACKS = 3;
+    private const float ASSIST_DURATION = 6f;
+
+    /// <summary>
+    /// 基本の待ち時間（秒）
+    /// </summary>
+    public const float BASE_COOLDOWN = 20f;
 
     /// <summary>
     /// 選べるスキル（選択画面の並び順）
@@ -90,67 +79,58 @@ public static class SkillCatalog
     public static readonly IReadOnlyList<SkillDefinition> All = new[]
     {
         // 攻撃
-        Stacking(SkillType.ShipAtkUp, SkillGroup.Attack, "Ship ATK Up", "船の攻撃補正を強める。\n1回ごとに攻撃力 +30%。", 15f, "skill_ship_atk",
-            new() { ShipAtk = 0.3f }),
-        Stacking(SkillType.WeaponAtkUp, SkillGroup.Attack, "Weapon ATK Up", "武器の攻撃倍率を強める。\n1回ごとに攻撃力 +50%。", 20f, "skill_weapon_atk",
-            new() { WeaponAtk = 0.5f }),
-        Stacking(SkillType.BulletAtkUp, SkillGroup.Attack, "Bullet ATK Up", "弾の攻撃倍率を強める。\n1回ごとに攻撃力 +25%。", 18f, "skill_bullet_atk",
-            new() { BulletAtk = 0.25f }),
-        Stacking(SkillType.WeaponSpdUp, SkillGroup.Attack, "Weapon SPD Up", "武器の発射速度を上げる。\n1回ごとに発射速度 +20%。", 15f, "skill_weapon_spd",
-            new() { FireRate = 0.2f }),
-        Stacking(SkillType.CriticalEye, SkillGroup.Attack, "Critical Eye", "急所を狙い、ときどき威力が2倍になる。\n1回ごとに会心率 +15%。", 16f, "skill_critical",
-            new() { Bonus = new() { CritRate = 0.15f } }),
-        Stacking(SkillType.BossHunter, SkillGroup.Attack, "Boss Hunter", "ボスの弱点を見抜く。\n1回ごとにボスへのダメージ +40%。", 16f, "skill_boss",
-            new() { Bonus = new() { BossDamageRate = 0.4f } }),
-        Stacking(SkillType.LastStand, SkillGroup.Attack, "Last Stand", "船のHPが半分以下の間、力を振り絞る。\n1回ごとに攻撃力 +60%。", 16f, "skill_last_stand",
-            new() { Bonus = new() { LastStandRate = 0.6f } }),
-        Stacking(SkillType.QuickReload, SkillGroup.Attack, "Quick Reload", "リロードや冷却など、撃てない時間を縮める。\n1回ごとに -20%。", 14f, "skill_reload",
-            new() { Bonus = new() { LockTimeReduction = 0.2f } }),
-        Single(SkillType.Overdrive, SkillGroup.Attack, "Overdrive", "武器を限界まで回す。発射速度 +70%。\n代わりに船の防御が15下がる。", 22f, "skill_overdrive",
-            new() { FireRate = 0.7f, ShipDef = -15f }, 8f),
-        Single(SkillType.Berserk, SkillGroup.Attack, "Berserk", "守りを捨てて攻める。攻撃力 +100%。\n代わりに船の防御が30下がる。", 24f, "skill_berserk",
-            new() { ShipAtk = 1f, ShipDef = -30f }, 8f),
+        new SkillDefinition(SkillType.RapidFire, SkillGroup.Attack, "速射", "発射レートが50%上がる。", Icon("weapon_spd"), EffectTone.Rapid,
+            Buff: new() { FireRate = 0.5f }),
+        new SkillDefinition(SkillType.PowerShot, SkillGroup.Attack, "強撃", "すべての攻撃の威力が50%上がる。", Icon("weapon_atk"), EffectTone.Attack,
+            Buff: new() { Atk = 0.5f }),
+        new SkillDefinition(SkillType.Critical, SkillGroup.Attack, "会心", "攻撃が40%の確率で2倍の大ダメージになる。", Icon("critical"), EffectTone.Attack,
+            Buff: new() { Bonus = new() { CritRate = 0.4f } }),
+        new SkillDefinition(SkillType.SwiftShot, SkillGroup.Attack, "高速弾", "弾速が40%上がり、逃げる敵にも当たりやすくなる。", Icon("bullet_spd"), EffectTone.Bullet,
+            Buff: new() { BulletSpeed = 0.4f }),
+        new SkillDefinition(SkillType.Extend, SkillGroup.Attack, "展開", "砲台の射程が40%伸びる。\n遠くの敵から撃ち始める。", Icon("long_range"), EffectTone.Rapid,
+            Buff: new() { Range = 0.4f }),
 
-        // 武器
-        Stacking(SkillType.BulletSpdUp, SkillGroup.Weapon, "Bullet SPD Up", "弾の飛ぶ速さを上げる。\n1回ごとに弾速 +8%。", 10f, "skill_bullet_spd",
-            new() { BulletSpeed = 0.08f }),
-        Stacking(SkillType.BulletDefUp, SkillGroup.Weapon, "Armor Pierce", "弾が敵と装甲を貫く。\n1回ごとに貫通 +1、防御の無視 +12。", 12f, "skill_bullet_def",
-            new() { ArmorPierce = 12f, Bonus = new() { PierceBonus = 1 } }),
-        Single(SkillType.MultiShot, SkillGroup.Weapon, "Multi Shot", "弾を撃つ武器が、同時に撃つ弾を1発増やす。", 24f, "skill_multi_shot",
-            new() { Bonus = new() { ExtraShots = 1 } }, 8f),
-        Stacking(SkillType.BigShot, SkillGroup.Weapon, "Big Shot", "弾を大きくして当てやすくする。\n1回ごとにサイズ +35%。", 13f, "skill_big_shot",
-            new() { Bonus = new() { BulletSizeRate = 0.35f } }),
-        Stacking(SkillType.LongRange, SkillGroup.Weapon, "Long Range", "レーザーと放射を遠くまで届かせる。\n1回ごとに射程 +25%。", 13f, "skill_long_range",
-            new() { Bonus = new() { ReachRate = 0.25f } }),
-        Stacking(SkillType.BlastRadius, SkillGroup.Weapon, "Blast Radius", "爆発の範囲を広げる。\n1回ごとに範囲 +20%。", 15f, "skill_blast",
-            new() { Bonus = new() { BlastRadiusRate = 0.2f } }),
-        Stacking(SkillType.Venom, SkillGroup.Weapon, "Venom", "状態異常を強める。\n1回ごとに状態異常のダメージ +80%、溜まりやすさ +20%。", 14f, "skill_venom",
-            new() { Bonus = new() { StatusPowerRate = 0.8f, StatusGainRate = 0.2f } }),
-        Stacking(SkillType.ChainBlast, SkillGroup.Weapon, "Chain Blast", "倒した敵の爆発を強め、群れをまとめて壊す。\n1回ごとに誘爆のダメージ +70%。", 15f, "skill_chain",
-            new() { Bonus = new() { ChainBlastRate = 0.7f } }),
-        Single(SkillType.EvolveShot, SkillGroup.Weapon, "Evolve Shot", "進化を一時的に引き出す。\n弾は全方位にも飛び、爆発弾は分裂する。", 26f, "skill_evolve_shot",
-            new() { Bonus = new() { Evolutions = Evolution.OmniShot | Evolution.SplitBlast } }, 8f),
-        Single(SkillType.EvolveBeam, SkillGroup.Weapon, "Evolve Beam", "進化を一時的に引き出す。\nレーザーは枝分かれし、放射は全周に広がる。", 26f, "skill_evolve_beam",
-            new() { Bonus = new() { Evolutions = Evolution.BranchBeam | Evolution.RingSpray } }, 8f),
+        // 状態異常
+        new SkillDefinition(SkillType.Amplify, SkillGroup.Status, "増幅", "状態異常の溜まる量が2倍になる。\n属性のない砲台は「掌握」を与える。", Icon("venom"), EffectTone.Poison,
+            Buff: new() { GrantsControl = true, Bonus = new() { StatusGainRate = 1f } }),
+        new SkillDefinition(SkillType.Pursuit, SkillGroup.Status, "追撃", "敵に掛かっている状態異常1種類ごとに、ダメージが25%増える。", Icon("boss"), EffectTone.Poison,
+            Buff: new() { Pursuit = 0.25f }),
+        new SkillDefinition(SkillType.Ignite, SkillGroup.Status, "起爆", "敵に掛かっている状態異常を、すべてLv3に引き上げる。\nすでにLv3の敵は、ランダムな掛け合わせで起爆する。", Icon("ignite"), EffectTone.Blast,
+            Duration: 0f, Ignites: true),
+        new SkillDefinition(SkillType.Hold, SkillGroup.Status, "固着", "敵の状態異常のゲージが減らなくなる。", Icon("hold"), EffectTone.Poison,
+            Buff: new() { HoldsStatus = true }),
+        new SkillDefinition(SkillType.Scatter, SkillGroup.Status, "拡散", "砲台の攻撃が当たると、まわりの敵にも同じ状態異常が半分の量だけ溜まる。", Icon("scatter"), EffectTone.Poison,
+            Buff: new() { Scatter = 0.5f }),
 
-        // 守りと支援
-        Stacking(SkillType.ShipDefUp, SkillGroup.Support, "Ship DEF Up", "船の装甲を厚くする。\n1回ごとに防御 +20。", 18f, "skill_ship_def",
-            new() { ShipDef = 20f }),
-        Stacking(SkillType.ShipSpdUp, SkillGroup.Support, "Ship SPD Up", "船の身のこなしを軽くし、攻撃をかわす。\n1回ごとに回避率 +12%。", 14f, "skill_ship_spd",
-            new() { Bonus = new() { DodgeRate = 0.12f } }),
-        Single(SkillType.Shield, SkillGroup.Support, "Shield", "短い間、あらゆる攻撃を防ぐ。", 26f, "skill_shield",
-            new() { Barrier = 1 }, 2.5f, extendable: false),
-        Single(SkillType.Jammer, SkillGroup.Support, "Jammer", "妨害電波で敵の攻撃力を30%下げる。", 18f, "skill_jammer",
-            new() { EnemyAtkCut = 0.3f }, BASE_DURATION),
-        Instant(SkillType.Heal, "Heal", "船のHPを250回復する。", 20f, "skill_heal", new SkillInstant(Heal: 250f)),
-        Stacking(SkillType.Regen, SkillGroup.Support, "Regen", "一定時間、毎秒HPを回復し続ける。\n1回ごとに毎秒30回復。", 25f, "skill_regen",
-            new() { Regen = 30f }, extendable: false),
-        Instant(SkillType.EmergencyRepair, "Emergency Repair", "減っているHPの60%を回復する。\n追い詰められているほど大きく戻る。", 28f, "skill_emergency", new SkillInstant(MissingHeal: 0.6f)),
-        Stacking(SkillType.Vampire, SkillGroup.Support, "Vampire", "倒した敵から、船を直すリペアコアが出やすくなる。\n1回ごとに出る確率 +15%。", 18f, "skill_vampire",
-            new() { Bonus = new() { RepairDropRate = 0.15f } }),
-        Single(SkillType.ScrapBoost, SkillGroup.Support, "Scrap Boost", "スクラップの集まる量を60%、集める範囲を40%増やす。", 20f, "skill_scrap",
-            new() { Bonus = new() { ScrapGainRate = 0.6f, ScrapRangeRate = 0.4f } }, BASE_DURATION),
-        Instant(SkillType.SpCharge, "SP Charge", "SPゲージを12%溜める。", 22f, "skill_sp_charge", new SkillInstant(Sp: 12f)),
+        // 援護
+        new SkillDefinition(SkillType.Salvo, SkillGroup.Assist, "斉射", "0.5秒ごとに、敵を追う弾を4発ずつ放つ。", Icon("multi_shot"), EffectTone.Bullet,
+            ASSIST_DURATION, Assists: true),
+        new SkillDefinition(SkillType.Bombard, SkillGroup.Assist, "爆撃", "1秒ごとに、敵が最も集まっている場所へ爆弾を落とす。", Icon("blast"), EffectTone.Blast,
+            ASSIST_DURATION, Assists: true),
+        new SkillDefinition(SkillType.Sweep, SkillGroup.Assist, "旋光", "光線が船のまわりを回り、中くらいの距離までの敵を薙ぎ払う。", Icon("sweep"), EffectTone.Beam,
+            ASSIST_DURATION, Assists: true),
+        new SkillDefinition(SkillType.Wingmen, SkillGroup.Assist, "僚機", "4機の僚機が、砲台と同じ武器で旋回しながら攻撃する。\n最後の1秒で敵に突撃して爆発する。", Icon("wingmen"), EffectTone.Bullet,
+            ASSIST_DURATION, Assists: true),
+        new SkillDefinition(SkillType.Sentry, SkillGroup.Assist, "防衛機", "2門の小型砲が船のまわりに付き、近くの敵を撃つ。", Icon("sentry"), EffectTone.Guard,
+            Assists: true),
+        new SkillDefinition(SkillType.Retaliate, SkillGroup.Assist, "報復", "攻撃を受けるたびに、衝撃波を放つ。", Icon("retaliate"), EffectTone.Attack,
+            Assists: true),
+
+        // 守り・支援
+        new SkillDefinition(SkillType.Guard, SkillGroup.Support, "堅守", "受けるダメージが40%減る。", Icon("ship_def"), EffectTone.Guard,
+            Buff: new() { DamageCut = 0.4f }),
+        new SkillDefinition(SkillType.Regenerate, SkillGroup.Support, "再生", "毎秒HPが12ずつ回復する。\n満タンなら、余りが追加HPになる。", Icon("regen"), EffectTone.Repair,
+            10f, Buff: new() { Regen = 12f }, Extendable: false),
+        new SkillDefinition(SkillType.Drain, SkillGroup.Support, "吸命", "与えたダメージの12%だけ、HPが回復する。", Icon("vampire"), EffectTone.Repair,
+            Buff: new() { Drain = 0.12f }),
+        new SkillDefinition(SkillType.Shell, SkillGroup.Support, "外殻", "8秒で消える追加HPを120得る。\n攻撃は追加HPが先に受ける。", Icon("shell"), EffectTone.Guard,
+            Duration: 0f, Shell: 120f),
+        new SkillDefinition(SkillType.Slowdown, SkillGroup.Support, "鈍化", "船のまわりで、敵と敵の弾が60%遅くなる。", Icon("slow"), EffectTone.Freeze,
+            ASSIST_DURATION, Buff: new() { Slow = 0.6f }, Assists: true),
+        new SkillDefinition(SkillType.Barricade, SkillGroup.Support, "増幅バリケード", "砲台の前にシールドを置く。\n受けるダメージが25%減り、砲台の威力が25%上がる。", Icon("shield"), EffectTone.Guard,
+            Buff: new() { DamageCut = 0.25f, TurretAtk = 0.25f, Shield = ShieldForm.Barricade }, ButtonLabel: "増幅\nバリケード"),
+        new SkillDefinition(SkillType.Salvage, SkillGroup.Support, "回収", "倒した敵から、リペアコアが出やすくなる（確率+15%）。", Icon("emergency"), EffectTone.Repair,
+            10f, Buff: new() { Bonus = new() { RepairDropRate = 0.15f } }, Cooldown: 30f),
     };
 
     private static readonly Dictionary<SkillType, SkillDefinition> _byType = All.ToDictionary(d => d.Type);
@@ -169,22 +149,11 @@ public static class SkillCatalog
     public static string GroupName(SkillGroup group) => group switch
     {
         SkillGroup.Attack => "攻撃",
-        SkillGroup.Weapon => "武器",
+        SkillGroup.Status => "状態異常",
+        SkillGroup.Assist => "援護",
         SkillGroup.Support => "守り・支援",
         _ => "",
     };
 
-    private static string Icon(string name) => $"res://assets/icons/ui/{name}.tres";
-
-    private static SkillDefinition Stacking(
-        SkillType type, SkillGroup group, string name, string description, float cooldown, string icon, BattleBuff buff, bool extendable = true) =>
-        new(type, group, name, description, cooldown, Icon(icon), buff, BASE_DURATION, BASE_STACKS, Extendable: extendable);
-
-    private static SkillDefinition Single(
-        SkillType type, SkillGroup group, string name, string description, float cooldown, string icon, BattleBuff buff, float duration, bool extendable = true) =>
-        new(type, group, name, description, cooldown, Icon(icon), buff, duration, Extendable: extendable);
-
-    private static SkillDefinition Instant(
-        SkillType type, string name, string description, float cooldown, string icon, SkillInstant instant) =>
-        new(type, SkillGroup.Support, name, description, cooldown, Icon(icon), Instant: instant);
+    private static string Icon(string name) => $"res://assets/icons/ui/skill_{name}.tres";
 }

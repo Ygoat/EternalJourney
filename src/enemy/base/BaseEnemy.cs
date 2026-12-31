@@ -316,9 +316,9 @@ public partial class BaseEnemy : BaseEntity, IBaseEnemy, IPoolable
     private Tween? _blink;
 
     /// <summary>
-    /// 状態異常による移動速度の倍率（停止中は 0）。移動の計算に掛ける
+    /// 状態異常と、船のスキル「鈍化」による移動速度の倍率（停止中は 0）。移動の計算に掛ける
     /// </summary>
-    public float MoveSpeedFactor => _status?.MoveSpeedScale ?? 1f;
+    public float MoveSpeedFactor => (_status?.MoveSpeedScale ?? 1f) * BattleRepo.SlowScaleAt(GlobalPosition);
 
     /// <summary>
     /// 停止している間の色

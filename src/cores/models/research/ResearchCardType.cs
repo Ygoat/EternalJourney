@@ -1,5 +1,7 @@
 namespace EternalJourney.Cores.Models.Research;
 
+using EternalJourney.Cores.Models.Weapon;
+
 /// <summary>
 /// 研究カードの種類
 /// </summary>
@@ -72,6 +74,31 @@ public enum ResearchCardType
     /// <summary>船のHPが半分以下のときのダメージ</summary>
     LastStand,
 
+    /// <summary>
+    /// 追加砲塔（武器は引いたときに決まる。銃座に積んでいない武器も、解放していない武器も出る）
+    /// </summary>
+    ExtraTurret,
+
+    /// <summary>
+    /// 護衛機（船のまわりを飛び、近づく敵を撃つ）
+    /// </summary>
+    Escort,
+
+    /// <summary>
+    /// 刃輪（回転する刃の輪が、触れた敵を削る）
+    /// </summary>
+    BladeRing,
+
+    /// <summary>
+    /// 成長弾（弾が飛ぶほど大きく、強くなる）
+    /// </summary>
+    GrowingShot,
+
+    /// <summary>
+    /// 分身弾（命中するたびに、同じ弾が別の方向へ生まれる）
+    /// </summary>
+    CloneShot,
+
     /// <summary>進化: 全方位射撃（弾）</summary>
     OmniShot,
 
@@ -107,7 +134,8 @@ public enum ResearchTarget
 /// </summary>
 /// <param name="Type">種類</param>
 /// <param name="Rarity">レアリティ</param>
-public readonly record struct ResearchCard(ResearchCardType Type, ResearchRarity Rarity);
+/// <param name="Weapon">追加砲塔の武器（ほかのカードは null）</param>
+public readonly record struct ResearchCard(ResearchCardType Type, ResearchRarity Rarity, WeaponType? Weapon = null);
 
 /// <summary>
 /// 取得済みカード（同じ種類・レアリティは累積する）
@@ -115,4 +143,5 @@ public readonly record struct ResearchCard(ResearchCardType Type, ResearchRarity
 /// <param name="Type">種類</param>
 /// <param name="Rarity">レアリティ</param>
 /// <param name="Count">取得回数</param>
-public readonly record struct AcquiredCard(ResearchCardType Type, ResearchRarity Rarity, int Count);
+/// <param name="Weapon">追加砲塔の武器（ほかのカードは null）</param>
+public readonly record struct AcquiredCard(ResearchCardType Type, ResearchRarity Rarity, int Count, WeaponType? Weapon = null);

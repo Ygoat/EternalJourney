@@ -135,3 +135,61 @@ def build(I, W, G, N, star, bullet, ship, gun, shield, cross):
     o["sp_ammo"] = I().oval(0, 5, 8, 13).oval(9, 5, 17, 13).oval(2, 7, 6, 11, N).oval(11, 7, 15, 11, N).box(7, 8, 10, 10, G)
     o["sp_refresh"] = loop(I()).poly((9, 11), (9, 17), (3, 14), c=G).oval(7, 7, 10, 10)
     return o
+
+def build_support(I, W, G, N, star, bullet, ship, gun, shield, cross):
+    """状態異常・援護のスキルと、砲塔を増やす研究（後から足したので、ui.py の末尾に置く）"""
+    o = {}
+    # 起爆: 導火線に火のついた爆弾
+    o["skill_ignite"] = I().oval(0, 5, 12, 17).box(8, 3, 12, 7).line(11, 4, 14, 2, c=G, w=2).poly(*star(14.5, 3, 3.8, 1.5, 4)).box(3, 8, 4, 11, G).box(4, 7, 6, 8, G)
+    # 固着: 減らないように留めたゲージ
+    o["skill_hold"] = I().box(0, 9, 17, 16).box(2, 11, 15, 14, N).box(2, 11, 12, 14, G).box(6, 6, 11, 12).box(7, 0, 10, 6, N).oval(5, 0, 12, 8).oval(7, 2, 10, 6, N).box(6, 6, 11, 13).box(8, 8, 9, 11, N)
+    # 拡散: 1つの粒から、まわりへ散る粒
+    sc = I()
+    for k in range(6):
+        a = k * math.pi / 3 + math.pi / 6
+        x, y = 8.5 + 7 * math.cos(a), 8.5 + 7 * math.sin(a)
+        sc.line(8.5, 8.5, x, y, c=G, w=1).oval(round(x) - 2, round(y) - 2, round(x) + 1, round(y) + 1, W if k % 2 else G)
+    o["skill_scatter"] = sc.oval(5, 5, 12, 12)
+    # 旋光: 船から伸びて回る光線
+    sw = I()
+    sw.d.arc((0, 0, 17, 17), 300, 40, fill=G, width=2)
+    sw.d.arc((0, 0, 17, 17), 120, 220, fill=G, width=2)
+    o["skill_sweep"] = sw.line(2, 15, 15, 2, w=3).oval(5, 5, 12, 12).oval(7, 7, 10, 10, N)
+    # 僚機: 編隊を組む4機
+    def jet(i, x, y, c=W):
+        return i.poly((x + 3, y), (x + 4, y), (x + 7, y + 6), (x + 4, y + 5), (x + 3, y + 5), (x, y + 6), c=c)
+    wing = I()
+    for x, y, c in ((5, 0, W), (0, 6, G), (10, 6, G), (5, 11, W)):
+        jet(wing, x, y, c)
+    o["skill_wingmen"] = wing
+    # 防衛機: 三脚に載った小型砲
+    o["skill_sentry"] = I().box(8, 4, 17, 6).box(2, 2, 10, 9).box(4, 4, 6, 6, N).box(5, 10, 7, 11, G).line(6, 10, 1, 17, w=2).line(6, 10, 11, 17, w=2).box(5, 11, 7, 17, G)
+    # 報復: 当たった弾を、輪になって跳ね返す
+    rt = I().oval(4, 4, 13, 13).oval(6, 6, 11, 11, N).oval(7, 7, 10, 10, G)
+    for a in range(4):
+        x, y = 8.5 + 8 * math.cos(a * math.pi / 2), 8.5 + 8 * math.sin(a * math.pi / 2)
+        dx, dy = math.cos(a * math.pi / 2), math.sin(a * math.pi / 2)
+        rt.poly((x + dx, y + dy), (x - 3 * dx + 3 * dy, y - 3 * dy + 3 * dx), (x - 3 * dx - 3 * dy, y - 3 * dy - 3 * dx))
+    o["skill_retaliate"] = rt
+    # 外殻: 船を包む六角の殻
+    o["skill_shell"] = I().poly((8, 0), (9, 0), (17, 4), (17, 13), (9, 17), (8, 17), (0, 13), (0, 4)).poly((8.5, 3), (14, 6), (14, 11), (8.5, 14), (3, 11), (3, 6), c=N).poly((8.5, 5), (12, 11), (5, 11)).box(13, 5, 16, 12, G)
+    # 鈍化: 時計
+    o["skill_slow"] = I().oval(0, 0, 17, 17).oval(2, 2, 15, 15, N).box(8, 4, 9, 9).line(8, 9, 12, 12, w=2).box(8, 2, 9, 2, G).box(8, 15, 9, 15, G).box(2, 8, 2, 9, G).box(15, 8, 15, 9, G)
+    # 追加砲塔: 砲と足す印
+    o["skill_turret"] = gun(I()).box(10, 9, 17, 17, N).box(13, 10, 14, 17).box(10, 13, 17, 14)
+    # 護衛機: 船のまわりを回る1機
+    es = I()
+    es.d.arc((1, 1, 16, 16), 0, 360, fill=G, width=1)
+    o["skill_escort"] = jet(es.box(9, 0, 17, 7, N).oval(5, 7, 11, 13), 10, 0)
+    # 刃輪: 回る刃
+    bl = I()
+    for k in range(6):
+        a = k * math.pi / 3
+        tip = (8.5 + 9.5 * math.cos(a + .5), 8.5 + 9.5 * math.sin(a + .5))
+        bl.poly((8.5 + 6 * math.cos(a - .5), 8.5 + 6 * math.sin(a - .5)), tip, (8.5 + 5 * math.cos(a + .5), 8.5 + 5 * math.sin(a + .5)))
+    o["skill_blade"] = bl.oval(2, 2, 15, 15).oval(5, 5, 12, 12, N).oval(5, 5, 12, 12, N)
+    # 成長弾: 進むほど大きくなる弾
+    o["skill_growth"] = I().oval(0, 13, 4, 17, G).oval(3, 8, 9, 14, G).oval(7, 0, 17, 10).oval(9, 2, 12, 5, G)
+    # 分身弾: 当たった所から、別の向きへ分かれる弾
+    o["skill_clone"] = I().box(7, 9, 10, 17, G).poly(*star(8.5, 9, 4.5, 2, 4)).line(8, 8, 3, 3, w=1, c=G).line(9, 8, 14, 3, w=1, c=G).oval(0, 0, 5, 5).oval(12, 0, 17, 5, G)
+    return o

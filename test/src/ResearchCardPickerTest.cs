@@ -43,8 +43,8 @@ public class ResearchCardPickerTest : TestClass
     }
 
     private static ResearchContext Context(
-        WeaponType weapon, SkillType skill = SkillType.WeaponAtkUp, ResearchPolicy policy = ResearchPolicy.Balanced,
-        SpSkillType sp = SpSkillType.Stun, ResearchBonus bonus = default) =>
+        WeaponType weapon, SkillType skill = SkillType.PowerShot, ResearchPolicy policy = ResearchPolicy.Balanced,
+        SpSkillType sp = SpSkillType.Annihilate, ResearchBonus bonus = default) =>
         new(new[] { weapon, weapon, weapon, weapon }, new[] { skill }, sp, bonus, policy);
 
     [Test]
@@ -58,9 +58,9 @@ public class ResearchCardPickerTest : TestClass
         Score(ResearchCardType.PierceUp, Context(WeaponType.Flame)).ShouldBe(0f);
         Score(ResearchCardType.BulletSizeUp, Context(WeaponType.Cold)).ShouldBe(0f);
         Score(ResearchCardType.ReloadUp, Context(WeaponType.Penetrate)).ShouldBe(0f);
-        Score(ResearchCardType.HealUp, Context(WeaponType.Normal, SkillType.ShipDefUp)).ShouldBe(0f);
-        Score(ResearchCardType.BuffDurationUp, Context(WeaponType.Normal, SkillType.Regen)).ShouldBe(0f);
-        Score(ResearchCardType.SpDamageUp, Context(WeaponType.Normal, sp: SpSkillType.Barrier)).ShouldBe(0f);
+        Score(ResearchCardType.HealUp, Context(WeaponType.Normal, SkillType.Guard)).ShouldBe(0f);
+        Score(ResearchCardType.BuffDurationUp, Context(WeaponType.Normal, SkillType.Regenerate)).ShouldBe(0f);
+        Score(ResearchCardType.SpDamageUp, Context(WeaponType.Normal, sp: SpSkillType.Fortress)).ShouldBe(0f);
         // 短縮が下限に届いた後の連射強化は、もう効かない
         Score(ResearchCardType.FireRateUp, Context(WeaponType.Normal, bonus: new ResearchBonus { FireIntervalReduction = 0.6f }))
             .ShouldBe(0f);
@@ -71,7 +71,7 @@ public class ResearchCardPickerTest : TestClass
     {
         foreach (ResearchCardDefinition def in ResearchCardCatalog.All)
         {
-            Enum.GetValues<WeaponType>().Any(w => new[] { SkillType.Heal, SkillType.ShipAtkUp }.Any(s =>
+            Enum.GetValues<WeaponType>().Any(w => new[] { SkillType.Regenerate, SkillType.PowerShot }.Any(s =>
                 ResearchCardScorer.Score(new ResearchCard(def.Type, ResearchRarity.Epic), Context(w, s)) > 0f))
                 .ShouldBeTrue(def.Name);
         }
@@ -137,7 +137,7 @@ public class ResearchCardPickerTest : TestClass
     public void DrawOnlyOffersCardsThatWork()
     {
         var context = new ResearchContext(
-            new[] { WeaponType.Normal }, new[] { SkillType.ShipAtkUp }, SpSkillType.Stun, default);
+            new[] { WeaponType.Normal }, new[] { SkillType.PowerShot }, SpSkillType.Annihilate, default);
         var rng = new Random(5);
         for (int i = 0; i < 200; i++)
         {

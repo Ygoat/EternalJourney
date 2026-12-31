@@ -1,7 +1,6 @@
 namespace EternalJourney.SpSkillEffectArea;
 
 using System;
-using System.Linq;
 using Chickensoft.AutoInject;
 using Chickensoft.GodotNodeInterfaces;
 using Chickensoft.Introspection;
@@ -82,21 +81,6 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
     public IGameRepo GameRepo => this.DependOn<IGameRepo>();
     #endregion Dependencies
 
-    /// <summary>
-    /// 降り注ぐ爆発が、狙った敵からずれる距離（px）
-    /// </summary>
-    private const float BLAST_SCATTER = 45f;
-
-    /// <summary>
-    /// 敵がいないときに爆発を落とす範囲（船からの距離、px）
-    /// </summary>
-    private const float BLAST_AREA = 420f;
-
-    /// <summary>
-    /// 狙う敵を選ぶときに調べる数
-    /// </summary>
-    private const int BLAST_CANDIDATES = 24;
-
     public void Setup()
     {
         // コリジョンレイヤをプレイヤー弾に、マスクを敵に設定
@@ -116,7 +100,6 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         SpSkillBinding
             .OnOutput((in SpSkillLogic.Output.Burst _) => Burst())
             .OnOutput((in SpSkillLogic.Output.ShowWave output) => ShowWave(EffectColors.Of(output.Tone)))
-            .OnOutput((in SpSkillLogic.Output.AimBlast _) => AimBlast())
             .OnOutput((in SpSkillLogic.Output.ProcessingChanged output) => SetProcess(output.Enabled));
         AreaEntered += OnAreaEntered;
         SpSkillLogic.Start<SpSkillState.Ready>();
@@ -176,21 +159,6 @@ public partial class SpSkillEffectArea : Area2D, ISpSkillEffectArea
         tween.TweenProperty(ring, "scale", Vector2.One * (MaxRadius / RING_TEXTURE_RADIUS), ExpandDuration).SetDelay(delay);
         tween.TweenProperty(ring, "modulate:a", 0f, ExpandDuration).SetDelay(delay).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Cubic);
         tween.Chain().TweenCallback(Callable.From(ring.QueueFree));
-    }
-
-    /// <summary>
-    /// 画面にいる敵からランダムに1体を選び、少しずらして爆発を落とす。敵がいなければ船のまわりに落とす
-    /// </summary>
-    private void AimBlast()
-    {
-        Rect2 screen = GetViewportRect();
-        Area2D[] targets = EnemyQuery.Near(GetWorld2D(), GlobalPosition, MaxRadius, BLAST_CANDIDATES)
-            .Where(area => screen.HasPoint(area.GlobalPosition))
-            .ToArray();
-        float reach = targets.Length > 0 ? BLAST_SCATTER : BLAST_AREA;
-        Vector2 center = targets.Length > 0 ? targets[(int)(GD.Randi() % targets.Length)].GlobalPosition : GlobalPosition;
-        Vector2 offset = Vector2.FromAngle((float)GD.RandRange(0.0, Mathf.Tau)) * reach * (float)GD.Randf();
-        SpSkillLogic.Input(new SpSkillLogic.Input.BlastAimed(center + offset));
     }
 
     private void OnAreaEntered(Area2D area)

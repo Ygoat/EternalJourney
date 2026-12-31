@@ -129,13 +129,23 @@ public partial class ResearchUILogic : LogicBlock, IResearchUILogic
             ResearchCard card = cards[i];
             ResearchCardDefinition def = ResearchCardCatalog.Get(card.Type);
             bool works = ResearchCardScorer.Score(card, context) > 0f;
+            // 進化のカードは、これから上がる段階の名前と働きを見せる
+            int stage = EvolutionCatalog.Find(card.Type) is EvolutionDefinition evolution ? EvolutionCatalog.StageOf(evolution, acquired) + 1 : 0;
             views[i] = new CardView(
-                card.Rarity, def.Target, ResearchCardCatalog.TargetLabel(def.Target), def.Name,
-                def.DescribeValue(card.Rarity), def.DescribeSubject(), card.Rarity.ToString().ToUpperInvariant(),
-                works ? EvolutionCatalog.HintFor(card.Type, acquired, context.Weapons) : USELESS_HINT, works, def.IconPath);
+                card.Rarity, def.Target, ResearchCardCatalog.TargetLabel(def.Target),
+                stage > 0 ? def.NameAt(stage) : TitleOf(def, card.Weapon),
+                def.DescribeValue(card.Rarity), stage > 0 ? def.DescribeStage(stage) : def.DescribeSubject(), card.Rarity.ToString().ToUpperInvariant(),
+                works ? EvolutionCatalog.HintFor(card.Type, acquired, context.Weapons) : USELESS_HINT, works,
+                ResearchCardCatalog.IconOf(card.Type, card.Weapon));
         }
         return views;
     }
+
+    /// <summary>
+    /// カードの題（追加砲塔は、名札に収まるよう武器の名前だけにする。追加砲塔であることは説明文に出る）
+    /// </summary>
+    private static string TitleOf(ResearchCardDefinition def, WeaponType? weapon) =>
+        weapon is WeaponType added ? WeaponCatalog.Get(added).Name : def.Name;
 
     /// <summary>
     /// 引いたカードのうち一番高いレアリティ
@@ -231,9 +241,10 @@ public abstract partial record ResearchUIState : LogicBlockState
     {
         IGameRepo gameRepo = Get<IGameRepo>();
         IBattleRepo battleRepo = Get<IBattleRepo>();
+        IReadOnlyList<AcquiredCard> acquired = battleRepo.AcquiredCards.Value;
         return new ResearchContext(
-            gameRepo.SelectedWeapons, gameRepo.SelectedSkills, gameRepo.SelectedSpSkill,
-            battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy, battleRepo.AcquiredCards.Value);
+            gameRepo.SelectedWeapons.Concat(ResearchContext.ExtraWeapons(acquired)).ToArray(), gameRepo.SelectedSkills, gameRepo.SelectedSpSkill,
+            battleRepo.Research.Value, Get<ISaveRepo>().Settings.ResearchPolicy, acquired);
     }
 
     /// <summary>

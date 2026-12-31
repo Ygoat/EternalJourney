@@ -120,6 +120,21 @@ public partial class BulletLogic : LogicBlock, IBulletLogic
         public readonly record struct Ricochet(IBaseEnemy From, float Range);
 
         /// <summary>
+        /// 飛ぶほど育つ（研究の「成長弾」）
+        /// </summary>
+        /// <param name="Damage">撃ったときに対する威力の倍率</param>
+        /// <param name="Size">撃ったときに対する大きさの倍率</param>
+        public readonly record struct Grown(float Damage, float Size);
+
+        /// <summary>
+        /// 当たった場所から、同じ弾が別の方向へもう1発生まれる（研究の「分身弾」）
+        /// </summary>
+        /// <param name="From">当たった敵（分身は当たらない）</param>
+        /// <param name="Angle">飛んでいく向き（ラジアン）</param>
+        /// <param name="Rate">元の弾に対する威力の割合</param>
+        public readonly record struct Clone(IBaseEnemy From, float Angle, float Rate);
+
+        /// <summary>
         /// 自ノード除去
         /// </summary>
         public readonly record struct RemoveSelf();
@@ -191,32 +206,80 @@ public abstract partial record BulletState : LogicBlockState
         /// </summary>
         private float _nextPulse;
 
+        /// <summary>
+        /// 飛んだ道のり（px。OnEnterで初期化する）
+        /// </summary>
+        private float _travelled;
+
+        /// <summary>
+        /// 「成長弾」が育ちきるまでの道のり（px）
+        /// </summary>
+        private const float GROWTH_DISTANCE = 420f;
+
+        /// <summary>
+        /// 「成長弾」の大きさの、威力の増加率に対する割合と、その上限
+        /// </summary>
+        private const float GROWTH_SIZE_RATE = 0.9f;
+
+        private const float MAX_GROWTH_SIZE = 1.2f;
+
+        /// <summary>
+        /// 「分身弾」が、元の弾の向きからそれる角度の範囲（度）
+        /// </summary>
+        private const float MIN_CLONE_ANGLE = 45f;
+
+        private const float MAX_CLONE_ANGLE = 150f;
+
         public InFlight()
         {
-            this.OnEnter(() => _nextPulse = Get<IBaseBullet>().Perks.PulseInterval);
+            this.OnEnter(() =>
+            {
+                _nextPulse = Get<IBaseBullet>().Perks.PulseInterval;
+                _travelled = 0f;
+            });
         }
 
         public Type On(in BulletLogic.Input.PhysicsProcess input)
         {
             // 移動ストラテジーに移動計算を委譲
-            BulletStep step = input.MovementStrategy.Move(input.Motion);
+            IBaseBullet baseBullet = Get<IBaseBullet>();
+            IBattleRepo battleRepo = Get<IBattleRepo>();
+            // 「鈍化」は敵の弾だけに効く
+            BulletMotion motion = baseBullet.IsPlayerOwned
+                ? input.Motion
+                : input.Motion with { Speed = input.Motion.Speed * battleRepo.SlowScaleAt(input.Motion.Position) };
+            BulletStep step = input.MovementStrategy.Move(motion);
             Output(new BulletLogic.Output.Move(step.Delta, step.Direction));
             if (step.Finished || BulletLogic.IsOutOfArea(input.PlayArea, input.Motion.Position))
             {
                 Output(new BulletLogic.Output.RemoveSelf());
                 return To<EmitWait>();
             }
-            IBaseBullet baseBullet = Get<IBaseBullet>();
+            Grow(baseBullet, battleRepo.Research.Value.ShotGrowthRate, step.Delta.Length());
             BulletPerks perks = baseBullet.Perks;
             if (perks.PulseInterval > 0f && input.Motion.ElapsedTime >= _nextPulse)
             {
                 _nextPulse += perks.PulseInterval;
-                Get<IBattleRepo>().RequestBlast(new BlastRequest(
+                battleRepo.RequestBlast(new BlastRequest(
                     input.Motion.Position, perks.PulseRadius, Power(baseBullet) * perks.PulseDamageRate, Source: baseBullet.Source));
             }
             // 飛んでいられる時間が過ぎたら尽きる（爆発弾はその場で爆発する）
             bool expired = perks.LifeSeconds > 0f && input.Motion.ElapsedTime >= perks.LifeSeconds;
             return CheckUnderZeroDurability(expired ? 0f : baseBullet.Status.CurrentDur);
+        }
+
+        /// <summary>
+        /// 「成長弾」: 飛んだ道のりに応じて、味方の弾を強く大きくする
+        /// </summary>
+        private void Grow(IBaseBullet bullet, float rate, float distance)
+        {
+            if (!bullet.IsPlayerOwned || rate <= 0f || _travelled >= GROWTH_DISTANCE)
+            {
+                return;
+            }
+            _travelled += distance;
+            float grown = rate * Math.Min(1f, _travelled / GROWTH_DISTANCE);
+            Output(new BulletLogic.Output.Grown(1f + grown, 1f + Math.Min(MAX_GROWTH_SIZE, grown * GROWTH_SIZE_RATE)));
         }
 
         public Type On(in BulletLogic.Input.EnemyHit input)
@@ -257,15 +320,23 @@ public abstract partial record BulletState : LogicBlockState
             }
             // 進化「連鎖電撃」: 弾が当たると、ときどき稲妻が走る（爆発弾は対象外）
             else if (bullet.CollisionStrategy.DamageKind == DamageKind.Bullet
-                && battleRepo.Research.Value.Has(Evolution.ChainLightning)
-                && battleRepo.Roll() < EvolutionCatalog.CHAIN_CHANCE)
+                && battleRepo.Research.Value.StepOf(Evolution.ChainLightning) is { Amount: > 0 } step
+                && battleRepo.Roll() < step.Chance)
             {
                 Output(new BulletLogic.Output.Chain(
-                    enemy, EvolutionCatalog.CHAIN_COUNT, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * EvolutionCatalog.CHAIN_DAMAGE_RATE, bullet.Source));
+                    enemy, step.Amount, EvolutionCatalog.CHAIN_RANGE, Power(bullet) * step.Rate, bullet.Source?.Scaled(step.Rate)));
             }
             if (perks.RicochetRange > 0f && currentDur > 0f)
             {
                 Output(new BulletLogic.Output.Ricochet(enemy, perks.RicochetRange));
+            }
+            float cloneRate = battleRepo.Research.Value.ShotCloneRate;
+            if (cloneRate > 0f && !bullet.IsClone)
+            {
+                // 0〜1 の乱数の前半を左、後半を右に使う
+                float roll = ((float)battleRepo.Roll() * 2f) - 1f;
+                float turn = Mathf.DegToRad(Mathf.Lerp(MIN_CLONE_ANGLE, MAX_CLONE_ANGLE, Math.Abs(roll)));
+                Output(new BulletLogic.Output.Clone(enemy, bullet.Rotation + (roll < 0f ? -turn : turn), cloneRate));
             }
         }
 
@@ -323,11 +394,8 @@ public abstract partial record BulletState : LogicBlockState
                 BulletPerks perks = bullet.Perks;
                 RequestRing(bullet, perks.ClusterCount, perks.ClusterDistance, perks.ClusterRadius, perks.ClusterDamageRate);
                 // 進化「分裂爆発」
-                if (Get<IBattleRepo>().Research.Value.Has(Evolution.SplitBlast))
-                {
-                    RequestRing(bullet, EvolutionCatalog.SPLIT_COUNT, EvolutionCatalog.SPLIT_DISTANCE,
-                        EvolutionCatalog.SPLIT_RADIUS, EvolutionCatalog.SPLIT_DAMAGE_RATE);
-                }
+                EvolutionStep split = Get<IBattleRepo>().Research.Value.StepOf(Evolution.SplitBlast);
+                RequestRing(bullet, split.Amount, EvolutionCatalog.SPLIT_DISTANCE, EvolutionCatalog.SPLIT_RADIUS, split.Rate);
             });
         }
 
@@ -342,7 +410,7 @@ public abstract partial record BulletState : LogicBlockState
                 float angle = bullet.Rotation + ((i + 0.5f) * Mathf.Tau / count);
                 Get<IBattleRepo>().RequestBlast(new BlastRequest(
                     bullet.GlobalPosition + (Vector2.FromAngle(angle) * distance), radius, Power(bullet) * damageRate,
-                    Source: bullet.Source));
+                    Source: bullet.Source?.Scaled(damageRate)));
             }
         }
 

@@ -4,13 +4,11 @@ using System;
 using Chickensoft.Introspection;
 using Chickensoft.LogicBlocks;
 using EternalJourney.Battle.Domain;
-using EternalJourney.Common.StatusEffect.Domain;
 using EternalJourney.Cores.Models.Skill;
 using EternalJourney.Cores.Models.Status;
 using EternalJourney.Cores.Models.Weapon;
 using EternalJourney.Enemy.Base;
 using EternalJourney.Game.Domain;
-using Godot;
 
 /// <summary>
 /// SPスキルロジックインターフェース
@@ -19,8 +17,7 @@ public interface ISpSkillLogic : ILogicBlock;
 
 /// <summary>
 /// SPスキルロジック。
-/// 発動すると、選んだSPスキルの衝撃波・回復などをすぐに起こし、
-/// 続きの衝撃波・降り注ぐ爆発・時間で切れる効果があれば、終わるまで面倒を見る
+/// 発動すると、選んだSPスキルの衝撃波や総動員をすぐに起こし、時間で切れる効果があれば、終わるまで面倒を見る
 /// </summary>
 [Meta]
 public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
@@ -32,11 +29,6 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
         Set(new SpSkillState.Effecting());
         Set(new Data());
     }
-
-    /// <summary>
-    /// 続けて出す衝撃波の間隔（秒。前の波が広がり切ってから次を出す）
-    /// </summary>
-    public const float WAVE_INTERVAL = 1.15f;
 
     /// <summary>
     /// 時間で切れる効果の掛け元の名前
@@ -70,11 +62,6 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
         public readonly record struct EnemyTouched(IBaseEnemy Enemy);
 
         /// <summary>
-        /// 降り注ぐ爆発の落ちる場所が決まった
-        /// </summary>
-        public readonly record struct BlastAimed(Vector2 Position);
-
-        /// <summary>
         /// フレーム処理
         /// </summary>
         public readonly record struct Process(double Delta);
@@ -97,11 +84,6 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
         public readonly record struct ShowWave(EffectTone Tone);
 
         /// <summary>
-        /// 降り注ぐ爆発の、次の1発の狙いを付ける
-        /// </summary>
-        public readonly record struct AimBlast;
-
-        /// <summary>
         /// 効果中のフレーム処理の要否
         /// </summary>
         public readonly record struct ProcessingChanged(bool Enabled);
@@ -113,7 +95,7 @@ public partial class SpSkillLogic : LogicBlock, ISpSkillLogic
 /// </summary>
 [StateDiagram]
 public abstract partial record SpSkillState : LogicBlockState,
-    IGet<SpSkillLogic.Input.Activated>, IGet<SpSkillLogic.Input.EnemyTouched>, IGet<SpSkillLogic.Input.BlastAimed>
+    IGet<SpSkillLogic.Input.Activated>, IGet<SpSkillLogic.Input.EnemyTouched>
 {
     public SpSkillState()
     {
@@ -136,15 +118,11 @@ public abstract partial record SpSkillState : LogicBlockState,
         {
             Output(new SpSkillLogic.Output.Burst());
         }
-        if (def.Heal > 0f)
+        if (def.MobilizeRuns > 0)
         {
-            battleRepo.RequestShipHeal(def.Heal);
+            battleRepo.MobilizeSkills(def.MobilizeRuns);
         }
-        if (def.RefreshSkills)
-        {
-            battleRepo.RequestSkillRefresh();
-        }
-        if (!def.TakesTime)
+        if (def.BuffDuration <= 0f)
         {
             return ToSelf();
         }
@@ -168,41 +146,14 @@ public abstract partial record SpSkillState : LogicBlockState,
         }
         IBattleRepo battleRepo = Get<IBattleRepo>();
         IBaseEnemy enemy = input.Enemy;
-        // 状態異常を先に与える（この波で倒した敵からも広がるように）
-        StatusField status = battleRepo.Status;
-        IStatusTarget host = enemy.StatusHost;
-        if (burst.Infects is StatusElement element)
+        if (burst.Forces is StatusElement element)
         {
-            status.Infect(host, element, 1f + battleRepo.Research.Value.StatusPowerRate);
-        }
-        if (burst.Stop > 0f)
-        {
-            status.Stop(host, burst.Stop);
-        }
-        if (burst.Confuse > 0f)
-        {
-            status.Confuse(host, burst.Confuse);
-        }
-        if (burst.LeechPerHit > 0f)
-        {
-            battleRepo.RequestShipRepair(burst.LeechPerHit);
+            // SP威力は、状態異常を与える SP でも、その威力として効く
+            battleRepo.Status.ForceLv3(enemy.StatusHost, element, battleRepo.CalcSpSkillDamage(1f + battleRepo.Research.Value.StatusPowerRate));
         }
         if (burst.Damage > 0f)
         {
-            enemy.TakeDamage(battleRepo.CalcSpSkillDamage(burst.Damage) * (enemy.IsBoss ? burst.BossMultiplier : 1f), DamageKind.Sp);
-        }
-        return ToSelf();
-    }
-
-    /// <summary>
-    /// 狙いの付いた場所で爆発を起こす
-    /// </summary>
-    public Type On(in SpSkillLogic.Input.BlastAimed input)
-    {
-        if (Get<SpSkillLogic.Data>().Definition?.Barrage is SpBarrage barrage)
-        {
-            IBattleRepo battleRepo = Get<IBattleRepo>();
-            battleRepo.RequestBlast(new BlastRequest(input.Position, barrage.Radius, battleRepo.CalcSpSkillDamage(barrage.Damage), Heavy: true));
+            enemy.TakeDamage(battleRepo.CalcSpSkillDamage(burst.Damage), DamageKind.Sp);
         }
         return ToSelf();
     }
@@ -219,16 +170,14 @@ public abstract partial record SpSkillState : LogicBlockState,
     }
 
     /// <summary>
-    /// 効果中（続きの衝撃波・降り注ぐ爆発・時間で切れる効果）
+    /// 時間で切れる効果が掛かっている
     /// </summary>
     public record Effecting : SpSkillState, IGet<SpSkillLogic.Input.Process>
     {
-        // 可変の値は Restart で初期化する
-        private float _elapsed;
-        private int _wavesLeft;
-        private int _blastsLeft;
-        private float _nextBlast;
-        private float _nextRegen;
+        /// <summary>
+        /// 残り時間（Restart で初期化する）
+        /// </summary>
+        private float _remaining;
 
         public Effecting()
         {
@@ -246,45 +195,14 @@ public abstract partial record SpSkillState : LogicBlockState,
         public void Restart()
         {
             SpSkillDefinition? def = Get<SpSkillLogic.Data>().Definition;
-            _elapsed = 0f;
-            _wavesLeft = (def?.Burst?.Waves ?? 1) - 1;
-            _blastsLeft = def?.Barrage?.Count ?? 0;
-            _nextBlast = 0f;
-            _nextRegen = 1f;
+            _remaining = def?.BuffDuration ?? 0f;
             Get<IBattleRepo>().SetBuff(SpSkillLogic.BUFF_SOURCE, def?.Buff ?? default);
         }
 
         public Type On(in SpSkillLogic.Input.Process input)
         {
-            if (Get<SpSkillLogic.Data>().Definition is not SpSkillDefinition def)
-            {
-                return To<Ready>();
-            }
-            _elapsed += (float)input.Delta;
-            IBattleRepo battleRepo = Get<IBattleRepo>();
-            if (def.Burst is SpBurst burst && _wavesLeft > 0 && _elapsed >= (burst.Waves - _wavesLeft) * SpSkillLogic.WAVE_INTERVAL)
-            {
-                _wavesLeft--;
-                Output(new SpSkillLogic.Output.ShowWave(def.Tone));
-                Output(new SpSkillLogic.Output.Burst());
-            }
-            while (def.Barrage is SpBarrage barrage && _blastsLeft > 0 && _elapsed >= _nextBlast)
-            {
-                _blastsLeft--;
-                _nextBlast += barrage.Interval;
-                Output(new SpSkillLogic.Output.AimBlast());
-            }
-            if (def.Buff.Regen > 0f && _elapsed >= _nextRegen && _nextRegen <= def.BuffDuration)
-            {
-                _nextRegen += 1f;
-                battleRepo.RequestShipHeal(def.Buff.Regen);
-            }
-            if (_elapsed < def.BuffDuration)
-            {
-                return ToSelf();
-            }
-            battleRepo.SetBuff(SpSkillLogic.BUFF_SOURCE, default);
-            return _wavesLeft > 0 || _blastsLeft > 0 ? ToSelf() : To<Ready>();
+            _remaining -= (float)input.Delta;
+            return _remaining > 0f ? ToSelf() : To<Ready>();
         }
     }
 }
