@@ -80,10 +80,6 @@ def build():
     fx["fire"] = layers((f, (.86, .5, .35), .95), (g, (1, .86, .7), 1), (h, 1, 1))
     m, lit = puffs(11, 15, 118, 58, 92)
     fx["smoke"] = layers((m, .72, .8), (lit, 1, .8))
-    fx["crack"] = layers((lines([[(-190, 165), (-90, 70), (-60, 95), (20, -10), (60, 10), (185, -175)],
-                                 [(20, -10), (-10, -110)], [(-60, 95), (-20, 170)]], 34), 1, 1))
-    a = blob(21, 100, 7, .28) | star(150, .55) | star(135, .55, math.pi / 4)
-    fx["scorch"] = layers((a, 1, .6), (blob(22, 74, 6, .25), 1, 1))
     turn = (A + R / 95) % (math.tau / 3) / (math.tau / 3)
     arm = (R > 55) & (R < 245)
     w = .52 * (1 - np.abs(R - 160) / 110)
@@ -130,9 +126,66 @@ def lab_ring(n=60):
     on = (r >= 23) & (r < 26) | (r >= 26) & (r < 29) & (np.cos(a * 8) > .55)
     return np.dstack([np.where((r >= 23) & (r < 24), .6, 1.0)[..., None].repeat(3, -1), on.astype(float)])
 
+# 敵の損傷（hull_damage.gdshader が読む）。機体と同じ大きさのドットで、色ではなく役割を書き込む
+#   R: 0=無傷 85=焦げ 170=めくれた縁 255=裂け目 / G: 255=大破寸前だけに出る / B: 裂け目の奥の熱さ
+SCORCH, LIP, GASH = 85, 170, 255
+
+def gash(cell, seed, hits):
+    """弾の当たった穴と、そこから走る亀裂。hits は (x, y, 穴の半径, 亀裂の長さ, 本数, 大破寸前だけか)"""
+    g = rng(seed)
+    out = np.zeros((cell, cell, 3), np.uint8)
+    y, x = np.mgrid[0:cell, 0:cell].astype(float)
+    for hx, hy, radius, length, count, late in hits:
+        cut, heat = np.zeros((cell, cell), bool), np.zeros((cell, cell))
+        angle = np.arctan2(y - hy, x - hx)
+        d = np.hypot(x - hx, y - hy)
+        rim = radius * (1 + .3 * np.sin(angle * 3 + g.uniform(0, math.tau)) + .15 * np.sin(angle * 5 + g.uniform(0, math.tau)))
+        cut |= d < rim
+        heat[d < rim] = np.clip(1.25 - d / radius * .5, .6, 1)[d < rim]
+        def run(px, py, a, left, wide, forks):
+            """折れながら進み、先ほど細くなる1本の亀裂"""
+            total, side = left, g.choice([-1, 1])
+            while left > 0:
+                step = min(left, g.uniform(2.5, 5.5))
+                side = -side
+                turn = a + side * g.uniform(.25, .7)
+                for t in np.arange(0, step, .5):
+                    qx, qy = px + math.cos(turn) * t, py + math.sin(turn) * t
+                    near = (left - t) / total
+                    for ox, oy in ((0, 0), (1, 0)) if near > 1 - wide else ((0, 0),):
+                        ix, iy = round(qx) + ox, round(qy) + oy
+                        if 0 <= ix < cell and 0 <= iy < cell:
+                            cut[iy, ix] = True
+                            heat[iy, ix] = max(heat[iy, ix], near * .7)
+                px, py, left = px + math.cos(turn) * step, py + math.sin(turn) * step, left - step
+                if forks > 0 and left > 3 and g.uniform() < .4:
+                    forks -= 1
+                    run(px, py, a + g.choice([-1, 1]) * g.uniform(.8, 1.2), left * .6, 0, 0)
+        first = g.uniform(0, math.tau)
+        for k in range(count):
+            a = first + k * math.tau / count + g.uniform(-.3, .3)
+            run(hx + math.cos(a) * radius * .6, hy + math.sin(a) * radius * .6, a, length * (1.25 if k == 0 else g.uniform(.5, .8)), .3 if radius > 2 else 0, 1)
+        # 裂け目の下側のふちだけ、めくれて光を受ける（上から光が当たるので、溝に見える）
+        lip = np.roll(cut, 1, 0) & ~cut
+        lip[0] = False
+        burnt = (d < radius * 1.9 + .6 + g.uniform(-.8, .8, d.shape)) & ~cut & ~lip
+        fresh = out[..., 0] < GASH
+        for mask, tone in ((burnt & (out[..., 0] == 0), SCORCH), (lip & fresh, LIP), (cut & fresh, GASH)):
+            out[mask] = np.dstack([np.full((cell, cell), tone), np.full((cell, cell), 255 * late), heat * 255 * (tone == GASH)])[mask]
+    return out
+
+def hull_damage():
+    """小さい機体（28ドットまで）・中くらい（56ドットまで）・大きい機体の3種を、1枚に並べる"""
+    sheet = np.zeros((144, 96, 3), np.uint8)
+    sheet[0:96, 0:96] = gash(96, 5, ((33, 36, 3, 24, 4, 0), (64, 60, 2.6, 18, 3, 0), (62, 30, 2.8, 20, 4, 1), (34, 66, 3.2, 20, 4, 1)))
+    sheet[96:144, 0:48] = gash(48, 8, ((17, 20, 1.9, 13, 4, 0), (31, 29, 2.3, 12, 4, 1)))
+    sheet[96:120, 48:72] = gash(24, 3, ((9, 10, 1.1, 7, 3, 0), (15, 14, 1.4, 6, 3, 1)))
+    return sheet
+
 if __name__ == "__main__":
     dst = sys.argv[1]
     os.makedirs(dst, exist_ok=True)
     for name, im in {**build(), "lab_ring": lab_ring()}.items():
         Image.fromarray(np.rint(im * 255).astype(np.uint8)).save(f"{dst}/{name}.png", optimize=True)
         print("FX", name)
+    Image.fromarray(hull_damage()).save(f"{dst}/hull_damage.png", optimize=True)

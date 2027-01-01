@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy6wd1y7klhyo"
-path="res://.godot/imported/crack.png-b5de6a1a7d645f1b36d4ea89d475a6e0.ctex"
+uid="uid://6ktkkwiafusf"
+path="res://.godot/imported/hull_damage.png-5558bd8f4d20e66d5edd5d9d08289080.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/pixel/fx/crack.png"
-dest_files=["res://.godot/imported/crack.png-b5de6a1a7d645f1b36d4ea89d475a6e0.ctex"]
+source_file="res://assets/pixel/fx/hull_damage.png"
+dest_files=["res://.godot/imported/hull_damage.png-5558bd8f4d20e66d5edd5d9d08289080.ctex"]
 
 [params]
 

@@ -4,22 +4,22 @@ using EternalJourney.Cores.Models.Enemy;
 using Godot;
 
 /// <summary>
-/// 敵の損傷表現（ヒビと黒煙）
-/// 機体の Sprite2D の子に置き、損傷段階に応じて表示を切り替えるだけの表示部品
+/// 敵の損傷表現（被弾の穴・亀裂と黒煙）
+/// 機体の Sprite2D の子に置き、損傷段階に応じて機体の材質と煙を切り替えるだけの表示部品
 /// </summary>
 public partial class EnemyDamageVisual : Node2D
 {
     /// <summary>
-    /// 最初のヒビ（ヒビが入った段階から表示）
+    /// 機体に亀裂を刻む材質（傷の向きが違うものを並べ、敵ごとに1つ選ぶ。材質は全部の敵で共有する）
     /// </summary>
     [Export]
-    public Sprite2D? Crack1 { get; set; }
+    public Godot.Collections.Array<Material> CrackedMaterials { get; set; } = new();
 
     /// <summary>
-    /// 追加のヒビ（大破寸前の段階から表示）
+    /// 大破寸前の材質（穴が増え、裂け目の奥が燃える。並びは CrackedMaterials と同じ）
     /// </summary>
     [Export]
-    public CanvasItem? Crack2 { get; set; }
+    public Godot.Collections.Array<Material> CriticalMaterials { get; set; } = new();
 
     /// <summary>
     /// 黒煙（大破寸前の段階から表示）
@@ -29,7 +29,20 @@ public partial class EnemyDamageVisual : Node2D
 
     private EnemyDamageStage _stage = EnemyDamageStage.Intact;
 
-    public override void _Ready() => Apply(EnemyDamageStage.Intact);
+    private Sprite2D? _hull;
+
+    /// <summary>
+    /// この敵が使う傷の番号
+    /// </summary>
+    private int _variant;
+
+    public override void _Ready()
+    {
+        _hull = GetParentOrNull<Sprite2D>();
+        // 同じ敵が並んでも、傷が同じに見えないようにする
+        _variant = (int)(GD.Randi() % (uint)CrackedMaterials.Count);
+        Apply(EnemyDamageStage.Intact);
+    }
 
     /// <summary>
     /// 損傷段階を表示に反映する（同じ段階なら何もしない）
@@ -46,13 +59,14 @@ public partial class EnemyDamageVisual : Node2D
     private void Apply(EnemyDamageStage stage)
     {
         _stage = stage;
-        if (Crack1 != null)
+        if (_hull != null)
         {
-            Crack1.Visible = stage >= EnemyDamageStage.Cracked;
-        }
-        if (Crack2 != null)
-        {
-            Crack2.Visible = stage >= EnemyDamageStage.Critical;
+            _hull.Material = stage switch
+            {
+                EnemyDamageStage.Critical => CriticalMaterials[_variant],
+                EnemyDamageStage.Cracked => CrackedMaterials[_variant],
+                _ => null,
+            };
         }
         if (Smoke != null)
         {

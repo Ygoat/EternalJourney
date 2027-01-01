@@ -29,6 +29,7 @@ MATERIALS = {
     "ggreen": (_h("30c050", "5ce860", "98ff80", "d0ffb0", "ffffff"), True),
     "gpurple":(_h("9030e0", "b858ff", "d890ff", "f0c4ff", "ffffff"), True),
     "rorb":   (_h("0f5a34", "1f9a48", "44d668", "86f48c", "dcffd0"), False),   # リペアコア
+    "gwhite": (_h("ffe08c", "fff0b8", "fffbe8", "ffffff", "ffffff"), True),    # 光の刃の芯
 }
 NAMES = list(MATERIALS)
 

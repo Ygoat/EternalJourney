@@ -1,63 +1,89 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://src/enemy/base/EnemyDamageVisual.cs" id="1_visual"]
 [ext_resource type="Material" path="res://assets/pixel/fx/fx_mix.tres" id="px_fx_mix_t"]
-[ext_resource type="Texture2D" path="res://assets/pixel/fx/crack.png" id="px_crack"]
-[ext_resource type="Texture2D" path="res://assets/pixel/fx/scorch.png" id="px_scorch"]
+[ext_resource type="Shader" path="res://assets/pixel/fx/hull_damage.gdshader" id="px_damage"]
+[ext_resource type="Texture2D" path="res://assets/pixel/fx/hull_damage.png" id="px_sheet"]
 [ext_resource type="Texture2D" path="res://assets/pixel/fx/smoke.png" id="px_smoke"]
 
 [sub_resource type="Gradient" id="Gradient_smoke"]
-offsets = PackedFloat32Array(0, 0.15, 1)
-colors = PackedColorArray(0.45, 0.43, 0.42, 0, 0.4, 0.38, 0.37, 0.9, 0.3, 0.3, 0.3, 0)
+offsets = PackedFloat32Array(0, 0.12, 0.3, 1)
+colors = PackedColorArray(1, 0.55, 0.2, 0.9, 0.5, 0.3, 0.22, 0.9, 0.24, 0.22, 0.24, 0.8, 0.12, 0.12, 0.14, 0)
 
-[node name="EnemyDamageVisual" type="Node2D" node_paths=PackedStringArray("Crack1", "Crack2", "Smoke")]
+[sub_resource type="Curve" id="Curve_smoke"]
+_data = [Vector2(0, 0.35), 0.0, 1.6, 0, 0, Vector2(1, 1), 0.2, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="ShaderMaterial" id="Cracked_0"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 0.0
+shader_parameter/flip = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="Cracked_1"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 0.0
+shader_parameter/flip = Vector2(-1, 1)
+
+[sub_resource type="ShaderMaterial" id="Cracked_2"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 0.0
+shader_parameter/flip = Vector2(1, -1)
+
+[sub_resource type="ShaderMaterial" id="Cracked_3"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 0.0
+shader_parameter/flip = Vector2(-1, -1)
+
+[sub_resource type="ShaderMaterial" id="Critical_0"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 1.0
+shader_parameter/flip = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="Critical_1"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 1.0
+shader_parameter/flip = Vector2(-1, 1)
+
+[sub_resource type="ShaderMaterial" id="Critical_2"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 1.0
+shader_parameter/flip = Vector2(1, -1)
+
+[sub_resource type="ShaderMaterial" id="Critical_3"]
+shader = ExtResource("px_damage")
+shader_parameter/damage_sheet = ExtResource("px_sheet")
+shader_parameter/critical = 1.0
+shader_parameter/flip = Vector2(-1, -1)
+
+[node name="EnemyDamageVisual" type="Node2D" node_paths=PackedStringArray("Smoke")]
 script = ExtResource("1_visual")
-Crack1 = NodePath("Crack1")
-Crack2 = NodePath("Crack2")
+CrackedMaterials = Array[Material]([SubResource("Cracked_0"), SubResource("Cracked_1"), SubResource("Cracked_2"), SubResource("Cracked_3")])
+CriticalMaterials = Array[Material]([SubResource("Critical_0"), SubResource("Critical_1"), SubResource("Critical_2"), SubResource("Critical_3")])
 Smoke = NodePath("Smoke")
-
-[node name="Crack1" type="Sprite2D" parent="."]
-material = ExtResource("px_fx_mix_t")
-visible = false
-modulate = Color(0.05, 0.03, 0.03, 1)
-position = Vector2(-6, 4)
-rotation = 0.5
-scale = Vector2(0.19, 0.19)
-texture = ExtResource("px_crack")
-
-[node name="Crack2" type="Node2D" parent="."]
-visible = false
-
-[node name="Scorch" type="Sprite2D" parent="Crack2"]
-material = ExtResource("px_fx_mix_t")
-modulate = Color(0.08, 0.06, 0.05, 0.9)
-position = Vector2(4, -2)
-scale = Vector2(0.22, 0.22)
-texture = ExtResource("px_scorch")
-
-[node name="Crack" type="Sprite2D" parent="Crack2"]
-material = ExtResource("px_fx_mix_t")
-modulate = Color(0.05, 0.03, 0.03, 1)
-position = Vector2(8, -6)
-rotation = -1.9
-scale = Vector2(0.17, 0.17)
-texture = ExtResource("px_crack")
 
 [node name="Smoke" type="CPUParticles2D" parent="."]
 material = ExtResource("px_fx_mix_t")
 emitting = false
-amount = 12
+amount = 9
 lifetime = 1.0
 texture = ExtResource("px_smoke")
 emission_shape = 1
-emission_sphere_radius = 14.0
+emission_sphere_radius = 20.0
 direction = Vector2(0, -1)
-spread = 35.0
-gravity = Vector2(0, -50)
+spread = 25.0
+gravity = Vector2(0, -60)
 initial_velocity_min = 15.0
 initial_velocity_max = 35.0
 angle_min = -180.0
 angle_max = 180.0
-scale_amount_min = 0.2
-scale_amount_max = 0.35
+scale_amount_min = 0.09
+scale_amount_max = 0.17
+scale_amount_curve = SubResource("Curve_smoke")
 color_ramp = SubResource("Gradient_smoke")
