@@ -7,7 +7,7 @@ render_mode unshaded, blend_add;
 uniform float size = 700.0;      // 一辺の長さ（px）
 uniform float radius = 0.0;      // 今の半径（px）
 uniform float reach = 340.0;     // 届く距離（px）
-uniform float opacity : hint_range(0.0, 1.0) = 0.35;  // 濃さ（戦闘の邪魔にならないよう薄くする）
+uniform float opacity : hint_range(0.0, 1.0) = 0.5;  // 濃さ（戦闘の邪魔にならないよう薄くする）
 uniform float fade : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 edge_color : source_color = vec3(0.75, 1.0, 1.0);
 uniform vec3 wave_color : source_color = vec3(0.1, 0.75, 1.0);

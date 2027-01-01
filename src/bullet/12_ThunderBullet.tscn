@@ -1,10 +1,11 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://src/bullet/standard/StandardBullet.tscn" id="1_base"]
 [ext_resource type="Script" path="res://src/common/traits/Status.cs" id="2_status"]
 [ext_resource type="Script" path="res://src/bullet/strategies/movement/LinearBulletMovementStrategyResource.cs" id="3_move"]
 [ext_resource type="Script" path="res://src/bullet/strategies/collision/NormalCollisionStrategyResource.cs" id="4_hit"]
 [ext_resource type="Texture2D" path="res://assets/pixel/shot_bolt.png" id="5_shot"]
+[ext_resource type="Texture2D" path="res://assets/pixel/shot_bolt_g.png" id="7_glow"]
 [ext_resource type="Script" path="res://src/bullet/base/BulletPerks.cs" id="6_perks"]
 
 [sub_resource type="Resource" id="Resource_perks"]
@@ -35,7 +36,7 @@ radius = 8.0
 [node name="12_ThunderBullet" instance=ExtResource("1_base")]
 PlayerTexture = ExtResource("5_shot")
 EnemyTexture = ExtResource("5_shot")
-PlayerGlowColor = Color(1, 0.8, 0.3, 0.5)
+PlayerGlowColor = Color(1, 0.85, 0.45, 0.9)
 ChainColor = Color(1, 0.9, 0.5, 1)
 MovementStrategyResource = SubResource("Resource_move")
 CollisionStrategyResource = SubResource("Resource_hit")
@@ -44,3 +45,7 @@ Status = SubResource("Resource_status")
 
 [node name="BulletCollisionShape2D" parent="."]
 shape = SubResource("Circle_body")
+
+[node name="Glow" parent="BulletSprite2D"]
+scale = Vector2(1, 1)
+texture = ExtResource("7_glow")
