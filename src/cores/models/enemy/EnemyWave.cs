@@ -225,9 +225,9 @@ public static class EnemyWave
     public const int ENDLESS_LEVEL = 15;
 
     /// <summary>
-    /// ENDLESS_LEVEL を超えたとき、1レベルごとに耐久と攻撃力へ掛ける倍率
+    /// ENDLESS_LEVEL を超えたとき、1レベルごとに耐久と攻撃力へ掛ける倍率。大きいほど、終わりが決まった時刻に揃う
     /// </summary>
-    public const float ENDLESS_GROWTH = 1.2f;
+    public const float ENDLESS_GROWTH = 1.08f;
 
     /// <summary>
     /// レベル0の出現間隔（秒）
